@@ -334,6 +334,18 @@ def detect_detour_segments(valhalla_result, threshold_ratio=None):
     return detours
 
 
+def _dem_values(dem, rows, cols):
+    """Altitudes MNT aux pixels (rows, cols) ; NODATA ou nan -> None."""
+    if dem is None:
+        return [None] * len(rows)
+    from alpineroute.config import NODATA_VALUE
+    out = []
+    for r, c in zip(rows, cols):
+        v = float(dem[int(r), int(c)])
+        out.append(None if (v == NODATA_VALUE or np.isnan(v)) else round(v, 1))
+    return out
+
+
 def compute_raster_bridge(start_wgs84, end_wgs84, cost_surface,
                           transform, dem, glacier_mask, resolution):
     """Pathfinding local entre 2 points proches sur la cost surface existante.
@@ -385,9 +397,11 @@ def compute_raster_bridge(start_wgs84, end_wgs84, cost_surface,
         (round(float(wgs84[j, 1]), 6), round(float(wgs84[j, 0]), 6))
         for j in range(len(wgs84))
     ]
+    elevations = _dem_values(dem, global_rows, global_cols)
 
     return {
         "coords_wgs84": coords_wgs84,
+        "elevations": elevations,
         "path_coords_global": np.column_stack([global_rows, global_cols]),
         "n_points": len(coords_wgs84),
         "cost": float(path_cost),
@@ -398,6 +412,7 @@ def apply_bridges(valhalla_result, detours, bridge_results):
     """Remplace les troncons de detour par les ponts raster.
     Retourne un nouveau dict avec coords assemblees."""
     coords = list(valhalla_result["coords"])
+    elevations = list(valhalla_result.get("elevations") or [None] * len(coords))
     maneuvers = valhalla_result.get("maneuvers", [])
 
     # construire segments a remplacer, tries par index decroissant
@@ -420,6 +435,7 @@ def apply_bridges(valhalla_result, detours, bridge_results):
     for bi, ei, br in replacements:
         bridge_coords = br["coords_wgs84"]
         coords[bi:ei + 1] = bridge_coords
+        elevations[bi:ei + 1] = br.get("elevations") or [None] * len(bridge_coords)
 
     n_bridges = len(replacements)
     log.info("ponts raster appliques: %d segments remplaces", n_bridges)
@@ -429,6 +445,8 @@ def apply_bridges(valhalla_result, detours, bridge_results):
         "distance_km": valhalla_result.get("distance_km", 0),
         "duration_s": valhalla_result.get("duration_s", 0),
         "n_bridges": n_bridges,
+        "elevations": elevations,
+        "elevation_source": "valhalla+dem" if any(z is not None for z in elevations) else None,
     }
 
 
@@ -465,7 +483,7 @@ def assemble_gpx_route(approach_vr, gpx_result, egress_vr, route_index=0):
 
     # troncon GPX
     gpx_coords = [
-        [round(lon, 6), round(lat, 6), round(alt, 1)]
+        [round(lon, 6), round(lat, 6), None if alt is None else round(alt, 1)]
         for lat, lon, alt in gpx_result["gpx_coords"]
     ]
     merged_coords.extend(gpx_coords)

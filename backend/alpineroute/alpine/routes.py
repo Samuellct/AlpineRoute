@@ -33,8 +33,8 @@ def load_gpx(gpx_path):
         for track in gpx.tracks:
             for seg in track.segments:
                 for pt in seg.points:
-                    alt = pt.elevation if pt.elevation is not None else 0.0
-                    points.append((pt.latitude, pt.longitude, alt))
+                    # <ele> absente -> None (0 fabriquait des D+ de 2000 m)
+                    points.append((pt.latitude, pt.longitude, pt.elevation))
         if not points:
             logger.warning("gpx vide: %s", gpx_path)
             return None
@@ -62,6 +62,8 @@ def compute_stats(points):
         lat1, lon1, alt1 = points[i - 1]
         lat2, lon2, alt2 = points[i]
         dist += _haversine(lat1, lon1, lat2, lon2)
+        if alt1 is None or alt2 is None:
+            continue
         dz = alt2 - alt1
         if dz > 0:
             dplus += dz

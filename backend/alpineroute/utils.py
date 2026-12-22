@@ -2,6 +2,7 @@
 
 import os
 import logging
+import math
 import numpy as np
 import rasterio
 from pyproj import Transformer
@@ -43,6 +44,9 @@ class DownloadError(_CodedError, RuntimeError):
 
 class ValhallaError(_CodedError, RuntimeError):
     code = "network_unavailable"
+
+class RouteNotFoundError(_CodedError, RuntimeError):
+    code = "no_route"
 
 
 # --- logging ---
@@ -142,8 +146,9 @@ def wgs84_to_pixel(lat, lon, transform, shape):
     Raise PointOutOfBoundsError si hors grille."""
     x_l93, y_l93 = wgs84_to_l93(lon, lat)
 
+    # floor : la cellule qui contient le point (round donnait le coin le plus proche)
     col, row = ~transform * (x_l93, y_l93)
-    row, col = int(round(row)), int(round(col))
+    row, col = int(math.floor(row)), int(math.floor(col))
 
     h, w = shape
     if not (0 <= row < h and 0 <= col < w):
@@ -153,7 +158,8 @@ def wgs84_to_pixel(lat, lon, transform, shape):
 
 
 def pixel_to_l93(rows, cols, transform):
-    coords = np.array([transform * (c, r) for r, c in zip(rows, cols)])
+    # centre de cellule, pas le coin haut-gauche
+    coords = np.array([transform * (c + 0.5, r + 0.5) for r, c in zip(rows, cols)])
     return coords[:, 0], coords[:, 1]
 
 
@@ -252,12 +258,15 @@ def compute_path_stats(path_coords, dem, transform, glacier_mask=None,
     rows = path_coords[:, 0]
     cols = path_coords[:, 1]
 
-    elevations = dem[rows, cols]
+    elevations = dem[rows, cols].astype(np.float64)
+    # NODATA -> nan : pas d'altitude inventee, D+ ignore sur ces pas
+    elevations = np.where(elevations == NODATA_VALUE, np.nan, elevations)
     x_l93, y_l93 = pixel_to_l93(rows, cols, transform)
 
     dx = np.diff(x_l93)
     dy = np.diff(y_l93)
-    dz = np.diff(elevations)
+    dz_raw = np.diff(elevations)
+    dz = np.where(np.isnan(dz_raw), 0.0, dz_raw)
 
     seg_dist_2d = np.sqrt(dx**2 + dy**2)
     seg_dist_3d = np.sqrt(dx**2 + dy**2 + dz**2)

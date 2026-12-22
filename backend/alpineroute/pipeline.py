@@ -16,7 +16,7 @@ from alpineroute.config import (
 from alpineroute.utils import (
     compute_bbox, load_dem, wgs84_to_pixel, pixel_to_l93,
     compute_path_stats, reproject_to_wgs84,
-    PointOutOfBoundsError, DownloadError, GridTooLargeError,
+    PointOutOfBoundsError, DownloadError, GridTooLargeError, RouteNotFoundError,
 )
 from alpineroute.dem.download import get_dem, read_dem_source
 from alpineroute.dem.terrain import compute_slope_aspect, compute_roughness
@@ -191,7 +191,8 @@ def _build_route_feature(path_coords, dem, transform, glacier_mask,
         lons, lats, elevations = lons[idx], lats[idx], elevations[idx]
 
     coordinates = [
-        [round(float(lo), 6), round(float(la), 6), round(float(el), 1)]
+        [round(float(lo), 6), round(float(la), 6),
+         None if np.isnan(el) else round(float(el), 1)]
         for lo, la, el in zip(lons, lats, elevations)
     ]
 
@@ -215,11 +216,26 @@ def _build_route_feature(path_coords, dem, transform, glacier_mask,
     return feature, stats
 
 
+def _route_is_usable(route):
+    if not route:
+        return False
+    coords = route.get("geometry", {}).get("coordinates") or []
+    return len(coords) >= 2 and route.get("properties", {}).get("distance_km", 0) > 0
+
+
 def run_pipeline(req, progress_callback=None):
     """Pipeline complet: coords -> GeoJSON result.
     req: RouteRequest (pydantic model)
     progress_callback(pct: int, step: str): pour SSE
     """
+    result = _run_pipeline(req, progress_callback)
+    # garde-fou : jamais de status ok avec une route vide
+    if result.get("status") == "ok" and not _route_is_usable(result.get("route")):
+        raise RouteNotFoundError("route vide ou nulle en sortie du pipeline")
+    return result
+
+
+def _run_pipeline(req, progress_callback=None):
     start = (req.start_lat, req.start_lon)
     end = (req.end_lat, req.end_lon)
     warnings = []
@@ -404,7 +420,7 @@ def run_pipeline(req, progress_callback=None):
                     egress_vr = {
                         "coords": _trail_route["coords"],
                         "distance_km": _trail_route["distance_km"],
-                        "duration_s": 0,
+                        "duration_s": _trail_route["duration_s"],
                         "snap_start_m": _trail_route["snap_start_m"],
                         "snap_end_m": _trail_route["snap_end_m"],
                     }
@@ -550,7 +566,7 @@ def run_pipeline(req, progress_callback=None):
                         _pseudo_egress = {
                             "coords": _trail_egress["coords"],
                             "distance_km": _trail_egress["distance_km"],
-                            "duration_s": 0,
+                            "duration_s": _trail_egress["duration_s"],
                             "snap_start_m": _trail_egress["snap_start_m"],
                             "snap_end_m": _trail_egress["snap_end_m"],
                         }

@@ -27,14 +27,16 @@ def sample_elevations(coords_l93, dem_path):
     """Echantillonne l'altitude du MNT pour chaque point L93."""
     data, _, transform = load_dem(dem_path)
 
-    elevations = np.zeros(len(coords_l93), dtype=np.float64)
+    elevations = np.full(len(coords_l93), np.nan, dtype=np.float64)
     for i, (x, y) in enumerate(coords_l93):
         col, row = ~transform * (x, y)
-        row, col = int(round(row)), int(round(col))
+        row, col = int(np.floor(row)), int(np.floor(col))
         row = max(0, min(row, data.shape[0] - 1))
         col = max(0, min(col, data.shape[1] - 1))
         val = data[row, col]
-        elevations[i] = val if val != NODATA_VALUE else 0.0
+        # NODATA -> nan, jamais 0
+        if val != NODATA_VALUE:
+            elevations[i] = val
 
     return elevations
 

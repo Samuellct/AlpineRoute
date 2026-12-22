@@ -24,6 +24,7 @@ from alpineroute import pipeline as _pipeline
 from alpineroute.pipeline import run_pipeline
 from alpineroute.utils import (
     PointOutOfBoundsError, DownloadError, DataNotFoundError, ValhallaError, GridTooLargeError,
+    RouteNotFoundError,
 )
 from alpineroute.cost.glacier import find_rgi_shapefiles, load_and_clip_rgi
 from alpineroute.db.schema import init_db
@@ -95,6 +96,7 @@ _ERROR_TEXT = {
     "network_unavailable": "Le routage sur sentiers est indisponible pour le moment.",
     "point_out_of_bounds": "Point de départ ou d'arrivée hors de la zone de calcul.",
     "internal_error": "Erreur interne du calcul.",
+    "no_route": "Aucun itinéraire trouvé entre ces deux points.",
 }
 
 
@@ -105,6 +107,8 @@ def _error_info(e):
         return 400, e.code, str(e)  # message utile (resolution conseillee), sans url
     if isinstance(e, PointOutOfBoundsError):
         return 400, e.code, _ERROR_TEXT[e.code]
+    if isinstance(e, RouteNotFoundError):
+        return 422, e.code, _ERROR_TEXT[e.code]
     if isinstance(e, (DownloadError, DataNotFoundError, ValhallaError)):
         return 502, code, _ERROR_TEXT.get(code, _ERROR_TEXT["download_failed"])
     if isinstance(e, ValueError):

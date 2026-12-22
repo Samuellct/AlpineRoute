@@ -465,11 +465,12 @@ def _build_gpx_result(path_nodes, entry_portal, exit_portal, coverage):
         if i > 0:
             prev = _node_coords[path_nodes[i - 1]]
             dist_total += _haversine_m(prev[0], prev[1], c[0], c[1])
-            dz = c[2] - prev[2]
-            if dz > 0:
-                dplus += dz
-            else:
-                dminus += abs(dz)
+            if c[2] is not None and prev[2] is not None:
+                dz = c[2] - prev[2]
+                if dz > 0:
+                    dplus += dz
+                else:
+                    dminus += abs(dz)
             edge_data = _gpx_graph.get_edge_data(path_nodes[i - 1], nid)
             if edge_data and "gpx_source" in edge_data:
                 gpx_sources.add(edge_data["gpx_source"])
@@ -527,7 +528,7 @@ def rebuild_gpx_graph(entries=None):
 def gpx_to_geojson_feature(gpx_result, route_index=0):
     """Convertit le resultat route_via_gpx() en GeoJSON Feature."""
     coords = [
-        [round(lon, 6), round(lat, 6), round(alt, 1)]
+        [round(lon, 6), round(lat, 6), None if alt is None else round(alt, 1)]
         for lat, lon, alt in gpx_result["gpx_coords"]
     ]
 
@@ -561,7 +562,8 @@ def _estimate_tobler_time(coords_list):
         d = _haversine_m(lat1, lon1, lat2, lon2)
         if d < 0.1:
             continue
-        slope = (alt2 - alt1) / d
+        # sans altitude on compte le pas a plat
+        slope = 0.0 if alt1 is None or alt2 is None else (alt2 - alt1) / d
         # Tobler (1993)
         speed_ms = 1.667 * math.exp(-3.5 * abs(slope + 0.05))
         if speed_ms < 0.01:

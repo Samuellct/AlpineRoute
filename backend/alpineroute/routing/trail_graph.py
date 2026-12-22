@@ -10,7 +10,7 @@ from shapely.geometry import LineString
 
 from alpineroute.config import (
     TRAIL_GRAPH_SUBSAMPLE_M, TRAIL_GRAPH_MERGE_M,
-    TRAIL_GRAPH_MAX_SNAP_M,
+    TRAIL_GRAPH_MAX_SNAP_M, TOBLER_BASE_SPEED_KMH, TOBLER_OPTIMAL_GRADIENT,
 )
 from alpineroute.utils import l93_to_wgs84
 
@@ -193,8 +193,13 @@ def route_via_trail_graph(trails_gdf, start_wgs84, end_wgs84):
                 dist_total / 1000, len(coords), start_snap, end_snap,
                 sorted(trail_classes))
 
+    # pas d'altitude sur ce graphe (OSM 2D) : duree Tobler a plat, faute de mieux
+    # TODO: echantillonner le MNT qd il est deja en cache
+    v_flat_kmh = TOBLER_BASE_SPEED_KMH * math.exp(-3.5 * TOBLER_OPTIMAL_GRADIENT)
     return {
         "coords": coords,  # [(lat, lon), ...]
+        "elevations": None,
+        "duration_s": round(dist_total / 1000 / v_flat_kmh * 3600),
         "distance_km": round(dist_total / 1000, 3),
         "snap_start_m": round(start_snap),
         "snap_end_m": round(end_snap),
