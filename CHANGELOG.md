@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.5](https://github.com/Samuellct/AlpineRoute/compare/v2.0.4...v2.0.5) (2026-12-22)
+
+
+### Bug Fixes
+
+* **data:** trace des Domes de Miage remplacee ([1d7e3aa](https://github.com/Samuellct/AlpineRoute/commit/1d7e3aa318d4b8e1f64247bd80635fc28ee26c52))
+
 ## [2.0.4]
 
 ### Added
