@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.7](https://github.com/Samuellct/AlpineRoute/compare/v2.0.6...v2.0.7) (2026-12-22)
+
+
+### Bug Fixes
+
+* **dem:** repli copernicus annonce et visible ([aaef4b1](https://github.com/Samuellct/AlpineRoute/commit/aaef4b129962d9c50c40ce56e1312e165904382d))
+
 ## [2.0.6](https://github.com/Samuellct/AlpineRoute/compare/v2.0.5...v2.0.6) (2026-12-22)
 
 
