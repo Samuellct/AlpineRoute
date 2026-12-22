@@ -12,7 +12,7 @@ import numpy as np
 from rasterio.transform import Affine
 
 from alpineroute.config import (
-    COST_CACHE_DIR, COST_CACHE_MAX_AGE_DAYS, COST_CACHE_VERSION,
+    COST_CACHE_DIR, COST_CACHE_MAX_AGE_DAYS, COST_CACHE_VERSION, COST_CACHE_MAX_MB,
     WFS_TYPENAME, WORLDCOVER_URL_PATTERN, COPERNICUS_S3_BASE, RGI_DIR,
 )
 
@@ -74,6 +74,11 @@ def get_cached_cost(cache_key):
             "transform": transform,
             "metadata": meta,
         }
+        # dernier acces = mtime du .json (le TTL reste sur le .npz)
+        try:
+            os.utime(meta_path, None)
+        except OSError:
+            pass
         logger.info("cost cache hit: %s (%.0f jours)", cache_key, age_days)
         return result
     except Exception as e:
@@ -122,6 +127,58 @@ def save_cost_cache(cache_key, cached_base, slope_deg, dem, glacier_mask,
         logger.info("cost cache saved: %s (%.1f MB)", cache_key, size_mb)
     except Exception as e:
         logger.warning("cost cache save fail: %s", e)
+        return
+
+    _evict_lru(keep=cache_key)
+
+
+def _entries():
+    """[(cle, octets, dernier acces)] des entrees completes (npz + json)."""
+    out = []
+    for fname in os.listdir(COST_CACHE_DIR):
+        if not fname.endswith(".json"):
+            continue
+        key = fname[:-5]
+        meta_path = os.path.join(COST_CACHE_DIR, fname)
+        npz_path = os.path.join(COST_CACHE_DIR, f"{key}.npz")
+        try:
+            size = os.path.getsize(meta_path) + os.path.getsize(npz_path)
+            out.append((key, size, os.path.getmtime(meta_path)))
+        except OSError:
+            continue  # entree a moitie ecrite ou supprimee entre-temps
+    return out
+
+
+def _remove_entry(key):
+    for ext in (".npz", ".json"):
+        try:
+            os.remove(os.path.join(COST_CACHE_DIR, f"{key}{ext}"))
+        except FileNotFoundError:
+            pass
+
+
+def _evict_lru(keep=None):
+    """Retire les entrees les moins recemment utilisees tant qu'on depasse le plafond.
+    keep : l'entree qu'on vient d'ecrire, jamais retiree."""
+    cap = COST_CACHE_MAX_MB * 1_000_000
+    entries = _entries()
+    total = sum(size for _, size, _ in entries)
+    if total <= cap:
+        return 0
+    removed = 0
+    for key, size, _ in sorted(entries, key=lambda e: e[2]):
+        if total <= cap:
+            break
+        if key == keep:
+            continue
+        _remove_entry(key)
+        total -= size
+        removed += 1
+        logger.info("cost cache evict (LRU): %s (%.1f MB)", key, size / 1e6)
+    if total > cap:
+        logger.warning("cost cache au-dessus du plafond (%.0f / %d MB) : entree seule trop grosse",
+                       total / 1e6, COST_CACHE_MAX_MB)
+    return removed
 
 
 def invalidate_cache(bbox_l93=None):
@@ -166,7 +223,8 @@ def invalidate_cache(bbox_l93=None):
 def cache_stats():
     """Stats du cache: nb entries, taille totale, age min/max."""
     if not os.path.isdir(COST_CACHE_DIR):
-        return {"entries": 0, "total_size_mb": 0, "age_min_days": 0, "age_max_days": 0}
+        return {"entries": 0, "total_size_mb": 0, "age_min_days": 0, "age_max_days": 0,
+                "max_size_mb": COST_CACHE_MAX_MB}
 
     entries = 0
     total_size = 0
@@ -186,4 +244,5 @@ def cache_stats():
         "total_size_mb": round(total_size / 1e6, 1),
         "age_min_days": round(min(ages), 1) if ages else 0,
         "age_max_days": round(max(ages), 1) if ages else 0,
+        "max_size_mb": COST_CACHE_MAX_MB,
     }

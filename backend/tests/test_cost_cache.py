@@ -197,3 +197,65 @@ def test_hit_trail_altitude_uses_acclimatized(tmp_path, _no_cost_cache):
     assert os.listdir(_no_cost_cache)             # cache ecrit
     hit = _run_cost(dem_path, False, trail)       # hit
     assert _rel_err(hit, truth) < 1e-6
+
+
+# ---- plafond en octets, eviction LRU ----
+
+def _entry(seed, shape=(200, 200)):
+    # donnees aleatoires = peu compressibles, ~0,4 Mo par entree
+    rng = np.random.default_rng(seed)
+    return {
+        "cached_base": rng.random(shape).astype(np.float32) + 1.0,
+        "slope_deg": rng.random(shape).astype(np.float32) * 45,
+        "dem": rng.random(shape).astype(np.float32) * 3000 + 1000,
+        "glacier_mask": rng.random(shape) > 0.9,
+        "nodata_mask": rng.random(shape) > 0.95,
+        "transform": Affine(1.0, 0, 950000, 0, -1.0, 6500000),
+        "bbox_l93": {"xmin": 950000 + seed * 1000, "ymin": 6499800, "xmax": 950200 + seed * 1000, "ymax": 6500000},
+        "resolution": 1.0,
+        "month": 7,
+    }
+
+
+def _dir_bytes(d):
+    return sum(os.path.getsize(os.path.join(d, f)) for f in os.listdir(d))
+
+
+def test_lru_eviction_under_1mb(tmp_cache_dir):
+    with patch("alpineroute.cost.cache.COST_CACHE_MAX_MB", 1):
+        ka = _save(tmp_cache_dir, _entry(1))
+        time.sleep(0.05)
+        kb = _save(tmp_cache_dir, _entry(2))
+        time.sleep(0.05)
+        assert get_cached_cost(ka) is not None   # A redevient la plus recente
+        time.sleep(0.05)
+        kc = _save(tmp_cache_dir, _entry(3))
+
+        assert _dir_bytes(tmp_cache_dir) <= 1_000_000
+        assert get_cached_cost(kb) is None         # B = la moins recemment utilisee
+        assert get_cached_cost(ka) is not None
+        assert get_cached_cost(kc) is not None
+
+
+def test_no_eviction_under_cap(tmp_cache_dir):
+    with patch("alpineroute.cost.cache.COST_CACHE_MAX_MB", 100):
+        keys = [_save(tmp_cache_dir, _entry(i)) for i in range(3)]
+    assert all(get_cached_cost(k) is not None for k in keys)
+
+
+def test_hit_does_not_extend_ttl(tmp_cache_dir, sample_data):
+    # l'acces touche le .json, l'age (TTL) reste celui du .npz
+    key = _save(tmp_cache_dir, sample_data)
+    old = time.time() - 100 * 86400
+    os.utime(os.path.join(tmp_cache_dir, f"{key}.npz"), (old, old))
+    assert get_cached_cost(key) is None
+
+
+def test_stats_show_cap(tmp_cache_dir):
+    with patch("alpineroute.cost.cache.COST_CACHE_MAX_MB", 5000):
+        assert cache_stats()["max_size_mb"] == 5000
+
+
+def test_default_cap_is_5_gb():
+    from alpineroute import config
+    assert config.COST_CACHE_MAX_MB == 5000

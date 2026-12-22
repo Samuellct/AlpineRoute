@@ -9,6 +9,8 @@ DATA_DIR = os.environ.get("ALPINEROUTE_DATA_DIR", os.path.join(BASE_DIR, "data")
 DEM_CACHE_DIR = os.path.join(DATA_DIR, "cache", "dem")       # dalles MNT telecharges
 COST_CACHE_DIR = os.path.join(DATA_DIR, "cache", "cost")     # surfaces de cout serialisees npz
 COST_CACHE_MAX_AGE_DAYS = 90    # TTL cache en jours
+# plafond disque du cache de cout (Mo), eviction LRU au-dela ; 171 a 437 Mo par grosse entree
+COST_CACHE_MAX_MB = int(os.environ.get("ALPINEROUTE_COST_CACHE_MAX_MB", "5000"))
 COST_CACHE_VERSION = "2.0.6"    # bump pour invalider les anciens caches
 RGI_DIR = os.path.join(DATA_DIR, "rgi")         # shapefiles glaciers RGI 7.0
 DERIVED_DIR = os.path.join(DATA_DIR, "derived")  # rasters derives (slope etc)
