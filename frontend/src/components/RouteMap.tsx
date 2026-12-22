@@ -6,7 +6,7 @@ import { TerraDraw, TerraDrawPolygonMode } from 'terra-draw'
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter'
 import { useApp } from '../context'
 import { getSelectedRoute } from '../types'
-import type { BasemapId, Coord3D, ZoneType } from '../types'
+import type { BasemapId, Coord3D, RouteFeature, ZoneType } from '../types'
 import { useSlopesOverlay, useGlaciersOverlay, useCostOverlay, useAlpineRoutesOverlay, useSegmentsOverlay, useAltitudeOverlay } from '../hooks/useOverlays'
 import BasemapSelector from './BasemapSelector'
 import Legend from './Legend'
@@ -35,12 +35,24 @@ const ZONE_COLORS: Record<ZoneType, string> = {
   custom: '#6b7280',
 }
 
+// la carte n'a pas besoin du z (et un z null n'est pas une position GeoJSON valide)
+function to2D(f: RouteFeature): GeoJSON.Feature<GeoJSON.LineString> {
+  return {
+    ...f,
+    geometry: { type: 'LineString', coordinates: f.geometry.coordinates.map(c => [c[0], c[1]]) },
+  }
+}
+
 // couleur altitude: vert bas -> jaune -> orange -> rouge haut
 function altitudeColorStops(coords: Coord3D[]): [number, string][] {
   const eles = coords.map(c => c[2])
-  const minE = Math.min(...eles)
-  const maxE = Math.max(...eles)
+  const known = eles.filter((e): e is number => e != null)
+  if (known.length === 0) return [[0, '#9ca3af'], [1, '#9ca3af']]
+  const minE = Math.min(...known)
+  const maxE = Math.max(...known)
   if (maxE - minE < 1) return [[0, '#22c55e'], [1, '#22c55e']]
+  // altitude inconnue -> gris
+  const colorAt = (e: number | null) => e == null ? '#9ca3af' : altColor((e - minE) / (maxE - minE))
 
   let totalDist = 0
   const dists = [0]
@@ -59,14 +71,12 @@ function altitudeColorStops(coords: Coord3D[]): [number, string][] {
   const stops: [number, string][] = []
   for (let i = 0; i < coords.length; i += step) {
     const progress = dists[i] / totalDist
-    const t = (eles[i] - minE) / (maxE - minE)
-    stops.push([progress, altColor(t)])
+    stops.push([progress, colorAt(eles[i])])
   }
   // dernier point
   const lastProgress = 1
-  const lastT = (eles[eles.length - 1] - minE) / (maxE - minE)
   if (stops[stops.length - 1][0] < 0.999) {
-    stops.push([lastProgress, altColor(lastT)])
+    stops.push([lastProgress, colorAt(eles[eles.length - 1])])
   }
   return stops
 }
@@ -370,11 +380,11 @@ export default function RouteMap() {
     const selected = getSelectedRoute(state.routeResult, state.selectedRouteIndex)!
 
     // route selectionnee -> source 'route' (avec gradient)
-    routeSrc.setData({ type: 'FeatureCollection', features: [selected] })
+    routeSrc.setData({ type: 'FeatureCollection', features: [to2D(selected)] })
 
     // routes alternatives -> source 'alt-routes' (gris)
     const altFeatures = allRoutes.filter((_, i) => i !== state.selectedRouteIndex)
-    altSrc.setData({ type: 'FeatureCollection', features: altFeatures })
+    altSrc.setData({ type: 'FeatureCollection', features: altFeatures.map(to2D) })
 
     // line-gradient par altitude sur la route selectionnee
     const coords = selected.geometry.coordinates as Coord3D[]

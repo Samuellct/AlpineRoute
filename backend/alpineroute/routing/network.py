@@ -8,6 +8,7 @@ from alpineroute.config import (
     VALHALLA_BASE_URL,
     VALHALLA_TIMEOUT_S,
     VALHALLA_MAX_HIKING_DIFFICULTY,
+    VALHALLA_ELEVATION_INTERVAL_M,
     VALHALLA_DETOUR_THRESHOLD,
     VALHALLA_MIN_DIRECT_M,
 )
@@ -112,6 +113,7 @@ def valhalla_route(start_wgs84, end_wgs84, max_difficulty=None):
             "pedestrian": {"max_hiking_difficulty": max_difficulty}
         },
         "units": "kilometers",
+        "elevation_interval": VALHALLA_ELEVATION_INTERVAL_M,
     }
 
     try:
@@ -141,6 +143,9 @@ def valhalla_route(start_wgs84, end_wgs84, max_difficulty=None):
         shape_enc = leg["shape"]
         coords = decode_valhalla_shape(shape_enc)
         summary = trip["summary"]
+        elevations = elevations_at_vertices(
+            coords, leg.get("elevation"),
+            leg.get("elevation_interval", VALHALLA_ELEVATION_INTERVAL_M))
 
         # parse maneuvers pour detection detours (Phase 7)
         maneuvers = []
@@ -167,9 +172,46 @@ def valhalla_route(start_wgs84, end_wgs84, max_difficulty=None):
             "snap_end": snap_end,
             "snap_start_m": snap_start_m,
             "snap_end_m": snap_end_m,
+            "elevations": elevations,
+            "elevation_source": "valhalla" if elevations else None,
         }
     except (KeyError, IndexError) as e:
         raise ValhallaError(f"Reponse Valhalla inattendue: {e}")
+
+
+def elevations_at_vertices(coords, samples, interval_m):
+    """Altitude de chaque sommet (lat, lon) a partir du profil Valhalla
+    echantillonne tous les interval_m le long de la route.
+    Retourne une liste parallele a coords (None si pas de donnee), ou None."""
+    if not samples or not coords:
+        return None
+    # valhalla met une valeur sentinelle tres negative qd pas de tuile hgt
+    vals = [v if v is not None and v > -1000 else None for v in samples]
+    cum = [0.0]
+    for (la1, lo1), (la2, lo2) in zip(coords[:-1], coords[1:]):
+        cum.append(cum[-1] + haversine_km(la1, lo1, la2, lo2) * 1000)
+    total = cum[-1]
+    n = len(vals)
+    if n == 1:
+        return [vals[0]] * len(coords)
+    pos = [min(i * interval_m, total) for i in range(n)]
+    pos[-1] = max(total, pos[-2])  # le dernier echantillon tombe sur l'arrivee
+
+    out = []
+    j = 0
+    for d in cum:
+        while j < n - 2 and pos[j + 1] < d:
+            j += 1
+        a, b = vals[j], vals[j + 1]
+        span = pos[j + 1] - pos[j]
+        t = 0.0 if span <= 0 else min(max((d - pos[j]) / span, 0.0), 1.0)
+        if a is None or b is None:
+            # on prend le voisin connu le plus proche, sinon rien
+            near = a if t < 0.5 else b
+            out.append(near if near is not None else (a if a is not None else b))
+        else:
+            out.append(a + (b - a) * t)
+    return out
 
 
 def parse_locate_snap(locate_result):

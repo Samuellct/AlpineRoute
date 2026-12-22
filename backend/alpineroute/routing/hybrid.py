@@ -13,27 +13,48 @@ from alpineroute.routing.network import haversine_km
 log = logging.getLogger(__name__)
 
 
+def _valhalla_xyz(vr):
+    """[(lat, lon)] + altitudes Valhalla -> [[lon, lat, z]], z = None si inconnue."""
+    elev = vr.get("elevations") or [None] * len(vr["coords"])
+    return [
+        [round(lon, 6), round(lat, 6), None if z is None else round(float(z), 1)]
+        for (lat, lon), z in zip(vr["coords"], elev)
+    ]
+
+
+def _dplus_dminus(coords_xyz):
+    """D+ / D- sur [[lon, lat, z]] ; les pas ou une altitude manque sont ignores."""
+    up = down = 0.0
+    for a, b in zip(coords_xyz[:-1], coords_xyz[1:]):
+        za, zb = a[2] if len(a) > 2 else None, b[2] if len(b) > 2 else None
+        if za is None or zb is None:
+            continue
+        dz = zb - za
+        if dz > 0:
+            up += dz
+        else:
+            down -= dz
+    return up, down
+
+
 def valhalla_to_geojson_feature(valhalla_result, route_index=0):
     """Convertit le resultat Valhalla en GeoJSON Feature compatible pipeline.
-    coords Valhalla = [(lat, lon), ...], on passe en [lon, lat, 0]."""
-    coords_raw = valhalla_result["coords"]
+    coords Valhalla = [(lat, lon), ...] -> [lon, lat, z]."""
     dist_km = valhalla_result["distance_km"]
     duration_s = valhalla_result["duration_s"]
+    full = _valhalla_xyz(valhalla_result)
+    # D+ sur la forme complete, avant sous-echantillonnage
+    dplus, dminus = _dplus_dminus(full)
 
     # sous-echantillonnage si trop de points
-    n = len(coords_raw)
+    n = len(full)
     if n > MAX_ROUTE_POINTS_API:
         step = max(1, n // MAX_ROUTE_POINTS_API)
         indices = list(range(0, n, step))
         if indices[-1] != n - 1:
             indices.append(n - 1)
-        coords_raw = [coords_raw[i] for i in indices]
-
-    # format [lon, lat, elev] -- pas d'altitude Valhalla pour l'instant
-    coordinates = [
-        [round(lon, 6), round(lat, 6), 0]
-        for lat, lon in coords_raw
-    ]
+        full = [full[i] for i in indices]
+    coordinates = full
 
     feature = {
         "type": "Feature",
@@ -42,13 +63,14 @@ def valhalla_to_geojson_feature(valhalla_result, route_index=0):
             "route_index": route_index,
             "is_optimal": route_index == 0,
             "distance_km": round(dist_km, 2),
-            "dplus_m": 0,     # pas de DEM en mode network
-            "dminus_m": 0,
+            "dplus_m": round(dplus),
+            "dminus_m": round(dminus),
             "time_tobler_h": round(duration_s / 3600, 1),
             "glacier_pct": 0,
             "cost_total": 0,
             "n_points": len(coordinates),
             "strategy": "network",
+            "elevation_source": valhalla_result.get("elevation_source"),
         },
     }
     return feature
@@ -63,8 +85,9 @@ def assemble_route(valhalla_coords, raster_feature, transition_point_wgs84,
     valhalla_stats: dict avec distance_km/duration_s du troncon Valhalla (optionnel)
     order: "valhalla_first" ou "raster_first"
     Retourne un GeoJSON Feature unifie."""
-    # coords valhalla -> [lon, lat, 0]
-    v_coords = [[round(lon, 6), round(lat, 6), 0] for lat, lon in valhalla_coords]
+    # coords valhalla -> [lon, lat, z]
+    v_elev = (valhalla_stats or {}).get("elevations")
+    v_coords = _valhalla_xyz({"coords": valhalla_coords, "elevations": v_elev})
     r_coords = raster_feature["geometry"]["coordinates"]
 
     if order == "raster_first":
@@ -89,11 +112,12 @@ def assemble_route(valhalla_coords, raster_feature, transition_point_wgs84,
         merged_coords = v_coords + r_coords
 
     # merge properties
+    v_up, v_down = _dplus_dminus(v_coords)
     if valhalla_stats:
         v_props = {
             "distance_km": valhalla_stats.get("distance_km", 0),
             "time_tobler_h": round(valhalla_stats.get("duration_s", 0) / 3600, 1),
-            "dplus_m": 0, "dminus_m": 0, "glacier_pct": 0,
+            "dplus_m": v_up, "dminus_m": v_down, "glacier_pct": 0,
         }
     else:
         v_props = {"distance_km": 0, "time_tobler_h": 0, "dplus_m": 0, "dminus_m": 0, "glacier_pct": 0}
@@ -113,6 +137,7 @@ def assemble_route(valhalla_coords, raster_feature, transition_point_wgs84,
             "cost_total": r_props.get("cost_total", 0),
             "n_points": len(merged_coords),
             "strategy": "hybrid",
+            "elevation_source": "valhalla+dem" if v_elev else "dem",
             "transition_point": [
                 round(transition_point_wgs84[1], 6),
                 round(transition_point_wgs84[0], 6),
@@ -419,18 +444,19 @@ def assemble_gpx_route(approach_vr, gpx_result, egress_vr, route_index=0):
     # troncon approche
     approach_dist_km = 0
     approach_time_s = 0
+    net_up = net_down = 0.0
     if approach_vr is not None:
-        v_coords = [
-            [round(lon, 6), round(lat, 6), 0]
-            for lat, lon in approach_vr["coords"]
-        ]
+        v_coords = _valhalla_xyz(approach_vr)
+        up, down = _dplus_dminus(v_coords)
+        net_up += up
+        net_down += down
         merged_coords.extend(v_coords)
         approach_dist_km = approach_vr.get("distance_km", 0)
         approach_time_s = approach_vr.get("duration_s", 0)
 
         # check gap approche -> GPX
         if v_coords and gpx_result["gpx_coords"]:
-            last_v = v_coords[-1]  # [lon, lat, 0]
+            last_v = v_coords[-1]  # [lon, lat, z]
             first_g = gpx_result["gpx_coords"][0]  # (lat, lon, alt)
             gap_m = haversine_km(last_v[1], last_v[0], first_g[0], first_g[1]) * 1000
             if gap_m > 50:
@@ -448,10 +474,10 @@ def assemble_gpx_route(approach_vr, gpx_result, egress_vr, route_index=0):
     egress_dist_km = 0
     egress_time_s = 0
     if egress_vr is not None:
-        e_coords = [
-            [round(lon, 6), round(lat, 6), 0]
-            for lat, lon in egress_vr["coords"]
-        ]
+        e_coords = _valhalla_xyz(egress_vr)
+        up, down = _dplus_dminus(e_coords)
+        net_up += up
+        net_down += down
 
         # check gap GPX -> sortie
         if gpx_result["gpx_coords"] and e_coords:
@@ -480,8 +506,8 @@ def assemble_gpx_route(approach_vr, gpx_result, egress_vr, route_index=0):
             "route_index": route_index,
             "is_optimal": route_index == 0,
             "distance_km": round(total_dist_km, 2),
-            "dplus_m": gpx_result["dplus_m"],
-            "dminus_m": gpx_result["dminus_m"],
+            "dplus_m": round(gpx_result["dplus_m"] + net_up),
+            "dminus_m": round(gpx_result["dminus_m"] + net_down),
             "time_tobler_h": round(total_time_h, 1),
             "glacier_pct": 0,
             "cost_total": 0,

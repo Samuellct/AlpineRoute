@@ -1,6 +1,6 @@
 // types partages frontend
 
-export type Coord3D = [number, number, number] // [lon, lat, ele]
+export type Coord3D = [number, number, number | null] // [lon, lat, ele], ele null si inconnue
 
 export interface RouteProperties {
   route_index: number

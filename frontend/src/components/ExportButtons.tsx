@@ -1,6 +1,7 @@
 // export GPX + GeoJSON
 import { useApp } from '../context'
 import { getSelectedRoute } from '../types'
+import type { Coord3D } from '../types'
 
 function downloadFile(content: string, filename: string, mime: string) {
   const blob = new Blob([content], { type: mime })
@@ -12,9 +13,12 @@ function downloadFile(content: string, filename: string, mime: string) {
   URL.revokeObjectURL(url)
 }
 
-function toGPX(coords: [number, number, number][], trackName: string): string {
+function toGPX(coords: Coord3D[], trackName: string): string {
+  // pas de <ele> qd l'altitude est inconnue (mieux que 0)
   const trkpts = coords.map(([lon, lat, ele]) =>
-    `      <trkpt lat="${lat}" lon="${lon}"><ele>${ele}</ele></trkpt>`
+    typeof ele === 'number'
+      ? `      <trkpt lat="${lat}" lon="${lon}"><ele>${ele}</ele></trkpt>`
+      : `      <trkpt lat="${lat}" lon="${lon}"></trkpt>`
   ).join('\n')
 
   return `<?xml version="1.0" encoding="UTF-8"?>

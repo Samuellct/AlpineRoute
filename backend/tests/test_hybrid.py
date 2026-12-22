@@ -4,11 +4,13 @@ import pytest
 import numpy as np
 from unittest.mock import patch, MagicMock
 from rasterio.transform import from_origin
-from alpineroute.routing.network import haversine_km, is_detour_excessive
+from alpineroute.routing.network import (
+    haversine_km, is_detour_excessive, elevations_at_vertices,
+)
 from alpineroute.routing.hybrid import (
     valhalla_to_geojson_feature, assemble_route,
     reduce_bbox, detect_detour_segments, compute_raster_bridge, apply_bridges,
-    find_network_exit, find_network_entry,
+    find_network_exit, find_network_entry, assemble_gpx_route,
 )
 
 
@@ -60,15 +62,16 @@ class TestValhallaToGeojsonFeature:
 
         coords = feat["geometry"]["coordinates"]
         assert len(coords) == 3
-        # format [lon, lat, 0]
-        assert coords[0] == [6.87, 45.9, 0]
-        assert coords[2] == [6.89, 45.92, 0]
+        # pas d'altitude fournie -> z inconnue, jamais 0
+        assert coords[0] == [6.87, 45.9, None]
+        assert coords[2] == [6.89, 45.92, None]
 
         props = feat["properties"]
         assert props["distance_km"] == 2.5
         assert props["strategy"] == "network"
         assert props["is_optimal"] is True
         assert props["dplus_m"] == 0
+        assert props["elevation_source"] is None
 
     def test_route_index(self):
         vr = {
@@ -79,6 +82,101 @@ class TestValhallaToGeojsonFeature:
         feat = valhalla_to_geojson_feature(vr, route_index=2)
         assert feat["properties"]["route_index"] == 2
         assert feat["properties"]["is_optimal"] is False
+
+
+# trajet Chamonix -> Montenvers, 1044 m -> 1876 m (valeurs relevees sur le banc)
+VR_CHAM_MONTENVERS = {
+    "coords": [(45.9237, 6.8694), (45.9260, 6.8900), (45.9294, 6.9178)],
+    "distance_km": 7.141,
+    "duration_s": 10260,
+    "elevations": [1044.6, 1450.0, 1876.4],
+    "elevation_source": "valhalla",
+    "maneuvers": [{"begin_shape_index": 0, "end_shape_index": 2, "length_km": 7.141}],
+}
+
+
+def _z(feat):
+    return [p[2] for p in feat["geometry"]["coordinates"]]
+
+
+class TestRealElevation:
+    def test_attendu_network_feature_has_real_z(self):
+        f = valhalla_to_geojson_feature(VR_CHAM_MONTENVERS)
+        assert min(_z(f)) > 1000 and f["properties"]["dplus_m"] > 800
+        assert f["properties"]["elevation_source"] == "valhalla"
+
+    def test_hybrid_valhalla_part_keeps_z_and_dplus(self):
+        raster = {"geometry": {"coordinates": [[6.9178, 45.9294, 1913.0], [6.919, 45.9294, 1950.0]]},
+                  "properties": {"distance_km": 0.1, "dplus_m": 37, "dminus_m": 0, "time_tobler_h": 0.1}}
+        f = assemble_route(VR_CHAM_MONTENVERS["coords"], raster, (45.9294, 6.9178),
+                           valhalla_stats=VR_CHAM_MONTENVERS)
+        assert _z(f)[:3] == [1044.6, 1450.0, 1876.4]
+        # 832 m cote Valhalla + 37 m cote raster
+        assert f["properties"]["dplus_m"] == 869
+
+    def test_gpx_hybrid_approach_and_egress_keep_z(self):
+        gpx = {"gpx_coords": [(45.9294, 6.9178, 1913.0), (45.9304, 6.9178, 1940.0)],
+               "distance_km": 0.11, "dplus_m": 27, "dminus_m": 0, "gpx_sources": ["t"]}
+        f = assemble_gpx_route(VR_CHAM_MONTENVERS, gpx, VR_CHAM_MONTENVERS)
+        z = _z(f)
+        assert z[:3] == [1044.6, 1450.0, 1876.4] and z[-3:] == [1044.6, 1450.0, 1876.4]
+        assert f["properties"]["dplus_m"] == 27 + 2 * 832
+
+    def test_missing_z_steps_ignored(self):
+        vr = {**VR_CHAM_MONTENVERS, "elevations": [1044.6, None, 1876.4]}
+        f = valhalla_to_geojson_feature(vr)
+        assert _z(f)[1] is None
+        assert f["properties"]["dplus_m"] == 0
+
+
+def _encode6(points):
+    # polyline google precision 6, juste pour les tests
+    out, plat, plon = [], 0, 0
+    for lat, lon in points:
+        for v, prev in ((round(lat * 1e6), plat), (round(lon * 1e6), plon)):
+            d = v - prev
+            d = ~(d << 1) if d < 0 else d << 1
+            while d >= 0x20:
+                out.append(chr((0x20 | (d & 0x1F)) + 63))
+                d >>= 5
+            out.append(chr(d + 63))
+        plat, plon = round(lat * 1e6), round(lon * 1e6)
+    return "".join(out)
+
+
+class TestElevationsAtVertices:
+    def test_interp_on_distance(self):
+        # 3 sommets alignes, ~0 / 785 / 1570 m ; profil tous les 30 m lineaire
+        coords = [(45.0, 6.0), (45.0, 6.01), (45.0, 6.02)]
+        total = haversine_km(45.0, 6.0, 45.0, 6.02) * 1000
+        n = int(total // 30) + 2
+        samples = [1000 + min(i * 30, total) * 0.1 for i in range(n)]
+        z = elevations_at_vertices(coords, samples, 30)
+        assert z[0] == pytest.approx(1000, abs=0.1)
+        assert z[1] == pytest.approx(1000 + total / 2 * 0.1, abs=0.5)
+        assert z[2] == pytest.approx(1000 + total * 0.1, abs=0.5)
+
+    def test_no_samples(self):
+        assert elevations_at_vertices([(45.0, 6.0)], None, 30) is None
+
+    def test_sentinel_values_are_none(self):
+        z = elevations_at_vertices([(45.0, 6.0), (45.0, 6.0001)], [-32768, -32768], 30)
+        assert z == [None, None]
+
+    @patch("alpineroute.routing.network.httpx.post")
+    def test_valhalla_route_requests_elevation(self, mock_post):
+        from alpineroute.routing.network import valhalla_route
+        resp = MagicMock(status_code=200)
+        resp.json.return_value = {"trip": {"summary": {"length": 0.08, "time": 60},
+                                           "legs": [{"shape": _encode6([(45.0, 6.0), (45.0, 6.001)]),
+                                                     "elevation": [1000.0, 1003.0, 1008.0],
+                                                     "elevation_interval": 30,
+                                                     "maneuvers": []}]}}
+        mock_post.return_value = resp
+        vr = valhalla_route((45.0, 6.0), (45.0, 6.001))
+        assert mock_post.call_args.kwargs["json"]["elevation_interval"] == 30
+        assert vr["elevation_source"] == "valhalla"
+        assert vr["elevations"][0] == 1000.0 and vr["elevations"][-1] == 1008.0
 
 
 class TestAssembleRoute:
@@ -138,7 +236,7 @@ class TestAssembleRoute:
         coords = feat["geometry"]["coordinates"]
         # raster d'abord, puis valhalla
         assert coords[0] == [6.87, 45.90, 2800]
-        assert coords[1] == [6.89, 45.92, 0]
+        assert coords[1] == [6.89, 45.92, None]
 
     def test_gap_warning(self, caplog):
         """Gap > 50m entre Valhalla et raster -> warning."""

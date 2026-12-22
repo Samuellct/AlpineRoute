@@ -17,7 +17,7 @@ function haversine(lon1: number, lat1: number, lon2: number, lat2: number): numb
 
 interface DataPoint {
   dist: number   // km cumule
-  alt: number
+  alt: number | null
   index: number
 }
 
@@ -55,7 +55,8 @@ export default function ElevationProfile() {
     })
   }, [route])
 
-  if (!route || data.length === 0) return null
+  // rien a tracer si aucune altitude connue
+  if (!route || !data.some(d => d.alt != null)) return null
 
   // profil masque -> juste un petit bouton pour re-ouvrir
   if (!state.profileVisible) {

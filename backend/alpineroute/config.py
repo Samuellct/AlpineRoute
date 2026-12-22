@@ -175,6 +175,7 @@ STREAM_CROSSING_PENALTY = 6.0     # penalite traversee torrent hors pont
 VALHALLA_BASE_URL = os.environ.get("ALPINEROUTE_VALHALLA_URL", "http://localhost:8002")  # conteneur Docker
 VALHALLA_TIMEOUT_S = 30           # timeout appel /route (sec)
 VALHALLA_MAX_HIKING_DIFFICULTY = 6   # echelle 0-6 Valhalla pr les chemins T1-T6 osm
+VALHALLA_ELEVATION_INTERVAL_M = 30  # pas d'echantillonnage altitude le long de la route (m)
 VALHALLA_PBF_URL = "http://download.geofabrik.de/europe/alps-latest.osm.pbf"  # PBF Geofabrik Alps
 VALHALLA_DETOUR_THRESHOLD = 3.0   # ratio dist_valhalla / vol_oiseau
 VALHALLA_MIN_DIRECT_M = 500       # en dessous, pas de test detour
