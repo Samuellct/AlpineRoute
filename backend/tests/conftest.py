@@ -30,6 +30,17 @@ def _no_cost_cache(request, tmp_path):
 
 
 @pytest.fixture(autouse=True)
+def _isolated_db(tmp_path):
+    # base sqlite tmp, initialisee : le pipeline ne lit jamais data/alpineroute.db
+    # (en CI elle n'existe pas -> segments/zones en panne -> couche degradee)
+    db = str(tmp_path / "pipeline.db")
+    init_db(db)
+    with patch("alpineroute.alpine.segments.DB_PATH", db), \
+         patch("alpineroute.pipeline.DB_PATH", db):
+        yield db
+
+
+@pytest.fixture(autouse=True)
 def _reset_last_surfaces():
     # etat global du pipeline (calques front) : sinon fuite d'un test a l'autre
     yield
