@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   backend:
@@ -25,7 +29,16 @@ jobs:
       - name: Run tests
         run: |
           cd backend
-          PYTHONPATH=. pytest tests/ -v --tb=short
+          PYTHONPATH=. pytest tests/ -v --tb=short --cov=alpineroute --cov-report=term --cov-report=html:htmlcov
+
+      # rapport html par module, telechargeable depuis l'onglet Actions
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-backend
+          path: backend/htmlcov
+          if-no-files-found: warn
 
   frontend:
     runs-on: ubuntu-latest
@@ -51,3 +64,34 @@ jobs:
       - name: Build
         run: npm run build
         working-directory: frontend
+
+  # version auto depuis les commits (feat/fix/perf), seulement sur push
+  release:
+    needs: [backend, frontend]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >
+          npx --yes
+          -p semantic-release@24.2.9
+          -p @semantic-release/changelog@6.0.3
+          -p @semantic-release/git@10.0.1
+          -p @semantic-release/exec@7.1.0
+          semantic-release
