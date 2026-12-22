@@ -24,7 +24,7 @@ Une fois le calcul terminé :
 
 Deux boutons d'export sont disponibles sous les stats :
 
-- **GeoJSON** : télécharge le trace au format GeoJSON (/!\ Utilisé pendant la beta, prevu de le delete à la V1.1 ou de laisser l'option pr le mode debug).
+- **GeoJSON** : télécharge le trace au format GeoJSON (pratique pour le debug).
 - **GPX** : télécharge le trace au format GPX, compatible avec les montres GPS notamment.
 
 ## Fonds de carte
@@ -33,7 +33,6 @@ Le selecteur en bas a droite de la carte permet de choisir entre 4 fonds :
 
 - **Plan IGN** : carte topographique IGN (sentiers, courbes de niveau).
 - **Satellite IGN** : imagerie aérienne IGN.
-- **Pentes** : couche de pentes coloree (Doublon aavec le calque pentes, prévu de le supprimer en V1.1).
 - **Topo**, **Satellite** : fonds de carte MapTiler utilisée pour l'étranger.
 
 ## Zones de danger
