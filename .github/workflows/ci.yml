@@ -79,7 +79,9 @@ jobs:
       - name: pip-audit
         run: |
           pip install pip-audit
-          pip-audit -r backend/requirements.txt
+          # pillow : faille ImageMath sans correctif publie (<= 13.0.0), on n'utilise que PIL.Image
+          # TODO: retirer l'ignore des que pillow sort la version corrigee
+          pip-audit -r backend/requirements.txt --ignore-vuln GHSA-rr9w-vmjp-9cg9 --ignore-vuln CVE-2026-137940
 
       - name: npm audit
         run: npm audit --audit-level=critical
