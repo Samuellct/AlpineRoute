@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.0.6](https://github.com/Samuellct/AlpineRoute/compare/v2.0.5...v2.0.6) (2026-12-22)
+
+
+### Bug Fixes
+
+* **cache:** caches justes, erreurs typees et user-agent ([bf656c5](https://github.com/Samuellct/AlpineRoute/commit/bf656c56bb67ddfa725e3d92041ce1dbc22149fb))
+* **dem:** acces lidar hd par la couche metadonnees ([bc7c4c4](https://github.com/Samuellct/AlpineRoute/commit/bc7c4c487398edfbeb919f21d9912735a9426dad))
+
 ## [2.0.5](https://github.com/Samuellct/AlpineRoute/compare/v2.0.4...v2.0.5) (2026-12-22)
 
 
