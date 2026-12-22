@@ -10,6 +10,7 @@ from alpineroute.config import (
     CRS_L93, CRS_WGS84, WORLDCOVER_MULTIPLIERS, WORLDCOVER_URL_PATTERN,
 )
 from alpineroute.utils import DownloadError
+from alpineroute.http_client import GDAL_HTTP_OPTIONS
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +36,7 @@ def load_worldcover_windowed(bbox_wgs84):
     logger.info("WorldCover tile %s via vsicurl", tile_name)
 
     try:
-        with rasterio.open(vsicurl) as ds:
+        with rasterio.Env(**GDAL_HTTP_OPTIONS), rasterio.open(vsicurl) as ds:
             window = from_bounds(
                 bbox_wgs84["lon_min"], bbox_wgs84["lat_min"],
                 bbox_wgs84["lon_max"], bbox_wgs84["lat_max"],
@@ -110,18 +111,13 @@ def resample_to_grid(lc_cost, target_shape, src_transform=None,
 def get_landcover_cost(bbox_wgs84, bbox_l93, target_shape, dst_transform=None):
     """Pipeline complet WorldCover: load -> reproject -> cost -> resample.
     dst_transform: transform de la grille DEM cible (pour alignement spatial).
-    Retourne None si echec (non bloquant)."""
-    try:
-        data, src_transform, src_crs = load_worldcover_windowed(bbox_wgs84)
-        lc_l93, lc_transform = reproject_worldcover_l93(
-            data, src_transform, src_crs, bbox_l93, bbox_wgs84)
-        lc_cost = build_landcover_cost(lc_l93)
-        resampled = resample_to_grid(lc_cost, target_shape,
-                                     src_transform=lc_transform,
-                                     dst_transform=dst_transform)
-        logger.info("landcover cost ready: %s", resampled.shape)
-        return resampled
-
-    except Exception as e:
-        logger.warning("landcover echec (non bloquant): %s", e)
-        return None
+    Leve en cas d'echec : c'est le pipeline qui decide (couche optionnelle)."""
+    data, src_transform, src_crs = load_worldcover_windowed(bbox_wgs84)
+    lc_l93, lc_transform = reproject_worldcover_l93(
+        data, src_transform, src_crs, bbox_l93, bbox_wgs84)
+    lc_cost = build_landcover_cost(lc_l93)
+    resampled = resample_to_grid(lc_cost, target_shape,
+                                 src_transform=lc_transform,
+                                 dst_transform=dst_transform)
+    logger.info("landcover cost ready: %s", resampled.shape)
+    return resampled

@@ -12,6 +12,7 @@ from alpineroute.config import (
     VALHALLA_MIN_DIRECT_M,
 )
 from alpineroute.utils import ValhallaError, setup_logging
+from alpineroute.http_client import HEADERS
 
 log = setup_logging(__name__)
 
@@ -56,7 +57,7 @@ def decode_valhalla_shape(encoded):
 def valhalla_available():
     """Check si Valhalla repond. Retourne True/False, jamais d'exception."""
     try:
-        r = httpx.get(f"{VALHALLA_BASE_URL}/status", timeout=5)
+        r = httpx.get(f"{VALHALLA_BASE_URL}/status", headers=HEADERS, timeout=5)
         return r.status_code == 200
     except Exception:
         return False
@@ -80,6 +81,7 @@ def valhalla_locate(point_wgs84, max_difficulty=None):
         r = httpx.post(
             f"{VALHALLA_BASE_URL}/locate",
             json=payload,
+            headers=HEADERS,
             timeout=VALHALLA_TIMEOUT_S,
         )
         if r.status_code == 200:
@@ -116,6 +118,7 @@ def valhalla_route(start_wgs84, end_wgs84, max_difficulty=None):
         r = httpx.post(
             f"{VALHALLA_BASE_URL}/route",
             json=payload,
+            headers=HEADERS,
             timeout=VALHALLA_TIMEOUT_S,
         )
     except httpx.TimeoutException:

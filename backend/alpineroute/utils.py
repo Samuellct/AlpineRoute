@@ -17,17 +17,32 @@ from alpineroute.config import (
 
 # --- exceptions ---
 
-class DataNotFoundError(FileNotFoundError):
-    pass
+# chaque erreur porte un code stable (API, futur client Android)
+# le message de l'exception reste pour les logs, l'API envoie un texte a elle
 
-class PointOutOfBoundsError(ValueError):
-    pass
+class _CodedError:
+    code = "internal_error"
 
-class DownloadError(RuntimeError):
-    pass
+    def __init__(self, *args, code=None):
+        super().__init__(*args)
+        if code is not None:
+            self.code = code
 
-class ValhallaError(RuntimeError):
-    pass
+
+class DataNotFoundError(_CodedError, FileNotFoundError):
+    code = "data_unavailable"
+
+class PointOutOfBoundsError(_CodedError, ValueError):
+    code = "point_out_of_bounds"
+
+class GridTooLargeError(_CodedError, ValueError):
+    code = "grid_too_large"
+
+class DownloadError(_CodedError, RuntimeError):
+    code = "download_failed"
+
+class ValhallaError(_CodedError, RuntimeError):
+    code = "network_unavailable"
 
 
 # --- logging ---

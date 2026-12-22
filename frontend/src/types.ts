@@ -25,6 +25,12 @@ export interface RouteFeature {
   properties: RouteProperties
 }
 
+export interface RouteWarning {
+  code: string
+  message: string
+  layers?: string[]
+}
+
 export interface RouteResult {
   status: string
   route: RouteFeature
@@ -32,10 +38,11 @@ export interface RouteResult {
   routes?: RouteFeature[]
   n_routes?: number
   saved_route_id?: number
-  warnings?: string[]
+  warnings?: RouteWarning[]
   strategy?: string
   valhalla_available?: boolean
   layers_used?: string[]
+  degraded_layers?: string[]
   coverage?: string
   snap_start_m?: number
   snap_end_m?: number
@@ -46,6 +53,7 @@ export interface SSEMessage {
   step: string
   message: string
   status: string
+  code?: string
   result?: RouteResult
 }
 

@@ -134,3 +134,66 @@ def test_cache_stats_populated(tmp_cache_dir, sample_data):
     s = cache_stats()
     assert s["entries"] == 2
     assert s["total_size_mb"] > 0
+
+
+# ---- cle complete (acclimatized + sources) ----
+
+def test_cache_key_acclimatized():
+    bbox = {"xmin": 950000, "ymin": 6499000, "xmax": 951000, "ymax": 6500000}
+    k_acc = cost_cache_key(bbox, 1.0, 7, acclimatized=True)
+    k_non = cost_cache_key(bbox, 1.0, 7, acclimatized=False)
+    assert k_acc != k_non
+
+
+def test_cache_key_change_with_sources():
+    # une autre source de landcover = autre entree
+    bbox = {"xmin": 950000, "ymin": 6499000, "xmax": 951000, "ymax": 6500000}
+    k1 = cost_cache_key(bbox, 1.0, 7, acclimatized=True)
+    with patch("alpineroute.cost.cache.WORLDCOVER_URL_PATTERN", "https://ailleurs/{tile}.tif"):
+        k2 = cost_cache_key(bbox, 1.0, 7, acclimatized=True)
+    assert k1 != k2
+
+
+# ---- exp A : le hit ne doit pas melanger acclimate / non acclimate ----
+
+def _run_cost(dem_path, acc, trail=None):
+    from alpineroute import pipeline
+    from tests._synth import pipeline_patches, fake_req
+    over = {}
+    if trail is not None:
+        over["get_trail_cost"] = {"return_value": trail.copy()}
+    with pipeline_patches(dem_path, **over):
+        pipeline.run_pipeline(fake_req(acclimatized=acc))
+    return pipeline._last_cost_surface["cost"].copy()
+
+
+def _rel_err(a, b):
+    v = (b > 0) & (b != -9999)
+    return float(np.max(np.abs(a[v] - b[v]) / b[v]))
+
+
+@pytest.mark.real_cost_cache
+def test_hit_other_acclimatized_gives_truth(tmp_path, _no_cost_cache):
+    import shutil
+    from tests._synth import make_dem, write_tif
+    dem_path = write_tif(make_dem(), tmp_path / "dem.tif")
+
+    _run_cost(dem_path, True)                 # remplit le cache (acclimate)
+    got = _run_cost(dem_path, False)          # demande non acclimate
+    shutil.rmtree(_no_cost_cache)
+    truth = _run_cost(dem_path, False)        # verite, cache vide
+    assert _rel_err(got, truth) < 1e-6
+
+
+@pytest.mark.real_cost_cache
+def test_hit_trail_altitude_uses_acclimatized(tmp_path, _no_cost_cache):
+    # branche hit : l'altitude sur sentier doit suivre req.acclimatized
+    from tests._synth import make_dem, write_tif
+    dem_path = write_tif(make_dem(), tmp_path / "dem.tif")
+    trail = np.ones((50, 50), dtype=np.float32)
+    trail[:, 20:25] = 0.5
+
+    truth = _run_cost(dem_path, False, trail)     # miss
+    assert os.listdir(_no_cost_cache)             # cache ecrit
+    hit = _run_cost(dem_path, False, trail)       # hit
+    assert _rel_err(hit, truth) < 1e-6

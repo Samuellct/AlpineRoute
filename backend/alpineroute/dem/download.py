@@ -20,6 +20,7 @@ from alpineroute.config import (
     COPERNICUS_S3_BASE, COPERNICUS_DL_TIMEOUT,
 )
 from alpineroute.utils import DownloadError, DataNotFoundError
+from alpineroute.http_client import HEADERS
 
 logger = logging.getLogger(__name__)
 
@@ -41,12 +42,22 @@ def discover_tiles(bbox_l93, resolution=1.0):
     }
 
     logger.info("WFS query bbox L93: %s", bbox_str)
-    with httpx.Client(timeout=HTTP_TIMEOUT) as client:
-        resp = client.get(WFS_URL, params=params)
-        resp.raise_for_status()
+    # toute panne du WFS = erreur typee ; pas de repli ici (zone peut-etre couverte)
+    try:
+        with httpx.Client(timeout=HTTP_TIMEOUT, headers=HEADERS) as client:
+            resp = client.get(WFS_URL, params=params)
+            resp.raise_for_status()
+        features = resp.json()["features"]
+    except httpx.HTTPStatusError as e:
+        logger.warning("WFS lidar HTTP %d: %s", e.response.status_code, e.response.text[:300])
+        raise DownloadError(f"WFS Lidar HD: HTTP {e.response.status_code}", code="dem_unavailable")
+    except httpx.HTTPError as e:
+        logger.warning("WFS lidar injoignable: %s", e)
+        raise DownloadError(f"WFS Lidar HD injoignable ({type(e).__name__})", code="dem_unavailable")
+    except (ValueError, KeyError, TypeError) as e:
+        logger.warning("WFS lidar reponse illisible: %s", e)
+        raise DownloadError("WFS Lidar HD: reponse illisible", code="dem_unavailable")
 
-    data = resp.json()
-    features = data.get("features", [])
     logger.info("%d dalles trouvees", len(features))
     return features
 
@@ -86,7 +97,7 @@ def download_tile(tile_feature, cache_dir, resolution=1.0):
     """Telecharge une dalle, retourne le path du fichier. Verifie le cache."""
     props = tile_feature.get("properties", {})
     tile_name = props.get("name", "unknown")
-    out_path = os.path.join(cache_dir, f"{tile_name}.tif")
+    out_path = os.path.join(cache_dir, f"{tile_name}_{resolution}m.tif")
 
     # check cache
     if os.path.exists(out_path):
@@ -108,7 +119,7 @@ def download_tile(tile_feature, cache_dir, resolution=1.0):
 
     for attempt in range(MAX_RETRIES):
         try:
-            with httpx.Client(timeout=HTTP_TIMEOUT) as client:
+            with httpx.Client(timeout=HTTP_TIMEOUT, headers=HEADERS) as client:
                 resp = client.get(url)
                 resp.raise_for_status()
 
@@ -145,20 +156,27 @@ def build_mosaic(tile_paths, bbox_l93, resolution):
 
     output_dir = os.path.join(DEM_CACHE_DIR, "mosaic")
     os.makedirs(output_dir, exist_ok=True)
+    # les 4 bords dans le nom, sinon 2 bbox de meme coin SW partagent le fichier
+    b = bbox_l93
     output_path = os.path.join(
         output_dir,
-        f"dem_{bbox_l93['xmin']}_{bbox_l93['ymin']}_{resolution}m.tif"
+        f"dem_{b['xmin']:.0f}_{b['ymin']:.0f}_{b['xmax']:.0f}_{b['ymax']:.0f}_{resolution}m.tif"
     )
 
-    # check cache mosaic
+    # check cache mosaic (emprise + res verifiees, pas juste le nom)
     if os.path.exists(output_path):
         try:
             with rasterio.open(output_path) as ds:
+                same_grid = (
+                    np.allclose([ds.bounds.left, ds.bounds.bottom, ds.bounds.right, ds.bounds.top],
+                                [b["xmin"], b["ymin"], b["xmax"], b["ymax"]], atol=resolution / 2)
+                    and np.isclose(ds.res[0], resolution)
+                )
                 data = ds.read(1)
-                valid = data[data != NODATA_VALUE]
-                if len(valid) > 0:
+                if same_grid and (data != NODATA_VALUE).any():
                     logger.info("mosaic en cache: %s", output_path)
                     return output_path
+            logger.info("mosaic en cache invalide (emprise/res), on refait")
         except Exception:
             pass
 
@@ -266,7 +284,7 @@ def download_copernicus_tile(tile_name, cache_dir):
     logger.info("copernicus download %s...", tile_name)
 
     try:
-        with httpx.Client(timeout=COPERNICUS_DL_TIMEOUT, follow_redirects=True) as client:
+        with httpx.Client(timeout=COPERNICUS_DL_TIMEOUT, follow_redirects=True, headers=HEADERS) as client:
             resp = client.get(url)
             resp.raise_for_status()
 
@@ -306,7 +324,7 @@ def get_dem_copernicus(bbox_wgs84, bbox_l93, resolution, cache_dir=None,
             tile_paths.append(path)
 
     if not tile_paths:
-        raise DownloadError("Aucune tuile Copernicus telechargee")
+        raise DownloadError("Aucune tuile Copernicus telechargee", code="dem_unavailable")
 
     if progress_callback:
         progress_callback("download_copernicus", len(tile_names), len(tile_names))
@@ -342,7 +360,7 @@ def get_dem(bbox_l93, resolution=1.0, cache_dir=None, progress_callback=None,
     # pas de dalle IGN -> fallback Copernicus (zone hors France)
     if not features:
         if bbox_wgs84 is None:
-            raise DownloadError("Aucune dalle IGN, et pas de bbox WGS84 pour le fallback Copernicus")
+            raise DownloadError("Aucune dalle IGN, et pas de bbox WGS84 pour le fallback Copernicus", code="dem_unavailable")
         logger.info("aucune dalle IGN, fallback Copernicus GLO-30")
         return get_dem_copernicus(bbox_wgs84, bbox_l93, resolution,
                                   progress_callback=progress_callback)
@@ -359,7 +377,7 @@ def get_dem(bbox_l93, resolution=1.0, cache_dir=None, progress_callback=None,
             time.sleep(0.2)  # courtoisie API
 
     if not tile_paths:
-        raise DownloadError("Aucune dalle telechargee avec succes")
+        raise DownloadError("Aucune dalle telechargee avec succes", code="dem_unavailable")
 
     if progress_callback:
         progress_callback("download", len(features), len(features))

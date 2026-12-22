@@ -309,77 +309,73 @@ def save_radiation_cache(bbox_l93, resolution, month, daily_rad):
 # ============================================================
 
 def get_radiation_cost(dem, slope_deg, aspect_deg, resolution, bbox_l93, bbox_wgs84, month):
-    """Pipeline complet radiation. Retourne facteur de cout, ou None si echec."""
-    try:
-        # centre bbox en WGS84 pour la position solaire
-        lat = (bbox_wgs84["lat_min"] + bbox_wgs84["lat_max"]) / 2.0
-        lon = (bbox_wgs84["lon_min"] + bbox_wgs84["lon_max"]) / 2.0
+    """Pipeline complet radiation. Retourne le facteur de cout, leve si echec
+    (le pipeline retombe alors sur f_aspect et le signale)."""
+    # centre bbox en WGS84 pour la position solaire
+    lat = (bbox_wgs84["lat_min"] + bbox_wgs84["lat_max"]) / 2.0
+    lon = (bbox_wgs84["lon_min"] + bbox_wgs84["lon_max"]) / 2.0
 
-        # resolution de travail pour les horizons
-        work_res = max(resolution, RADIATION_DEM_RESOLUTION)
-        scale = resolution / work_res
+    # resolution de travail pour les horizons
+    work_res = max(resolution, RADIATION_DEM_RESOLUTION)
+    scale = resolution / work_res
 
-        if scale < 1.0:
-            # downsampler le DEM pour les horizons
-            dem_low = zoom(dem, scale, order=1)
-            slope_low = zoom(slope_deg, scale, order=1)
-            aspect_low = zoom(aspect_deg, scale, order=0)  # nearest pour aspect
-        else:
-            dem_low = dem
-            slope_low = slope_deg
-            aspect_low = aspect_deg
-            work_res = resolution
+    if scale < 1.0:
+        # downsampler le DEM pour les horizons
+        dem_low = zoom(dem, scale, order=1)
+        slope_low = zoom(slope_deg, scale, order=1)
+        aspect_low = zoom(aspect_deg, scale, order=0)  # nearest pour aspect
+    else:
+        dem_low = dem
+        slope_low = slope_deg
+        aspect_low = aspect_deg
+        work_res = resolution
 
-        # horizons (cache permanent)
-        horizons = load_horizon_cache(bbox_l93, work_res)
-        if horizons is not None:
-            # verif taille compatible
-            if horizons.shape[1:] != dem_low.shape:
-                logger.info("horizon cache shape mismatch, recalcul")
-                horizons = None
+    # horizons (cache permanent)
+    horizons = load_horizon_cache(bbox_l93, work_res)
+    if horizons is not None:
+        # verif taille compatible
+        if horizons.shape[1:] != dem_low.shape:
+            logger.info("horizon cache shape mismatch, recalcul")
+            horizons = None
 
-        if horizons is None:
-            logger.info("computing horizon angles (%dx%d, res=%.1fm, %d azimuths)",
-                        dem_low.shape[0], dem_low.shape[1], work_res, RADIATION_N_AZIMUTHS)
-            horizons = compute_horizon_angles(dem_low, work_res, RADIATION_N_AZIMUTHS)
-            save_horizon_cache(bbox_l93, work_res, horizons)
-        else:
-            logger.info("horizon cache hit (%dx%d)", dem_low.shape[0], dem_low.shape[1])
+    if horizons is None:
+        logger.info("computing horizon angles (%dx%d, res=%.1fm, %d azimuths)",
+                    dem_low.shape[0], dem_low.shape[1], work_res, RADIATION_N_AZIMUTHS)
+        horizons = compute_horizon_angles(dem_low, work_res, RADIATION_N_AZIMUTHS)
+        save_horizon_cache(bbox_l93, work_res, horizons)
+    else:
+        logger.info("horizon cache hit (%dx%d)", dem_low.shape[0], dem_low.shape[1])
 
-        # radiation journaliere (cache mensuel)
-        daily_rad = load_radiation_cache(bbox_l93, work_res, month)
-        if daily_rad is not None and daily_rad.shape != dem_low.shape:
-            daily_rad = None
+    # radiation journaliere (cache mensuel)
+    daily_rad = load_radiation_cache(bbox_l93, work_res, month)
+    if daily_rad is not None and daily_rad.shape != dem_low.shape:
+        daily_rad = None
 
-        if daily_rad is None:
-            # jour representatif = 15 du mois
-            doy = _month_to_doy(month)
-            logger.info("computing daily radiation (doy=%d, lat=%.2f, lon=%.2f)", doy, lat, lon)
-            daily_rad = daily_radiation(dem_low, slope_low, aspect_low, work_res,
-                                        lat, lon, doy, horizon_angles=horizons)
-            save_radiation_cache(bbox_l93, work_res, month, daily_rad)
-        else:
-            logger.info("radiation cache hit (month=%d)", month)
+    if daily_rad is None:
+        # jour representatif = 15 du mois
+        doy = _month_to_doy(month)
+        logger.info("computing daily radiation (doy=%d, lat=%.2f, lon=%.2f)", doy, lat, lon)
+        daily_rad = daily_radiation(dem_low, slope_low, aspect_low, work_res,
+                                    lat, lon, doy, horizon_angles=horizons)
+        save_radiation_cache(bbox_l93, work_res, month, daily_rad)
+    else:
+        logger.info("radiation cache hit (month=%d)", month)
 
-        # upsampler si necessaire
-        if daily_rad.shape != dem.shape:
-            up_scale = (dem.shape[0] / daily_rad.shape[0],
-                        dem.shape[1] / daily_rad.shape[1])
-            daily_rad = zoom(daily_rad, up_scale, order=1)
+    # upsampler si necessaire
+    if daily_rad.shape != dem.shape:
+        up_scale = (dem.shape[0] / daily_rad.shape[0],
+                    dem.shape[1] / daily_rad.shape[1])
+        daily_rad = zoom(daily_rad, up_scale, order=1)
 
-        # masque nodata sur slope original
-        from alpineroute.config import NODATA_VALUE
-        nodata = (slope_deg == NODATA_VALUE) | np.isnan(slope_deg)
-        slope_clean = np.where(nodata, 0, slope_deg)
-        dem_clean = np.where(nodata, 0, dem)
+    # masque nodata sur slope original
+    from alpineroute.config import NODATA_VALUE
+    nodata = (slope_deg == NODATA_VALUE) | np.isnan(slope_deg)
+    slope_clean = np.where(nodata, 0, slope_deg)
+    dem_clean = np.where(nodata, 0, dem)
 
-        cost = compute_radiation_cost(daily_rad, slope_clean, dem_clean, month)
-        logger.info("radiation cost computed: range [%.2f, %.2f]", cost.min(), cost.max())
-        return cost
-
-    except Exception as e:
-        logger.warning("radiation fallback to aspect: %s", e)
-        return None
+    cost = compute_radiation_cost(daily_rad, slope_clean, dem_clean, month)
+    logger.info("radiation cost computed: range [%.2f, %.2f]", cost.min(), cost.max())
+    return cost
 
 
 def _month_to_doy(month):

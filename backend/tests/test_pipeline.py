@@ -151,7 +151,7 @@ class TestPipelineIntegration:
         if max(dplus, dminus) > 500:
             assert "warnings" in result
             assert len(result["warnings"]) > 0
-            assert "isotrope" in result["warnings"][0].lower()
+            assert "isotrope" in result["warnings"][0]["message"].lower()
 
     @patch("alpineroute.pipeline.valhalla_available", return_value=False)
     @patch("alpineroute.pipeline.get_barrier_masks", return_value=None)

@@ -16,13 +16,15 @@ import gpxpy
 import gpxpy.gpx
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse, Response, FileResponse
+from fastapi.responses import StreamingResponse, Response, FileResponse, JSONResponse
 
 from alpineroute.config import DEM_CACHE_DIR, COST_CACHE_DIR, DB_PATH, CORS_ORIGINS, CRS_WGS84, NODATA_VALUE, GPX_DIR
 from alpineroute.api.models import RouteRequest, ZoneCreate, ZoneUpdate
 from alpineroute import pipeline as _pipeline
 from alpineroute.pipeline import run_pipeline
-from alpineroute.utils import PointOutOfBoundsError, DownloadError
+from alpineroute.utils import (
+    PointOutOfBoundsError, DownloadError, DataNotFoundError, ValhallaError, GridTooLargeError,
+)
 from alpineroute.cost.glacier import find_rgi_shapefiles, load_and_clip_rgi
 from alpineroute.db.schema import init_db
 from alpineroute.db.crud import (
@@ -85,19 +87,43 @@ async def health():
     return {"status": "ok"}
 
 
+# textes montres a l'utilisateur, par code (jamais str(e) d'une erreur interne)
+_ERROR_TEXT = {
+    "dem_unavailable": "Le modèle de terrain IGN est indisponible pour le moment. Réessayer plus tard.",
+    "download_failed": "Une source de données est indisponible pour le moment. Réessayer plus tard.",
+    "data_unavailable": "Données de terrain manquantes sur le serveur.",
+    "network_unavailable": "Le routage sur sentiers est indisponible pour le moment.",
+    "point_out_of_bounds": "Point de départ ou d'arrivée hors de la zone de calcul.",
+    "internal_error": "Erreur interne du calcul.",
+}
+
+
+def _error_info(e):
+    """exception -> (statut http, code, texte lisible)."""
+    code = getattr(e, "code", None)
+    if isinstance(e, GridTooLargeError):
+        return 400, e.code, str(e)  # message utile (resolution conseillee), sans url
+    if isinstance(e, PointOutOfBoundsError):
+        return 400, e.code, _ERROR_TEXT[e.code]
+    if isinstance(e, (DownloadError, DataNotFoundError, ValhallaError)):
+        return 502, code, _ERROR_TEXT.get(code, _ERROR_TEXT["download_failed"])
+    if isinstance(e, ValueError):
+        return 400, "invalid_request", str(e)
+    return 500, "internal_error", _ERROR_TEXT["internal_error"]
+
+
 @app.post("/calculate")
 async def calculate(req: RouteRequest):
     loop = asyncio.get_event_loop()
     try:
         result = await loop.run_in_executor(executor, run_pipeline, req)
-    except PointOutOfBoundsError as e:
-        raise HTTPException(400, str(e))
-    except DownloadError as e:
-        raise HTTPException(502, str(e))
-    except ValueError as e:
-        raise HTTPException(400, str(e))
-    except RuntimeError as e:
-        raise HTTPException(500, str(e))
+    except Exception as e:
+        status, code, text = _error_info(e)
+        if status >= 500:
+            logger.exception("pipeline error (%s)", code)
+        else:
+            logger.info("pipeline refuse (%s): %s", code, e)
+        return JSONResponse(status_code=status, content={"detail": text, "code": code})
 
     return result
 
@@ -125,7 +151,8 @@ async def calculate_async(req: RouteRequest):
             )
         except Exception as e:
             logger.exception("pipeline error job %s", job_id)
-            jobs[job_id].update(status="error", message=str(e))
+            _, code, text = _error_info(e)
+            jobs[job_id].update(status="error", message=text, code=code)
 
     t = threading.Thread(target=_worker, daemon=True)
     t.start()
@@ -152,6 +179,8 @@ async def progress_sse(job_id: str):
                 }
                 if status == "completed" and "result" in job:
                     payload["result"] = job["result"]
+                if status == "error":
+                    payload["code"] = job.get("code", "internal_error")
                 yield f"data: {json.dumps(payload)}\n\n"
                 last_pct = pct
                 last_status = status

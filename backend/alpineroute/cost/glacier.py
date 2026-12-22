@@ -7,6 +7,7 @@ import geopandas as gpd
 from rasterio.features import rasterize
 
 from alpineroute.config import RGI_DIR, CRS_L93
+from alpineroute.utils import DataNotFoundError
 
 logger = logging.getLogger(__name__)
 
@@ -56,21 +57,15 @@ def rasterize_glaciers(gdf, transform, shape):
 
 def get_glacier_mask(bbox_l93, transform, shape):
     """Pipeline complet: find shp -> load/clip -> rasterize.
-    Retourne None si pas de data RGI dispo."""
-    try:
-        shp_files = find_rgi_shapefiles()
-        if not shp_files:
-            logger.warning("pas de shapefiles RGI dans %s", RGI_DIR)
-            return None
+    None = aucun glacier dans la bbox. Leve si les donnees RGI manquent ou plantent."""
+    shp_files = find_rgi_shapefiles()
+    if not shp_files:
+        raise DataNotFoundError(f"pas de shapefiles RGI dans {RGI_DIR}")
 
-        # prend le premier shp (region 11 normalement)
-        gdf = load_and_clip_rgi(shp_files[0], bbox_l93)
-        if len(gdf) == 0:
-            logger.info("aucun glacier dans la bbox")
-            return None
-
-        return rasterize_glaciers(gdf, transform, shape)
-
-    except Exception as e:
-        logger.warning("glacier mask echec (non bloquant): %s", e)
+    # prend le premier shp (region 11 normalement)
+    gdf = load_and_clip_rgi(shp_files[0], bbox_l93)
+    if len(gdf) == 0:
+        logger.info("aucun glacier dans la bbox")
         return None
+
+    return rasterize_glaciers(gdf, transform, shape)

@@ -1,6 +1,6 @@
 # cache surface de cout pre-calculee
 # evite de recalculer DEM + terrain + worldcover + glacier a chaque requete
-# cle = hash(bbox_arrondi + resolution + mois)
+# cle = hash(bbox + resolution + mois + acclimatized + sources des couches)
 
 import os
 import json
@@ -11,16 +11,28 @@ import logging
 import numpy as np
 from rasterio.transform import Affine
 
-from alpineroute.config import COST_CACHE_DIR, COST_CACHE_MAX_AGE_DAYS, COST_CACHE_VERSION
+from alpineroute.config import (
+    COST_CACHE_DIR, COST_CACHE_MAX_AGE_DAYS, COST_CACHE_VERSION,
+    WFS_TYPENAME, WORLDCOVER_URL_PATTERN, COPERNICUS_S3_BASE, RGI_DIR,
+)
 
 logger = logging.getLogger(__name__)
 
 
-def cost_cache_key(bbox_l93, resolution, month):
-    """Hash sha256 de la bbox arrondie + resolution + mois."""
+def _sources_signature():
+    # provenance des couches : si une source change -> nouvelle entree
+    rgi = ""
+    if os.path.isdir(RGI_DIR):
+        rgi = ",".join(sorted(f for _, _, fs in os.walk(RGI_DIR) for f in fs if f.endswith(".shp")))
+    return f"{WFS_TYPENAME}|{COPERNICUS_S3_BASE}|{WORLDCOVER_URL_PATTERN}|{rgi}"
+
+
+def cost_cache_key(bbox_l93, resolution, month, acclimatized=True):
+    """Hash sha256 de tout ce qui entre dans cached_base."""
     raw = (f"{bbox_l93['xmin']:.0f}_{bbox_l93['ymin']:.0f}_"
            f"{bbox_l93['xmax']:.0f}_{bbox_l93['ymax']:.0f}_"
-           f"{resolution}_{month}")
+           f"{resolution}_{month}_acc{int(bool(acclimatized))}_"
+           f"{_sources_signature()}")
     return hashlib.sha256(raw.encode()).hexdigest()[:16]
 
 
@@ -70,7 +82,8 @@ def get_cached_cost(cache_key):
 
 
 def save_cost_cache(cache_key, cached_base, slope_deg, dem, glacier_mask,
-                    nodata_mask, transform, bbox_l93, resolution, month):
+                    nodata_mask, transform, bbox_l93, resolution, month,
+                    extra_meta=None):
     """Sauvegarde la base pre-calculee + metadata."""
     os.makedirs(COST_CACHE_DIR, exist_ok=True)
     npz_path = os.path.join(COST_CACHE_DIR, f"{cache_key}.npz")
@@ -100,6 +113,8 @@ def save_cost_cache(cache_key, cached_base, slope_deg, dem, glacier_mask,
             "created": time.time(),
             "version": COST_CACHE_VERSION,
         }
+        if extra_meta:
+            meta.update(extra_meta)
         with open(meta_path, "w") as f:
             json.dump(meta, f)
 

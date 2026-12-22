@@ -11,15 +11,31 @@ from alpineroute.db.schema import init_db
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "integration: needs external services")
+    config.addinivalue_line("markers", "real_cost_cache: vrai cache de cout, dans un dossier tmp")
 
 
 @pytest.fixture(autouse=True)
-def _no_cost_cache():
+def _no_cost_cache(request, tmp_path):
     """Desactive le cache cost surface dans tous les tests pipeline.
-    Evite qu'un cache reel interfere avec les mocks."""
+    Evite qu'un cache reel interfere avec les mocks.
+    Marqueur real_cost_cache -> vrai cache mais dans tmp_path."""
+    if request.node.get_closest_marker("real_cost_cache"):
+        cache_dir = str(tmp_path / "cost_cache")
+        with patch("alpineroute.cost.cache.COST_CACHE_DIR", cache_dir):
+            yield cache_dir
+        return
     with patch("alpineroute.pipeline.get_cached_cost", return_value=None), \
          patch("alpineroute.pipeline.save_cost_cache"):
         yield
+
+
+@pytest.fixture(autouse=True)
+def _reset_last_surfaces():
+    # etat global du pipeline (calques front) : sinon fuite d'un test a l'autre
+    yield
+    from alpineroute import pipeline
+    pipeline._last_cost_surface.clear()
+    pipeline._last_dem_surface.clear()
 
 
 # -- DEM synthetiques --

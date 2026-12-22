@@ -20,6 +20,7 @@ from alpineroute.config import (
     MAX_RETRIES, RETRY_DELAY,
 )
 from alpineroute.utils import l93_to_wgs84
+from alpineroute.http_client import HEADERS
 
 logger = logging.getLogger(__name__)
 
@@ -92,7 +93,8 @@ out geom;"""
         # rotation endpoint: chaque tentative sur un serveur different
         url = OVERPASS_URLS[attempt % len(OVERPASS_URLS)]
         try:
-            resp = httpx.post(url, data={"data": query}, timeout=OVERPASS_TIMEOUT + 10)
+            resp = httpx.post(url, data={"data": query}, headers=HEADERS,
+                               timeout=OVERPASS_TIMEOUT + 10)
             resp.raise_for_status()
             break
         except Exception as e:
@@ -269,16 +271,12 @@ def rasterize_trail_cost(gdf, transform, shape, resolution=1.0):
 
 def get_trail_cost(bbox_l93, transform, shape, resolution=1.0):
     """Pipeline complet trails: download -> classify -> rasterize.
-    Retourne None si echec (non bloquant)."""
-    try:
-        gdf = download_trails(bbox_l93)
-        gdf = classify_trails(gdf)
-        raster = rasterize_trail_cost(gdf, transform, shape, resolution=resolution)
-        logger.info("trail cost ready: %s", raster.shape)
-        return raster
-    except Exception as e:
-        logger.warning("trails echec (non bloquant): %s", e)
-        return None
+    Leve si echec (couche optionnelle, geree par le pipeline)."""
+    gdf = download_trails(bbox_l93)
+    gdf = classify_trails(gdf)
+    raster = rasterize_trail_cost(gdf, transform, shape, resolution=resolution)
+    logger.info("trail cost ready: %s", raster.shape)
+    return raster
 
 
 def get_trail_gdf(bbox_l93):

@@ -16,7 +16,7 @@ from alpineroute.config import (
 from alpineroute.utils import (
     compute_bbox, load_dem, wgs84_to_pixel, pixel_to_l93,
     compute_path_stats, reproject_to_wgs84,
-    PointOutOfBoundsError, DownloadError,
+    PointOutOfBoundsError, DownloadError, GridTooLargeError,
 )
 from alpineroute.dem.download import get_dem
 from alpineroute.dem.terrain import compute_slope_aspect, compute_roughness
@@ -121,6 +121,37 @@ def _try_valhalla_egress(from_wgs84, to_wgs84):
     return vr
 
 
+# couches optionnelles : panne = calcul sans elle + avertissement, et pas de cache
+_LAYER_LABELS = {
+    "landcover": "occupation du sol",
+    "glacier": "glaciers",
+    "radiation": "ensoleillement",
+    "osm_trails": "sentiers OSM",
+    "osm_barriers": "obstacles OSM",
+    "segments": "segments enregistrés",
+    "user_zones": "zones personnelles",
+}
+
+
+def _optional_layer(name, degraded, fn, *args, **kwargs):
+    """Appelle fn ; si ca plante, note la couche dans degraded et renvoie None."""
+    try:
+        return fn(*args, **kwargs)
+    except Exception as e:
+        logger.warning("couche %s indisponible (non bloquant): %s", name, e)
+        degraded.append(name)
+        return None
+
+
+def _layers_warning(degraded):
+    labels = ", ".join(_LAYER_LABELS.get(n, n) for n in degraded)
+    return {
+        "code": "layer_unavailable",
+        "message": f"Calcul fait sans : {labels} (source indisponible).",
+        "layers": list(degraded),
+    }
+
+
 def _wrap_dem_progress(callback):
     """Convertit le callback get_dem(step, i, n) en progress global."""
     if callback is None:
@@ -192,6 +223,7 @@ def run_pipeline(req, progress_callback=None):
     start = (req.start_lat, req.start_lon)
     end = (req.end_lat, req.end_lon)
     warnings = []
+    degraded = []
 
     # -- 0. tentative reseau (Valhalla)
     _progress(progress_callback, "network", 0)
@@ -211,7 +243,8 @@ def run_pipeline(req, progress_callback=None):
         end_ok = _in_coverage(end[0], end[1])
         if not start_ok or not end_ok:
             logger.warning("hors couverture PBF: start_ok=%s end_ok=%s", start_ok, end_ok)
-            warnings.append("Point(s) hors couverture Valhalla, routage raster.")
+            warnings.append({"code": "valhalla_out_of_coverage",
+                             "message": "Point(s) hors couverture Valhalla, routage raster."})
             valhalla_up = False
 
     if valhalla_up:
@@ -735,7 +768,7 @@ def run_pipeline(req, progress_callback=None):
     if est_pixels > MAX_GRID_PIXELS:
         bbox_area = width_m * height_m
         rec_res = math.ceil(math.sqrt(bbox_area / MAX_GRID_PIXELS))
-        raise ValueError(
+        raise GridTooLargeError(
             f"grille estimee trop grande: ~{est_pixels/1e6:.0f}M px "
             f"(max {MAX_GRID_PIXELS/1e6:.0f}M). "
             f"Reduire la zone ou augmenter la resolution (recommande: {rec_res}m+)."
@@ -745,7 +778,7 @@ def run_pipeline(req, progress_callback=None):
     if use_aniso and est_pixels > MAX_GRID_PIXELS_ANISO:
         bbox_area = width_m * height_m
         rec_res = math.ceil(math.sqrt(bbox_area / MAX_GRID_PIXELS_ANISO))
-        raise ValueError(
+        raise GridTooLargeError(
             f"grille estimee trop grande pour le mode precis: ~{est_pixels/1e6:.0f}M px "
             f"(max {MAX_GRID_PIXELS_ANISO/1e6:.0f}M). "
             f"Resolution recommandee: {rec_res}m ou plus."
@@ -753,7 +786,7 @@ def run_pipeline(req, progress_callback=None):
 
     # -- 1b. cache surface de cout
     _progress(progress_callback, "cache", 0)
-    cache_key = cost_cache_key(bbox_l93, req.resolution, req.month)
+    cache_key = cost_cache_key(bbox_l93, req.resolution, req.month, req.acclimatized)
     cached = get_cached_cost(cache_key)
     _progress(progress_callback, "cache", 1.0)
 
@@ -780,9 +813,11 @@ def run_pipeline(req, progress_callback=None):
 
         # trails/barriers/segments toujours frais (changent plus souvent)
         _progress(progress_callback, "osm", 0)
-        trail_cost = get_trail_cost(bbox_l93, transform, dem.shape, resolution=req.resolution)
+        trail_cost = _optional_layer("osm_trails", degraded, get_trail_cost,
+                                     bbox_l93, transform, dem.shape, resolution=req.resolution)
         _progress(progress_callback, "osm", 0.5)
-        barrier_masks = get_barrier_masks(bbox_l93, transform, dem.shape)
+        barrier_masks = _optional_layer("osm_barriers", degraded, get_barrier_masks,
+                                        bbox_l93, transform, dem.shape)
         _progress(progress_callback, "osm", 0.8)
 
         segments_loaded = False
@@ -795,6 +830,7 @@ def run_pipeline(req, progress_callback=None):
                 segments_loaded = True
         except Exception as e:
             logger.warning("segments terrain echec (non bloquant): %s", e)
+            degraded.append("segments")
         _progress(progress_callback, "osm", 1.0)
 
         # assembler la surface complete depuis le cache
@@ -803,20 +839,20 @@ def run_pipeline(req, progress_callback=None):
             base_cost = cached_base.copy()
             if trail_cost is not None:
                 on_trail = trail_cost < 1.0
-                trail_base = compute_altitude_cost(dem) * trail_cost
+                trail_base = compute_altitude_cost(dem, req.acclimatized) * trail_cost
                 base_cost = np.where(on_trail, trail_base, base_cost * trail_cost)
             base_cost[nodata_mask] = np.inf
             cost_for_display = f_slope * cached_base
             if trail_cost is not None:
                 on_trail = trail_cost < 1.0
-                trail_only = f_slope * compute_altitude_cost(dem) * trail_cost
+                trail_only = f_slope * compute_altitude_cost(dem, req.acclimatized) * trail_cost
                 cost_for_display = np.where(on_trail, trail_only, cost_for_display * trail_cost)
             cost_for_display[nodata_mask] = NODATA_VALUE
         else:
             cost_for_display = f_slope * cached_base
             if trail_cost is not None:
                 on_trail = trail_cost < 1.0
-                trail_only = f_slope * compute_altitude_cost(dem) * trail_cost
+                trail_only = f_slope * compute_altitude_cost(dem, req.acclimatized) * trail_cost
                 cost_for_display = np.where(on_trail, trail_only, cost_for_display * trail_cost)
             cost_for_display[nodata_mask] = NODATA_VALUE
             base_cost = None
@@ -840,14 +876,14 @@ def run_pipeline(req, progress_callback=None):
 
         if dem.size > MAX_GRID_PIXELS:
             rec_res = math.ceil(math.sqrt(dem.size * req.resolution**2 / MAX_GRID_PIXELS))
-            raise ValueError(
+            raise GridTooLargeError(
                 f"grille trop grande: {dem.size/1e6:.0f}M px (max {MAX_GRID_PIXELS/1e6:.0f}M). "
                 f"Reduire la zone ou passer a {rec_res}m+."
             )
 
         if use_aniso and dem.size > MAX_GRID_PIXELS_ANISO:
             rec_res = math.ceil(math.sqrt(dem.size * req.resolution**2 / MAX_GRID_PIXELS_ANISO))
-            raise ValueError(
+            raise GridTooLargeError(
                 f"grille trop grande pour le mode precis: {dem.size/1e6:.0f}M px "
                 f"(max {MAX_GRID_PIXELS_ANISO/1e6:.0f}M). "
                 f"Resolution recommandee: {rec_res}m ou plus."
@@ -862,13 +898,14 @@ def run_pipeline(req, progress_callback=None):
 
         # -- 4. worldcover
         _progress(progress_callback, "worldcover", 0)
-        landcover = get_landcover_cost(bbox_wgs84, bbox_l93, dem.shape,
-                                        dst_transform=transform)
+        landcover = _optional_layer("landcover", degraded, get_landcover_cost,
+                                    bbox_wgs84, bbox_l93, dem.shape, dst_transform=transform)
         _progress(progress_callback, "worldcover", 1.0)
 
         # -- 5. glacier
         _progress(progress_callback, "glacier", 0)
-        glacier_mask = get_glacier_mask(bbox_l93, transform, dem.shape)
+        glacier_mask = _optional_layer("glacier", degraded, get_glacier_mask,
+                                       bbox_l93, transform, dem.shape)
         if glacier_mask is not None:
             n_gl = int(glacier_mask.sum())
             from alpineroute.config import (
@@ -884,8 +921,9 @@ def run_pipeline(req, progress_callback=None):
 
         # -- 5c. radiation solaire (remplace f_aspect si dispo)
         _progress(progress_callback, "radiation", 0)
-        radiation_cost = get_radiation_cost(dem, slope, aspect, req.resolution,
-                                            bbox_l93, bbox_wgs84, req.month)
+        radiation_cost = _optional_layer("radiation", degraded, get_radiation_cost,
+                                         dem, slope, aspect, req.resolution,
+                                         bbox_l93, bbox_wgs84, req.month)
         if radiation_cost is not None:
             logger.info("radiation: modele physique actif")
         else:
@@ -894,11 +932,13 @@ def run_pipeline(req, progress_callback=None):
 
         # -- 5b. OSM trails + barriers
         _progress(progress_callback, "osm", 0)
-        trail_cost = get_trail_cost(bbox_l93, transform, dem.shape, resolution=req.resolution)
+        trail_cost = _optional_layer("osm_trails", degraded, get_trail_cost,
+                                     bbox_l93, transform, dem.shape, resolution=req.resolution)
         if trail_cost is None:
             logger.warning("ATTENTION: trail_cost=None, aucun sentier OSM ne sera utilise pour le pathfinding")
         _progress(progress_callback, "osm", 0.5)
-        barrier_masks = get_barrier_masks(bbox_l93, transform, dem.shape)
+        barrier_masks = _optional_layer("osm_barriers", degraded, get_barrier_masks,
+                                        bbox_l93, transform, dem.shape)
         _progress(progress_callback, "osm", 0.8)
 
         segments_loaded = False
@@ -912,6 +952,7 @@ def run_pipeline(req, progress_callback=None):
                 logger.info("segments terrain: %d segments merged", len(segments))
         except Exception as e:
             logger.warning("segments terrain echec (non bloquant): %s", e)
+            degraded.append("segments")
 
         _progress(progress_callback, "osm", 1.0)
 
@@ -949,9 +990,13 @@ def run_pipeline(req, progress_callback=None):
         if landcover is not None:
             _cached_base *= landcover
 
-        # sauvegarder le cache
-        save_cost_cache(cache_key, _cached_base, slope, dem, glacier_mask,
-                        nodata_mask, transform, bbox_l93, req.resolution, req.month)
+        # sauvegarder le cache, sauf si une couche manque (sinon la panne reste figee 90 j)
+        if degraded:
+            logger.warning("cost cache non ecrit, couches degradees: %s", degraded)
+        else:
+            save_cost_cache(cache_key, _cached_base, slope, dem, glacier_mask,
+                            nodata_mask, transform, bbox_l93, req.resolution, req.month,
+                            extra_meta={"acclimatized": bool(req.acclimatized)})
         del _cached_base
 
         if use_aniso:
@@ -1002,7 +1047,9 @@ def run_pipeline(req, progress_callback=None):
     _progress(progress_callback, "zones", 0)
     try:
         user_zones = list_zones(DB_PATH, active_only=True)
-    except Exception:
+    except Exception as e:
+        logger.warning("zones utilisateur echec (non bloquant): %s", e)
+        degraded.append("user_zones")
         user_zones = []
 
     if user_zones:
@@ -1271,11 +1318,15 @@ def run_pipeline(req, progress_callback=None):
         dplus = routes[0]["properties"]["dplus_m"]
         dminus = routes[0]["properties"]["dminus_m"]
         if max(dplus, dminus) > ISOTROPIC_WARNING_DPLUS_M:
-            warnings.append(
-                f"Mode isotrope avec D+={dplus:.0f}m / D-={dminus:.0f}m : "
-                "le mode precis (anisotrope) donnerait un meilleur resultat "
-                "car il distingue montee et descente."
-            )
+            warnings.append({
+                "code": "isotropic_mode",
+                "message": (f"Mode isotrope avec D+={dplus:.0f}m / D-={dminus:.0f}m : "
+                            "le mode precis (anisotrope) donnerait un meilleur resultat "
+                            "car il distingue montee et descente."),
+            })
+
+    if degraded:
+        warnings.append(_layers_warning(degraded))
 
     layers_used = ["dem", "terrain"]
     if trail_cost is not None:
@@ -1312,6 +1363,7 @@ def run_pipeline(req, progress_callback=None):
         "strategy": effective_strategy,
         "valhalla_available": valhalla_up,
         "layers_used": layers_used,
+        "degraded_layers": degraded,
         "coverage": coverage,
     }
 

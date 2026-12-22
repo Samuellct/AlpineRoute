@@ -19,6 +19,7 @@ from alpineroute.config import (
     MAX_RETRIES, RETRY_DELAY,
 )
 from alpineroute.utils import l93_to_wgs84
+from alpineroute.http_client import HEADERS
 
 logger = logging.getLogger(__name__)
 
@@ -89,7 +90,8 @@ out geom;"""
     for attempt in range(MAX_RETRIES):
         url = OVERPASS_URLS[attempt % len(OVERPASS_URLS)]
         try:
-            resp = httpx.post(url, data={"data": query}, timeout=OVERPASS_TIMEOUT + 10)
+            resp = httpx.post(url, data={"data": query}, headers=HEADERS,
+                               timeout=OVERPASS_TIMEOUT + 10)
             resp.raise_for_status()
             break
         except Exception as e:
@@ -179,12 +181,8 @@ def build_barrier_masks(gdf, transform, shape):
 
 def get_barrier_masks(bbox_l93, transform, shape):
     """Pipeline complet barriers: download -> build masks.
-    Retourne None si echec (non bloquant)."""
-    try:
-        gdf = download_barriers(bbox_l93)
-        masks = build_barrier_masks(gdf, transform, shape)
-        logger.info("barrier masks ready: %s", shape)
-        return masks
-    except Exception as e:
-        logger.warning("barriers echec (non bloquant): %s", e)
-        return None
+    Leve si echec (couche optionnelle, geree par le pipeline)."""
+    gdf = download_barriers(bbox_l93)
+    masks = build_barrier_masks(gdf, transform, shape)
+    logger.info("barrier masks ready: %s", shape)
+    return masks
