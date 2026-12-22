@@ -6,12 +6,15 @@ import RouteStats from './RouteStats'
 import ExportButtons from './ExportButtons'
 import ZonePanel from './ZonePanel'
 import HistoryPanel from './HistoryPanel'
+import HikerProfileDialog from './HikerProfileDialog'
 
 export default function Sidebar() {
   const { state, dispatch } = useApp()
 
   return (
     <>
+      <HikerProfileDialog />
+
       {/* toggle button -- toujours visible */}
       <button
         onClick={() => dispatch({ type: 'TOGGLE_SIDEBAR' })}

@@ -174,7 +174,10 @@ STREAM_CROSSING_PENALTY = 6.0     # penalite traversee torrent hors pont
 # ---- Valhalla (routage reseau) ----
 VALHALLA_BASE_URL = os.environ.get("ALPINEROUTE_VALHALLA_URL", "http://localhost:8002")  # conteneur Docker
 VALHALLA_TIMEOUT_S = 30           # timeout appel /route (sec)
-VALHALLA_MAX_HIKING_DIFFICULTY = 6   # echelle 0-6 Valhalla pr les chemins T1-T6 osm
+VALHALLA_MAX_HIKING_DIFFICULTY = 4   # echelle 1-6 = T1-T6 (sac_scale osm) ; defaut si pas de profil, avant 6 = T6 ouvert sans le dire
+PROFILE_MAX_EXCLUDE_LOCATIONS = 50   # limite valhalla par defaut (service_limits.max_exclude_locations)
+PROFILE_MAX_REROUTES = 3             # tours d'exclusion des troncons hors profil
+VIA_FERRATA_IDS_PATH = os.path.join(DATA_DIR, "osm", "via_ferrata_ids.json")  # cf backend/scripts/extract_via_ferrata.py
 VALHALLA_ELEVATION_INTERVAL_M = 30  # pas d'echantillonnage altitude le long de la route (m)
 VALHALLA_PBF_URL = "http://download.geofabrik.de/europe/alps-latest.osm.pbf"  # PBF Geofabrik Alps
 VALHALLA_DETOUR_THRESHOLD = 3.0   # ratio dist_valhalla / vol_oiseau

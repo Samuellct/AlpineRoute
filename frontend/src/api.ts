@@ -1,10 +1,10 @@
 // appels API backend
 import type {
-  RouteResult, RouteParams, SSEMessage, MarkerPoint,
+  RouteResult, RouteParams, SSEMessage, MarkerPoint, HikerProfile,
   RouteSummary, RouteDetail, UserZone, ZoneCreatePayload,
 } from './types'
 
-function buildBody(start: MarkerPoint, end: MarkerPoint, params: RouteParams) {
+function buildBody(start: MarkerPoint, end: MarkerPoint, params: RouteParams, profile: HikerProfile) {
   return {
     start_lat: start.lat,
     start_lon: start.lng,
@@ -15,17 +15,18 @@ function buildBody(start: MarkerPoint, end: MarkerPoint, params: RouteParams) {
     acclimatized: params.acclimatized,
     n_alternatives: params.n_alternatives,
     anisotropic: params.anisotropic,
+    profile,
   }
 }
 
 // lance le calcul async
 export async function calculateRouteAsync(
-  start: MarkerPoint, end: MarkerPoint, params: RouteParams,
+  start: MarkerPoint, end: MarkerPoint, params: RouteParams, profile: HikerProfile,
 ): Promise<string> {
   const resp = await fetch('/api/calculate-async', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(buildBody(start, end, params)),
+    body: JSON.stringify(buildBody(start, end, params, profile)),
   })
   if (!resp.ok) {
     const err = await resp.json().catch(() => ({ detail: resp.statusText }))
@@ -77,12 +78,12 @@ export function subscribeProgress(
 
 // fallback sync (pas de progress)
 export async function calculateRoute(
-  start: MarkerPoint, end: MarkerPoint, params: RouteParams,
+  start: MarkerPoint, end: MarkerPoint, params: RouteParams, profile: HikerProfile,
 ): Promise<RouteResult> {
   const resp = await fetch('/api/calculate', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(buildBody(start, end, params)),
+    body: JSON.stringify(buildBody(start, end, params, profile)),
   })
   if (!resp.ok) {
     const err = await resp.json().catch(() => ({ detail: resp.statusText }))

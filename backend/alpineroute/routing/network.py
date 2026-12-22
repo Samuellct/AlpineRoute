@@ -14,6 +14,7 @@ from alpineroute.config import (
 )
 from alpineroute.utils import ValhallaError, setup_logging
 from alpineroute.http_client import HEADERS
+from alpineroute.routing.profile import trace_edges
 
 log = setup_logging(__name__)
 
@@ -94,7 +95,8 @@ def valhalla_locate(point_wgs84, max_difficulty=None):
         return None
 
 
-def valhalla_route(start_wgs84, end_wgs84, max_difficulty=None):
+def valhalla_route(start_wgs84, end_wgs84, max_difficulty=None, exclude_locations=None,
+                   with_edges=True):
     """Calcule une route pieton Valhalla entre deux points WGS84 (lat, lon).
     Retourne dict {coords, distance_km, duration_s, shape_encoded} ou None si pas de route.
     Raise ValhallaError sur erreur reseau/serveur."""
@@ -115,6 +117,8 @@ def valhalla_route(start_wgs84, end_wgs84, max_difficulty=None):
         "units": "kilometers",
         "elevation_interval": VALHALLA_ELEVATION_INTERVAL_M,
     }
+    if exclude_locations:
+        payload["exclude_locations"] = exclude_locations
 
     try:
         r = httpx.post(
@@ -174,6 +178,8 @@ def valhalla_route(start_wgs84, end_wgs84, max_difficulty=None):
             "snap_end_m": snap_end_m,
             "elevations": elevations,
             "elevation_source": "valhalla" if elevations else None,
+            # sac_scale + way_id par troncon (None si trace_attributes echoue)
+            "edges": trace_edges(coords) if with_edges else None,
         }
     except (KeyError, IndexError) as e:
         raise ValhallaError(f"Reponse Valhalla inattendue: {e}")

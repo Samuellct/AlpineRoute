@@ -579,6 +579,15 @@ class TestPipelineGpxGraph:
                 "snap_start": (45.865, 6.865), "snap_end": (45.868, 6.868),
                 "snap_start_m": 10.0, "snap_end_m": 15.0,
             },
+            # meme reponse : appel libre puis appel plafonne par le profil
+            {
+                "coords": [(45.865, 6.865), (45.866, 6.866),
+                            (45.867, 6.867), (45.868, 6.868)],
+                "distance_km": 5.0, "duration_s": 3600,
+                "shape_encoded": "fake", "maneuvers": [],
+                "snap_start": (45.865, 6.865), "snap_end": (45.868, 6.868),
+                "snap_start_m": 10.0, "snap_end_m": 15.0,
+            },
             # 2e: approach
             {"coords": [(45.865, 6.865), (45.866, 6.866)],
              "distance_km": 0.3, "duration_s": 200},
@@ -634,6 +643,15 @@ class TestPipelineGpxGraph:
         mock_detour.side_effect = [True, True, False]
         mock_vroute.side_effect = [
             # 1er: main route -> detour
+            {
+                "coords": [(45.865, 6.865), (45.866, 6.866),
+                            (45.867, 6.867), (45.85, 6.93)],
+                "distance_km": 91.0, "duration_s": 36000,
+                "shape_encoded": "fake", "maneuvers": [],
+                "snap_start": (45.865, 6.865), "snap_end": (45.85, 6.93),
+                "snap_start_m": 10.0, "snap_end_m": 2500.0,
+            },
+            # meme reponse : appel libre puis appel plafonne par le profil
             {
                 "coords": [(45.865, 6.865), (45.866, 6.866),
                             (45.867, 6.867), (45.85, 6.93)],

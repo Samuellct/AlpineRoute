@@ -15,7 +15,7 @@ from alpineroute.config import (
 )
 from alpineroute.utils import (
     compute_bbox, load_dem, wgs84_to_pixel, pixel_to_l93,
-    compute_path_stats, reproject_to_wgs84,
+    compute_path_stats, reproject_to_wgs84, wgs84_to_l93,
     PointOutOfBoundsError, DownloadError, GridTooLargeError, RouteNotFoundError,
 )
 from alpineroute.dem.download import get_dem, read_dem_source
@@ -48,6 +48,10 @@ from alpineroute.routing.hybrid import (
 )
 from alpineroute.routing.gpx_graph import route_via_gpx, gpx_to_geojson_feature
 from alpineroute.routing.trail_graph import route_via_trail_graph
+from alpineroute.routing.profile import (
+    route_with_profile, max_difficulty as profile_max_difficulty,
+    via_ferrata_way_ids, glacier_polygons, summarize as summarize_violations,
+)
 from alpineroute.cost.trails import get_trail_gdf
 from alpineroute.alpine.segments import (
     load_segments_for_bbox, rasterize_segments, merge_trail_layers,
@@ -100,11 +104,11 @@ def _in_coverage(lat, lon):
     return s <= lat <= n and w <= lon <= e
 
 
-def _try_valhalla_egress(from_wgs84, to_wgs84):
+def _try_valhalla_egress(from_wgs84, to_wgs84, max_difficulty=None):
     """Tente un routage Valhalla depuis un point (potentiellement hors-reseau)
     vers une destination. Valide snap + detour. Retourne le resultat ou None."""
     try:
-        vr = valhalla_route(from_wgs84, to_wgs84)
+        vr = valhalla_route(from_wgs84, to_wgs84, max_difficulty=max_difficulty)
     except Exception:
         return None
     if vr is None:
@@ -119,6 +123,69 @@ def _try_valhalla_egress(from_wgs84, to_wgs84):
         logger.debug("egress snap start trop loin: %.0fm", vr["snap_start_m"])
         return None
     return vr
+
+
+# --- profil : donnees de controle des troncons (via ferrata, glaciers) ---
+
+def _profile_checker(profile):
+    """checks(coords) -> (vf_ids, glaciers) ; None = controle impossible. Memo par emprise."""
+    fetched = []           # [(emprise, glaciers)] deja charges pendant ce calcul
+    allow_climb = bool(getattr(profile, "climbing", False))
+    allow_glacier = bool(getattr(profile, "glacier", False))
+
+    def _inside(k, big):
+        return big[0] <= k[0] and big[1] <= k[1] and big[2] >= k[2] and big[3] >= k[3]
+
+    def checks(coords):
+        lats = [c[0] for c in coords]
+        lons = [c[1] for c in coords]
+        key = (min(lats), min(lons), max(lats), max(lons))
+        vf = set()
+        if not allow_climb:
+            try:
+                vf = via_ferrata_way_ids()
+            except Exception as e:
+                logger.warning("controle via ferrata impossible: %s", e)
+                vf = None
+        for big, gl in fetched:
+            if _inside(key, big):
+                return vf, gl
+        # marge ~2 km pr que les tours suivants retombent dans la meme emprise
+        key = (round(key[0] - 0.02, 3), round(key[1] - 0.03, 3),
+               round(key[2] + 0.02, 3), round(key[3] + 0.03, 3))
+        gl = None if not allow_glacier else []
+        if not allow_glacier:
+            try:
+                x1, y1 = wgs84_to_l93(key[1], key[0])
+                x2, y2 = wgs84_to_l93(key[3], key[2])
+                gl = glacier_polygons({"xmin": min(x1, x2), "ymin": min(y1, y2),
+                                       "xmax": max(x1, x2), "ymax": max(y1, y2)})
+            except Exception as e:
+                logger.warning("controle glacier impossible: %s", e)
+                gl = None
+        fetched.append((key, gl))
+        return vf, gl
+
+    return checks
+
+
+_PROFILE_REASON_TEXT = {
+    "grade": "cotation au-dessus du profil",
+    "via_ferrata": "via ferrata",
+    "glacier": "glacier",
+}
+
+
+def _out_of_profile_feature(free, free_viol, route_index):
+    f = valhalla_to_geojson_feature(free, route_index=route_index)
+    props = f["properties"]
+    props["is_optimal"] = False
+    props["out_of_profile"] = summarize_violations(free_viol)
+    # glacier_pct vaut 0 en dur en mode reseau : ici on connait les km sur glacier
+    gl_km = sum(v["km"] for v in props["out_of_profile"] if v["reason"] == "glacier")
+    if gl_km and props["distance_km"]:
+        props["glacier_pct"] = round(min(100.0, gl_km / props["distance_km"] * 100), 1)
+    return f
 
 
 # couches optionnelles : panne = calcul sans elle + avertissement, et pas de cache
@@ -240,6 +307,9 @@ def _run_pipeline(req, progress_callback=None):
     end = (req.end_lat, req.end_lon)
     warnings = []
     degraded = []
+    profile = getattr(req, "profile", None)
+    max_diff = profile_max_difficulty(profile)
+    oop = None  # itineraire libre qui sort du profil (alternative signalee)
 
     # -- 0. tentative reseau (Valhalla)
     _progress(progress_callback, "network", 0)
@@ -265,7 +335,21 @@ def _run_pipeline(req, progress_callback=None):
 
     if valhalla_up:
         try:
-            vr = valhalla_route(start, end)
+            prof = route_with_profile(
+                start, end, profile,
+                lambda s, e, max_difficulty, exclude_locations=None: valhalla_route(
+                    s, e, max_difficulty=max_difficulty, exclude_locations=exclude_locations),
+                _profile_checker(profile))
+            vr = prof["route"]
+            if prof["free"] is not None:
+                oop = prof
+            if prof["unchecked"]:
+                warnings.append({
+                    "code": "profile_check_incomplete",
+                    "message": "Contrôle du profil incomplet : "
+                               + ", ".join(_PROFILE_REASON_TEXT[r] for r in prof["unchecked"]) + ".",
+                    "reasons": prof["unchecked"],
+                })
 
             if vr is not None:
                 logger.info("valhalla: dist=%.2fkm snap_start=%.0fm snap_end=%.0fm",
@@ -310,11 +394,17 @@ def _run_pipeline(req, progress_callback=None):
                     # cas A: route Valhalla OK
                     strategy = "network"
                     valhalla_result = vr
+            elif (oop is not None and prof["route"] is None
+                  and oop["free"]["snap_start_m"] <= SNAP_MAX_DISTANCE_M
+                  and oop["free"]["snap_end_m"] <= SNAP_MAX_DISTANCE_M):
+                # rien sur sentiers dans le profil : pas d'itineraire principal,
+                # pas de bascule raster, l'itineraire hors profil en alternative signalee
+                strategy = "out_of_profile"
             else:
                 # CAS B: NoRoute / ghost / snap loin -> tenter hybride
-                hybrid_info = find_network_exit(start, end)
+                hybrid_info = find_network_exit(start, end, max_difficulty=max_diff)
                 if hybrid_info is None:
-                    hybrid_info = find_network_entry(start, end)
+                    hybrid_info = find_network_entry(start, end, max_difficulty=max_diff)
                 if hybrid_info is not None:
                     strategy = "hybrid"
                 else:
@@ -323,6 +413,28 @@ def _run_pipeline(req, progress_callback=None):
             strategy = "raster"
 
     _progress(progress_callback, "network", 1.0)
+    if strategy == "out_of_profile":
+        alt = _out_of_profile_feature(oop["free"], oop["free_viol"], route_index=0)
+        reasons = [r["reason"] for r in alt["properties"]["out_of_profile"]]
+        warnings.append({
+            "code": "no_route_in_profile",
+            "message": "Aucun itinéraire sur sentiers dans votre profil. Itinéraire hors profil : "
+                       + ", ".join(_PROFILE_REASON_TEXT[r] for r in reasons) + ".",
+            "reasons": reasons,
+        })
+        logger.info("hors profil: %s", alt["properties"]["out_of_profile"])
+        return {
+            "status": "out_of_profile",
+            "route": None,
+            "routes": [alt],
+            "n_routes": 1,
+            "computation_time_s": 0,
+            "strategy": "network",
+            "valhalla_available": True,
+            "layers_used": ["valhalla"],
+            "coverage": "full",
+            "warnings": warnings,
+        }
     logger.info("strategy=%s valhalla_up=%s hybrid_info=%s",
                 strategy, valhalla_up, "exit" if hybrid_info and "exit_point" in hybrid_info
                 else "entry" if hybrid_info else None)
@@ -346,11 +458,11 @@ def _run_pipeline(req, progress_callback=None):
         entry_p = gpx_result["entry_portal"]
         exit_p = gpx_result["exit_portal"]
         try:
-            approach_vr = valhalla_route(start, entry_p["osm_coords"])
+            approach_vr = valhalla_route(start, entry_p["osm_coords"], max_difficulty=max_diff)
         except Exception:
             approach_vr = None
         try:
-            egress_vr = valhalla_route(exit_p["osm_coords"], end)
+            egress_vr = valhalla_route(exit_p["osm_coords"], end, max_difficulty=max_diff)
         except Exception:
             egress_vr = None
 
@@ -484,7 +596,7 @@ def _run_pipeline(req, progress_callback=None):
             gpx_exit = gpx_result.get("gpx_exit_wgs84")
             if entry_p and gpx_exit:
                 try:
-                    approach_vr = valhalla_route(start, entry_p["osm_coords"])
+                    approach_vr = valhalla_route(start, entry_p["osm_coords"], max_difficulty=max_diff)
                 except Exception:
                     approach_vr = None
                 if approach_vr is not None and is_detour_excessive(
@@ -500,7 +612,7 @@ def _run_pipeline(req, progress_callback=None):
                 if approach_vr is not None:
                     # tenter egress Valhalla depuis la sortie GPX
                     # si le reseau OSM reprend de l'autre cote du gap
-                    egress_from_gpx = _try_valhalla_egress(gpx_exit, end)
+                    egress_from_gpx = _try_valhalla_egress(gpx_exit, end, max_difficulty=max_diff)
 
                     if egress_from_gpx is not None:
                         # upgrade partial -> full: Valhalla + GPX + Valhalla
@@ -629,12 +741,12 @@ def _run_pipeline(req, progress_callback=None):
             gpx_entry = gpx_result.get("gpx_entry_wgs84")
             if exit_p and gpx_entry:
                 # egress: portail -> destination
-                egress_vr = _try_valhalla_egress(exit_p["osm_coords"], end)
+                egress_vr = _try_valhalla_egress(exit_p["osm_coords"], end, max_difficulty=max_diff)
 
                 if egress_vr is not None:
                     # approach: start -> noeud GPX cote depart
                     try:
-                        approach_vr = valhalla_route(start, gpx_entry)
+                        approach_vr = valhalla_route(start, gpx_entry, max_difficulty=max_diff)
                     except Exception:
                         approach_vr = None
                     if approach_vr is not None and is_detour_excessive(
@@ -743,6 +855,17 @@ def _run_pipeline(req, progress_callback=None):
             "snap_start_m": round(valhalla_result.get("snap_start_m", 0), 1),
             "snap_end_m": round(valhalla_result.get("snap_end_m", 0), 1),
         }
+        if oop is not None:
+            alt = _out_of_profile_feature(oop["free"], oop["free_viol"], route_index=1)
+            reasons = [r["reason"] for r in alt["properties"]["out_of_profile"]]
+            result["routes"] = [feature, alt]
+            result["n_routes"] = 2
+            warnings.append({
+                "code": "out_of_profile_alternative",
+                "message": "Alternative hors profil : "
+                           + ", ".join(_PROFILE_REASON_TEXT[r] for r in reasons) + ".",
+                "reasons": reasons,
+            })
         if warnings:
             result["warnings"] = warnings
         if saved_route_id is not None:

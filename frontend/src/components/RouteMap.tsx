@@ -203,6 +203,23 @@ export default function RouteMap() {
         },
       })
 
+      // -- itineraires hors profil : pointilles orange --
+      map.addSource('oop-routes', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      })
+      map.addLayer({
+        id: 'oop-routes-line',
+        type: 'line',
+        source: 'oop-routes',
+        paint: {
+          'line-color': '#f97316',
+          'line-width': ['case', ['boolean', ['get', 'selected'], false], 5, 3.5],
+          'line-dasharray': [2, 1.5],
+          'line-opacity': 0.9,
+        },
+      })
+
       // -- route principale --
       map.addSource('route', {
         type: 'geojson',
@@ -256,22 +273,22 @@ export default function RouteMap() {
         },
       })
 
-      // clic sur route alternative
-      map.on('click', 'alt-routes-line', (e) => {
-        if (!e.features?.length) return
-        const props = e.features[0].properties
-        if (props && props.route_index != null) {
-          dispatch({ type: 'SELECT_ROUTE', index: props.route_index })
-        }
-      })
-
-      // curseur main sur les alt routes
-      map.on('mouseenter', 'alt-routes-line', () => {
-        map.getCanvas().style.cursor = 'pointer'
-      })
-      map.on('mouseleave', 'alt-routes-line', () => {
-        map.getCanvas().style.cursor = ''
-      })
+      // clic sur route alternative (grise ou hors profil)
+      for (const layer of ['alt-routes-line', 'oop-routes-line']) {
+        map.on('click', layer, (e) => {
+          if (!e.features?.length) return
+          const props = e.features[0].properties
+          if (props && props.route_index != null) {
+            dispatch({ type: 'SELECT_ROUTE', index: props.route_index })
+          }
+        })
+        map.on('mouseenter', layer, () => {
+          map.getCanvas().style.cursor = 'pointer'
+        })
+        map.on('mouseleave', layer, () => {
+          map.getCanvas().style.cursor = ''
+        })
+      }
     })
 
     mapRef.current = map
@@ -367,24 +384,35 @@ export default function RouteMap() {
 
     const routeSrc = map.getSource('route') as maplibregl.GeoJSONSource | undefined
     const altSrc = map.getSource('alt-routes') as maplibregl.GeoJSONSource | undefined
-    if (!routeSrc || !altSrc) return
+    const oopSrc = map.getSource('oop-routes') as maplibregl.GeoJSONSource | undefined
+    if (!routeSrc || !altSrc || !oopSrc) return
 
-    if (!state.routeResult) {
+    const selected = getSelectedRoute(state.routeResult, state.selectedRouteIndex)
+    if (!state.routeResult || !selected) {
       routeSrc.setData({ type: 'FeatureCollection', features: [] })
       altSrc.setData({ type: 'FeatureCollection', features: [] })
+      oopSrc.setData({ type: 'FeatureCollection', features: [] })
       return
     }
 
     const result = state.routeResult
-    const allRoutes = result.routes || [result.route]
-    const selected = getSelectedRoute(state.routeResult, state.selectedRouteIndex)!
+    const allRoutes = (result.routes || [result.route]).filter((r): r is RouteFeature => r != null)
+    const isOop = (r: RouteFeature) => (r.properties.out_of_profile?.length ?? 0) > 0
 
-    // route selectionnee -> source 'route' (avec gradient)
-    routeSrc.setData({ type: 'FeatureCollection', features: [to2D(selected)] })
+    // route selectionnee dans le profil -> source 'route' (avec gradient)
+    routeSrc.setData({ type: 'FeatureCollection', features: isOop(selected) ? [] : [to2D(selected)] })
 
-    // routes alternatives -> source 'alt-routes' (gris)
-    const altFeatures = allRoutes.filter((_, i) => i !== state.selectedRouteIndex)
+    // routes alternatives dans le profil -> 'alt-routes' (gris)
+    const altFeatures = allRoutes.filter((r, i) => i !== state.selectedRouteIndex && !isOop(r))
     altSrc.setData({ type: 'FeatureCollection', features: altFeatures.map(to2D) })
+
+    // hors profil -> 'oop-routes' (pointilles orange, plus epais si selectionne)
+    const oopFeatures = allRoutes.filter(isOop).map(r => {
+      const f = to2D(r)
+      f.properties = { ...f.properties, selected: r === selected }
+      return f
+    })
+    oopSrc.setData({ type: 'FeatureCollection', features: oopFeatures })
 
     // line-gradient par altitude sur la route selectionnee
     const coords = selected.geometry.coordinates as Coord3D[]
@@ -419,7 +447,8 @@ export default function RouteMap() {
       return
     }
 
-    const selected = getSelectedRoute(state.routeResult, state.selectedRouteIndex)!
+    const selected = getSelectedRoute(state.routeResult, state.selectedRouteIndex)
+    if (!selected) return
     const coords = selected.geometry.coordinates
     const idx = Math.min(state.hoveredIndex, coords.length - 1)
     const [lng, lat] = coords[idx]

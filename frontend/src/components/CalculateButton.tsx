@@ -1,5 +1,5 @@
 // bouton calcul + progress bar
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useApp } from '../context'
 import { calculateRouteAsync, subscribeProgress } from '../api'
 
@@ -31,6 +31,12 @@ export default function CalculateButton() {
 
   async function handleClick() {
     if (!state.startPoint || !state.endPoint) return
+    // pas de profil -> on le demande, le calcul repart a la validation
+    if (!state.hikerProfile) {
+      dispatch({ type: 'OPEN_HIKER_DIALOG', thenCalc: true })
+      return
+    }
+    const profile = state.hikerProfile
 
     // cleanup eventSource precedent
     if (cleanupRef.current) {
@@ -42,7 +48,7 @@ export default function CalculateButton() {
 
     try {
       const jobId = await calculateRouteAsync(
-        state.startPoint, state.endPoint, state.params,
+        state.startPoint, state.endPoint, state.params, profile,
       )
 
       const cleanup = subscribeProgress(
@@ -65,6 +71,15 @@ export default function CalculateButton() {
       dispatch({ type: 'CALC_ERROR', message: (e as Error).message })
     }
   }
+
+  // relance apres validation du profil demande par ce bouton
+  const lastReq = useRef(state.calcRequest)
+  useEffect(() => {
+    if (state.calcRequest !== lastReq.current) {
+      lastReq.current = state.calcRequest
+      handleClick()
+    }
+  })
 
   return (
     <div className="flex flex-col gap-2">

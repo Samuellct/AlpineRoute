@@ -116,6 +116,19 @@ Réseau routier et sentiers utilisé par Valhalla pour le routage sur le réseau
 5. `docker compose down && docker compose up -d` (delete l'ancien volume avec l'ancien fichier pbf)
 6. Attendre le rebuild des tiles (~10-20 min pour Alps, ~5 min pour Rhone-Alpes)
 7. Remettre `force_rebuild=False` après le build
+8. Regénérer la liste des via ferrata depuis le même PBF (voir ci-dessous)
+
+### Liste des via ferrata
+
+Le profil sans escalade écarte les via ferrata de l'itinéraire principal. Leurs ids de ways sont lus dans
+`data/osm/via_ferrata_ids.json`, tiré du PBF du moteur (`highway=via_ferrata` ou `via_ferrata_scale`) :
+
+```bash
+conda run -n alpineroute python backend/scripts/extract_via_ferrata.py <fichier.osm.pbf>
+```
+
+Quelques secondes pour Rhône-Alpes. Sans ce fichier, le calcul marche mais renvoie l'avertissement
+`profile_check_incomplete`. pyosmium (conda-forge) ne sert qu'à ce script.
 
 ## Nominatim (geocoding)
 

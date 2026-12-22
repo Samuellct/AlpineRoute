@@ -14,6 +14,9 @@ export interface RouteProperties {
   n_points: number
   resolution_m: number
   strategy?: string
+  elevation_source?: string | null
+  sac_scale_segments?: { from_km: number; to_km: number; sac_scale: number }[]
+  out_of_profile?: { reason: 'grade' | 'via_ferrata' | 'glacier'; km: number }[]
 }
 
 export interface RouteFeature {
@@ -33,7 +36,7 @@ export interface RouteWarning {
 
 export interface RouteResult {
   status: string
-  route: RouteFeature
+  route: RouteFeature | null
   computation_time_s: number
   routes?: RouteFeature[]
   n_routes?: number
@@ -58,6 +61,15 @@ export interface SSEMessage {
   code?: string
   result?: RouteResult
 }
+
+// profil du marcheur : cotation max T1-T6, glacier, escalade (via ferrata)
+export interface HikerProfile {
+  max_grade: number
+  glacier: boolean
+  climbing: boolean
+}
+
+export const DEFAULT_HIKER_PROFILE: HikerProfile = { max_grade: 4, glacier: false, climbing: false }
 
 export interface RouteParams {
   resolution: number

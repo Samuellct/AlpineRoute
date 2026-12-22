@@ -9,6 +9,7 @@ from alpineroute.config import (
 )
 from alpineroute.utils import wgs84_to_l93, l93_to_wgs84, wgs84_to_pixel
 from alpineroute.routing.network import haversine_km
+from alpineroute.routing.profile import sac_scale_segments
 
 log = logging.getLogger(__name__)
 
@@ -71,6 +72,8 @@ def valhalla_to_geojson_feature(valhalla_result, route_index=0):
             "n_points": len(coordinates),
             "strategy": "network",
             "elevation_source": valhalla_result.get("elevation_source"),
+            "sac_scale_segments": sac_scale_segments(
+                valhalla_result.get("edges"), valhalla_result["coords"]),
         },
     }
     return feature
@@ -113,6 +116,9 @@ def assemble_route(valhalla_coords, raster_feature, transition_point_wgs84,
 
     # merge properties
     v_up, v_down = _dplus_dminus(v_coords)
+    # cotation par troncon de la partie reseau, en km depuis le depart de la route assemblee
+    v_offset = raster_feature.get("properties", {}).get("distance_km", 0) if order == "raster_first" else 0.0
+    v_segs = sac_scale_segments((valhalla_stats or {}).get("edges"), valhalla_coords, v_offset)
     if valhalla_stats:
         v_props = {
             "distance_km": valhalla_stats.get("distance_km", 0),
@@ -138,6 +144,7 @@ def assemble_route(valhalla_coords, raster_feature, transition_point_wgs84,
             "n_points": len(merged_coords),
             "strategy": "hybrid",
             "elevation_source": "valhalla+dem" if v_elev else "dem",
+            "sac_scale_segments": v_segs,
             "transition_point": [
                 round(transition_point_wgs84[1], 6),
                 round(transition_point_wgs84[0], 6),
@@ -176,7 +183,7 @@ def reduce_bbox(exit_wgs84, dest_wgs84, margin_m=500):
 
 # --- CAS B : routage hybride (approche reseau + hors-piste terminal) ---
 
-def find_network_exit(start, end, max_snap_m=None):
+def find_network_exit(start, end, max_snap_m=None, max_difficulty=None):
     """CAS B principal : destination off-network.
     Cherche le point de sortie reseau le plus proche de la dest,
     puis calcule l'approche Valhalla de start a ce point.
@@ -191,7 +198,7 @@ def find_network_exit(start, end, max_snap_m=None):
     if max_snap_m is None:
         max_snap_m = SNAP_MAX_DISTANCE_M
 
-    loc = valhalla_locate(end)
+    loc = valhalla_locate(end, max_difficulty=max_difficulty)
     snap_pt = parse_locate_snap(loc)
     if snap_pt is None:
         return None
@@ -203,7 +210,7 @@ def find_network_exit(start, end, max_snap_m=None):
         return None
 
     try:
-        vr = valhalla_route(start, snap_pt)
+        vr = valhalla_route(start, snap_pt, max_difficulty=max_difficulty)
     except Exception as e:
         log.warning("find_network_exit: valhalla_route echec: %s", e)
         return None
@@ -240,7 +247,7 @@ def find_network_exit(start, end, max_snap_m=None):
     return {"exit_point": actual_exit, "approach": vr, "snap_m": actual_snap_m}
 
 
-def find_network_entry(start, end, max_snap_m=None):
+def find_network_entry(start, end, max_snap_m=None, max_difficulty=None):
     """CAS B symetrique : depart off-network.
     Cherche le point d'entree reseau le plus proche du depart,
     puis calcule la continuation Valhalla de ce point vers end.
@@ -253,7 +260,7 @@ def find_network_entry(start, end, max_snap_m=None):
     if max_snap_m is None:
         max_snap_m = SNAP_MAX_DISTANCE_M
 
-    loc = valhalla_locate(start)
+    loc = valhalla_locate(start, max_difficulty=max_difficulty)
     snap_pt = parse_locate_snap(loc)
     if snap_pt is None:
         return None
@@ -264,7 +271,7 @@ def find_network_entry(start, end, max_snap_m=None):
         return None
 
     try:
-        vr = valhalla_route(snap_pt, end)
+        vr = valhalla_route(snap_pt, end, max_difficulty=max_difficulty)
     except Exception as e:
         log.warning("find_network_entry: valhalla_route echec: %s", e)
         return None
@@ -431,8 +438,20 @@ def apply_bridges(valhalla_result, detours, bridge_results):
         return None
 
     replacements.sort(key=lambda x: x[0], reverse=True)
+    # troncons reseau gardes hors des ponts, indices decales (ceux sous un pont sont perdus)
+    edges = [dict(e) for e in (valhalla_result.get("edges") or [])]
 
     for bi, ei, br in replacements:
+        shift = len(br["coords_wgs84"]) - (ei - bi + 1)
+        kept = []
+        for e in edges:
+            if e["to_idx"] <= bi:
+                kept.append(e)
+            elif e["from_idx"] >= ei:
+                e["from_idx"] += shift
+                e["to_idx"] += shift
+                kept.append(e)
+        edges = kept
         bridge_coords = br["coords_wgs84"]
         coords[bi:ei + 1] = bridge_coords
         elevations[bi:ei + 1] = br.get("elevations") or [None] * len(bridge_coords)
@@ -445,6 +464,7 @@ def apply_bridges(valhalla_result, detours, bridge_results):
         "distance_km": valhalla_result.get("distance_km", 0),
         "duration_s": valhalla_result.get("duration_s", 0),
         "n_bridges": n_bridges,
+        "edges": edges if valhalla_result.get("edges") is not None else None,
         "elevations": elevations,
         "elevation_source": "valhalla+dem" if any(z is not None for z in elevations) else None,
     }
@@ -463,7 +483,9 @@ def assemble_gpx_route(approach_vr, gpx_result, egress_vr, route_index=0):
     approach_dist_km = 0
     approach_time_s = 0
     net_up = net_down = 0.0
+    segs = []
     if approach_vr is not None:
+        segs += sac_scale_segments(approach_vr.get("edges"), approach_vr["coords"])
         v_coords = _valhalla_xyz(approach_vr)
         up, down = _dplus_dminus(v_coords)
         net_up += up
@@ -493,6 +515,8 @@ def assemble_gpx_route(approach_vr, gpx_result, egress_vr, route_index=0):
     egress_time_s = 0
     if egress_vr is not None:
         e_coords = _valhalla_xyz(egress_vr)
+        segs += sac_scale_segments(egress_vr.get("edges"), egress_vr["coords"],
+                                   approach_dist_km + gpx_result["distance_km"])
         up, down = _dplus_dminus(e_coords)
         net_up += up
         net_down += down
@@ -531,6 +555,7 @@ def assemble_gpx_route(approach_vr, gpx_result, egress_vr, route_index=0):
             "cost_total": 0,
             "n_points": len(merged_coords),
             "strategy": "gpx_hybrid",
+            "sac_scale_segments": segs,
             "gpx_sources": gpx_result["gpx_sources"],
             "transition_points": transition_points,
         },

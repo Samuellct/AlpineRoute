@@ -10,6 +10,30 @@ const MONTHS = [
 
 const RESOLUTIONS = [0.5, 1.0, 2.0, 5.0, 10.0]
 
+// pictos profil : colores si autorise, gris barre sinon
+function GlacierIcon({ on }: { on: boolean }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" role="img"
+      aria-label={on ? 'Glacier autorisé' : 'Glacier exclu'}
+      className={on ? 'text-sky-300' : 'text-gray-600'} fill="none" stroke="currentColor" strokeWidth="1.5">
+      <path d="M1 14L6 5l3 4 2-3 4 8z" />
+      <path d="M4.5 8l1.5-3 1.6 2.1" fill="currentColor" />
+      {!on && <path d="M2 2l12 12" />}
+    </svg>
+  )
+}
+
+function ClimbIcon({ on }: { on: boolean }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" role="img"
+      aria-label={on ? 'Escalade et via ferrata autorisées' : 'Escalade et via ferrata exclues'}
+      className={on ? 'text-amber-300' : 'text-gray-600'} fill="none" stroke="currentColor" strokeWidth="1.5">
+      <path d="M5 1v14M11 1v14M5 4h6M5 8h6M5 12h6" />
+      {!on && <path d="M2 2l12 12" />}
+    </svg>
+  )
+}
+
 // champ de recherche Nominatim + affichage coords
 function SearchField({ label, point, onSelect }: {
   label: string
@@ -106,6 +130,19 @@ export default function ParamsForm() {
             <option key={i + 1} value={i + 1}>{m}</option>
           ))}
         </select>
+      </div>
+
+      {/* profil marcheur */}
+      <div>
+        <label className="text-gray-400 text-xs">Profil</label>
+        <button
+          onClick={() => dispatch({ type: 'OPEN_HIKER_DIALOG', thenCalc: false })}
+          className="w-full flex items-center gap-2 bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white hover:border-gray-500 cursor-pointer"
+        >
+          <span className="font-medium">{state.hikerProfile ? `T${state.hikerProfile.max_grade}` : '?'}</span>
+          <GlacierIcon on={!!state.hikerProfile?.glacier} />
+          <ClimbIcon on={!!state.hikerProfile?.climbing} />
+        </button>
       </div>
 
       {/* routes alternatives */}

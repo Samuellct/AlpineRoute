@@ -13,6 +13,7 @@ dependencies:
   - pyproj>=3.6
   - fiona>=1.9
   - owslib>=0.31
+  - pyosmium>=4.0
   - pip
   - pip:
       - fastapi>=0.110

@@ -10,6 +10,20 @@ from alpineroute.config import (
 )
 
 
+class HikerProfile(BaseModel):
+    # cotation max T1-T6 (= sac_scale osm), glacier, escalade (via ferrata)
+    max_grade: int = 4
+    glacier: bool = False
+    climbing: bool = False
+
+    @field_validator("max_grade")
+    @classmethod
+    def check_grade(cls, v):
+        if not (1 <= v <= 6):
+            raise ValueError(f"max_grade {v} invalide, doit être entre 1 et 6")
+        return v
+
+
 class RouteRequest(BaseModel):
     start_lat: float
     start_lon: float
@@ -20,6 +34,7 @@ class RouteRequest(BaseModel):
     acclimatized: bool = True
     n_alternatives: int = 0
     anisotropic: bool = False
+    profile: HikerProfile = HikerProfile()
     save: bool = True
     name: Optional[str] = None
 

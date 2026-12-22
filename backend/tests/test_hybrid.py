@@ -174,7 +174,7 @@ class TestElevationsAtVertices:
                                                      "maneuvers": []}]}}
         mock_post.return_value = resp
         vr = valhalla_route((45.0, 6.0), (45.0, 6.001))
-        assert mock_post.call_args.kwargs["json"]["elevation_interval"] == 30
+        assert mock_post.call_args_list[0].kwargs["json"]["elevation_interval"] == 30
         assert vr["elevation_source"] == "valhalla"
         assert vr["elevations"][0] == 1000.0 and vr["elevations"][-1] == 1008.0
 

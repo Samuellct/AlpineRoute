@@ -1,9 +1,29 @@
 // state global - context + useReducer
 import { createContext, useContext, useReducer, type ReactNode } from 'react'
 import type {
-  MarkerPoint, RouteParams, RouteResult,
+  MarkerPoint, RouteParams, RouteResult, HikerProfile,
   BasemapId, OverlayId, SidebarTab, RouteSummary, RouteDetail, UserZone,
 } from './types'
+
+const PROFILE_KEY = 'alpineroute.hikerProfile'
+
+// profil garde dans le navigateur ; null = jamais choisi -> demande avant le 1er calcul
+function loadHikerProfile(): HikerProfile | null {
+  try {
+    const raw = localStorage.getItem(PROFILE_KEY)
+    if (!raw) return null
+    const p = JSON.parse(raw)
+    if (typeof p.max_grade !== 'number' || p.max_grade < 1 || p.max_grade > 6) return null
+    return { max_grade: p.max_grade, glacier: !!p.glacier, climbing: !!p.climbing }
+  } catch {
+    return null
+  }
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function saveHikerProfile(p: HikerProfile) {
+  localStorage.setItem(PROFILE_KEY, JSON.stringify(p))
+}
 
 // -- state --
 export interface AppState {
@@ -30,6 +50,10 @@ export interface AppState {
   zoneFormOpen: boolean
   activeOverlays: OverlayId[]
   profileVisible: boolean
+  hikerProfile: HikerProfile | null
+  hikerDialogOpen: boolean
+  calcAfterProfile: boolean // le dialogue a ete ouvert par le bouton Calculer
+  calcRequest: number       // incremente pour relancer le calcul apres le dialogue
 }
 
 const defaultParams: RouteParams = {
@@ -64,6 +88,10 @@ const initialState: AppState = {
   zoneFormOpen: false,
   activeOverlays: [],
   profileVisible: true,
+  hikerProfile: loadHikerProfile(),
+  hikerDialogOpen: false,
+  calcAfterProfile: false,
+  calcRequest: 0,
 }
 
 // -- actions --
@@ -93,6 +121,9 @@ type Action =
   | { type: 'SET_ZONE_FORM_OPEN'; open: boolean }
   | { type: 'TOGGLE_OVERLAY'; overlay: OverlayId }
   | { type: 'TOGGLE_PROFILE' }
+  | { type: 'OPEN_HIKER_DIALOG'; thenCalc: boolean }
+  | { type: 'CLOSE_HIKER_DIALOG' }
+  | { type: 'SET_HIKER_PROFILE'; profile: HikerProfile }
   | { type: 'RESET' }
 
 function reducer(state: AppState, action: Action): AppState {
@@ -165,6 +196,16 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, zoneFormOpen: action.open }
     case 'TOGGLE_PROFILE':
       return { ...state, profileVisible: !state.profileVisible }
+    case 'OPEN_HIKER_DIALOG':
+      return { ...state, hikerDialogOpen: true, calcAfterProfile: action.thenCalc }
+    case 'CLOSE_HIKER_DIALOG':
+      return { ...state, hikerDialogOpen: false, calcAfterProfile: false }
+    case 'SET_HIKER_PROFILE':
+      return {
+        ...state, hikerProfile: action.profile, hikerDialogOpen: false,
+        calcAfterProfile: false,
+        calcRequest: state.calcAfterProfile ? state.calcRequest + 1 : state.calcRequest,
+      }
     case 'TOGGLE_OVERLAY': {
       const has = state.activeOverlays.includes(action.overlay)
       return {
@@ -179,6 +220,7 @@ function reducer(state: AppState, action: Action): AppState {
         ...initialState, basemap: state.basemap,
         is3D: state.is3D, sidebarOpen: state.sidebarOpen,
         zones: state.zones, activeOverlays: state.activeOverlays,
+        hikerProfile: state.hikerProfile,
       }
     default:
       return state

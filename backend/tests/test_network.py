@@ -111,7 +111,7 @@ class TestValhallaRoute:
     def test_max_difficulty_forwarded(self, mock_post):
         mock_post.return_value = self._mock_response(200, self._success_json())
         valhalla_route((45.92, 6.87), (45.93, 6.88), max_difficulty=3)
-        call_kwargs = mock_post.call_args
+        call_kwargs = mock_post.call_args_list[0]  # 2e appel = trace_attributes
         payload = call_kwargs.kwargs.get("json") or call_kwargs[1].get("json")
         assert payload["costing_options"]["pedestrian"]["max_hiking_difficulty"] == 3
 
