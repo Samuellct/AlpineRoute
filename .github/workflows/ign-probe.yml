@@ -1,0 +1,61 @@
+name: IGN probe
+
+# check hebdo des couches IGN dont depend l'app (la couche dalle a disparu sans prevenir...)
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe layers
+        run: |
+          set -u
+          fail=0
+
+          # $1 nom, $2 url, $3 debut du content-type attendu
+          check() {
+            out=$(curl -s -o /tmp/body -w "%{http_code} %{content_type}" --max-time 60 "$2")
+            code=${out%% *}
+            ctype=${out#* }
+            if [ "$code" = "200" ] && [[ "$ctype" == $3* ]]; then
+              echo "OK   $1 ($code $ctype)"
+            else
+              echo "FAIL $1 ($code $ctype)"
+              head -c 400 /tmp/body; echo
+              fail=1
+            fi
+          }
+
+          # dalle 1 km sur Chamonix
+          BBOX="1001000,6543000,1002000,6544000,EPSG:2154"
+          META="https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=IGNF_LIDAR-HD_METADONNEE:metadata&OUTPUTFORMAT=application/json&BBOX=$BBOX&COUNT=1"
+          check "WFS metadata" "$META" "application/json"
+
+          # url_mnt de la dalle, en 50x50 px pour pas tout telecharger
+          MNT=$(python3 -c "
+          import json, urllib.parse as up
+          p = json.load(open('/tmp/body'))['features'][0]['properties']
+          u = up.urlparse(p['url_mnt'])
+          q = dict(up.parse_qsl(u.query, keep_blank_values=True))
+          q.update(WIDTH='50', HEIGHT='50')
+          print(u._replace(query=up.urlencode(q)).geturl())
+          " 2>/dev/null) || MNT=""
+          if [ -n "$MNT" ]; then
+            check "WMS-R MNT" "$MNT" "image/geotiff"
+          else
+            echo "FAIL WMS-R MNT (pas de url_mnt dans la reponse metadata)"
+            fail=1
+          fi
+
+          WMTS="https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX=13&TILEROW=2918&TILECOL=4245"
+          check "WMTS Plan IGN" "$WMTS&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&FORMAT=image/png" "image/png"
+          check "WMTS Ortho" "$WMTS&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&FORMAT=image/jpeg" "image/jpeg"
+          check "WMTS Pentes" "$WMTS&LAYER=GEOGRAPHICALGRIDSYSTEMS.SLOPES.MOUNTAIN&FORMAT=image/png" "image/png"
+
+          exit $fail

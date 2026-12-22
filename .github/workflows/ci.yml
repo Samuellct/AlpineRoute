@@ -65,9 +65,29 @@ jobs:
         run: npm run build
         working-directory: frontend
 
+  # bloquant : une faille connue dans les deps fait echouer la CI
+  audit:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: pip-audit
+        run: |
+          pip install pip-audit
+          pip-audit -r backend/requirements.txt
+
+      - name: npm audit
+        run: npm audit --audit-level=critical
+        working-directory: frontend
+
   # version auto depuis les commits (feat/fix/perf), seulement sur push
   release:
-    needs: [backend, frontend]
+    needs: [backend, frontend, audit]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
