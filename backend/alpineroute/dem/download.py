@@ -27,9 +27,13 @@ logger = logging.getLogger(__name__)
 
 # --- WFS discovery ---
 def discover_tiles(bbox_l93, resolution=1.0):
-    """Interroge le WFS IGN pour trouver les dalles qui intersectent la bbox.
-    Retourne la liste de features GeoJSON."""
-    bbox_str = "{xmin},{ymin},{xmax},{ymax}".format(**bbox_l93)
+    """Interroge le WFS metadonnees Lidar HD : dalles qui intersectent la bbox.
+    Retourne la liste de features GeoJSON, une par dalle (coordonnees_nw)."""
+    # bbox retrecie d'1 m : les bords alignes au km ramenent sinon les dalles voisines
+    # qui ne font que toucher (206 au lieu de 156 sur Chamonix)
+    b = bbox_l93
+    bbox_str = (f"{b['xmin'] + 1:.0f},{b['ymin'] + 1:.0f},"
+                f"{b['xmax'] - 1:.0f},{b['ymax'] - 1:.0f}")
 
     params = {
         "SERVICE": "WFS",
@@ -58,28 +62,66 @@ def discover_tiles(bbox_l93, resolution=1.0):
         logger.warning("WFS lidar reponse illisible: %s", e)
         raise DownloadError("WFS Lidar HD: reponse illisible", code="dem_unavailable")
 
+    # dedoublonnage par dalle (edition la plus recente) + on vire les voisines :
+    # le WFS teste l'intersection sur des polygones WGS84, il renvoie les dalles
+    # qui touchent juste le bord (165 pour 121 sur une emprise de 11 x 11 km)
+    by_tile = {}
+    for f in features:
+        props = f.get("properties", {})
+        key = props.get("coordonnees_nw") or props.get("url_mnt")
+        if not key:
+            continue
+        if not _tile_intersects(props.get("coordonnees_nw"), bbox_l93):
+            continue
+        prev = by_tile.get(key)
+        if prev is None or props.get("date_edition", "") > prev["properties"].get("date_edition", ""):
+            by_tile[key] = f
+    if len(by_tile) != len(features):
+        logger.info("WFS: %d features -> %d dalles uniques", len(features), len(by_tile))
+    features = list(by_tile.values())
     logger.info("%d dalles trouvees", len(features))
     return features
 
 
+def _tile_intersects(nw, bbox_l93):
+    """coordonnees_nw 'XXXX-YYYY' (km, coin NW) : la dalle de 1 km recoupe-t-elle la bbox ?"""
+    if not nw:
+        return True  # pas d'info, on garde
+    try:
+        x_km, y_km = (int(v) for v in nw.split("-"))
+    except ValueError:
+        return True
+    x0, y1 = x_km * 1000, y_km * 1000
+    x1, y0 = x0 + 1000, y1 - 1000
+    b = bbox_l93
+    return x0 < b["xmax"] and x1 > b["xmin"] and y0 < b["ymax"] and y1 > b["ymin"]
+
+
 # dl d'une dalle
 
+def _tile_name(props):
+    nw = props.get("coordonnees_nw")
+    if nw:
+        return "LHD_FXX_{}_MNT".format(nw.replace("-", "_"))
+    return None
+
+
 def _build_tile_url(tile_feature, resolution):
-    """Construit l'URL WMS-R avec la bonne taille de pixel."""
+    """URL WMS-R de la dalle (url_mnt) avec WIDTH/HEIGHT pour la resolution voulue.
+    L'emprise vient du BBOX de l'URL (decale d'un demi-pixel, 997999.75...)."""
     props = tile_feature.get("properties", {})
-    base_url = props.get("url", "")
+    base_url = props.get("url_mnt", "")
     if not base_url:
         return None
 
     parsed = urlparse(base_url)
     params = parse_qs(parsed.query, keep_blank_values=True)
 
-    bbox_str = props.get("bbox", "")
-    if bbox_str:
-        parts = [float(x) for x in bbox_str.split(",")]
+    try:
+        parts = [float(x) for x in params["BBOX"][0].split(",")]
         width_m = parts[2] - parts[0]
         height_m = parts[3] - parts[1]
-    else:
+    except (KeyError, IndexError, ValueError):
         width_m, height_m = 1000, 1000
 
     width_px = int(round(width_m / resolution))
@@ -96,7 +138,10 @@ def _build_tile_url(tile_feature, resolution):
 def download_tile(tile_feature, cache_dir, resolution=1.0):
     """Telecharge une dalle, retourne le path du fichier. Verifie le cache."""
     props = tile_feature.get("properties", {})
-    tile_name = props.get("name", "unknown")
+    tile_name = _tile_name(props)
+    if tile_name is None:
+        logger.warning("dalle sans coordonnees_nw, skip: %s", str(props)[:120])
+        return None
     out_path = os.path.join(cache_dir, f"{tile_name}_{resolution}m.tif")
 
     # check cache
@@ -121,7 +166,20 @@ def download_tile(tile_feature, cache_dir, resolution=1.0):
         try:
             with httpx.Client(timeout=HTTP_TIMEOUT, headers=HEADERS) as client:
                 resp = client.get(url)
-                resp.raise_for_status()
+
+            # 429 / 5xx : on attend plus a chaque fois (la Geoplateforme bannit sans preavis)
+            if resp.status_code == 429 or resp.status_code >= 500:
+                wait = RETRY_DELAY * (attempt + 1)
+                try:
+                    wait = max(wait, min(float(resp.headers.get("retry-after", 0)), 30.0))
+                except ValueError:
+                    pass
+                logger.warning("dalle %s: HTTP %d, attente %.0fs (%d/%d)",
+                               tile_name, resp.status_code, wait, attempt + 1, MAX_RETRIES)
+                if attempt < MAX_RETRIES - 1:
+                    time.sleep(wait)
+                continue
+            resp.raise_for_status()
 
             ct = resp.headers.get("content-type", "")
             if "tiff" not in ct and "image" not in ct:

@@ -37,7 +37,7 @@ NODATA_VALUE = -9999.0    # sentinel pour les px sans donnees
 
 # ---- IGN WFS/WMS-R ----
 WFS_URL = "https://data.geopf.fr/wfs/ows"        # Geoplateforme, ex wxs.ign.fr
-WFS_TYPENAME = "IGNF_MNT-LIDAR-HD:dalle"          # couche dalles MNT Lidar HD
+WFS_TYPENAME = "IGNF_LIDAR-HD_METADONNEE:metadata"  # 1 polygone / dalle 1 km, liens url_mnt (la couche dalle a disparu fin 2026)
 HTTP_TIMEOUT = 60       # timeout requetes WFS/download (sec)
 MAX_RETRIES = 3         # nb retries sur erreur reseau
 RETRY_DELAY = 2.0       # delai entre retries (sec)
