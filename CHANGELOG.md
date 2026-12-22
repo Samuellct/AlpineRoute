@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.8](https://github.com/Samuellct/AlpineRoute/compare/v2.0.7...v2.0.8) (2026-12-22)
+
+
+### Performance Improvements
+
+* **cache:** plafond en octets avec eviction lru ([753695d](https://github.com/Samuellct/AlpineRoute/commit/753695ddedba762b1501e7830ac5da0bbd57aa25))
+
 ## [2.0.7](https://github.com/Samuellct/AlpineRoute/compare/v2.0.6...v2.0.7) (2026-12-22)
 
 
