@@ -43,6 +43,8 @@ export interface RouteResult {
   valhalla_available?: boolean
   layers_used?: string[]
   degraded_layers?: string[]
+  dem_source?: string
+  dem_resolution_m?: number
   coverage?: string
   snap_start_m?: number
   snap_end_m?: number

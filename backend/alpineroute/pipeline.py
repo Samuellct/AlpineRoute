@@ -18,7 +18,7 @@ from alpineroute.utils import (
     compute_path_stats, reproject_to_wgs84,
     PointOutOfBoundsError, DownloadError, GridTooLargeError,
 )
-from alpineroute.dem.download import get_dem
+from alpineroute.dem.download import get_dem, read_dem_source
 from alpineroute.dem.terrain import compute_slope_aspect, compute_roughness
 from alpineroute.cost.landcover import get_landcover_cost
 from alpineroute.cost.glacier import get_glacier_mask
@@ -801,6 +801,8 @@ def run_pipeline(req, progress_callback=None):
         for skip_step in ("dem", "terrain", "worldcover", "glacier", "radiation"):
             _progress(progress_callback, skip_step, 1.0)
 
+        dem_info = {"source": meta.get("dem_source", "unknown"),
+                    "native_res_m": meta.get("dem_native_res_m")}
         dem = cached["dem"]
         slope_deg = cached["slope_deg"]
         glacier_mask = cached["glacier_mask"]
@@ -872,7 +874,8 @@ def run_pipeline(req, progress_callback=None):
         _progress(progress_callback, "dem", 1.0)
 
         dem, profile, transform = load_dem(dem_path)
-        logger.info("MNT chargé: %s (%.1f MP)", dem.shape, dem.size / 1e6)
+        dem_info = read_dem_source(dem_path)
+        logger.info("MNT chargé: %s (%.1f MP), source %s", dem.shape, dem.size / 1e6, dem_info["source"])
 
         if dem.size > MAX_GRID_PIXELS:
             rec_res = math.ceil(math.sqrt(dem.size * req.resolution**2 / MAX_GRID_PIXELS))
@@ -996,7 +999,9 @@ def run_pipeline(req, progress_callback=None):
         else:
             save_cost_cache(cache_key, _cached_base, slope, dem, glacier_mask,
                             nodata_mask, transform, bbox_l93, req.resolution, req.month,
-                            extra_meta={"acclimatized": bool(req.acclimatized)})
+                            extra_meta={"acclimatized": bool(req.acclimatized),
+                                        "dem_source": dem_info["source"],
+                                        "dem_native_res_m": dem_info["native_res_m"]})
         del _cached_base
 
         if use_aniso:
@@ -1024,6 +1029,16 @@ def run_pipeline(req, progress_callback=None):
             base_cost = None
 
         del slope, aspect, roughness, landcover
+
+    # resolution reelle = la plus grossiere entre la grille et la donnee source
+    # (Copernicus reechantillonne a 1 m reste du 30 m)
+    native_res = dem_info.get("native_res_m")
+    dem_res = max(req.resolution, native_res) if native_res else req.resolution
+    if dem_info["source"] == "copernicus_30m":
+        warnings.append({
+            "code": "dem_fallback",
+            "message": "Pas de Lidar HD IGN sur cette zone : relief Copernicus 30 m, bien moins détaillé.",
+        })
 
     # -- appliquer barrieres OSM
     if barrier_masks is not None:
@@ -1204,7 +1219,7 @@ def run_pipeline(req, progress_callback=None):
             continue
         feature, stats = _build_route_feature(
             path_coords, dem, transform, glacier_mask,
-            req.resolution, route_index=i, path_cost=path_cost)
+            dem_res, route_index=i, path_cost=path_cost)
         routes.append(feature)
         total_dt += dt
 
@@ -1364,6 +1379,8 @@ def run_pipeline(req, progress_callback=None):
         "valhalla_available": valhalla_up,
         "layers_used": layers_used,
         "degraded_layers": degraded,
+        "dem_source": dem_info["source"],
+        "dem_resolution_m": dem_res,
         "coverage": coverage,
     }
 

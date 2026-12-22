@@ -207,7 +207,28 @@ def download_tile(tile_feature, cache_dir, resolution=1.0):
 
 # ==== Mosaic + crop ====
 
-def build_mosaic(tile_paths, bbox_l93, resolution):
+# source du MNT ecrite dans les tags du GeoTIFF : elle suit le fichier (cache compris)
+DEM_SOURCES = {
+    "lidar_hd": {"native_res_m": 0.5, "prefix": "dem"},
+    "copernicus_30m": {"native_res_m": 30.0, "prefix": "dem_cop30"},
+}
+
+
+def read_dem_source(dem_path):
+    """{"source", "native_res_m"} lus dans les tags ; "unknown" si absents."""
+    with rasterio.open(dem_path) as ds:
+        tags = ds.tags()
+    src = tags.get("DEM_SOURCE")
+    if not src:
+        return {"source": "unknown", "native_res_m": None}
+    try:
+        native = float(tags.get("DEM_NATIVE_RES_M"))
+    except (TypeError, ValueError):
+        native = DEM_SOURCES.get(src, {}).get("native_res_m")
+    return {"source": src, "native_res_m": native}
+
+
+def build_mosaic(tile_paths, bbox_l93, resolution, source="lidar_hd"):
     """Merge les dalles, reproject/crop sur la bbox, retourne le path."""
     if not tile_paths:
         raise DataNotFoundError("Aucune dalle a traiter")
@@ -218,7 +239,8 @@ def build_mosaic(tile_paths, bbox_l93, resolution):
     b = bbox_l93
     output_path = os.path.join(
         output_dir,
-        f"dem_{b['xmin']:.0f}_{b['ymin']:.0f}_{b['xmax']:.0f}_{b['ymax']:.0f}_{resolution}m.tif"
+        f"{DEM_SOURCES[source]['prefix']}_{b['xmin']:.0f}_{b['ymin']:.0f}_"
+        f"{b['xmax']:.0f}_{b['ymax']:.0f}_{resolution}m.tif"
     )
 
     # check cache mosaic (emprise + res verifiees, pas juste le nom)
@@ -300,6 +322,8 @@ def build_mosaic(tile_paths, bbox_l93, resolution):
 
     with rasterio.open(output_path, "w", **profile) as dst:
         dst.write(dst_array, 1)
+        dst.update_tags(DEM_SOURCE=source,
+                        DEM_NATIVE_RES_M=str(DEM_SOURCES[source]["native_res_m"]))
 
     logger.info("mosaic ecrite: %s", output_path)
     return output_path
@@ -391,7 +415,7 @@ def get_dem_copernicus(bbox_wgs84, bbox_l93, resolution, cache_dir=None,
     # fait le reproject vers L93
     if progress_callback:
         progress_callback("mosaic", 0, 1)
-    dem_path = build_mosaic(tile_paths, bbox_l93, resolution)
+    dem_path = build_mosaic(tile_paths, bbox_l93, resolution, source="copernicus_30m")
     if progress_callback:
         progress_callback("mosaic", 1, 1)
 
@@ -403,7 +427,8 @@ def get_dem_copernicus(bbox_wgs84, bbox_l93, resolution, cache_dir=None,
 def get_dem(bbox_l93, resolution=1.0, cache_dir=None, progress_callback=None,
             bbox_wgs84=None):
     """Pipeline complet: discover > download > mosaic.
-    Si aucune dalle IGN disponible (hors France), fallback Copernicus GLO-30.
+    Si le WFS repond sans aucune dalle (hors couverture Lidar), repli Copernicus 30 m,
+    marque dans les tags du fichier (read_dem_source) ; une panne du WFS leve, sans repli.
     Retourne le chemin du DEM final.
     progress_callback(step, current, total) pour SSE."""
     if cache_dir is None:
@@ -419,7 +444,7 @@ def get_dem(bbox_l93, resolution=1.0, cache_dir=None, progress_callback=None,
     if not features:
         if bbox_wgs84 is None:
             raise DownloadError("Aucune dalle IGN, et pas de bbox WGS84 pour le fallback Copernicus", code="dem_unavailable")
-        logger.info("aucune dalle IGN, fallback Copernicus GLO-30")
+        logger.warning("aucune dalle Lidar HD sur la bbox, repli Copernicus GLO-30 (30 m)")
         return get_dem_copernicus(bbox_wgs84, bbox_l93, resolution,
                                   progress_callback=progress_callback)
 
