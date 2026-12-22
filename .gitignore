@@ -1,7 +1,25 @@
-# ========== dev interne ==========
-CLAUDE.md
-CLAUDE_BASH_FIX.md
+# ========== liste blanche ==========
+# tout est ignore a la racine sauf ce qui est reinclus ici
+/*
+!/.github/
+!/.gitignore
+!/.dockerignore
+!/.releaserc.json
+!/backend/
+!/frontend/
+!/docs/
+!/docker/
+!/data/
+!/CHANGELOG.md
+!/LICENSE
+!/README.md
+!/environment.yml
+!/docker-compose.yml
+
+# ========== dev interne (au cas ou, meme hors racine) ==========
+CLAUDE*.md
 .claude/
+TODO_*
 Rapports_markdown/
 projet.md
 
