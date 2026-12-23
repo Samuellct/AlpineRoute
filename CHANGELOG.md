@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.1](https://github.com/Samuellct/AlpineRoute/compare/v2.2.0...v2.2.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **map:** calques fiables pendant le chargement de la carte ([061ef44](https://github.com/Samuellct/AlpineRoute/commit/061ef4445c0e201e50830cdad107a18af019960f))
+
 # [2.2.0](https://github.com/Samuellct/AlpineRoute/compare/v2.1.1...v2.2.0) (2026-12-23)
 
 
