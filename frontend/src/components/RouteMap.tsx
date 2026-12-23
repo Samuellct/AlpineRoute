@@ -296,6 +296,8 @@ export default function RouteMap() {
     })
 
     mapRef.current = map
+    // pour les tests playwright, jamais dans le build de prod
+    if (import.meta.env.DEV) (window as unknown as { __map?: maplibregl.Map }).__map = map
 
     return () => {
       map.remove()

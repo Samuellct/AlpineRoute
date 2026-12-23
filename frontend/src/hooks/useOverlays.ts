@@ -6,6 +6,23 @@ import type { OverlayId, RouteResult } from '../types'
 
 const SLOPES_OVERLAY_URL = 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.SLOPES.MOUNTAIN&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}'
 
+// contenu de popup en noeuds dom : les noms viennent des gpx, jamais de html
+function popupContent(title: string, lines: string[]): HTMLElement {
+  const root = document.createElement('div')
+  root.className = 'text-xs'
+  const parts = lines.filter(Boolean)
+  if (title) {
+    const b = document.createElement('b')
+    b.textContent = title
+    root.appendChild(b)
+  }
+  parts.forEach((txt, i) => {
+    if (title || i > 0) root.appendChild(document.createElement('br'))
+    root.appendChild(document.createTextNode(txt))
+  })
+  return root
+}
+
 // -- pentes IGN raster --
 export function useSlopesOverlay(
   map: maplibregl.Map | null,
@@ -266,18 +283,17 @@ export function useAlpineRoutesOverlay(
       const props = e.features[0].properties
       if (!props) return
 
-      const html = [
-        props.summit ? `<b>${props.summit}</b>` : '',
-        props.voie ? props.voie : '',
+      const content = popupContent(props.summit ? String(props.summit) : '', [
+        props.voie ? String(props.voie) : '',
         props.grade ? `Cotation: ${props.grade}` : '',
         props.dplus_m ? `D+: ${Math.round(props.dplus_m)}m` : '',
         props.distance_m ? `Dist: ${(props.distance_m / 1000).toFixed(1)}km` : '',
-      ].filter(Boolean).join('<br/>')
+      ])
 
       if (popupRef.current) popupRef.current.remove()
       popupRef.current = new maplibregl.Popup({ closeButton: false, offset: 10 })
         .setLngLat(e.lngLat)
-        .setHTML(`<div style="font-size:12px">${html}</div>`)
+        .setDOMContent(content)
         .addTo(map)
     }
 
@@ -360,18 +376,18 @@ export function useSegmentsOverlay(
       const props = e.features[0].properties
       if (!props) return
 
-      const html = [
-        props.start_name && props.end_name ? `<b>${props.start_name} > ${props.end_name}</b>` : '',
+      const title = props.start_name && props.end_name ? `${props.start_name} > ${props.end_name}` : ''
+      const content = popupContent(title, [
         props.segment_type ? `Type: ${props.segment_type}` : '',
         props.distance_m ? `Dist: ${(props.distance_m / 1000).toFixed(1)}km` : '',
         props.dplus_m ? `D+: ${Math.round(props.dplus_m)}m` : '',
-        props.notes || '',
-      ].filter(Boolean).join('<br/>')
+        props.notes ? String(props.notes) : '',
+      ])
 
       if (popupRef.current) popupRef.current.remove()
       popupRef.current = new maplibregl.Popup({ closeButton: false, offset: 10 })
         .setLngLat(e.lngLat)
-        .setHTML(`<div style="font-size:12px">${html}</div>`)
+        .setDOMContent(content)
         .addTo(map)
     }
 

@@ -65,6 +65,40 @@ jobs:
         run: npm run build
         working-directory: frontend
 
+  # playwright sur le serveur de dev, api et tuiles simulees (pas de reseau)
+  e2e:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install deps
+        run: npm ci
+        working-directory: frontend
+
+      - name: Install chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
+
+      - name: Playwright
+        run: npm run test:e2e
+        working-directory: frontend
+
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: frontend/test-results
+          if-no-files-found: ignore
+
   # bloquant : une faille connue dans les deps fait echouer la CI
   audit:
     runs-on: ubuntu-latest
@@ -89,7 +123,7 @@ jobs:
 
   # version auto depuis les commits (feat/fix/perf), seulement sur push
   release:
-    needs: [backend, frontend, audit]
+    needs: [backend, frontend, audit, e2e]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:

@@ -61,6 +61,8 @@ env/
 
 # ========== Frontend ==========
 node_modules/
+test-results/
+playwright-report/
 frontend/dist/
 frontend/dist-ssr/
 *.local
