@@ -1,24 +1,24 @@
 # geospatial
 # pas besoin de gdal separement, rasterio PyPI embarque ses propres bindings
-numpy>=1.26
-scipy>=1.12
-rasterio>=1.3
-scikit-image>=0.22
-geopandas>=0.14
-shapely>=2.0
-pyproj>=3.6
-fiona>=1.9
-owslib>=0.31
+numpy>=2.4.6
+scipy>=1.17.1
+rasterio>=1.4.4
+scikit-image>=0.26.0
+geopandas>=1.2.1
+shapely>=2.2.0
+pyproj>=3.7.2
+fiona>=1.10.1
+owslib>=0.35.0
 
 # api
-fastapi>=0.110
-uvicorn[standard]>=0.27
-httpx>=0.27
-pydantic>=2.6
+fastapi>=0.168.3
+uvicorn[standard]>=0.58.0
+httpx>=0.29.0
+pydantic>=2.14.4
 
 # terrain
-matplotlib>=3.8
+matplotlib>=3.11.2
 
 # export
-gpxpy>=1.6
-Pillow>=10.0
+gpxpy>=1.6.2
+Pillow>=13.0.0
