@@ -1,5 +1,18 @@
 # Changelog
 
+# [2.1.0](https://github.com/Samuellct/AlpineRoute/compare/v2.0.8...v2.1.0) (2026-12-23)
+
+
+### Bug Fixes
+
+* **network:** altitudes valhalla et d+ par troncon ([52fd7e6](https://github.com/Samuellct/AlpineRoute/commit/52fd7e65c55b4efdc509eed4698c126c49bd5b2a))
+* **routing:** plus d'altitude a zero ni de decalage d'un demi-pixel ([7127cd4](https://github.com/Samuellct/AlpineRoute/commit/7127cd417ccf0b8376494f8d4d0a925849b06032))
+
+
+### Features
+
+* **network:** profil choisi avant le premier calcul ([0afa499](https://github.com/Samuellct/AlpineRoute/commit/0afa499e7d4c824105917ad963132860df6d6359))
+
 ## [2.0.8](https://github.com/Samuellct/AlpineRoute/compare/v2.0.7...v2.0.8) (2026-12-22)
 
 
