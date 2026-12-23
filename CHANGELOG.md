@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.1](https://github.com/Samuellct/AlpineRoute/compare/v2.1.0...v2.1.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **front:** popups sans html injecte et csp nginx ([caadecf](https://github.com/Samuellct/AlpineRoute/commit/caadecf765186beb893902f7224ba47b666ec3ec))
+
 # [2.1.0](https://github.com/Samuellct/AlpineRoute/compare/v2.0.8...v2.1.0) (2026-12-23)
 
 
