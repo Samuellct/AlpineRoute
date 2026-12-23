@@ -5,8 +5,8 @@ Pas un test pytest -- script standalone.
 
 Usage:
     cd backend
-    python tests/bench_load.py
-    python tests/bench_load.py --json
+    python scripts/bench_load.py
+    python scripts/bench_load.py --json
 """
 import sys
 import time

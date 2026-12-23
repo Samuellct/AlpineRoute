@@ -100,7 +100,7 @@ def test_discover_tiles_bad_json_raises_download_error():
 import json
 from urllib.parse import parse_qs, urlparse
 
-FIXTURE = os.path.join(os.path.dirname(__file__), "fixtures", "wfs_lidar_metadata_chamonix.json")
+FIXTURE = os.path.join(os.path.dirname(__file__), "..", "fixtures", "wfs_lidar_metadata_chamonix.json")
 TEMOIN = {"xmin": 998386, "ymin": 6540644, "xmax": 1001264, "ymax": 6545233}
 
 
@@ -193,13 +193,6 @@ def test_get_dem_lidar_mosaic_half_meter(tmp_path, dem_cache):
         assert ds.res == (0.5, 0.5)
         assert (ds.width, ds.height) == (2000, 1200)
         assert (ds.read(1) == 2500.0).mean() > 0.99
-
-
-@pytest.mark.integration
-@pytest.mark.skipif(not os.environ.get("ALPINEROUTE_LIVE_TESTS"), reason="reseau IGN, ALPINEROUTE_LIVE_TESTS=1")
-def test_discover_tiles_live_chamonix():
-    feats = dl.discover_tiles(TEMOIN)
-    assert len({f["properties"]["coordonnees_nw"] for f in feats}) == 24
 
 
 def test_discover_tiles_drops_neighbours_touching_edge():

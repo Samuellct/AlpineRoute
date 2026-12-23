@@ -6,12 +6,30 @@ import pytest
 from unittest.mock import patch
 from rasterio.transform import from_origin
 
+from pytest_socket import enable_socket, socket_allow_hosts
+
 from alpineroute.db.schema import init_db
+
+# localhost seulement : --disable-socket casse la boucle asyncio sous windows
+# (self-pipe en tcp local), donc on filtre les connexions au lieu de couper les sockets
+LOCAL_HOSTS = ["127.0.0.1", "::1", "localhost"]
 
 
 def pytest_configure(config):
-    config.addinivalue_line("markers", "integration: needs external services")
+    config.addinivalue_line("markers", "network: touche une vraie source (sonde planifiee seulement)")
     config.addinivalue_line("markers", "real_cost_cache: vrai cache de cout, dans un dossier tmp")
+
+
+@pytest.fixture(autouse=True)
+def _no_network(request):
+    """Toute connexion hors localhost leve SocketConnectBlockedError.
+    Un test qui oublie de simuler IGN / Overpass echoue au lieu de passer quand la source tombe."""
+    if request.node.get_closest_marker("network"):
+        yield
+        return
+    socket_allow_hosts(LOCAL_HOSTS, allow_unix_socket=True)
+    yield
+    enable_socket()
 
 
 @pytest.fixture(autouse=True)

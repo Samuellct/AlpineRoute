@@ -4,26 +4,24 @@
 
 ```bash
 cd backend
-conda run -n alpineroute pytest tests/ -v
+conda run -n alpineroute pytest            # unit + integration, sans reseau
+conda run -n alpineroute pytest tests/contract -m network   # vraies sources (sonde du lundi)
 ```
+
+Aucun test ordinaire ne touche le réseau : le `conftest.py` n'autorise que localhost
+(pytest-socket), une connexion vers IGN, Overpass ou Copernicus non simulée fait échouer le test.
+Les pannes de source se simulent avec `httpx.MockTransport` (`_synth.mock_client_factory`,
+`_synth.mock_post`).
 
 ## Structure
 
-| Fichier | Contenu |
+| Dossier | Contenu |
 |---------|---------|
-| `conftest.py` | Fixtures partagées (DEM synthétiques, transform, DB temp) |
-| `test_cost.py` | Surface de cout : Tobler, hypoxie, aspect, glacier, rugosité |
-| `test_utils.py` | Fonctions utilitaires |
-| `test_terrain.py` | Analyse terrain (slope/aspect Horn) |
-| `test_pathfinding.py` | Dijkstra isotrope + anisotrope |
-| `test_pipeline.py` | Intégration pipeline (mocks réseau, mini-DEM) |
-| `test_api.py` | Endpoints FastAPI |
-| `test_db.py` | SQLite CRUD routes + zones |
+| `unit/` | un module à la fois (coût, terrain, MNT, Valhalla, GPX, cache, pannes simulées) |
+| `integration/` | pipeline complet et API, toutes les sources simulées |
+| `contract/` | contrats des sources réelles (marqueur `network`, désélectionné par défaut) |
+| `fixtures/` | réponses enregistrées (WFS métadonnées Lidar HD) |
+| `conftest.py` | garde réseau, cache de coût coupé, base SQLite temporaire, MNT synthétiques |
+| `_synth.py` | MNT synthétique, patchs du pipeline, transports simulés |
 
-## Fixtures (conftest.py)
-
-- `tiny_dem` : plan incliné 3000-3500m 20x20 avec bruit
-- `flat_dem` : terrain plat 3000m 20x20
-- `fake_transform` : Affiné 1m centré sur Chamonix
-- `glacier_mask` : bande True au centre
-- `tmp_db` : SQLite temporaire avec tables initialisées
+Le benchmark de charge sur grilles synthétiques est un script : `python scripts/bench_load.py`.

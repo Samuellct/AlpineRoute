@@ -71,11 +71,40 @@ class TestRasterizeSegments:
             f.write(gpx_content)
 
         seg = {"gpx_path": "seg2.gpx", "trail_cost": None}
+        # grille qui couvre vraiment la trace (l'ancienne fixture tombait a cote)
+        transform = from_origin(999700.0, 6543500.0, 1.0, 1.0)
         with patch("alpineroute.alpine.segments.GPX_DIR", gpx_dir):
-            result = rasterize_segments([seg], seg_transform, (100, 100))
+            result = rasterize_segments([seg], transform, (500, 500))
         seg_pixels = result[result < 1.0]
-        if len(seg_pixels) > 0:
-            assert np.allclose(seg_pixels, 0.3)
+        assert len(seg_pixels) > 0
+        assert np.allclose(seg_pixels, 0.3)
+
+    def test_best_trail_cost_wins_on_overlap(self, tmp_path):
+        gpx = """<?xml version="1.0"?>
+<gpx version="1.1"><trk><trkseg>
+<trkpt lat="45.9237" lon="6.8700"></trkpt>
+<trkpt lat="45.9237" lon="6.8710"></trkpt>
+</trkseg></trk></gpx>"""
+        gpx_dir = tmp_path / "gpx"
+        gpx_dir.mkdir()
+        (gpx_dir / "a.gpx").write_text(gpx)
+        (gpx_dir / "b.gpx").write_text(gpx)
+        segs = [{"gpx_path": "a.gpx", "trail_cost": 0.2}, {"gpx_path": "b.gpx", "trail_cost": 0.6}]
+        transform = from_origin(999700.0, 6543500.0, 1.0, 1.0)
+        with patch("alpineroute.alpine.segments.GPX_DIR", str(gpx_dir)):
+            for order in (segs, segs[::-1]):
+                r = rasterize_segments(order, transform, (500, 500))
+                assert np.allclose(r[r < 1.0], 0.2)
+
+    def test_missing_or_single_point_gpx_skipped(self, tmp_path, seg_transform):
+        gpx_dir = tmp_path / "gpx"
+        gpx_dir.mkdir()
+        (gpx_dir / "one.gpx").write_text("""<?xml version="1.0"?>
+<gpx version="1.1"><trk><trkseg><trkpt lat="45.9237" lon="6.87"></trkpt></trkseg></trk></gpx>""")
+        segs = [{"gpx_path": "absent.gpx", "trail_cost": 0.2}, {"gpx_path": "one.gpx", "trail_cost": 0.2}]
+        with patch("alpineroute.alpine.segments.GPX_DIR", str(gpx_dir)):
+            r = rasterize_segments(segs, seg_transform, (20, 20))
+        assert np.all(r == 1.0)
 
 
 class TestMergeTrailLayers:

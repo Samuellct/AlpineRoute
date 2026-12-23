@@ -161,26 +161,3 @@ class TestParseLocateSnap:
     def test_missing_fields_returns_none(self):
         loc = [{"edges": [{"correlated_lat": 45.923}]}]
         assert parse_locate_snap(loc) is None
-
-
-# ---- integration (skip si Valhalla absent) ----
-
-@pytest.mark.integration
-class TestValhallaIntegration:
-    @pytest.fixture(autouse=True)
-    def _skip_if_no_valhalla(self):
-        if not valhalla_available():
-            pytest.skip("Valhalla not running")
-
-    def test_chamonix_montenvers(self):
-        # Chamonix centre -> Montenvers (train du Montenvers)
-        start = (45.92366, 6.86864)
-        end = (45.930341, 6.918502)
-        result = valhalla_route(start, end)
-        assert result is not None
-        assert 3 <= result["distance_km"] <= 15
-        assert len(result["coords"]) > 5
-
-    def test_locate_chamonix(self):
-        result = valhalla_locate((45.92366, 6.86864))
-        assert result is not None

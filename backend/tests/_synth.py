@@ -91,3 +91,14 @@ def mock_client_factory(handler, seen=None):
         k.pop("transport", None)
         return real(*a, transport=httpx.MockTransport(_handler), **k)
     return f
+
+
+def mock_post(handler, seen=None):
+    """Pareil pour les modules qui appellent httpx.post directement (overpass)."""
+    def f(url, **k):
+        with httpx.Client(transport=httpx.MockTransport(handler)) as c:
+            req = c.build_request("POST", url, data=k.get("data"), headers=k.get("headers"))
+            if seen is not None:
+                seen.append(req)
+            return c.send(req)
+    return f

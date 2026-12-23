@@ -92,3 +92,7 @@ Thumbs.db
 *.tmp
 *.bak
 *~
+
+# couverture locale
+.coverage
+htmlcov/

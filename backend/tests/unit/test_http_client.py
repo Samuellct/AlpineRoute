@@ -9,7 +9,7 @@ from unittest.mock import patch, MagicMock
 
 from tests._synth import mock_client_factory
 
-_PYPROJECT = os.path.join(os.path.dirname(__file__), "..", "pyproject.toml")
+_PYPROJECT = os.path.join(os.path.dirname(__file__), "..", "..", "pyproject.toml")
 
 
 def _version():

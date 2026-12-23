@@ -59,3 +59,23 @@ jobs:
           check "WMTS Pentes" "$WMTS&LAYER=GEOGRAPHICALGRIDSYSTEMS.SLOPES.MOUNTAIN&FORMAT=image/png" "image/png"
 
           exit $fail
+
+  # memes sources vues par le code (couche, dalle, geotiff, copernicus) : tests/contract
+  contracts:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup micromamba
+        uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-file: environment.yml
+          cache-environment: true
+
+      - name: Contract tests
+        run: |
+          cd backend
+          PYTHONPATH=. pytest tests/contract -m network -v --tb=short
