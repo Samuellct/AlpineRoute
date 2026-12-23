@@ -1,9 +1,13 @@
 # pipeline integre -- chaine bout-en-bout de la requete au GeoJSON
-# remplace le chargement au startup
+# six etages : plan reseau -> terrain -> cout -> chemin -> assemblage -> sauvegarde
+# (find_path = le point ou brancher le futur moteur)
 
 import json
 import math
 import logging
+from dataclasses import dataclass, field
+from typing import Optional
+
 import numpy as np
 
 from alpineroute.config import (
@@ -12,21 +16,18 @@ from alpineroute.config import (
     ISOTROPIC_WARNING_DPLUS_M, STREAM_CROSSING_PENALTY,
     SNAP_MAX_DISTANCE_M, GHOST_ROUTE_MIN_DISTANCE_KM, HYBRID_BBOX_MARGIN_M,
     VALHALLA_COVERAGE_BBOX,
+    GLACIER_COST_FLAT, GLACIER_COST_MODERATE, GLACIER_COST_STEEP, GLACIER_COST_VERY_STEEP,
 )
 from alpineroute.utils import (
-    compute_bbox, load_dem, wgs84_to_pixel, pixel_to_l93,
+    compute_bbox, load_dem, wgs84_to_pixel,
     compute_path_stats, reproject_to_wgs84, wgs84_to_l93,
-    PointOutOfBoundsError, DownloadError, GridTooLargeError, RouteNotFoundError,
+    GridTooLargeError, RouteNotFoundError,
 )
 from alpineroute.dem.download import get_dem, read_dem_source
 from alpineroute.dem.terrain import compute_slope_aspect, compute_roughness
 from alpineroute.cost.landcover import get_landcover_cost
 from alpineroute.cost.glacier import get_glacier_mask
-from alpineroute.cost.surface import (
-    build_cost_surface, build_base_cost,
-    compute_slope_cost, compute_altitude_cost,
-    compute_hillslope_cost,
-)
+from alpineroute.cost.surface import build_terrain_base, compose_cost
 from alpineroute.cost.radiation import get_radiation_cost
 from alpineroute.cost.trails import get_trail_cost
 from alpineroute.cost.barriers import get_barrier_masks
@@ -98,31 +99,154 @@ def _progress(callback, step, pct_within_step=1.0):
     callback(int(current), step)
 
 
+def _wrap_dem_progress(callback):
+    """Convertit le callback get_dem(step, i, n) en progress global."""
+    if callback is None:
+        return None
+
+    def _dem_cb(step, current, total):
+        pct = current / total if total > 0 else 0
+        _progress(callback, "dem", pct)
+
+    return _dem_cb
+
+
+class ProgressReporter:
+    def __init__(self, callback=None):
+        self.callback = callback
+
+    def __call__(self, step, pct=1.0):
+        _progress(self.callback, step, pct)
+
+    def dem_callback(self):
+        return _wrap_dem_progress(self.callback)
+
+
+# ---- objets qui circulent entre les etages ----
+
+@dataclass
+class Ctx:
+    req: object
+    start: tuple
+    end: tuple
+    profile: object
+    max_diff: Optional[int]
+    progress: ProgressReporter
+    warnings: list = field(default_factory=list)
+    degraded: list = field(default_factory=list)
+
+
+@dataclass
+class HybridLeg:
+    """Raccord reseau + raster. kind : exit (reseau puis raster), entry (raster puis reseau),
+    gpx_forward (reseau + GPX puis raster), gpx_reverse (raster puis GPX + reseau)."""
+    kind: str
+    point: tuple            # bout du raster cote reseau
+    valhalla: Optional[dict]
+    gpx: Optional[dict] = None
+
+    @property
+    def raster_starts_here(self):
+        return self.kind in ("exit", "gpx_forward")
+
+
+@dataclass
+class NetworkPlan:
+    strategy: str = "raster"
+    valhalla_up: bool = False
+    valhalla_result: Optional[dict] = None
+    hybrid: Optional[HybridLeg] = None
+    gpx_result: Optional[dict] = None
+    oop: Optional[dict] = None
+    done: Optional[dict] = None   # resultat final si le reseau suffit
+
+
+@dataclass
+class TerrainBundle:
+    bbox_l93: dict
+    bbox_wgs84: dict
+    dem: np.ndarray
+    transform: object
+    dem_info: dict
+    dem_res: float
+    slope: np.ndarray
+    base: np.ndarray        # facteurs hors pente et hors sentiers (= le cache)
+    nodata_mask: np.ndarray
+    glacier_mask: Optional[np.ndarray]
+    trail_cost: Optional[np.ndarray]
+    barrier_masks: Optional[dict]
+    segments_loaded: bool
+
+    def drop_cost_inputs(self):
+        # plus utiles une fois le cout compose, on libere avant le pathfinding
+        self.slope = self.base = self.nodata_mask = None
+
+
+@dataclass
+class CostSurface:
+    display: np.ndarray             # cout complet (isotrope, calque, ponts)
+    base: Optional[np.ndarray]      # sans Tobler, pour l'anisotrope
+
+    def release(self):
+        self.display = None
+        self.base = None
+
+
+@dataclass
+class PathOptions:
+    resolution: float
+    n_alternatives: int
+    anisotropic: bool
+
+
+# ---- petits outils ----
+
 def _in_coverage(lat, lon):
     """Check si un point WGS84 est dans la bbox du PBF Valhalla."""
     w, s, e, n = VALHALLA_COVERAGE_BBOX
     return s <= lat <= n and w <= lon <= e
 
 
+def _snap_ok(vr, start=True, end=True):
+    if start and vr.get("snap_start_m", 0) > SNAP_MAX_DISTANCE_M:
+        return False
+    return not (end and vr.get("snap_end_m", 0) > SNAP_MAX_DISTANCE_M)
+
+
+def _route_or_none(a, b, max_difficulty):
+    try:
+        return valhalla_route(a, b, max_difficulty=max_difficulty)
+    except Exception:
+        return None
+
+
 def _try_valhalla_egress(from_wgs84, to_wgs84, max_difficulty=None):
     """Tente un routage Valhalla depuis un point (potentiellement hors-reseau)
     vers une destination. Valide snap + detour. Retourne le resultat ou None."""
-    try:
-        vr = valhalla_route(from_wgs84, to_wgs84, max_difficulty=max_difficulty)
-    except Exception:
-        return None
+    vr = _route_or_none(from_wgs84, to_wgs84, max_difficulty)
     if vr is None:
         return None
     if is_detour_excessive(vr["distance_km"], from_wgs84, to_wgs84):
         logger.debug("egress detour excessif: %.1fkm", vr["distance_km"])
         return None
-    if vr.get("snap_end_m", 0) > SNAP_MAX_DISTANCE_M:
-        logger.debug("egress snap end trop loin: %.0fm", vr["snap_end_m"])
-        return None
-    if vr.get("snap_start_m", 0) > SNAP_MAX_DISTANCE_M:
-        logger.debug("egress snap start trop loin: %.0fm", vr["snap_start_m"])
+    if not _snap_ok(vr):
+        logger.debug("egress snap trop loin: %.0f/%.0fm",
+                     vr.get("snap_start_m", 0), vr.get("snap_end_m", 0))
         return None
     return vr
+
+
+def _trail_egress(from_wgs84, end):
+    """Graphe local OSM (trail_graph) de from vers end, au format d'une route Valhalla. None si echec."""
+    try:
+        bboxes = reduce_bbox(from_wgs84, end, margin_m=max(1000, HYBRID_BBOX_MARGIN_M // 2))
+        tr = route_via_trail_graph(get_trail_gdf(bboxes["bbox_l93"]), from_wgs84, end)
+    except Exception as e:
+        logger.warning("trail_graph echec: %s", e)
+        return None
+    if tr is None:
+        return None
+    return {k: tr[k] for k in ("coords", "distance_km", "duration_s", "snap_start_m", "snap_end_m")}
 
 
 # --- profil : donnees de controle des troncons (via ferrata, glaciers) ---
@@ -135,6 +259,18 @@ def _profile_checker(profile):
 
     def _inside(k, big):
         return big[0] <= k[0] and big[1] <= k[1] and big[2] >= k[2] and big[3] >= k[3]
+
+    def _glaciers(key):
+        if allow_glacier:
+            return None
+        try:
+            x1, y1 = wgs84_to_l93(key[1], key[0])
+            x2, y2 = wgs84_to_l93(key[3], key[2])
+            return glacier_polygons({"xmin": min(x1, x2), "ymin": min(y1, y2),
+                                     "xmax": max(x1, x2), "ymax": max(y1, y2)})
+        except Exception as e:
+            logger.warning("controle glacier impossible: %s", e)
+            return None
 
     def checks(coords):
         lats = [c[0] for c in coords]
@@ -153,16 +289,7 @@ def _profile_checker(profile):
         # marge ~2 km pr que les tours suivants retombent dans la meme emprise
         key = (round(key[0] - 0.02, 3), round(key[1] - 0.03, 3),
                round(key[2] + 0.02, 3), round(key[3] + 0.03, 3))
-        gl = None if not allow_glacier else []
-        if not allow_glacier:
-            try:
-                x1, y1 = wgs84_to_l93(key[1], key[0])
-                x2, y2 = wgs84_to_l93(key[3], key[2])
-                gl = glacier_polygons({"xmin": min(x1, x2), "ymin": min(y1, y2),
-                                       "xmax": max(x1, x2), "ymax": max(y1, y2)})
-            except Exception as e:
-                logger.warning("controle glacier impossible: %s", e)
-                gl = None
+        gl = _glaciers(key) if not allow_glacier else []
         fetched.append((key, gl))
         return vf, gl
 
@@ -186,6 +313,10 @@ def _out_of_profile_feature(free, free_viol, route_index):
     if gl_km and props["distance_km"]:
         props["glacier_pct"] = round(min(100.0, gl_km / props["distance_km"] * 100), 1)
     return f
+
+
+def _reasons_text(reasons):
+    return ", ".join(_PROFILE_REASON_TEXT[r] for r in reasons)
 
 
 # couches optionnelles : panne = calcul sans elle + avertissement, et pas de cache
@@ -217,21 +348,6 @@ def _layers_warning(degraded):
         "message": f"Calcul fait sans : {labels} (source indisponible).",
         "layers": list(degraded),
     }
-
-
-def _wrap_dem_progress(callback):
-    """Convertit le callback get_dem(step, i, n) en progress global."""
-    if callback is None:
-        return None
-
-    def _dem_cb(step, current, total):
-        if total > 0:
-            pct = current / total
-        else:
-            pct = 0
-        _progress(callback, "dem", pct)
-
-    return _dem_cb
 
 
 def _build_route_feature(path_coords, dem, transform, glacier_mask,
@@ -290,6 +406,839 @@ def _route_is_usable(route):
     return len(coords) >= 2 and route.get("properties", {}).get("distance_km", 0) > 0
 
 
+def _network_done(ctx, feature, strategy, layers_used, **extra):
+    """Resultat final sans raster (reseau, GPX + reseau)."""
+    ctx.progress("result", 0)
+    return {
+        "status": "ok",
+        "route": feature,
+        "computation_time_s": 0,
+        "strategy": strategy,
+        "valhalla_available": True,
+        "layers_used": layers_used,
+        "coverage": "full",
+        **extra,
+    }
+
+
+# ==== etage 1 : plan reseau (Valhalla, profil, graphe GPX) ====
+
+def _reject_reason(vr, start, end):
+    """Route Valhalla inutilisable ? -> raison ou None."""
+    direct_km = haversine_km(start[0], start[1], end[0], end[1])
+    if vr["distance_km"] < 0.01 and direct_km > GHOST_ROUTE_MIN_DISTANCE_KM:
+        logger.warning("ghost route rejetee: %.3f km pour %.1f km vol d'oiseau",
+                       vr["distance_km"], direct_km)
+        return "ghost"
+    if vr["snap_end_m"] > SNAP_MAX_DISTANCE_M or vr["snap_start_m"] > SNAP_MAX_DISTANCE_M:
+        logger.warning("snap trop loin: start=%.0fm end=%.0fm > %.0fm",
+                       vr["snap_start_m"], vr["snap_end_m"], SNAP_MAX_DISTANCE_M)
+        return "snap_far"
+    coords = vr["coords"]
+    if len(coords) >= 2:
+        c0, cN = coords[0], coords[-1]
+        if haversine_km(c0[0], c0[1], cN[0], cN[1]) * 1000 < 10:
+            logger.warning("ghost route: boucle (first~=last)")
+            return "ghost"
+    if len(coords) < 3:
+        logger.warning("ghost route: %d points seulement", len(coords))
+        return "ghost"
+    return None
+
+
+def _network_up(ctx):
+    try:
+        up = valhalla_available()
+    except Exception:
+        up = False
+    if not up:
+        return False
+    start_ok = _in_coverage(*ctx.start)
+    end_ok = _in_coverage(*ctx.end)
+    if not start_ok or not end_ok:
+        logger.warning("hors couverture PBF: start_ok=%s end_ok=%s", start_ok, end_ok)
+        ctx.warnings.append({"code": "valhalla_out_of_coverage",
+                             "message": "Point(s) hors couverture Valhalla, routage raster."})
+        return False
+    return True
+
+
+def _hybrid_leg(ctx):
+    h = find_network_exit(ctx.start, ctx.end, max_difficulty=ctx.max_diff)
+    if h is not None:
+        return HybridLeg("exit", h["exit_point"], h["approach"])
+    h = find_network_entry(ctx.start, ctx.end, max_difficulty=ctx.max_diff)
+    if h is not None:
+        return HybridLeg("entry", h["entry_point"], h["continuation"])
+    return None
+
+
+def _valhalla_plan(ctx, plan):
+    """Route Valhalla dans le profil, controles fantome et snap, choix de la strategie."""
+    prof = route_with_profile(
+        ctx.start, ctx.end, ctx.profile,
+        lambda s, e, max_difficulty, exclude_locations=None: valhalla_route(
+            s, e, max_difficulty=max_difficulty, exclude_locations=exclude_locations),
+        _profile_checker(ctx.profile))
+    vr = prof["route"]
+    if prof["free"] is not None:
+        plan.oop = prof
+    if prof["unchecked"]:
+        ctx.warnings.append({
+            "code": "profile_check_incomplete",
+            "message": "Contrôle du profil incomplet : " + _reasons_text(prof["unchecked"]) + ".",
+            "reasons": prof["unchecked"],
+        })
+
+    if vr is not None:
+        logger.info("valhalla: dist=%.2fkm snap_start=%.0fm snap_end=%.0fm",
+                    vr["distance_km"], vr["snap_start_m"], vr["snap_end_m"])
+        if _reject_reason(vr, ctx.start, ctx.end) is not None:
+            vr = None
+
+    if vr is not None:
+        # detour -> raster, mais on garde vr pour tenter des ponts
+        plan.valhalla_result = vr
+        plan.strategy = "raster" if is_detour_excessive(vr["distance_km"], ctx.start, ctx.end) \
+            else "network"
+    elif (plan.oop is not None and prof["route"] is None
+          and _snap_ok(plan.oop["free"])):
+        # rien sur sentiers dans le profil : pas d'itineraire principal,
+        # pas de bascule raster, l'itineraire hors profil en alternative signalee
+        plan.strategy = "out_of_profile"
+    else:
+        # NoRoute / ghost / snap loin -> tenter hybride
+        plan.hybrid = _hybrid_leg(ctx)
+        plan.strategy = "hybrid" if plan.hybrid is not None else "raster"
+
+
+def _out_of_profile_done(ctx, plan):
+    alt = _out_of_profile_feature(plan.oop["free"], plan.oop["free_viol"], route_index=0)
+    reasons = [r["reason"] for r in alt["properties"]["out_of_profile"]]
+    ctx.warnings.append({
+        "code": "no_route_in_profile",
+        "message": "Aucun itinéraire sur sentiers dans votre profil. Itinéraire hors profil : "
+                   + _reasons_text(reasons) + ".",
+        "reasons": reasons,
+    })
+    logger.info("hors profil: %s", alt["properties"]["out_of_profile"])
+    return {
+        "status": "out_of_profile",
+        "route": None,
+        "routes": [alt],
+        "n_routes": 1,
+        "computation_time_s": 0,
+        "strategy": "network",
+        "valhalla_available": True,
+        "layers_used": ["valhalla"],
+        "coverage": "full",
+    }
+
+
+def _network_route_done(ctx, plan):
+    vr = plan.valhalla_result
+    feature = valhalla_to_geojson_feature(vr)
+    extra = {"snap_start_m": round(vr.get("snap_start_m", 0), 1),
+             "snap_end_m": round(vr.get("snap_end_m", 0), 1)}
+    if plan.oop is not None:
+        alt = _out_of_profile_feature(plan.oop["free"], plan.oop["free_viol"], route_index=1)
+        reasons = [r["reason"] for r in alt["properties"]["out_of_profile"]]
+        extra.update(routes=[feature, alt], n_routes=2)
+        ctx.warnings.append({
+            "code": "out_of_profile_alternative",
+            "message": "Alternative hors profil : " + _reasons_text(reasons) + ".",
+            "reasons": reasons,
+        })
+    return _network_done(ctx, feature, "network", ["valhalla"], **extra)
+
+
+def _gpx_attempt(ctx):
+    ctx.progress("gpx_graph", 0)
+    gpx_result = None
+    try:
+        gpx_result = route_via_gpx(ctx.start, ctx.end)
+        if gpx_result is not None:
+            logger.info("gpx graph: coverage=%s, %.2fkm via %s",
+                        gpx_result["coverage"], gpx_result["distance_km"],
+                        gpx_result["gpx_sources"])
+    except Exception as e:
+        logger.warning("gpx graph echec: %s", e)
+    ctx.progress("gpx_graph", 1.0)
+    return gpx_result
+
+
+def _gpx_done(ctx, approach, gpx_result, egress, trail=False):
+    feature = assemble_gpx_route(approach, gpx_result, egress)
+    if trail:
+        feature["properties"]["strategy"] = "gpx_trail_hybrid"
+        return _network_done(ctx, feature, "gpx_trail_hybrid",
+                             ["gpx_graph", "valhalla", "trail_graph"])
+    return _network_done(ctx, feature, "gpx_hybrid", ["gpx_graph", "valhalla"])
+
+
+def _checked_leg(vr, a, b, label, check_start=False, check_end=False):
+    """Route Valhalla d'un troncon GPX : None si detour ou snap trop loin."""
+    if vr is None:
+        return None
+    if is_detour_excessive(vr["distance_km"], a, b):
+        logger.warning("gpx %s: detour excessif (%.1fkm), drop", label, vr["distance_km"])
+        return None
+    if not _snap_ok(vr, start=check_start, end=check_end):
+        logger.warning("gpx %s: snap trop loin (%.0f/%.0fm), drop", label,
+                       vr.get("snap_start_m", 0), vr.get("snap_end_m", 0))
+        return None
+    return vr
+
+
+def _gpx_full(ctx, plan):
+    """GPX de bout en bout : approche Valhalla + GPX + sortie Valhalla (ou trail_graph).
+    Peut degrader le resultat GPX en partiel (le raster prendra le relais)."""
+    gpx = plan.gpx_result
+    entry_p, exit_p = gpx["entry_portal"], gpx["exit_portal"]
+    approach = _route_or_none(ctx.start, entry_p["osm_coords"], ctx.max_diff)
+    egress = _route_or_none(exit_p["osm_coords"], ctx.end, ctx.max_diff)
+    egress = _checked_leg(egress, exit_p["osm_coords"], ctx.end, "full egress", check_end=True)
+    approach = _checked_leg(approach, ctx.start, entry_p["osm_coords"], "full approach",
+                            check_start=True)
+
+    # sans approche viable, le GPX doit partir assez pres du depart
+    if approach is None:
+        c = entry_p["gpx_coords"]
+        d_m = haversine_km(c[0], c[1], ctx.start[0], ctx.start[1]) * 1000
+        if d_m > SNAP_MAX_DISTANCE_M:
+            logger.warning("gpx full -> partial: entry a %.0fm du depart sans approach", d_m)
+            plan.gpx_result = {**gpx, "coverage": "partial", "gpx_exit_wgs84": exit_p["gpx_coords"]}
+            return None
+
+    trail = False
+    if egress is None:
+        c = exit_p["gpx_coords"]
+        d_m = haversine_km(c[0], c[1], ctx.end[0], ctx.end[1]) * 1000
+        if d_m > 50:
+            egress = _trail_egress(c, ctx.end)
+            if egress is not None:
+                logger.info("gpx full: trail_graph egress OK (%.2fkm)", egress["distance_km"])
+            elif d_m > SNAP_MAX_DISTANCE_M:
+                logger.warning("gpx full -> partial: exit a %.0fm de dest, trail_graph echec", d_m)
+                plan.gpx_result = {**gpx, "coverage": "partial", "gpx_exit_wgs84": c}
+                return None
+
+    if approach is None and egress is None:
+        return None
+    # le trail_graph ici reste etiquete gpx_hybrid (comme avant)
+    return _gpx_done(ctx, approach, plan.gpx_result, egress, trail=trail)
+
+
+def _gpx_partial_forward(ctx, plan):
+    """Portail cote depart, le GPX s'etend vers la destination."""
+    gpx = plan.gpx_result
+    entry_p, gpx_exit = gpx["entry_portal"], gpx.get("gpx_exit_wgs84")
+    if not (entry_p and gpx_exit):
+        return None
+    approach = _route_or_none(ctx.start, entry_p["osm_coords"], ctx.max_diff)
+    approach = _checked_leg(approach, ctx.start, entry_p["osm_coords"], "fwd approach",
+                            check_start=True)
+    if approach is None:
+        return None
+
+    # le reseau OSM reprend peut-etre de l'autre cote du gap
+    egress = _try_valhalla_egress(gpx_exit, ctx.end, max_difficulty=ctx.max_diff)
+    if egress is not None:
+        logger.info("gpx fwd->full: egress OK (%.2fkm)", egress["distance_km"])
+        return _gpx_done(ctx, approach, gpx, egress)
+
+    logger.info("gpx fwd: pas d'egress Valhalla, tentative trail_graph")
+    egress = _trail_egress(gpx_exit, ctx.end)
+    if egress is not None:
+        logger.info("gpx fwd->full via trail_graph: %.2fkm", egress["distance_km"])
+        return _gpx_done(ctx, approach, gpx, egress, trail=True)
+
+    # ni Valhalla ni trail_graph : raster depuis la sortie du GPX
+    plan.strategy = "hybrid"
+    plan.hybrid = HybridLeg("gpx_forward", gpx_exit, approach, gpx)
+    plan.valhalla_result = approach
+    logger.info("gpx fwd: aucun egress, raster depuis (%.5f,%.5f) -> dest", gpx_exit[0], gpx_exit[1])
+    return None
+
+
+def _gpx_partial_reverse(ctx, plan):
+    """Portail cote destination, le GPX s'etend vers le depart."""
+    gpx = plan.gpx_result
+    exit_p, gpx_entry = gpx["exit_portal"], gpx.get("gpx_entry_wgs84")
+    if not (exit_p and gpx_entry):
+        return None
+    egress = _try_valhalla_egress(exit_p["osm_coords"], ctx.end, max_difficulty=ctx.max_diff)
+    if egress is None:
+        return None
+
+    approach = _route_or_none(ctx.start, gpx_entry, ctx.max_diff)
+    if approach is not None and (is_detour_excessive(approach["distance_km"], ctx.start, gpx_entry)
+                                 or not _snap_ok(approach, end=False)):
+        approach = None
+    if approach is not None:
+        logger.info("gpx rev->full: approach %.2fkm + egress %.2fkm",
+                    approach["distance_km"], egress["distance_km"])
+        return _gpx_done(ctx, approach, gpx, egress)
+
+    # approche impossible : raster start -> GPX + egress
+    plan.strategy = "hybrid"
+    plan.hybrid = HybridLeg("gpx_reverse", gpx_entry, egress, gpx)
+    logger.info("gpx rev: raster start->(%.5f,%.5f) + GPX + egress", gpx_entry[0], gpx_entry[1])
+    return None
+
+
+def _gpx_plan(ctx, plan):
+    plan.gpx_result = _gpx_attempt(ctx)
+    gpx = plan.gpx_result
+    if gpx is None or not plan.valhalla_up:
+        return None
+    if gpx["coverage"] == "full":
+        done = _gpx_full(ctx, plan)
+        if done is not None:
+            return done
+    if plan.gpx_result["coverage"] == "partial":
+        if plan.gpx_result.get("direction", "forward") == "forward":
+            return _gpx_partial_forward(ctx, plan)
+        if plan.gpx_result.get("direction") == "reverse":
+            return _gpx_partial_reverse(ctx, plan)
+    return None
+
+
+def plan_network(ctx):
+    """Etage 1 : reseau d'abord. -> NetworkPlan (done rempli si le reseau suffit)."""
+    plan = NetworkPlan()
+    ctx.progress("network", 0)
+    plan.valhalla_up = _network_up(ctx)
+    if plan.valhalla_up:
+        try:
+            _valhalla_plan(ctx, plan)
+        except ValhallaError:
+            plan.strategy = "raster"
+    ctx.progress("network", 1.0)
+
+    if plan.strategy == "out_of_profile":
+        plan.done = _out_of_profile_done(ctx, plan)
+        return plan
+    h = plan.hybrid
+    logger.info("strategy=%s valhalla_up=%s hybrid_info=%s", plan.strategy, plan.valhalla_up,
+                h.kind if h else None)
+
+    if plan.strategy != "network":
+        plan.done = _gpx_plan(ctx, plan)
+        if plan.done is not None:
+            return plan
+    if plan.strategy == "network":
+        plan.done = _network_route_done(ctx, plan)
+    return plan
+
+
+# ==== etage 2 : terrain (MNT, derivees, couches) ====
+
+def _raster_endpoints(ctx, plan):
+    h = plan.hybrid
+    if plan.strategy != "hybrid" or h is None:
+        return ctx.start, ctx.end, compute_bbox(ctx.start, ctx.end)
+    rs, re_ = (h.point, ctx.end) if h.raster_starts_here else (ctx.start, h.point)
+    logger.info("hybrid raster: start=(%.5f,%.5f) -> end=(%.5f,%.5f)", rs[0], rs[1], re_[0], re_[1])
+    return rs, re_, reduce_bbox(rs, re_, margin_m=HYBRID_BBOX_MARGIN_M)
+
+
+def _check_grid(n_px, res, aniso, estimated, area_m2=None):
+    """GridTooLargeError si la grille depasse le plafond (isotrope ou mode precis)."""
+    area = area_m2 if area_m2 is not None else n_px * res ** 2
+    if n_px > MAX_GRID_PIXELS:
+        rec = math.ceil(math.sqrt(area / MAX_GRID_PIXELS))
+        if estimated:
+            raise GridTooLargeError(
+                f"grille estimee trop grande: ~{n_px/1e6:.0f}M px "
+                f"(max {MAX_GRID_PIXELS/1e6:.0f}M). "
+                f"Reduire la zone ou augmenter la resolution (recommande: {rec}m+).")
+        raise GridTooLargeError(
+            f"grille trop grande: {n_px/1e6:.0f}M px (max {MAX_GRID_PIXELS/1e6:.0f}M). "
+            f"Reduire la zone ou passer a {rec}m+.")
+    if aniso and n_px > MAX_GRID_PIXELS_ANISO:
+        rec = math.ceil(math.sqrt(area / MAX_GRID_PIXELS_ANISO))
+        est = f"estimee trop grande pour le mode precis: ~{n_px/1e6:.0f}M px" if estimated \
+            else f"trop grande pour le mode precis: {n_px/1e6:.0f}M px"
+        raise GridTooLargeError(
+            f"grille {est} (max {MAX_GRID_PIXELS_ANISO/1e6:.0f}M). "
+            f"Resolution recommandee: {rec}m ou plus.")
+
+
+def _osm_layers(ctx, bbox_l93, transform, shape):
+    """Sentiers, obstacles OSM et segments enregistres, toujours frais (hors cache)."""
+    req = ctx.req
+    ctx.progress("osm", 0)
+    trail_cost = _optional_layer("osm_trails", ctx.degraded, get_trail_cost,
+                                 bbox_l93, transform, shape, resolution=req.resolution)
+    if trail_cost is None:
+        logger.warning("ATTENTION: trail_cost=None, aucun sentier OSM ne sera utilise pour le pathfinding")
+    ctx.progress("osm", 0.5)
+    barrier_masks = _optional_layer("osm_barriers", ctx.degraded, get_barrier_masks,
+                                    bbox_l93, transform, shape)
+    ctx.progress("osm", 0.8)
+
+    segments_loaded = False
+    try:
+        segments = load_segments_for_bbox(bbox_l93)
+        if segments:
+            seg_cost = rasterize_segments(segments, transform, shape, resolution=req.resolution)
+            trail_cost = merge_trail_layers(trail_cost, seg_cost)
+            segments_loaded = True
+            logger.info("segments terrain: %d segments merged", len(segments))
+    except Exception as e:
+        logger.warning("segments terrain echec (non bloquant): %s", e)
+        ctx.degraded.append("segments")
+    ctx.progress("osm", 1.0)
+    return trail_cost, barrier_masks, segments_loaded
+
+
+def _terrain_from_cache(ctx, cached, cache_key):
+    meta = cached["metadata"]
+    logger.info("cost cache hit: key=%s, shape=%s, res=%.0fm, month=%d",
+                cache_key, meta.get("shape"), meta.get("resolution", 0), meta.get("month", 0))
+    # sauter les etapes deja dans le cache
+    for skip_step in ("dem", "terrain", "worldcover", "glacier", "radiation"):
+        ctx.progress(skip_step, 1.0)
+    dem_info = {"source": meta.get("dem_source", "unknown"),
+                "native_res_m": meta.get("dem_native_res_m")}
+    return dict(dem=cached["dem"], transform=cached["transform"], dem_info=dem_info,
+                slope=cached["slope_deg"], base=cached["cached_base"],
+                nodata_mask=cached["nodata_mask"], glacier_mask=cached["glacier_mask"])
+
+
+def _load_dem(ctx, bbox_l93, bbox_wgs84):
+    req = ctx.req
+    ctx.progress("dem", 0)
+    dem_path = get_dem(bbox_l93, resolution=req.resolution,
+                       progress_callback=ctx.progress.dem_callback(), bbox_wgs84=bbox_wgs84)
+    ctx.progress("dem", 1.0)
+    dem, _, transform = load_dem(dem_path)
+    dem_info = read_dem_source(dem_path)
+    logger.info("MNT chargé: %s (%.1f MP), source %s", dem.shape, dem.size / 1e6, dem_info["source"])
+    _check_grid(dem.size, req.resolution, getattr(req, "anisotropic", False), estimated=False)
+    return dem, transform, dem_info
+
+
+def _glacier_layer(ctx, bbox_l93, transform, shape):
+    ctx.progress("glacier", 0)
+    mask = _optional_layer("glacier", ctx.degraded, get_glacier_mask, bbox_l93, transform, shape)
+    if mask is not None:
+        n_gl = int(mask.sum())
+        logger.info("glacier mask: %d px (%.1f%%), costs: flat=%.1f mod=%.1f "
+                    "steep=%.1f vsteep=%.1f", n_gl, 100 * n_gl / mask.size,
+                    GLACIER_COST_FLAT, GLACIER_COST_MODERATE,
+                    GLACIER_COST_STEEP, GLACIER_COST_VERY_STEEP)
+    ctx.progress("glacier", 1.0)
+    return mask
+
+
+def _terrain_from_scratch(ctx, bbox_l93, bbox_wgs84, cache_key):
+    """Cache miss : MNT, derivees, landcover, glacier, radiation. Les couches OSM
+    sont chargees ici aussi car une couche en panne interdit l'ecriture du cache."""
+    req = ctx.req
+    logger.info("cost cache miss: key=%s, calcul complet", cache_key)
+    dem, transform, dem_info = _load_dem(ctx, bbox_l93, bbox_wgs84)
+
+    ctx.progress("terrain", 0)
+    slope, aspect = compute_slope_aspect(dem, req.resolution)
+    ctx.progress("terrain", 0.7)
+    roughness = compute_roughness(dem)
+    ctx.progress("terrain", 1.0)
+
+    ctx.progress("worldcover", 0)
+    landcover = _optional_layer("landcover", ctx.degraded, get_landcover_cost,
+                                bbox_wgs84, bbox_l93, dem.shape, dst_transform=transform)
+    ctx.progress("worldcover", 1.0)
+
+    glacier_mask = _glacier_layer(ctx, bbox_l93, transform, dem.shape)
+
+    # radiation solaire (remplace f_aspect si dispo)
+    ctx.progress("radiation", 0)
+    radiation_cost = _optional_layer("radiation", ctx.degraded, get_radiation_cost,
+                                     dem, slope, aspect, req.resolution,
+                                     bbox_l93, bbox_wgs84, req.month)
+    logger.info("radiation: %s", "modele physique actif" if radiation_cost is not None
+                else "fallback sur f_aspect cosinus")
+    ctx.progress("radiation", 1.0)
+
+    osm = _osm_layers(ctx, bbox_l93, transform, dem.shape)
+
+    ctx.progress("cost", 0)
+    base, nodata_mask = build_terrain_base(dem, slope, aspect, roughness, glacier_mask,
+                                           month=req.month, acclimatized=req.acclimatized,
+                                           landcover_cost=landcover, radiation_cost=radiation_cost)
+    # pas de cache si une couche manque (sinon la panne reste figee 90 j)
+    if ctx.degraded:
+        logger.warning("cost cache non ecrit, couches degradees: %s", ctx.degraded)
+    else:
+        save_cost_cache(cache_key, base, slope, dem, glacier_mask,
+                        nodata_mask, transform, bbox_l93, req.resolution, req.month,
+                        extra_meta={"acclimatized": bool(req.acclimatized),
+                                    "dem_source": dem_info["source"],
+                                    "dem_native_res_m": dem_info["native_res_m"]})
+    layers = dict(dem=dem, transform=transform, dem_info=dem_info, slope=slope, base=base,
+                  nodata_mask=nodata_mask, glacier_mask=glacier_mask)
+    return layers, osm
+
+
+def build_terrain(ctx, bbox_l93, bbox_wgs84):
+    """Etage 2 : MNT et couches, depuis le cache de cout si possible. -> TerrainBundle"""
+    req = ctx.req
+    width_m = bbox_l93["xmax"] - bbox_l93["xmin"]
+    height_m = bbox_l93["ymax"] - bbox_l93["ymin"]
+    est_pixels = int((width_m / req.resolution) * (height_m / req.resolution))
+    _check_grid(est_pixels, req.resolution, getattr(req, "anisotropic", False),
+                estimated=True, area_m2=width_m * height_m)
+
+    ctx.progress("cache", 0)
+    cache_key = cost_cache_key(bbox_l93, req.resolution, req.month, req.acclimatized)
+    cached = get_cached_cost(cache_key)
+    ctx.progress("cache", 1.0)
+
+    if cached is not None:
+        layers = _terrain_from_cache(ctx, cached, cache_key)
+        osm = _osm_layers(ctx, bbox_l93, layers["transform"], layers["dem"].shape)
+        ctx.progress("cost", 0)
+    else:
+        layers, osm = _terrain_from_scratch(ctx, bbox_l93, bbox_wgs84, cache_key)
+
+    # resolution reelle = la plus grossiere entre la grille et la donnee source
+    # (Copernicus reechantillonne a 1 m reste du 30 m)
+    dem_info = layers["dem_info"]
+    native_res = dem_info.get("native_res_m")
+    dem_res = max(req.resolution, native_res) if native_res else req.resolution
+    if dem_info["source"] == "copernicus_30m":
+        ctx.warnings.append({
+            "code": "dem_fallback",
+            "message": "Pas de Lidar HD IGN sur cette zone : relief Copernicus 30 m, bien moins détaillé.",
+        })
+    trail_cost, barrier_masks, segments_loaded = osm
+    return TerrainBundle(bbox_l93=bbox_l93, bbox_wgs84=bbox_wgs84, dem_res=dem_res,
+                         trail_cost=trail_cost, barrier_masks=barrier_masks,
+                         segments_loaded=segments_loaded, **layers)
+
+
+# ==== etage 3 : surface de cout ====
+
+def _apply_barriers(cost, barrier_masks):
+    bmask = barrier_masks["barrier_mask"]
+    smask = barrier_masks["stream_mask"]
+    # barrieres -> infranchissable, ruisseaux -> penalite
+    cost.display[bmask] = NODATA_VALUE
+    if cost.base is not None:
+        cost.base[bmask] = np.inf
+    valid_stream = smask & (cost.display != NODATA_VALUE)
+    cost.display[valid_stream] *= STREAM_CROSSING_PENALTY
+    if cost.base is not None:
+        valid_stream_base = smask & np.isfinite(cost.base)
+        cost.base[valid_stream_base] *= STREAM_CROSSING_PENALTY
+    logger.info("barriers: %d blocked, %d stream px", bmask.sum(), smask.sum())
+
+
+def _apply_zones(ctx, cost, transform):
+    ctx.progress("zones", 0)
+    try:
+        user_zones = list_zones(DB_PATH, active_only=True)
+    except Exception as e:
+        logger.warning("zones utilisateur echec (non bloquant): %s", e)
+        ctx.degraded.append("user_zones")
+        user_zones = []
+
+    if user_zones:
+        zone_grid = rasterize_user_zones(user_zones, transform, cost.display.shape)
+        if zone_grid is not None:
+            valid = cost.display != NODATA_VALUE
+            cost.display[valid] *= zone_grid[valid]
+            if cost.base is not None:
+                valid_base = np.isfinite(cost.base)
+                cost.base[valid_base] *= zone_grid[valid_base]
+            logger.info("zones appliquees: %d zones actives", len(user_zones))
+    ctx.progress("zones", 1.0)
+
+
+def build_cost(ctx, terrain):
+    """Etage 3 : une seule composition du cout (hit et miss), obstacles, zones. -> CostSurface"""
+    req = ctx.req
+    display, base = compose_cost(terrain.base, terrain.slope, terrain.dem, terrain.nodata_mask,
+                                 acclimatized=req.acclimatized, trail_cost=terrain.trail_cost,
+                                 anisotropic=getattr(req, "anisotropic", False))
+    cost = CostSurface(display=display, base=base)
+    if terrain.barrier_masks is not None:
+        _apply_barriers(cost, terrain.barrier_masks)
+    ctx.progress("cost", 1.0)
+    _apply_zones(ctx, cost, terrain.transform)
+    return cost
+
+
+def _keep_layers(terrain, cost):
+    # calques altitude et cout du dernier calcul (front)
+    global _last_dem_surface, _last_cost_surface
+    _last_dem_surface = {"dem": terrain.dem.copy(), "bbox_wgs84": terrain.bbox_wgs84,
+                         "transform": terrain.transform, "shape": terrain.dem.shape}
+    _last_cost_surface = {"cost": cost.display.copy(), "bbox_wgs84": terrain.bbox_wgs84,
+                          "transform": terrain.transform, "shape": cost.display.shape}
+
+
+# ==== etage 4 : chemin ====
+
+def find_path(cost, dem, start_rc, end_rc, opts):
+    """Etage 4 : moteur de plus court chemin. -> [(coords, cout, dt), ...]"""
+    if opts.anisotropic:
+        if opts.n_alternatives > 0:
+            results = run_aniso_alternatives(dem, cost.base, start_rc, end_rc,
+                                             opts.resolution, n_alt=opts.n_alternatives)
+        else:
+            results = [dijkstra_anisotropic(dem, cost.base, start_rc, end_rc, opts.resolution)]
+    else:
+        grid = prepare_cost_grid(cost.display)
+        if opts.n_alternatives > 0:
+            results = run_pathfinding_alternatives(grid, start_rc, end_rc,
+                                                   n_alt=opts.n_alternatives,
+                                                   resolution=opts.resolution)
+        else:
+            results = [run_pathfinding(grid, start_rc, end_rc)]
+        del grid
+    if len(results) == 0 or len(results[0][0]) == 0:
+        raise RuntimeError("pathfinding a retourne un chemin vide")
+    return results
+
+
+def _raster_bridges(ctx, plan, terrain, cost):
+    """Detour Valhalla : remplace les seuls troncons en detour par du raster. Feature ou None."""
+    vr = plan.valhalla_result
+    try:
+        detours = detect_detour_segments(vr)
+        if not detours:
+            return None
+        bridges = [compute_raster_bridge(d["start"], d["end"], cost.display, terrain.transform,
+                                         terrain.dem, terrain.glacier_mask, ctx.req.resolution)
+                   for d in detours]
+        if not any(br is not None for br in bridges):
+            return None
+        hybrid_coords = apply_bridges(vr, detours, bridges)
+        if hybrid_coords is None:
+            return None
+    except Exception as e:
+        logger.warning("ponts raster echec (fallback raster): %s", e)
+        return None
+    feature = valhalla_to_geojson_feature(hybrid_coords)
+    feature["properties"]["strategy"] = "hybrid_bridge"
+    feature["properties"]["n_bridges"] = hybrid_coords.get("n_bridges", 0)
+    return feature
+
+
+def _bridge_done(ctx, terrain, feature):
+    ctx.progress("pathfinding", 1.0)
+    ctx.progress("result", 0)
+    layers_used = ["dem", "terrain", "valhalla"]
+    if terrain.trail_cost is not None:
+        layers_used.append("osm_trails")
+    if terrain.segments_loaded:
+        layers_used.append("segments")
+    if terrain.glacier_mask is not None:
+        layers_used.append("glacier")
+    return {
+        "status": "ok",
+        "route": feature,
+        "computation_time_s": 0,
+        "strategy": "hybrid_bridge",
+        "valhalla_available": True,
+        "layers_used": layers_used,
+    }
+
+
+# ==== etage 5 : assemblage ====
+
+def _join(head, tail, assembled):
+    """Concatene deux features (raster et GPX) dans assembled, stats sommees."""
+    raster = tail if assembled is head else head
+    merged = head["geometry"]["coordinates"] + tail["geometry"]["coordinates"]
+    assembled["geometry"]["coordinates"] = merged
+    a, r = assembled["properties"], raster["properties"]
+    a["distance_km"] = round(a["distance_km"] + r.get("distance_km", 0), 2)
+    a["dplus_m"] = round(a["dplus_m"] + r.get("dplus_m", 0))
+    a["dminus_m"] = round(a["dminus_m"] + r.get("dminus_m", 0))
+    a["time_tobler_h"] = round(a["time_tobler_h"] + r.get("time_tobler_h", 0), 1)
+    a["glacier_pct"] = r.get("glacier_pct", 0)
+    a["n_points"] = len(merged)
+    a["strategy"] = "gpx_hybrid"
+    return assembled
+
+
+def _assemble_hybrid(h, raster_feature):
+    if h.kind == "gpx_forward":
+        # Valhalla approche + GPX milieu + raster fin
+        gpx_part = assemble_gpx_route(h.valhalla, h.gpx, None)
+        logger.info("gpx partial assembled: Valhalla + GPX + raster")
+        return _join(gpx_part, raster_feature, gpx_part)
+    if h.kind == "gpx_reverse":
+        # raster debut + GPX + Valhalla sortie
+        gpx_part = assemble_gpx_route(None, h.gpx, h.valhalla)
+        logger.info("gpx reverse assembled: raster + GPX + Valhalla egress")
+        return _join(raster_feature, gpx_part, gpx_part)
+    order = "valhalla_first" if h.kind == "exit" else "raster_first"
+    return assemble_route(h.valhalla["coords"], raster_feature, h.point,
+                          valhalla_stats=h.valhalla, order=order)
+
+
+def _layers_used(plan, terrain):
+    layers = ["dem", "terrain"]
+    if terrain.trail_cost is not None:
+        layers.append("osm_trails")
+    if terrain.barrier_masks is not None:
+        layers.append("osm_barriers")
+    if terrain.segments_loaded:
+        layers.append("segments")
+    if terrain.glacier_mask is not None:
+        layers.append("glacier")
+    if plan.strategy == "hybrid":
+        layers.append("valhalla")
+    if plan.gpx_result is not None:
+        layers.append("gpx_graph")
+    return layers
+
+
+def assemble(ctx, plan, terrain, paths):
+    """Etage 5 : features, raccord hybride, stats, avertissements. -> resultat"""
+    ctx.progress("result", 0)
+    routes = []
+    total_dt = 0
+    for i, (path_coords, path_cost, dt) in enumerate(paths):
+        if len(path_coords) == 0:
+            continue
+        feature, _ = _build_route_feature(path_coords, terrain.dem, terrain.transform,
+                                          terrain.glacier_mask, terrain.dem_res,
+                                          route_index=i, path_cost=path_cost)
+        routes.append(feature)
+        total_dt += dt
+
+    if plan.strategy == "hybrid" and plan.hybrid is not None and routes:
+        routes[0] = _assemble_hybrid(plan.hybrid, routes[0])
+    ctx.progress("result", 0.5)
+
+    if not getattr(ctx.req, "anisotropic", False) and routes:
+        dplus = routes[0]["properties"]["dplus_m"]
+        dminus = routes[0]["properties"]["dminus_m"]
+        if max(dplus, dminus) > ISOTROPIC_WARNING_DPLUS_M:
+            ctx.warnings.append({
+                "code": "isotropic_mode",
+                "message": (f"Mode isotrope avec D+={dplus:.0f}m / D-={dminus:.0f}m : "
+                            "le mode precis (anisotrope) donnerait un meilleur resultat "
+                            "car il distingue montee et descente."),
+            })
+    if ctx.degraded:
+        ctx.warnings.append(_layers_warning(ctx.degraded))
+
+    if not plan.valhalla_up:
+        coverage = "none"
+    elif plan.strategy in ("hybrid", "network"):
+        coverage = "full"
+    else:
+        coverage = "partial"
+    gpx = plan.gpx_result
+    # GPX partiel utilise -> la strategie affichee est gpx_hybrid
+    strategy = plan.strategy
+    if (gpx is not None and gpx["coverage"] == "partial"
+            and plan.hybrid is not None and plan.hybrid.kind == "gpx_forward"):
+        strategy = "gpx_hybrid"
+
+    result = {
+        "status": "ok",
+        "route": routes[0] if routes else None,
+        "computation_time_s": round(total_dt, 1),
+        "strategy": strategy,
+        "valhalla_available": plan.valhalla_up,
+        "layers_used": _layers_used(plan, terrain),
+        "degraded_layers": ctx.degraded,
+        "dem_source": terrain.dem_info["source"],
+        "dem_resolution_m": terrain.dem_res,
+        "coverage": coverage,
+    }
+    vr = plan.valhalla_result
+    if vr is not None:
+        result["snap_start_m"] = round(vr.get("snap_start_m", 0), 1)
+        result["snap_end_m"] = round(vr.get("snap_end_m", 0), 1)
+    if len(routes) > 1:
+        result["routes"] = routes
+        result["n_routes"] = len(routes)
+    return result
+
+
+# ==== etage 6 : sauvegarde ====
+
+def persist(ctx, result):
+    """Etage 6 : enregistre l'itineraire principal ; un echec devient un avertissement."""
+    req = ctx.req
+    route = result.get("route")
+    if not req.save or result.get("status") != "ok" or not route:
+        return
+    props = route["properties"]
+    route_data = {
+        "name": req.name,
+        "start_lat": req.start_lat, "start_lon": req.start_lon,
+        "end_lat": req.end_lat, "end_lon": req.end_lon,
+        "resolution": req.resolution, "month": req.month,
+        "acclimatized": req.acclimatized,
+        "distance_m": props["distance_km"] * 1000,
+        "dplus_m": props["dplus_m"], "dminus_m": props["dminus_m"],
+        "time_tobler_h": props["time_tobler_h"],
+        "glacier_pct": props.get("glacier_pct", 0),
+        "cost_total": props.get("cost_total"),
+        "computation_time_s": result.get("computation_time_s", 0),
+        "geojson": json.dumps(route),
+    }
+    try:
+        result["saved_route_id"] = save_route(DB_PATH, route_data)
+    except Exception as e:
+        # save fail = pas bloquant, mais on le dit
+        logger.warning("auto-save failed: %s", e)
+        ctx.warnings.append({"code": "save_failed",
+                             "message": "Itinéraire calculé mais non enregistré."})
+
+
+# ==== enchainement ====
+
+def _raster_route(ctx, plan):
+    req = ctx.req
+    ctx.progress("bbox")
+    raster_start, raster_end, bboxes = _raster_endpoints(ctx, plan)
+    logger.info("bbox L93: %s", bboxes["bbox_l93"])
+    terrain = build_terrain(ctx, bboxes["bbox_l93"], bboxes["bbox_wgs84"])
+    cost = build_cost(ctx, terrain)
+    terrain.drop_cost_inputs()
+    _keep_layers(terrain, cost)
+
+    if plan.valhalla_result is not None and plan.strategy == "raster":
+        bridge = _raster_bridges(ctx, plan, terrain, cost)
+        if bridge is not None:
+            return _bridge_done(ctx, terrain, bridge)
+
+    ctx.progress("pathfinding", 0)
+    shape = cost.display.shape
+    sr, sc, _, _ = wgs84_to_pixel(raster_start[0], raster_start[1], terrain.transform, shape)
+    er, ec, _, _ = wgs84_to_pixel(raster_end[0], raster_end[1], terrain.transform, shape)
+    opts = PathOptions(req.resolution, req.n_alternatives, getattr(req, "anisotropic", False))
+    paths = find_path(cost, terrain.dem, (sr, sc), (er, ec), opts)
+    cost.release()
+    ctx.progress("pathfinding", 1.0)
+    return assemble(ctx, plan, terrain, paths)
+
+
+def _run_pipeline(req, progress_callback=None):
+    profile = getattr(req, "profile", None)
+    ctx = Ctx(req=req, start=(req.start_lat, req.start_lon), end=(req.end_lat, req.end_lon),
+              profile=profile, max_diff=profile_max_difficulty(profile),
+              progress=ProgressReporter(progress_callback))
+    plan = plan_network(ctx)
+    result = plan.done if plan.done is not None else _raster_route(ctx, plan)
+    persist(ctx, result)
+    ctx.progress("result", 1.0)
+    if ctx.warnings:
+        result["warnings"] = ctx.warnings
+    return result
+
+
 def run_pipeline(req, progress_callback=None):
     """Pipeline complet: coords -> GeoJSON result.
     req: RouteRequest (pydantic model)
@@ -299,1243 +1248,4 @@ def run_pipeline(req, progress_callback=None):
     # garde-fou : jamais de status ok avec une route vide
     if result.get("status") == "ok" and not _route_is_usable(result.get("route")):
         raise RouteNotFoundError("route vide ou nulle en sortie du pipeline")
-    return result
-
-
-def _run_pipeline(req, progress_callback=None):
-    start = (req.start_lat, req.start_lon)
-    end = (req.end_lat, req.end_lon)
-    warnings = []
-    degraded = []
-    profile = getattr(req, "profile", None)
-    max_diff = profile_max_difficulty(profile)
-    oop = None  # itineraire libre qui sort du profil (alternative signalee)
-
-    # -- 0. tentative reseau (Valhalla)
-    _progress(progress_callback, "network", 0)
-    strategy = "raster"
-    valhalla_result = None
-    hybrid_info = None
-    valhalla_up = False
-
-    try:
-        valhalla_up = valhalla_available()
-    except Exception:
-        pass
-
-    # verif couverture PBF avant d'appeler Valhalla
-    if valhalla_up:
-        start_ok = _in_coverage(start[0], start[1])
-        end_ok = _in_coverage(end[0], end[1])
-        if not start_ok or not end_ok:
-            logger.warning("hors couverture PBF: start_ok=%s end_ok=%s", start_ok, end_ok)
-            warnings.append({"code": "valhalla_out_of_coverage",
-                             "message": "Point(s) hors couverture Valhalla, routage raster."})
-            valhalla_up = False
-
-    if valhalla_up:
-        try:
-            prof = route_with_profile(
-                start, end, profile,
-                lambda s, e, max_difficulty, exclude_locations=None: valhalla_route(
-                    s, e, max_difficulty=max_difficulty, exclude_locations=exclude_locations),
-                _profile_checker(profile))
-            vr = prof["route"]
-            if prof["free"] is not None:
-                oop = prof
-            if prof["unchecked"]:
-                warnings.append({
-                    "code": "profile_check_incomplete",
-                    "message": "Contrôle du profil incomplet : "
-                               + ", ".join(_PROFILE_REASON_TEXT[r] for r in prof["unchecked"]) + ".",
-                    "reasons": prof["unchecked"],
-                })
-
-            if vr is not None:
-                logger.info("valhalla: dist=%.2fkm snap_start=%.0fm snap_end=%.0fm",
-                            vr["distance_km"], vr["snap_start_m"], vr["snap_end_m"])
-
-            # validation snap + ghost route
-            if vr is not None:
-                direct_km = haversine_km(start[0], start[1], end[0], end[1])
-                # ghost check: route quasi-nulle pour des points distants
-                if vr["distance_km"] < 0.01 and direct_km > GHOST_ROUTE_MIN_DISTANCE_KM:
-                    logger.warning("ghost route rejetee: %.3f km pour %.1f km vol d'oiseau",
-                                   vr["distance_km"], direct_km)
-                    vr = None
-                # snap trop loin -> pas de route fiable
-                elif vr["snap_end_m"] > SNAP_MAX_DISTANCE_M:
-                    logger.warning("snap end trop loin: %.0fm > %.0fm",
-                                   vr["snap_end_m"], SNAP_MAX_DISTANCE_M)
-                    vr = None
-                elif vr["snap_start_m"] > SNAP_MAX_DISTANCE_M:
-                    logger.warning("snap start trop loin: %.0fm > %.0fm",
-                                   vr["snap_start_m"], SNAP_MAX_DISTANCE_M)
-                    vr = None
-
-            # ghost: boucle (premier == dernier point a 10m pres)
-            if vr is not None and len(vr["coords"]) >= 2:
-                c0, cN = vr["coords"][0], vr["coords"][-1]
-                if haversine_km(c0[0], c0[1], cN[0], cN[1]) * 1000 < 10:
-                    logger.warning("ghost route: boucle (first~=last)")
-                    vr = None
-
-            # ghost: route avec < 3 points
-            if vr is not None and len(vr["coords"]) < 3:
-                logger.warning("ghost route: %d points seulement", len(vr["coords"]))
-                vr = None
-
-            if vr is not None:
-                if is_detour_excessive(vr["distance_km"], start, end):
-                    # cas C: detour -> raster, mais on garde vr pour tenter des ponts
-                    strategy = "raster"
-                    valhalla_result = vr
-                else:
-                    # cas A: route Valhalla OK
-                    strategy = "network"
-                    valhalla_result = vr
-            elif (oop is not None and prof["route"] is None
-                  and oop["free"]["snap_start_m"] <= SNAP_MAX_DISTANCE_M
-                  and oop["free"]["snap_end_m"] <= SNAP_MAX_DISTANCE_M):
-                # rien sur sentiers dans le profil : pas d'itineraire principal,
-                # pas de bascule raster, l'itineraire hors profil en alternative signalee
-                strategy = "out_of_profile"
-            else:
-                # CAS B: NoRoute / ghost / snap loin -> tenter hybride
-                hybrid_info = find_network_exit(start, end, max_difficulty=max_diff)
-                if hybrid_info is None:
-                    hybrid_info = find_network_entry(start, end, max_difficulty=max_diff)
-                if hybrid_info is not None:
-                    strategy = "hybrid"
-                else:
-                    strategy = "raster"
-        except ValhallaError:
-            strategy = "raster"
-
-    _progress(progress_callback, "network", 1.0)
-    if strategy == "out_of_profile":
-        alt = _out_of_profile_feature(oop["free"], oop["free_viol"], route_index=0)
-        reasons = [r["reason"] for r in alt["properties"]["out_of_profile"]]
-        warnings.append({
-            "code": "no_route_in_profile",
-            "message": "Aucun itinéraire sur sentiers dans votre profil. Itinéraire hors profil : "
-                       + ", ".join(_PROFILE_REASON_TEXT[r] for r in reasons) + ".",
-            "reasons": reasons,
-        })
-        logger.info("hors profil: %s", alt["properties"]["out_of_profile"])
-        return {
-            "status": "out_of_profile",
-            "route": None,
-            "routes": [alt],
-            "n_routes": 1,
-            "computation_time_s": 0,
-            "strategy": "network",
-            "valhalla_available": True,
-            "layers_used": ["valhalla"],
-            "coverage": "full",
-            "warnings": warnings,
-        }
-    logger.info("strategy=%s valhalla_up=%s hybrid_info=%s",
-                strategy, valhalla_up, "exit" if hybrid_info and "exit_point" in hybrid_info
-                else "entry" if hybrid_info else None)
-
-    # -- 0b. tentative graphe GPX
-    gpx_result = None
-    if strategy != "network":
-        _progress(progress_callback, "gpx_graph", 0)
-        try:
-            gpx_result = route_via_gpx(start, end)
-            if gpx_result is not None:
-                logger.info("gpx graph: coverage=%s, %.2fkm via %s",
-                            gpx_result["coverage"], gpx_result["distance_km"],
-                            gpx_result["gpx_sources"])
-        except Exception as e:
-            logger.warning("gpx graph echec: %s", e)
-        _progress(progress_callback, "gpx_graph", 1.0)
-
-    # GPX full coverage -> assembler Valhalla approche + GPX + Valhalla sortie
-    if gpx_result is not None and gpx_result["coverage"] == "full" and valhalla_up:
-        entry_p = gpx_result["entry_portal"]
-        exit_p = gpx_result["exit_portal"]
-        try:
-            approach_vr = valhalla_route(start, entry_p["osm_coords"], max_difficulty=max_diff)
-        except Exception:
-            approach_vr = None
-        try:
-            egress_vr = valhalla_route(exit_p["osm_coords"], end, max_difficulty=max_diff)
-        except Exception:
-            egress_vr = None
-
-        # valider que l'egress ne contourne pas tout le massif
-        if egress_vr is not None and is_detour_excessive(
-                egress_vr["distance_km"], exit_p["osm_coords"], end):
-            logger.warning("gpx full: egress detour excessif (%.1fkm), drop",
-                           egress_vr["distance_km"])
-            egress_vr = None
-
-        # valider que l'egress atteint bien la destination (snap_end_m)
-        if egress_vr is not None and egress_vr.get("snap_end_m", 0) > SNAP_MAX_DISTANCE_M:
-            logger.warning("gpx full: egress n'atteint pas la dest (snap=%.0fm), drop",
-                           egress_vr["snap_end_m"])
-            egress_vr = None
-
-        if approach_vr is not None and is_detour_excessive(
-                approach_vr["distance_km"], start, entry_p["osm_coords"]):
-            logger.warning("gpx full: approach detour excessif (%.1fkm), drop",
-                           approach_vr["distance_km"])
-            approach_vr = None
-
-        # valider que l'approach part bien du depart (snap_start_m)
-        if approach_vr is not None and approach_vr.get("snap_start_m", 0) > SNAP_MAX_DISTANCE_M:
-            logger.warning("gpx full: approach ne part pas du depart (snap=%.0fm), drop",
-                           approach_vr["snap_start_m"])
-            approach_vr = None
-
-        # sans approach viable: verifier que le GPX part assez pres du depart
-        # sinon degrader en partial (le raster fera start -> gpx_exit -> dest)
-        if approach_vr is None and gpx_result["coverage"] == "full":
-            entry_c = entry_p["gpx_coords"]
-            entry_to_start_m = haversine_km(
-                entry_c[0], entry_c[1], start[0], start[1]) * 1000
-            if entry_to_start_m > SNAP_MAX_DISTANCE_M:
-                logger.warning("gpx full -> partial: entry a %.0fm du depart "
-                               "sans approach, raster prendra le relais",
-                               entry_to_start_m)
-                gpx_result = {**gpx_result, "coverage": "partial",
-                              "gpx_exit_wgs84": exit_p["gpx_coords"]}
-
-        # sans egress Valhalla: tenter le graphe local OSM (trail_graph)
-        # avant de degrader en partial+raster
-        if egress_vr is None and gpx_result["coverage"] == "full":
-            exit_c = exit_p["gpx_coords"]
-            exit_to_end_m = haversine_km(
-                exit_c[0], exit_c[1], end[0], end[1]) * 1000
-
-            # essayer trail_graph depuis la sortie GPX vers la destination
-            if exit_to_end_m > 50:
-                try:
-                    from alpineroute.config import HYBRID_BBOX_MARGIN_M as _hbm
-                    from alpineroute.routing.hybrid import reduce_bbox as _rbbox
-                    _tail_bboxes = _rbbox(exit_c, end, margin_m=max(1000, _hbm // 2))
-                    _tail_gdf = get_trail_gdf(_tail_bboxes["bbox_l93"])
-                    _trail_route = route_via_trail_graph(_tail_gdf, exit_c, end)
-                except Exception as e:
-                    logger.warning("gpx full trail_graph echec: %s", e)
-                    _trail_route = None
-
-                if _trail_route is not None:
-                    # trail graph reussi: assembler approach + GPX + trail
-                    logger.info("gpx full: trail_graph egress OK (%.2fkm, snap=%.0f/%.0fm)",
-                                _trail_route["distance_km"],
-                                _trail_route["snap_start_m"], _trail_route["snap_end_m"])
-                    # convertir trail_route en pseudo-valhalla pour assemble_gpx_route
-                    egress_vr = {
-                        "coords": _trail_route["coords"],
-                        "distance_km": _trail_route["distance_km"],
-                        "duration_s": _trail_route["duration_s"],
-                        "snap_start_m": _trail_route["snap_start_m"],
-                        "snap_end_m": _trail_route["snap_end_m"],
-                    }
-                else:
-                    if exit_to_end_m > SNAP_MAX_DISTANCE_M:
-                        logger.warning("gpx full -> partial: exit a %.0fm de dest, "
-                                       "trail_graph echec, raster prendra le relais",
-                                       exit_to_end_m)
-                        gpx_result = {**gpx_result, "coverage": "partial",
-                                      "gpx_exit_wgs84": exit_c}
-
-        if gpx_result["coverage"] == "full" and (
-                approach_vr is not None or egress_vr is not None):
-            gpx_feature = assemble_gpx_route(approach_vr, gpx_result, egress_vr)
-            _progress(progress_callback, "result", 0)
-
-            saved_route_id = None
-            if req.save:
-                try:
-                    props = gpx_feature["properties"]
-                    route_data = {
-                        "name": req.name,
-                        "start_lat": req.start_lat, "start_lon": req.start_lon,
-                        "end_lat": req.end_lat, "end_lon": req.end_lon,
-                        "resolution": req.resolution, "month": req.month,
-                        "acclimatized": req.acclimatized,
-                        "distance_m": props["distance_km"] * 1000,
-                        "dplus_m": props["dplus_m"], "dminus_m": props["dminus_m"],
-                        "time_tobler_h": props["time_tobler_h"],
-                        "glacier_pct": 0, "cost_total": 0,
-                        "computation_time_s": 0,
-                        "geojson": json.dumps(gpx_feature),
-                    }
-                    saved_route_id = save_route(DB_PATH, route_data)
-                except Exception as e:
-                    logger.warning("auto-save gpx_hybrid failed: %s", e)
-
-            _progress(progress_callback, "result", 1.0)
-            result = {
-                "status": "ok",
-                "route": gpx_feature,
-                "computation_time_s": 0,
-                "strategy": "gpx_hybrid",
-                "valhalla_available": True,
-                "layers_used": ["gpx_graph", "valhalla"],
-                "coverage": "full",
-            }
-            if warnings:
-                result["warnings"] = warnings
-            if saved_route_id is not None:
-                result["saved_route_id"] = saved_route_id
-            return result
-
-    # GPX partial coverage: raccorder les troncons Valhalla de chaque cote du gap
-    if gpx_result is not None and gpx_result["coverage"] == "partial" and valhalla_up:
-        _gpx_dir = gpx_result.get("direction", "forward")
-
-        if _gpx_dir == "forward":
-            # portail cote depart, GPX s'etend vers la dest
-            entry_p = gpx_result["entry_portal"]
-            gpx_exit = gpx_result.get("gpx_exit_wgs84")
-            if entry_p and gpx_exit:
-                try:
-                    approach_vr = valhalla_route(start, entry_p["osm_coords"], max_difficulty=max_diff)
-                except Exception:
-                    approach_vr = None
-                if approach_vr is not None and is_detour_excessive(
-                        approach_vr["distance_km"], start, entry_p["osm_coords"]):
-                    logger.warning("gpx fwd: approach detour excessif (%.1fkm), skip",
-                                   approach_vr["distance_km"])
-                    approach_vr = None
-                if approach_vr is not None and approach_vr.get("snap_start_m", 0) > SNAP_MAX_DISTANCE_M:
-                    logger.warning("gpx fwd: approach snap start trop loin (%.0fm), skip",
-                                   approach_vr["snap_start_m"])
-                    approach_vr = None
-
-                if approach_vr is not None:
-                    # tenter egress Valhalla depuis la sortie GPX
-                    # si le reseau OSM reprend de l'autre cote du gap
-                    egress_from_gpx = _try_valhalla_egress(gpx_exit, end, max_difficulty=max_diff)
-
-                    if egress_from_gpx is not None:
-                        # upgrade partial -> full: Valhalla + GPX + Valhalla
-                        logger.info("gpx fwd->full: egress OK (%.2fkm, snap=%.0fm)",
-                                    egress_from_gpx["distance_km"],
-                                    egress_from_gpx.get("snap_start_m", 0))
-                        gpx_feature = assemble_gpx_route(
-                            approach_vr, gpx_result, egress_from_gpx)
-                        _progress(progress_callback, "result", 0)
-                        saved_route_id = None
-                        if req.save:
-                            try:
-                                props = gpx_feature["properties"]
-                                route_data = {
-                                    "name": req.name,
-                                    "start_lat": req.start_lat, "start_lon": req.start_lon,
-                                    "end_lat": req.end_lat, "end_lon": req.end_lon,
-                                    "resolution": req.resolution, "month": req.month,
-                                    "acclimatized": req.acclimatized,
-                                    "distance_m": props["distance_km"] * 1000,
-                                    "dplus_m": props["dplus_m"],
-                                    "dminus_m": props["dminus_m"],
-                                    "time_tobler_h": props["time_tobler_h"],
-                                    "glacier_pct": 0, "cost_total": 0,
-                                    "computation_time_s": 0,
-                                    "geojson": json.dumps(gpx_feature),
-                                }
-                                saved_route_id = save_route(DB_PATH, route_data)
-                            except Exception as e:
-                                logger.warning("auto-save gpx_hybrid: %s", e)
-                        _progress(progress_callback, "result", 1.0)
-                        result = {
-                            "status": "ok",
-                            "route": gpx_feature,
-                            "computation_time_s": 0,
-                            "strategy": "gpx_hybrid",
-                            "valhalla_available": True,
-                            "layers_used": ["gpx_graph", "valhalla"],
-                            "coverage": "full",
-                        }
-                        if warnings:
-                            result["warnings"] = warnings
-                        if saved_route_id is not None:
-                            result["saved_route_id"] = saved_route_id
-                        return result
-
-                    # pas d'egress Valhalla: tenter trail_graph
-                    logger.info("gpx fwd: pas d'egress Valhalla, tentative trail_graph")
-                    _trail_egress = None
-                    try:
-                        from alpineroute.config import HYBRID_BBOX_MARGIN_M as _hbm2
-                        from alpineroute.routing.hybrid import reduce_bbox as _rbbox2
-                        _t_bboxes = _rbbox2(gpx_exit, end, margin_m=max(1000, _hbm2 // 2))
-                        _t_gdf = get_trail_gdf(_t_bboxes["bbox_l93"])
-                        _trail_egress = route_via_trail_graph(_t_gdf, gpx_exit, end)
-                    except Exception as e:
-                        logger.warning("gpx fwd trail_graph echec: %s", e)
-
-                    if _trail_egress is not None:
-                        # upgrade: Valhalla + GPX + trail_graph
-                        logger.info("gpx fwd->full via trail_graph: %.2fkm",
-                                    _trail_egress["distance_km"])
-                        _pseudo_egress = {
-                            "coords": _trail_egress["coords"],
-                            "distance_km": _trail_egress["distance_km"],
-                            "duration_s": _trail_egress["duration_s"],
-                            "snap_start_m": _trail_egress["snap_start_m"],
-                            "snap_end_m": _trail_egress["snap_end_m"],
-                        }
-                        gpx_feature = assemble_gpx_route(
-                            approach_vr, gpx_result, _pseudo_egress)
-                        gpx_feature["properties"]["strategy"] = "gpx_trail_hybrid"
-                        _progress(progress_callback, "result", 0)
-                        saved_route_id = None
-                        if req.save:
-                            try:
-                                props = gpx_feature["properties"]
-                                route_data = {
-                                    "name": req.name,
-                                    "start_lat": req.start_lat, "start_lon": req.start_lon,
-                                    "end_lat": req.end_lat, "end_lon": req.end_lon,
-                                    "resolution": req.resolution, "month": req.month,
-                                    "acclimatized": req.acclimatized,
-                                    "distance_m": props["distance_km"] * 1000,
-                                    "dplus_m": props["dplus_m"],
-                                    "dminus_m": props["dminus_m"],
-                                    "time_tobler_h": props["time_tobler_h"],
-                                    "glacier_pct": 0, "cost_total": 0,
-                                    "computation_time_s": 0,
-                                    "geojson": json.dumps(gpx_feature),
-                                }
-                                saved_route_id = save_route(DB_PATH, route_data)
-                            except Exception as e:
-                                logger.warning("auto-save gpx_trail: %s", e)
-                        _progress(progress_callback, "result", 1.0)
-                        result = {
-                            "status": "ok",
-                            "route": gpx_feature,
-                            "computation_time_s": 0,
-                            "strategy": "gpx_trail_hybrid",
-                            "valhalla_available": True,
-                            "layers_used": ["gpx_graph", "valhalla", "trail_graph"],
-                            "coverage": "full",
-                        }
-                        if warnings:
-                            result["warnings"] = warnings
-                        if saved_route_id is not None:
-                            result["saved_route_id"] = saved_route_id
-                        return result
-
-                    # ni Valhalla ni trail_graph: fallback raster
-                    strategy = "hybrid"
-                    hybrid_info = {
-                        "exit_point": gpx_exit,
-                        "approach": approach_vr,
-                        "snap_m": entry_p["snap_m"],
-                        "_gpx_result": gpx_result,
-                    }
-                    valhalla_result = approach_vr
-                    logger.info("gpx fwd: aucun egress, raster depuis "
-                                "(%.5f,%.5f) -> dest", gpx_exit[0], gpx_exit[1])
-
-        elif _gpx_dir == "reverse":
-            # portail cote destination, GPX s'etend vers le depart
-            exit_p = gpx_result["exit_portal"]
-            gpx_entry = gpx_result.get("gpx_entry_wgs84")
-            if exit_p and gpx_entry:
-                # egress: portail -> destination
-                egress_vr = _try_valhalla_egress(exit_p["osm_coords"], end, max_difficulty=max_diff)
-
-                if egress_vr is not None:
-                    # approach: start -> noeud GPX cote depart
-                    try:
-                        approach_vr = valhalla_route(start, gpx_entry, max_difficulty=max_diff)
-                    except Exception:
-                        approach_vr = None
-                    if approach_vr is not None and is_detour_excessive(
-                            approach_vr["distance_km"], start, gpx_entry):
-                        approach_vr = None
-                    if approach_vr is not None and approach_vr.get(
-                            "snap_start_m", 0) > SNAP_MAX_DISTANCE_M:
-                        approach_vr = None
-
-                    if approach_vr is not None:
-                        # full: Valhalla + GPX + Valhalla
-                        logger.info("gpx rev->full: approach %.2fkm + egress %.2fkm",
-                                    approach_vr["distance_km"],
-                                    egress_vr["distance_km"])
-                        gpx_feature = assemble_gpx_route(
-                            approach_vr, gpx_result, egress_vr)
-                        _progress(progress_callback, "result", 0)
-                        saved_route_id = None
-                        if req.save:
-                            try:
-                                props = gpx_feature["properties"]
-                                route_data = {
-                                    "name": req.name,
-                                    "start_lat": req.start_lat, "start_lon": req.start_lon,
-                                    "end_lat": req.end_lat, "end_lon": req.end_lon,
-                                    "resolution": req.resolution, "month": req.month,
-                                    "acclimatized": req.acclimatized,
-                                    "distance_m": props["distance_km"] * 1000,
-                                    "dplus_m": props["dplus_m"],
-                                    "dminus_m": props["dminus_m"],
-                                    "time_tobler_h": props["time_tobler_h"],
-                                    "glacier_pct": 0, "cost_total": 0,
-                                    "computation_time_s": 0,
-                                    "geojson": json.dumps(gpx_feature),
-                                }
-                                saved_route_id = save_route(DB_PATH, route_data)
-                            except Exception as e:
-                                logger.warning("auto-save gpx_hybrid: %s", e)
-                        _progress(progress_callback, "result", 1.0)
-                        result = {
-                            "status": "ok",
-                            "route": gpx_feature,
-                            "computation_time_s": 0,
-                            "strategy": "gpx_hybrid",
-                            "valhalla_available": True,
-                            "layers_used": ["gpx_graph", "valhalla"],
-                            "coverage": "full",
-                        }
-                        if warnings:
-                            result["warnings"] = warnings
-                        if saved_route_id is not None:
-                            result["saved_route_id"] = saved_route_id
-                        return result
-
-                    # approach Valhalla impossible: raster start->gpx_entry + GPX + egress
-                    strategy = "hybrid"
-                    hybrid_info = {
-                        "entry_point": gpx_entry,
-                        "_gpx_result_reverse": gpx_result,
-                        "_egress_vr": egress_vr,
-                    }
-                    logger.info("gpx rev: raster start->(%.5f,%.5f) + GPX + egress",
-                                gpx_entry[0], gpx_entry[1])
-
-    # -- cas network: pas besoin du pipeline raster
-    if strategy == "network":
-        _progress(progress_callback, "result", 0)
-        feature = valhalla_to_geojson_feature(valhalla_result)
-
-        # auto-save si demande
-        saved_route_id = None
-        if req.save:
-            try:
-                props = feature["properties"]
-                route_data = {
-                    "name": req.name,
-                    "start_lat": req.start_lat,
-                    "start_lon": req.start_lon,
-                    "end_lat": req.end_lat,
-                    "end_lon": req.end_lon,
-                    "resolution": req.resolution,
-                    "month": req.month,
-                    "acclimatized": req.acclimatized,
-                    "distance_m": props["distance_km"] * 1000,
-                    "dplus_m": props["dplus_m"],
-                    "dminus_m": props["dminus_m"],
-                    "time_tobler_h": props["time_tobler_h"],
-                    "glacier_pct": props["glacier_pct"],
-                    "cost_total": props.get("cost_total"),
-                    "computation_time_s": 0,
-                    "geojson": json.dumps(feature),
-                }
-                saved_route_id = save_route(DB_PATH, route_data)
-            except Exception as e:
-                logger.warning("auto-save failed: %s", e)
-
-        _progress(progress_callback, "result", 1.0)
-        result = {
-            "status": "ok",
-            "route": feature,
-            "computation_time_s": 0,
-            "strategy": "network",
-            "valhalla_available": True,
-            "layers_used": ["valhalla"],
-            "coverage": "full",
-            "snap_start_m": round(valhalla_result.get("snap_start_m", 0), 1),
-            "snap_end_m": round(valhalla_result.get("snap_end_m", 0), 1),
-        }
-        if oop is not None:
-            alt = _out_of_profile_feature(oop["free"], oop["free_viol"], route_index=1)
-            reasons = [r["reason"] for r in alt["properties"]["out_of_profile"]]
-            result["routes"] = [feature, alt]
-            result["n_routes"] = 2
-            warnings.append({
-                "code": "out_of_profile_alternative",
-                "message": "Alternative hors profil : "
-                           + ", ".join(_PROFILE_REASON_TEXT[r] for r in reasons) + ".",
-                "reasons": reasons,
-            })
-        if warnings:
-            result["warnings"] = warnings
-        if saved_route_id is not None:
-            result["saved_route_id"] = saved_route_id
-        return result
-
-    # -- pipeline raster (strategy = "raster" ou "hybrid" avec raster terminal)
-
-    # -- 1. bbox
-    _progress(progress_callback, "bbox")
-
-    raster_start = start
-    raster_end = end
-
-    if strategy == "hybrid" and hybrid_info is not None:
-        if "exit_point" in hybrid_info:
-            raster_start = hybrid_info["exit_point"]
-            raster_end = end
-        else:
-            raster_start = start
-            raster_end = hybrid_info["entry_point"]
-        logger.info("hybrid raster: start=(%.5f,%.5f) -> end=(%.5f,%.5f)",
-                    raster_start[0], raster_start[1],
-                    raster_end[0], raster_end[1])
-        bboxes = reduce_bbox(raster_start, raster_end, margin_m=HYBRID_BBOX_MARGIN_M)
-    else:
-        bboxes = compute_bbox(start, end)
-
-    bbox_l93 = bboxes["bbox_l93"]
-    bbox_wgs84 = bboxes["bbox_wgs84"]
-
-    logger.info("bbox L93: %s", bbox_l93)
-
-    # estim rapide de la taille grille avant de telecharger
-    width_m = bbox_l93["xmax"] - bbox_l93["xmin"]
-    height_m = bbox_l93["ymax"] - bbox_l93["ymin"]
-    est_pixels = int((width_m / req.resolution) * (height_m / req.resolution))
-
-    if est_pixels > MAX_GRID_PIXELS:
-        bbox_area = width_m * height_m
-        rec_res = math.ceil(math.sqrt(bbox_area / MAX_GRID_PIXELS))
-        raise GridTooLargeError(
-            f"grille estimee trop grande: ~{est_pixels/1e6:.0f}M px "
-            f"(max {MAX_GRID_PIXELS/1e6:.0f}M). "
-            f"Reduire la zone ou augmenter la resolution (recommande: {rec_res}m+)."
-        )
-
-    use_aniso = getattr(req, 'anisotropic', False)
-    if use_aniso and est_pixels > MAX_GRID_PIXELS_ANISO:
-        bbox_area = width_m * height_m
-        rec_res = math.ceil(math.sqrt(bbox_area / MAX_GRID_PIXELS_ANISO))
-        raise GridTooLargeError(
-            f"grille estimee trop grande pour le mode precis: ~{est_pixels/1e6:.0f}M px "
-            f"(max {MAX_GRID_PIXELS_ANISO/1e6:.0f}M). "
-            f"Resolution recommandee: {rec_res}m ou plus."
-        )
-
-    # -- 1b. cache surface de cout
-    _progress(progress_callback, "cache", 0)
-    cache_key = cost_cache_key(bbox_l93, req.resolution, req.month, req.acclimatized)
-    cached = get_cached_cost(cache_key)
-    _progress(progress_callback, "cache", 1.0)
-
-    if cached is not None:
-        # -- CACHE HIT : skip DEM/terrain/worldcover/glacier
-        meta = cached["metadata"]
-        logger.info("cost cache hit: key=%s, shape=%s, res=%.0fm, month=%d",
-                    cache_key, meta.get("shape"), meta.get("resolution", 0),
-                    meta.get("month", 0))
-
-        # sauter les etapes DEM/terrain/worldcover/glacier/radiation dans la progression
-        for skip_step in ("dem", "terrain", "worldcover", "glacier", "radiation"):
-            _progress(progress_callback, skip_step, 1.0)
-
-        dem_info = {"source": meta.get("dem_source", "unknown"),
-                    "native_res_m": meta.get("dem_native_res_m")}
-        dem = cached["dem"]
-        slope_deg = cached["slope_deg"]
-        glacier_mask = cached["glacier_mask"]
-        nodata_mask = cached["nodata_mask"]
-        transform = cached["transform"]
-        cached_base = cached["cached_base"]
-
-        # recalculer f_slope (Tobler) depuis slope_deg cache
-        f_slope = compute_slope_cost(slope_deg)
-
-        # trails/barriers/segments toujours frais (changent plus souvent)
-        _progress(progress_callback, "osm", 0)
-        trail_cost = _optional_layer("osm_trails", degraded, get_trail_cost,
-                                     bbox_l93, transform, dem.shape, resolution=req.resolution)
-        _progress(progress_callback, "osm", 0.5)
-        barrier_masks = _optional_layer("osm_barriers", degraded, get_barrier_masks,
-                                        bbox_l93, transform, dem.shape)
-        _progress(progress_callback, "osm", 0.8)
-
-        segments_loaded = False
-        try:
-            segments = load_segments_for_bbox(bbox_l93)
-            if segments:
-                seg_cost = rasterize_segments(segments, transform, dem.shape, resolution=req.resolution)
-                trail_cost = merge_trail_layers(trail_cost, seg_cost)
-                del seg_cost
-                segments_loaded = True
-        except Exception as e:
-            logger.warning("segments terrain echec (non bloquant): %s", e)
-            degraded.append("segments")
-        _progress(progress_callback, "osm", 1.0)
-
-        # assembler la surface complete depuis le cache
-        _progress(progress_callback, "cost", 0)
-        if use_aniso:
-            base_cost = cached_base.copy()
-            if trail_cost is not None:
-                on_trail = trail_cost < 1.0
-                trail_base = compute_altitude_cost(dem, req.acclimatized) * trail_cost
-                base_cost = np.where(on_trail, trail_base, base_cost * trail_cost)
-            base_cost[nodata_mask] = np.inf
-            cost_for_display = f_slope * cached_base
-            if trail_cost is not None:
-                on_trail = trail_cost < 1.0
-                trail_only = f_slope * compute_altitude_cost(dem, req.acclimatized) * trail_cost
-                cost_for_display = np.where(on_trail, trail_only, cost_for_display * trail_cost)
-            cost_for_display[nodata_mask] = NODATA_VALUE
-        else:
-            cost_for_display = f_slope * cached_base
-            if trail_cost is not None:
-                on_trail = trail_cost < 1.0
-                trail_only = f_slope * compute_altitude_cost(dem, req.acclimatized) * trail_cost
-                cost_for_display = np.where(on_trail, trail_only, cost_for_display * trail_cost)
-            cost_for_display[nodata_mask] = NODATA_VALUE
-            base_cost = None
-
-        del cached_base, f_slope, slope_deg
-        _progress(progress_callback, "cost", 1.0)
-
-    else:
-        # -- CACHE MISS : calcul depuis zero
-        logger.info("cost cache miss: key=%s, calcul complet", cache_key)
-
-        # -- 2. DEM download/mosaic
-        _progress(progress_callback, "dem", 0)
-        dem_cb = _wrap_dem_progress(progress_callback)
-        dem_path = get_dem(bbox_l93, resolution=req.resolution,
-                           progress_callback=dem_cb, bbox_wgs84=bbox_wgs84)
-        _progress(progress_callback, "dem", 1.0)
-
-        dem, profile, transform = load_dem(dem_path)
-        dem_info = read_dem_source(dem_path)
-        logger.info("MNT chargé: %s (%.1f MP), source %s", dem.shape, dem.size / 1e6, dem_info["source"])
-
-        if dem.size > MAX_GRID_PIXELS:
-            rec_res = math.ceil(math.sqrt(dem.size * req.resolution**2 / MAX_GRID_PIXELS))
-            raise GridTooLargeError(
-                f"grille trop grande: {dem.size/1e6:.0f}M px (max {MAX_GRID_PIXELS/1e6:.0f}M). "
-                f"Reduire la zone ou passer a {rec_res}m+."
-            )
-
-        if use_aniso and dem.size > MAX_GRID_PIXELS_ANISO:
-            rec_res = math.ceil(math.sqrt(dem.size * req.resolution**2 / MAX_GRID_PIXELS_ANISO))
-            raise GridTooLargeError(
-                f"grille trop grande pour le mode precis: {dem.size/1e6:.0f}M px "
-                f"(max {MAX_GRID_PIXELS_ANISO/1e6:.0f}M). "
-                f"Resolution recommandee: {rec_res}m ou plus."
-            )
-
-        # -- 3. terrain analysis
-        _progress(progress_callback, "terrain", 0)
-        slope, aspect = compute_slope_aspect(dem, req.resolution)
-        _progress(progress_callback, "terrain", 0.7)
-        roughness = compute_roughness(dem)
-        _progress(progress_callback, "terrain", 1.0)
-
-        # -- 4. worldcover
-        _progress(progress_callback, "worldcover", 0)
-        landcover = _optional_layer("landcover", degraded, get_landcover_cost,
-                                    bbox_wgs84, bbox_l93, dem.shape, dst_transform=transform)
-        _progress(progress_callback, "worldcover", 1.0)
-
-        # -- 5. glacier
-        _progress(progress_callback, "glacier", 0)
-        glacier_mask = _optional_layer("glacier", degraded, get_glacier_mask,
-                                       bbox_l93, transform, dem.shape)
-        if glacier_mask is not None:
-            n_gl = int(glacier_mask.sum())
-            from alpineroute.config import (
-                GLACIER_COST_FLAT, GLACIER_COST_MODERATE,
-                GLACIER_COST_STEEP, GLACIER_COST_VERY_STEEP,
-            )
-            logger.info("glacier mask: %d px (%.1f%%), costs: flat=%.1f mod=%.1f "
-                         "steep=%.1f vsteep=%.1f",
-                         n_gl, 100 * n_gl / glacier_mask.size,
-                         GLACIER_COST_FLAT, GLACIER_COST_MODERATE,
-                         GLACIER_COST_STEEP, GLACIER_COST_VERY_STEEP)
-        _progress(progress_callback, "glacier", 1.0)
-
-        # -- 5c. radiation solaire (remplace f_aspect si dispo)
-        _progress(progress_callback, "radiation", 0)
-        radiation_cost = _optional_layer("radiation", degraded, get_radiation_cost,
-                                         dem, slope, aspect, req.resolution,
-                                         bbox_l93, bbox_wgs84, req.month)
-        if radiation_cost is not None:
-            logger.info("radiation: modele physique actif")
-        else:
-            logger.info("radiation: fallback sur f_aspect cosinus")
-        _progress(progress_callback, "radiation", 1.0)
-
-        # -- 5b. OSM trails + barriers
-        _progress(progress_callback, "osm", 0)
-        trail_cost = _optional_layer("osm_trails", degraded, get_trail_cost,
-                                     bbox_l93, transform, dem.shape, resolution=req.resolution)
-        if trail_cost is None:
-            logger.warning("ATTENTION: trail_cost=None, aucun sentier OSM ne sera utilise pour le pathfinding")
-        _progress(progress_callback, "osm", 0.5)
-        barrier_masks = _optional_layer("osm_barriers", degraded, get_barrier_masks,
-                                        bbox_l93, transform, dem.shape)
-        _progress(progress_callback, "osm", 0.8)
-
-        segments_loaded = False
-        try:
-            segments = load_segments_for_bbox(bbox_l93)
-            if segments:
-                seg_cost = rasterize_segments(segments, transform, dem.shape, resolution=req.resolution)
-                trail_cost = merge_trail_layers(trail_cost, seg_cost)
-                del seg_cost
-                segments_loaded = True
-                logger.info("segments terrain: %d segments merged", len(segments))
-        except Exception as e:
-            logger.warning("segments terrain echec (non bloquant): %s", e)
-            degraded.append("segments")
-
-        _progress(progress_callback, "osm", 1.0)
-
-        _layers = []
-        if trail_cost is not None: _layers.append("trails")
-        if barrier_masks is not None: _layers.append("barriers")
-        if glacier_mask is not None: _layers.append("glacier")
-        logger.info("layers loaded: %s", _layers or "aucun")
-
-        # -- 6. cost surface
-        _progress(progress_callback, "cost", 0)
-
-        # construire cached_base (sans Tobler, sans trails) pour le cache
-        # inclut: altitude, radiation (ou aspect), glacier, rugosite, hillslope, landcover
-        nodata_mask = (slope == NODATA_VALUE) | np.isnan(slope)
-        slope_clean = np.where(nodata_mask, 0, slope)
-        aspect_clean = np.where(nodata_mask, 0, aspect)
-        rough_clean = np.where(nodata_mask, 0, roughness)
-        dem_clean = np.where(nodata_mask, 0, dem)
-
-        from alpineroute.cost.surface import (
-            compute_altitude_cost as _f_alt,
-            compute_aspect_cost as _f_aspect,
-            compute_glacier_cost as _f_glacier,
-            compute_roughness_cost as _f_rough,
-            compute_hillslope_cost as _f_hillslope,
-        )
-        _f_exposure = radiation_cost if radiation_cost is not None else \
-            _f_aspect(aspect_clean, slope_clean, dem_clean, req.month)
-        _cached_base = (_f_alt(dem_clean, req.acclimatized)
-                        * _f_exposure
-                        * _f_glacier(glacier_mask, slope_clean)
-                        * _f_rough(rough_clean)
-                        * _f_hillslope(slope_clean))
-        if landcover is not None:
-            _cached_base *= landcover
-
-        # sauvegarder le cache, sauf si une couche manque (sinon la panne reste figee 90 j)
-        if degraded:
-            logger.warning("cost cache non ecrit, couches degradees: %s", degraded)
-        else:
-            save_cost_cache(cache_key, _cached_base, slope, dem, glacier_mask,
-                            nodata_mask, transform, bbox_l93, req.resolution, req.month,
-                            extra_meta={"acclimatized": bool(req.acclimatized),
-                                        "dem_source": dem_info["source"],
-                                        "dem_native_res_m": dem_info["native_res_m"]})
-        del _cached_base
-
-        if use_aniso:
-            base_cost, nodata_mask = build_base_cost(
-                dem, slope, aspect, roughness, glacier_mask,
-                month=req.month, acclimatized=req.acclimatized,
-                landcover_cost=landcover, trail_cost=trail_cost,
-                radiation_cost=radiation_cost,
-            )
-            cost_for_display, factors, _ = build_cost_surface(
-                dem, slope, aspect, roughness, glacier_mask,
-                month=req.month, acclimatized=req.acclimatized,
-                landcover_cost=landcover, trail_cost=trail_cost,
-                radiation_cost=radiation_cost,
-            )
-            del factors
-        else:
-            cost_for_display, factors, nodata_mask = build_cost_surface(
-                dem, slope, aspect, roughness, glacier_mask,
-                month=req.month, acclimatized=req.acclimatized,
-                landcover_cost=landcover, trail_cost=trail_cost,
-                radiation_cost=radiation_cost,
-            )
-            del factors
-            base_cost = None
-
-        del slope, aspect, roughness, landcover
-
-    # resolution reelle = la plus grossiere entre la grille et la donnee source
-    # (Copernicus reechantillonne a 1 m reste du 30 m)
-    native_res = dem_info.get("native_res_m")
-    dem_res = max(req.resolution, native_res) if native_res else req.resolution
-    if dem_info["source"] == "copernicus_30m":
-        warnings.append({
-            "code": "dem_fallback",
-            "message": "Pas de Lidar HD IGN sur cette zone : relief Copernicus 30 m, bien moins détaillé.",
-        })
-
-    # -- appliquer barrieres OSM
-    if barrier_masks is not None:
-        bmask = barrier_masks["barrier_mask"]
-        smask = barrier_masks["stream_mask"]
-        # barrieres -> infranchissable
-        cost_for_display[bmask] = NODATA_VALUE
-        if base_cost is not None:
-            base_cost[bmask] = np.inf
-        # ruisseaux -> penalite
-        valid_stream = smask & (cost_for_display != NODATA_VALUE)
-        cost_for_display[valid_stream] *= STREAM_CROSSING_PENALTY
-        if base_cost is not None:
-            valid_stream_base = smask & np.isfinite(base_cost)
-            base_cost[valid_stream_base] *= STREAM_CROSSING_PENALTY
-        logger.info("barriers: %d blocked, %d stream px", bmask.sum(), smask.sum())
-
-    _progress(progress_callback, "cost", 1.0)
-
-    # -- 6b. zones utilisateur
-    _progress(progress_callback, "zones", 0)
-    try:
-        user_zones = list_zones(DB_PATH, active_only=True)
-    except Exception as e:
-        logger.warning("zones utilisateur echec (non bloquant): %s", e)
-        degraded.append("user_zones")
-        user_zones = []
-
-    if user_zones:
-        zone_grid = rasterize_user_zones(user_zones, transform, cost_for_display.shape)
-        if zone_grid is not None:
-            valid = cost_for_display != NODATA_VALUE
-            cost_for_display[valid] *= zone_grid[valid]
-            if base_cost is not None:
-                valid_base = np.isfinite(base_cost)
-                base_cost[valid_base] *= zone_grid[valid_base]
-            logger.info("zones appliquees: %d zones actives", len(user_zones))
-            del zone_grid
-    _progress(progress_callback, "zones", 1.0)
-
-    # cache le DEM pour le calque altitude front
-    global _last_dem_surface
-    _last_dem_surface = {
-        "dem": dem.copy(),
-        "bbox_wgs84": bbox_wgs84,
-        "transform": transform,
-        "shape": dem.shape,
-    }
-
-    # cache la surface de cout pour l'endpoint /cost-surface
-    global _last_cost_surface
-    _last_cost_surface = {
-        "cost": cost_for_display.copy(),
-        "bbox_wgs84": bbox_wgs84,
-        "transform": transform,
-        "shape": cost_for_display.shape,
-    }
-
-    # -- 6c. ponts raster (si Valhalla avait un detour)
-    bridge_feature = None
-    if valhalla_result is not None and strategy == "raster":
-        try:
-            detours = detect_detour_segments(valhalla_result)
-            if detours:
-                bridges = []
-                for d in detours:
-                    br = compute_raster_bridge(
-                        d["start"], d["end"],
-                        cost_for_display, transform, dem, glacier_mask, req.resolution)
-                    bridges.append(br)
-                if any(br is not None for br in bridges):
-                    hybrid_coords = apply_bridges(valhalla_result, detours, bridges)
-                    if hybrid_coords is not None:
-                        # construire le feature GeoJSON depuis coords assemblees
-                        bridge_feature = valhalla_to_geojson_feature(hybrid_coords)
-                        bridge_feature["properties"]["strategy"] = "hybrid_bridge"
-                        bridge_feature["properties"]["n_bridges"] = hybrid_coords.get("n_bridges", 0)
-                        strategy = "hybrid_bridge"
-        except Exception as e:
-            logger.warning("ponts raster echec (fallback raster): %s", e)
-
-    # -- 7. pathfinding
-    _progress(progress_callback, "pathfinding", 0)
-
-    # si ponts raster ont reussi, pas besoin du pathfinding complet
-    if bridge_feature is not None:
-        _progress(progress_callback, "pathfinding", 1.0)
-        _progress(progress_callback, "result", 0)
-
-        layers_used = ["dem", "terrain", "valhalla"]
-        if trail_cost is not None:
-            layers_used.append("osm_trails")
-        if segments_loaded:
-            layers_used.append("segments")
-        if glacier_mask is not None:
-            layers_used.append("glacier")
-
-        saved_route_id = None
-        if req.save:
-            try:
-                props = bridge_feature["properties"]
-                route_data = {
-                    "name": req.name,
-                    "start_lat": req.start_lat, "start_lon": req.start_lon,
-                    "end_lat": req.end_lat, "end_lon": req.end_lon,
-                    "resolution": req.resolution, "month": req.month,
-                    "acclimatized": req.acclimatized,
-                    "distance_m": props["distance_km"] * 1000,
-                    "dplus_m": props["dplus_m"], "dminus_m": props["dminus_m"],
-                    "time_tobler_h": props["time_tobler_h"],
-                    "glacier_pct": props["glacier_pct"],
-                    "cost_total": props.get("cost_total"),
-                    "computation_time_s": 0,
-                    "geojson": json.dumps(bridge_feature),
-                }
-                saved_route_id = save_route(DB_PATH, route_data)
-            except Exception as e:
-                logger.warning("auto-save bridge failed: %s", e)
-
-        _progress(progress_callback, "result", 1.0)
-        result = {
-            "status": "ok",
-            "route": bridge_feature,
-            "computation_time_s": 0,
-            "strategy": "hybrid_bridge",
-            "valhalla_available": True,
-            "layers_used": layers_used,
-        }
-        if saved_route_id is not None:
-            result["saved_route_id"] = saved_route_id
-        return result
-
-    start_row, start_col, _, _ = wgs84_to_pixel(
-        raster_start[0], raster_start[1], transform, cost_for_display.shape)
-    end_row, end_col, _, _ = wgs84_to_pixel(
-        raster_end[0], raster_end[1], transform, cost_for_display.shape)
-
-    start_rc = (start_row, start_col)
-    end_rc = (end_row, end_col)
-
-    if use_aniso:
-        # pathfinding anisotrope
-        if req.n_alternatives > 0:
-            all_results = run_aniso_alternatives(
-                dem, base_cost, start_rc, end_rc,
-                req.resolution, n_alt=req.n_alternatives)
-        else:
-            pc, pc_cost, dt = dijkstra_anisotropic(
-                dem, base_cost, start_rc, end_rc, req.resolution)
-            all_results = [(pc, pc_cost, dt)]
-        del base_cost
-    else:
-        # pathfinding isotrope classique
-        cost_grid = prepare_cost_grid(cost_for_display)
-        if req.n_alternatives > 0:
-            all_results = run_pathfinding_alternatives(
-                cost_grid, start_rc, end_rc, n_alt=req.n_alternatives,
-                resolution=req.resolution)
-        else:
-            pc, pc_cost, dt = run_pathfinding(cost_grid, start_rc, end_rc)
-            all_results = [(pc, pc_cost, dt)]
-        del cost_grid
-
-    del cost_for_display
-
-    if len(all_results) == 0 or len(all_results[0][0]) == 0:
-        raise RuntimeError("pathfinding a retourne un chemin vide")
-
-    _progress(progress_callback, "pathfinding", 1.0)
-
-    # -- 8. construction des features
-    _progress(progress_callback, "result", 0)
-
-    routes = []
-    total_dt = 0
-    for i, (path_coords, path_cost, dt) in enumerate(all_results):
-        if len(path_coords) == 0:
-            continue
-        feature, stats = _build_route_feature(
-            path_coords, dem, transform, glacier_mask,
-            dem_res, route_index=i, path_cost=path_cost)
-        routes.append(feature)
-        total_dt += dt
-
-    # assemblage hybrid si CAS B
-    if strategy == "hybrid" and hybrid_info is not None and routes:
-        raster_feature = routes[0]
-        gpx_partial = hybrid_info.get("_gpx_result")
-
-        if gpx_partial is not None:
-            # GPX partial: Valhalla approche + GPX milieu + raster fin
-            assembled = assemble_gpx_route(
-                hybrid_info["approach"], gpx_partial, None)
-            # concatener le raster apres le GPX
-            gpx_geojson_coords = assembled["geometry"]["coordinates"]
-            raster_coords = raster_feature["geometry"]["coordinates"]
-            merged = gpx_geojson_coords + raster_coords
-            assembled["geometry"]["coordinates"] = merged
-            r_props = raster_feature["properties"]
-            a_props = assembled["properties"]
-            a_props["distance_km"] = round(
-                a_props["distance_km"] + r_props.get("distance_km", 0), 2)
-            a_props["dplus_m"] = round(
-                a_props["dplus_m"] + r_props.get("dplus_m", 0))
-            a_props["dminus_m"] = round(
-                a_props["dminus_m"] + r_props.get("dminus_m", 0))
-            a_props["time_tobler_h"] = round(
-                a_props["time_tobler_h"] + r_props.get("time_tobler_h", 0), 1)
-            a_props["glacier_pct"] = r_props.get("glacier_pct", 0)
-            a_props["n_points"] = len(merged)
-            a_props["strategy"] = "gpx_hybrid"
-            routes[0] = assembled
-            logger.info("gpx partial assembled: Valhalla + GPX + raster")
-        elif hybrid_info.get("_gpx_result_reverse") is not None:
-            # reverse partial: raster start->gpx_entry + GPX + Valhalla egress
-            gpx_rev = hybrid_info["_gpx_result_reverse"]
-            egress_vr = hybrid_info["_egress_vr"]
-            # assembler GPX + egress (sans approach, le raster fait office)
-            assembled = assemble_gpx_route(None, gpx_rev, egress_vr)
-            # prepend le raster
-            raster_coords = raster_feature["geometry"]["coordinates"]
-            gpx_egress_coords = assembled["geometry"]["coordinates"]
-            merged = raster_coords + gpx_egress_coords
-            assembled["geometry"]["coordinates"] = merged
-            r_props = raster_feature["properties"]
-            a_props = assembled["properties"]
-            a_props["distance_km"] = round(
-                a_props["distance_km"] + r_props.get("distance_km", 0), 2)
-            a_props["dplus_m"] = round(
-                a_props["dplus_m"] + r_props.get("dplus_m", 0))
-            a_props["dminus_m"] = round(
-                a_props["dminus_m"] + r_props.get("dminus_m", 0))
-            a_props["time_tobler_h"] = round(
-                a_props["time_tobler_h"] + r_props.get("time_tobler_h", 0), 1)
-            a_props["glacier_pct"] = r_props.get("glacier_pct", 0)
-            a_props["n_points"] = len(merged)
-            a_props["strategy"] = "gpx_hybrid"
-            routes[0] = assembled
-            logger.info("gpx reverse assembled: raster + GPX + Valhalla egress")
-        elif "exit_point" in hybrid_info:
-            assembled = assemble_route(
-                hybrid_info["approach"]["coords"],
-                raster_feature,
-                hybrid_info["exit_point"],
-                valhalla_stats=hybrid_info["approach"],
-                order="valhalla_first")
-            routes[0] = assembled
-        else:
-            assembled = assemble_route(
-                hybrid_info["continuation"]["coords"],
-                raster_feature,
-                hybrid_info["entry_point"],
-                valhalla_stats=hybrid_info["continuation"],
-                order="raster_first")
-            routes[0] = assembled
-
-    _progress(progress_callback, "result", 0.5)
-
-    # -- 9. auto-save route optimale
-    saved_route_id = None
-    if req.save and routes:
-        try:
-            optimal = routes[0]
-            props = optimal["properties"]
-            route_data = {
-                "name": req.name,
-                "start_lat": req.start_lat,
-                "start_lon": req.start_lon,
-                "end_lat": req.end_lat,
-                "end_lon": req.end_lon,
-                "resolution": req.resolution,
-                "month": req.month,
-                "acclimatized": req.acclimatized,
-                "distance_m": props["distance_km"] * 1000,
-                "dplus_m": props["dplus_m"],
-                "dminus_m": props["dminus_m"],
-                "time_tobler_h": props["time_tobler_h"],
-                "glacier_pct": props["glacier_pct"],
-                "cost_total": props.get("cost_total"),
-                "computation_time_s": round(total_dt, 1),
-                "geojson": json.dumps(optimal),
-            }
-            saved_route_id = save_route(DB_PATH, route_data)
-        except Exception as e:
-            # save fail = pas bloquant, on log et on continue
-            logger.warning("auto-save failed: %s", e)
-
-    _progress(progress_callback, "result", 1.0)
-
-    # warning isotrope
-    if not use_aniso and routes:
-        dplus = routes[0]["properties"]["dplus_m"]
-        dminus = routes[0]["properties"]["dminus_m"]
-        if max(dplus, dminus) > ISOTROPIC_WARNING_DPLUS_M:
-            warnings.append({
-                "code": "isotropic_mode",
-                "message": (f"Mode isotrope avec D+={dplus:.0f}m / D-={dminus:.0f}m : "
-                            "le mode precis (anisotrope) donnerait un meilleur resultat "
-                            "car il distingue montee et descente."),
-            })
-
-    if degraded:
-        warnings.append(_layers_warning(degraded))
-
-    layers_used = ["dem", "terrain"]
-    if trail_cost is not None:
-        layers_used.append("osm_trails")
-    if barrier_masks is not None:
-        layers_used.append("osm_barriers")
-    if segments_loaded:
-        layers_used.append("segments")
-    if glacier_mask is not None:
-        layers_used.append("glacier")
-    if strategy == "hybrid":
-        layers_used.append("valhalla")
-    if gpx_result is not None:
-        layers_used.append("gpx_graph")
-
-    # coverage status
-    if not valhalla_up:
-        coverage = "none"
-    elif strategy in ("hybrid", "network"):
-        coverage = "full"
-    else:
-        coverage = "partial"
-
-    # si GPX partial a ete utilise, overrider la strategy
-    effective_strategy = strategy
-    if (gpx_result is not None and gpx_result["coverage"] == "partial"
-            and hybrid_info is not None and "_gpx_result" in hybrid_info):
-        effective_strategy = "gpx_hybrid"
-
-    result = {
-        "status": "ok",
-        "route": routes[0] if routes else None,
-        "computation_time_s": round(total_dt, 1),
-        "strategy": effective_strategy,
-        "valhalla_available": valhalla_up,
-        "layers_used": layers_used,
-        "degraded_layers": degraded,
-        "dem_source": dem_info["source"],
-        "dem_resolution_m": dem_res,
-        "coverage": coverage,
-    }
-
-    # snap si Valhalla a ete consulte
-    if valhalla_result is not None:
-        result["snap_start_m"] = round(valhalla_result.get("snap_start_m", 0), 1)
-        result["snap_end_m"] = round(valhalla_result.get("snap_end_m", 0), 1)
-
-    if warnings:
-        result["warnings"] = warnings
-
-    if len(routes) > 1:
-        result["routes"] = routes
-        result["n_routes"] = len(routes)
-
-    if saved_route_id is not None:
-        result["saved_route_id"] = saved_route_id
-
     return result

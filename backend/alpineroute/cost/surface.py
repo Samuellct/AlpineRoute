@@ -133,70 +133,79 @@ def compute_hillslope_cost(slope_deg):
 
 
 # --- assemblage final ---
+# un seul chemin pr le cache hit et le miss : base (ce que garde le cache) puis compose_cost
+
+def _clean(dem, slope, aspect, roughness):
+    nodata_mask = (slope == NODATA_VALUE) | np.isnan(slope)
+    return (nodata_mask, np.where(nodata_mask, 0, slope), np.where(nodata_mask, 0, aspect),
+            np.where(nodata_mask, 0, roughness), np.where(nodata_mask, 0, dem))
+
+
+def _exposure(radiation_cost, aspect_clean, slope_clean, dem_clean, month):
+    # radiation remplace aspect si dispo
+    if radiation_cost is not None:
+        return radiation_cost, "radiation"
+    return compute_aspect_cost(aspect_clean, slope_clean, dem_clean, month), "aspect"
+
+
+def build_terrain_base(dem, slope, aspect, roughness, glacier_mask,
+                       month=7, acclimatized=True, landcover_cost=None, radiation_cost=None):
+    """Facteurs hors pente et hors sentiers (ce que stocke le cache). -> (base, nodata_mask)"""
+    nodata_mask, slope_c, aspect_c, rough_c, dem_c = _clean(dem, slope, aspect, roughness)
+    f_exposure, _ = _exposure(radiation_cost, aspect_c, slope_c, dem_c, month)
+    base = (compute_altitude_cost(dem_c, acclimatized)
+            * f_exposure
+            * compute_glacier_cost(glacier_mask, slope_c)
+            * compute_roughness_cost(rough_c)
+            * compute_hillslope_cost(slope_c))
+    if landcover_cost is not None:
+        base *= landcover_cost
+    return base, nodata_mask
+
+
+def compose_cost(base, slope, dem, nodata_mask, acclimatized=True, trail_cost=None,
+                 anisotropic=False):
+    """Base + Tobler + sentiers. -> (cost, base_cost) ; base_cost (sans Tobler) seulement en anisotrope.
+    Sur un sentier connu seuls pente et altitude comptent (glacier, rugosite, landcover sautent)."""
+    f_slope = compute_slope_cost(slope)
+    cost = f_slope * base
+    on_trail = f_alt = None
+    if trail_cost is not None:
+        on_trail = trail_cost < 1.0
+        f_alt = compute_altitude_cost(dem, acclimatized)
+        cost = np.where(on_trail, f_slope * f_alt * trail_cost, cost * trail_cost)
+    cost[nodata_mask] = NODATA_VALUE
+
+    base_cost = None
+    if anisotropic:
+        base_cost = base.copy()
+        if trail_cost is not None:
+            base_cost = np.where(on_trail, f_alt * trail_cost, base_cost * trail_cost)
+        base_cost[nodata_mask] = np.inf
+    return cost, base_cost
+
 
 def build_cost_surface(dem, slope, aspect, roughness, glacier_mask,
                        month=7, acclimatized=True, landcover_cost=None,
                        trail_cost=None, radiation_cost=None):
-    """Construit la surface de cout multi-criteres. Retourne (cost, factors, nodata_mask)."""
-    nodata_mask = (slope == NODATA_VALUE) | np.isnan(slope)
+    """Surface de cout complete. Retourne (cost, factors, nodata_mask)."""
+    base, nodata_mask = build_terrain_base(dem, slope, aspect, roughness, glacier_mask,
+                                           month, acclimatized, landcover_cost, radiation_cost)
+    cost, _ = compose_cost(base, slope, dem, nodata_mask, acclimatized, trail_cost)
 
-    slope_clean = np.where(nodata_mask, 0, slope)
-    aspect_clean = np.where(nodata_mask, 0, aspect)
-    rough_clean = np.where(nodata_mask, 0, roughness)
-    dem_clean = np.where(nodata_mask, 0, dem)
-
-    logger.info("f_slope (Tobler)")
-    f_slope = compute_slope_cost(slope_clean)
-
-    logger.info("f_altitude (hypoxie)")
-    f_alt = compute_altitude_cost(dem_clean, acclimatized)
-
-    # radiation remplace aspect si dispo
-    if radiation_cost is not None:
-        logger.info("f_radiation (modele physique)")
-        f_exposure = radiation_cost
-        exposure_label = "radiation"
-    else:
-        logger.info("f_aspect (orientation/saison, month=%d)", month)
-        f_exposure = compute_aspect_cost(aspect_clean, slope_clean, dem_clean, month)
-        exposure_label = "aspect"
-
-    logger.info("f_glacier")
-    f_glacier = compute_glacier_cost(glacier_mask, slope_clean)
-
-    logger.info("f_roughness")
-    f_rough = compute_roughness_cost(rough_clean)
-
-    logger.info("f_hillslope")
-    f_hillslope = compute_hillslope_cost(slope_clean)
-
-    cost = f_slope * f_alt * f_exposure * f_glacier * f_rough * f_hillslope
-
-    # landcover (WorldCover) si dispo
-    if landcover_cost is not None:
-        logger.info("f_landcover (WorldCover)")
-        cost *= landcover_cost
-
-    # trails OSM / segments: decouplage terrain
-    # sur un sentier connu, seuls pente + altitude comptent
-    # (glacier, rugosite, aspect, landcover ne s'appliquent pas)
-    if trail_cost is not None:
-        on_trail = trail_cost < 1.0
-        n_trail = int(np.sum(on_trail))
-        logger.info("f_trail (OSM) decouple: %d trail px", n_trail)
-        trail_only = f_slope * f_alt * trail_cost
-        cost = np.where(on_trail, trail_only, cost * trail_cost)
-
-    cost[nodata_mask] = NODATA_VALUE
-
+    # facteurs separes, pr l'affichage et les tests
+    _, slope_c, aspect_c, rough_c, dem_c = _clean(dem, slope, aspect, roughness)
+    f_exposure, exposure_label = _exposure(radiation_cost, aspect_c, slope_c, dem_c, month)
     factors = {
-        "slope": f_slope, "altitude": f_alt, exposure_label: f_exposure,
-        "glacier": f_glacier, "roughness": f_rough, "hillslope": f_hillslope,
+        "slope": compute_slope_cost(slope_c), "altitude": compute_altitude_cost(dem_c, acclimatized),
+        exposure_label: np.array(f_exposure, copy=True),
+        "glacier": compute_glacier_cost(glacier_mask, slope_c),
+        "roughness": compute_roughness_cost(rough_c), "hillslope": compute_hillslope_cost(slope_c),
     }
     if landcover_cost is not None:
-        factors["landcover"] = landcover_cost
+        factors["landcover"] = np.array(landcover_cost, copy=True)
     if trail_cost is not None:
-        factors["trail"] = trail_cost
+        factors["trail"] = np.array(trail_cost, copy=True)
     for f in factors.values():
         f[nodata_mask] = NODATA_VALUE
 
@@ -207,38 +216,9 @@ def build_cost_surface(dem, slope, aspect, roughness, glacier_mask,
 def build_base_cost(dem, slope, aspect, roughness, glacier_mask,
                     month=7, acclimatized=True, landcover_cost=None,
                     trail_cost=None, radiation_cost=None):
-    """Surface de cout sans le facteur pente Tobler.
-    Utilisee par le Dijkstra anisotrope qui calcule Tobler per-edge."""
-    nodata_mask = (slope == NODATA_VALUE) | np.isnan(slope)
-
-    slope_clean = np.where(nodata_mask, 0, slope)
-    aspect_clean = np.where(nodata_mask, 0, aspect)
-    rough_clean = np.where(nodata_mask, 0, roughness)
-    dem_clean = np.where(nodata_mask, 0, dem)
-
-    f_alt = compute_altitude_cost(dem_clean, acclimatized)
-    if radiation_cost is not None:
-        f_exposure = radiation_cost
-    else:
-        f_exposure = compute_aspect_cost(aspect_clean, slope_clean, dem_clean, month)
-    f_glacier = compute_glacier_cost(glacier_mask, slope_clean)
-    f_rough = compute_roughness_cost(rough_clean)
-    f_hillslope = compute_hillslope_cost(slope_clean)
-
-    # tout sauf Tobler
-    base = f_alt * f_exposure * f_glacier * f_rough * f_hillslope
-
-    if landcover_cost is not None:
-        base *= landcover_cost
-
-    # meme decouplage que build_cost_surface: sur sentier, altitude seule
-    if trail_cost is not None:
-        on_trail = trail_cost < 1.0
-        trail_base = f_alt * trail_cost
-        base = np.where(on_trail, trail_base, base * trail_cost)
-
-    base[nodata_mask] = np.inf
-
-    logger.info("base cost (sans Tobler): %s, valid=%d px",
-                base.shape, np.sum(~nodata_mask))
-    return base, nodata_mask
+    """Surface de cout sans le facteur pente Tobler (Dijkstra anisotrope, Tobler par arete)."""
+    base, nodata_mask = build_terrain_base(dem, slope, aspect, roughness, glacier_mask,
+                                           month, acclimatized, landcover_cost, radiation_cost)
+    _, base_cost = compose_cost(base, slope, dem, nodata_mask, acclimatized, trail_cost,
+                                anisotropic=True)
+    return base_cost, nodata_mask
