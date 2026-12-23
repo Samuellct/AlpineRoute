@@ -6,8 +6,10 @@ import os
 # en dev: relatif au repo. En prod/docker: surcharge via env vars
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA_DIR = os.environ.get("ALPINEROUTE_DATA_DIR", os.path.join(BASE_DIR, "data"))
-DEM_CACHE_DIR = os.path.join(DATA_DIR, "cache", "dem")       # dalles MNT telecharges
-COST_CACHE_DIR = os.path.join(DATA_DIR, "cache", "cost")     # surfaces de cout serialisees npz
+# caches lourds (MNT, cout, radiation, osm) : a part pr pouvoir les mettre sur un autre disque
+CACHE_DIR = os.environ.get("ALPINEROUTE_CACHE_DIR", os.path.join(DATA_DIR, "cache"))
+DEM_CACHE_DIR = os.path.join(CACHE_DIR, "dem")       # dalles MNT telecharges
+COST_CACHE_DIR = os.path.join(CACHE_DIR, "cost")     # surfaces de cout serialisees npz
 COST_CACHE_MAX_AGE_DAYS = 90    # TTL cache en jours
 # plafond disque du cache de cout (Mo), eviction LRU au-dela ; 171 a 437 Mo par grosse entree
 COST_CACHE_MAX_MB = int(os.environ.get("ALPINEROUTE_COST_CACHE_MAX_MB", "5000"))
@@ -97,7 +99,9 @@ HILLSLOPE_ONSET_DEG = 25            # debut penalite
 HILLSLOPE_SCALE = 0.8               # raideur de la penalite
 
 # ---- radiation solaire ----
-RADIATION_CACHE_DIR = os.path.join(DATA_DIR, "cache", "radiation")
+RADIATION_CACHE_DIR = os.path.join(CACHE_DIR, "radiation")
+# plafond disque (Mo), eviction LRU au-dela ; un horizon pese 0,4 a 0,6 Go a 5 m
+RADIATION_CACHE_MAX_MB = int(os.environ.get("ALPINEROUTE_RADIATION_CACHE_MAX_MB", "5000"))
 RADIATION_N_AZIMUTHS = 36           # 36 directions = 10 deg par pas
 RADIATION_DEM_RESOLUTION = 5.0      # resolution reduite pour les horizons
 RADIATION_TIME_STEP_H = 0.5         # pas de temps integration journaliere (30 min)
@@ -133,7 +137,7 @@ OVERPASS_URLS = [                # serveurs Overpass avec fallback
 ]
 OVERPASS_URL = OVERPASS_URLS[0]  # compat retro
 OVERPASS_TIMEOUT = 300           # avant 180, augmente pour gros bbox
-OSM_CACHE_DIR = os.path.join(DATA_DIR, "cache", "osm")  # cache requetes Overpass
+OSM_CACHE_DIR = os.path.join(CACHE_DIR, "osm")  # cache requetes Overpass
 OSM_CACHE_TTL_DAYS = 30         # duree cache OSM (jours)
 
 TRAIL_COST_MULTIPLIERS = {       # multiplicateur cout par type de sentier (<1 = bonus)

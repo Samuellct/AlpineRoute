@@ -12,6 +12,7 @@ from scipy.ndimage import zoom
 
 from alpineroute.config import (
     RADIATION_CACHE_DIR,
+    RADIATION_CACHE_MAX_MB,
     RADIATION_N_AZIMUTHS,
     RADIATION_DEM_RESOLUTION,
     RADIATION_TIME_STEP_H,
@@ -262,16 +263,52 @@ def _load_npz(path, key):
     if not os.path.exists(path):
         return None
     try:
-        data = np.load(path)
-        return data[key]
+        with np.load(path) as data:
+            arr = data[key]
     except Exception:
         return None
+    try:
+        os.utime(path)  # date d'acces pr l'eviction LRU
+    except OSError:
+        pass
+    return arr
 
 
 def _save_npz(path, key, arr):
     """Sauvegarde un array en npz compresse."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
     np.savez_compressed(path, **{key: arr})
+    _evict_lru(keep=path)
+
+
+def _evict_lru(keep=None):
+    """Retire les fichiers les moins recemment utilises tant qu'on depasse RADIATION_CACHE_MAX_MB.
+    keep : le fichier qu'on vient d'ecrire, jamais retire."""
+    cap = RADIATION_CACHE_MAX_MB * 1_000_000
+    files = []
+    for fname in os.listdir(RADIATION_CACHE_DIR):
+        if not fname.endswith(".npz"):
+            continue
+        fpath = os.path.join(RADIATION_CACHE_DIR, fname)
+        try:
+            files.append((fpath, os.path.getsize(fpath), os.path.getmtime(fpath)))
+        except OSError:
+            continue  # supprime entre-temps
+    total = sum(f[1] for f in files)
+    removed = 0
+    for fpath, size, _ in sorted(files, key=lambda f: f[2]):
+        if total <= cap:
+            break
+        if keep is not None and os.path.samefile(fpath, keep):
+            continue
+        try:
+            os.remove(fpath)
+        except FileNotFoundError:
+            pass
+        total -= size
+        removed += 1
+        logger.info("radiation cache evict (LRU): %s (%.0f MB)", os.path.basename(fpath), size / 1e6)
+    return removed
 
 
 def load_horizon_cache(bbox_l93, resolution):

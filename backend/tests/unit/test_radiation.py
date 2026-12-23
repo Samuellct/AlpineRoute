@@ -146,3 +146,32 @@ class TestRadiationCost:
         elev = np.full((10, 10), 1000.0, dtype=np.float32)
         cost = compute_radiation_cost(rad, slope, elev, month=7)
         assert np.allclose(cost, 1.0)
+
+
+class TestRadiationCacheCap:
+    def test_lru_evicts_oldest_keeps_new(self, tmp_path, monkeypatch):
+        import os
+        from alpineroute.cost import radiation as rad
+        tmp_path = tmp_path / "rad"   # la fixture db pose deja pipeline.db a la racine
+        monkeypatch.setattr(rad, "RADIATION_CACHE_DIR", str(tmp_path))
+        monkeypatch.setattr(rad, "RADIATION_CACHE_MAX_MB", 1)   # 1 Mo
+        arr = np.random.default_rng(0).random((300, 300))       # ~0,7 Mo compresse
+        bbox = {"xmin": 0, "ymin": 0, "xmax": 10, "ymax": 10}
+        rad.save_horizon_cache(bbox, 5.0, arr)
+        old = os.path.join(tmp_path, os.listdir(tmp_path)[0])
+        os.utime(old, (1, 1))                                   # vieux
+        rad.save_radiation_cache(bbox, 5.0, 7, arr)
+        names = os.listdir(tmp_path)
+        assert len(names) == 1 and names[0].startswith("rad_")
+
+    def test_hit_refreshes_access(self, tmp_path, monkeypatch):
+        import os
+        from alpineroute.cost import radiation as rad
+        tmp_path = tmp_path / "rad"
+        monkeypatch.setattr(rad, "RADIATION_CACHE_DIR", str(tmp_path))
+        bbox = {"xmin": 0, "ymin": 0, "xmax": 10, "ymax": 10}
+        rad.save_horizon_cache(bbox, 5.0, np.ones((4, 4)))
+        path = os.path.join(tmp_path, os.listdir(tmp_path)[0])
+        os.utime(path, (1, 1))
+        assert rad.load_horizon_cache(bbox, 5.0) is not None
+        assert os.path.getmtime(path) > 1000
