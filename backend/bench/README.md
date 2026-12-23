@@ -10,7 +10,9 @@ Compare les itinéraires calculés par l'app à des traces humaines réelles, co
 | `metrics.py` | Fréchet, précision et rappel à 60 m, invariants I1 à I7 |
 
 Les traces restent hors du dépôt (licences camptocamp CC BY-NC-ND, VisuGPX sans licence) :
-`ALPINEROUTE_REFSET_DIR`, par défaut `~/Documents/AlpineRoute-hors-depot/refset`.
+`ALPINEROUTE_REFSET_DIR`, par défaut `~/Documents/AlpineRoute-hors-depot/refset`. Les couples tirés
+des traces de l'auteur sont dans `couples_prives.json` du même dossier, fusionné au lancement ; les
+résultats n'en gardent que l'identifiant et les chiffres.
 
 ## Relancer
 
@@ -31,3 +33,19 @@ obstacles sortent dégradées, comme dans l'app aujourd'hui. `--overpass` pour l
 
 Profil par classe : randonnée T4 sans glacier, alpinisme T6 avec glacier, sans escalade.
 Un couple passe si précision et rappel à 60 m valent au moins 0,8.
+
+## Licences du jeu
+
+Chaque couple porte `licence` et `publiable` dans `refset/couples.json`. Seul le jeu publiable peut
+un jour sortir du PC (banc de confiance publié, calibration du produit).
+
+| source | licence | publiable | usage |
+|---|---|---|---|
+| itinéraires de topo camptocamp | CC BY-SA 3.0 | oui | partage à l'identique, attribution camptocamp.org |
+| sorties camptocamp | CC BY-NC-ND 3.0 | non | mesure interne seulement, aucune adaptation |
+| VisuGPX | aucune trouvée | non | mesure interne seulement |
+| traces GPS publiques OSM | non vérifiée | non | mesure interne seulement |
+| traces COROS de l'auteur | accord de l'auteur, calibration seulement | non | hors produit, hors dépôt |
+
+Ajouter des couples : `python -m bench.refset_tools c2c` (topos CC BY-SA, départ et arrivée en
+France) ou `python -m bench.refset_tools coros` (FIT de `ALPINEROUTE_COROS_DIR`).

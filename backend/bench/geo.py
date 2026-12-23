@@ -16,6 +16,24 @@ REFSET_DIR = os.environ.get("ALPINEROUTE_REFSET_DIR",
                             os.path.expanduser("~/Documents/AlpineRoute-hors-depot/refset"))
 
 
+PUBLIC_COUPLES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "refset", "couples.json")
+
+
+def private_couples_path(refset_dir=None):
+    # traces de l'auteur : depart / arrivee / date restent hors depot
+    return os.path.join(refset_dir or REFSET_DIR, "couples_prives.json")
+
+
+def load_couples(refset_dir=None):
+    with open(PUBLIC_COUPLES, encoding="utf-8") as f:
+        out = json.load(f)
+    priv = private_couples_path(refset_dir)
+    if os.path.exists(priv):
+        with open(priv, encoding="utf-8") as f:
+            out += json.load(f)
+    return sorted(out, key=lambda c: c["id"])
+
+
 def to93(lon, lat):
     x, y = TO93.transform(np.asarray(lon, float), np.asarray(lat, float))
     return np.c_[x, y]

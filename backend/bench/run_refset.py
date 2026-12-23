@@ -24,7 +24,6 @@ from bench import geo, metrics
 from bench.codehash import code_hash
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-COUPLES = os.path.join(HERE, "refset", "couples.json")
 RESULTS = os.path.join(HERE, "results")
 
 # profil par classe : rando = defaut de l'app, alpi = glacier autorise
@@ -151,8 +150,7 @@ def main(argv=None):
     if not valhalla_available():
         sys.exit(f"Valhalla injoignable sur {VALHALLA_BASE_URL} : banc impossible (tout passerait en raster)")
 
-    with open(COUPLES, encoding="utf-8") as f:
-        couples = json.load(f)
+    couples = geo.load_couples()
     couples = [c for c in couples if (a.all or c["coeur"]) and (not a.ids or c["id"] in a.ids)]
 
     rows = []

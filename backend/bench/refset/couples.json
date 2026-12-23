@@ -1168,5 +1168,725 @@
    0,
    402
   ]
+ },
+ {
+  "id": "REF-040",
+  "zone": "contamines",
+  "classe": "alpinisme",
+  "pair_type": "itineraire_topo",
+  "source": "camptocamp-topo",
+  "licence": "CC-BY-SA-3.0",
+  "publiable": true,
+  "url": "https://www.camptocamp.org/routes/53790",
+  "date": null,
+  "source_file": "c2c-route/53790",
+  "start_lonlat": [
+   6.76595,
+   45.78722
+  ],
+  "end_lonlat": [
+   6.81183,
+   45.82534
+  ],
+  "straight_m": 5533,
+  "ref_len_m": 5970,
+  "detour_ratio": 1.08,
+  "coeur": true,
+  "timed": false,
+  "moving_s": null,
+  "point_range": [
+   0,
+   33
+  ]
+ },
+ {
+  "id": "REF-041",
+  "zone": "chamonix",
+  "classe": "alpinisme",
+  "pair_type": "itineraire_topo",
+  "source": "camptocamp-topo",
+  "licence": "CC-BY-SA-3.0",
+  "publiable": true,
+  "url": "https://www.camptocamp.org/routes/54016",
+  "date": null,
+  "source_file": "c2c-route/54016",
+  "start_lonlat": [
+   6.96003,
+   45.94783
+  ],
+  "end_lonlat": [
+   6.96743,
+   45.94045
+  ],
+  "straight_m": 1000,
+  "ref_len_m": 1442,
+  "detour_ratio": 1.44,
+  "coeur": true,
+  "timed": false,
+  "moving_s": null,
+  "point_range": [
+   0,
+   21
+  ]
+ },
+ {
+  "id": "REF-042",
+  "zone": "chamonix",
+  "classe": "alpinisme",
+  "pair_type": "itineraire_topo",
+  "source": "camptocamp-topo",
+  "licence": "CC-BY-SA-3.0",
+  "publiable": true,
+  "url": "https://www.camptocamp.org/routes/54021",
+  "date": null,
+  "source_file": "c2c-route/54021",
+  "start_lonlat": [
+   6.8885,
+   45.89984
+  ],
+  "end_lonlat": [
+   6.88786,
+   45.8789
+  ],
+  "straight_m": 2326,
+  "ref_len_m": 3466,
+  "detour_ratio": 1.49,
+  "coeur": true,
+  "timed": false,
+  "moving_s": null,
+  "point_range": [
+   0,
+   111
+  ]
+ },
+ {
+  "id": "REF-043",
+  "zone": "contamines",
+  "classe": "alpinisme",
+  "pair_type": "itineraire_topo",
+  "source": "camptocamp-topo",
+  "licence": "CC-BY-SA-3.0",
+  "publiable": true,
+  "url": "https://www.camptocamp.org/routes/54092",
+  "date": null,
+  "source_file": "c2c-route/54092",
+  "start_lonlat": [
+   6.77928,
+   45.80366
+  ],
+  "end_lonlat": [
+   6.86512,
+   45.83269
+  ],
+  "straight_m": 7403,
+  "ref_len_m": 12111,
+  "detour_ratio": 1.64,
+  "coeur": true,
+  "timed": false,
+  "moving_s": null,
+  "point_range": [
+   0,
+   70
+  ]
+ },
+ {
+  "id": "REF-044",
+  "zone": "chamonix",
+  "classe": "alpinisme",
+  "pair_type": "itineraire_topo",
+  "source": "camptocamp-topo",
+  "licence": "CC-BY-SA-3.0",
+  "publiable": true,
+  "url": "https://www.camptocamp.org/routes/54098",
+  "date": null,
+  "source_file": "c2c-route/54098",
+  "start_lonlat": [
+   6.93361,
+   45.84513
+  ],
+  "end_lonlat": [
+   6.88605,
+   45.87345
+  ],
+  "straight_m": 4848,
+  "ref_len_m": 7641,
+  "detour_ratio": 1.58,
+  "coeur": true,
+  "timed": false,
+  "moving_s": null,
+  "point_range": [
+   0,
+   96
+  ]
+ },
+ {
+  "id": "REF-045",
+  "zone": "chamonix",
+  "classe": "alpinisme",
+  "pair_type": "itineraire_topo",
+  "source": "camptocamp-topo",
+  "licence": "CC-BY-SA-3.0",
+  "publiable": true,
+  "url": "https://www.camptocamp.org/routes/54333",
+  "date": null,
+  "source_file": "c2c-route/54333",
+  "start_lonlat": [
+   6.90032,
+   45.85863
+  ],
+  "end_lonlat": [
+   6.92164,
+   45.92643
+  ],
+  "straight_m": 7708,
+  "ref_len_m": 12327,
+  "detour_ratio": 1.6,
+  "coeur": true,
+  "timed": false,
+  "moving_s": null,
+  "point_range": [
+   0,
+   257
+  ]
+ },
+ {
+  "id": "REF-046",
+  "zone": "chamonix",
+  "classe": "alpinisme",
+  "pair_type": "itineraire_topo",
+  "source": "camptocamp-topo",
+  "licence": "CC-BY-SA-3.0",
+  "publiable": true,
+  "url": "https://www.camptocamp.org/routes/54432",
+  "date": null,
+  "source_file": "c2c-route/54432",
+  "start_lonlat": [
+   6.87246,
+   45.96879
+  ],
+  "end_lonlat": [
+   6.88686,
+   45.96088
+  ],
+  "straight_m": 1420,
+  "ref_len_m": 7572,
+  "detour_ratio": 5.33,
+  "coeur": false,
+  "timed": false,
+  "moving_s": null,
+  "point_range": [
+   0,
+   278
+  ]
+ },
+ {
+  "id": "REF-047",
+  "zone": "chamonix",
+  "classe": "alpinisme",
+  "pair_type": "itineraire_topo",
+  "source": "camptocamp-topo",
+  "licence": "CC-BY-SA-3.0",
+  "publiable": true,
+  "url": "https://www.camptocamp.org/routes/54779",
+  "date": null,
+  "source_file": "c2c-route/54779",
+  "start_lonlat": [
+   6.88291,
+   45.90578
+  ],
+  "end_lonlat": [
+   6.887,
+   45.87926
+  ],
+  "straight_m": 2961,
+  "ref_len_m": 4813,
+  "detour_ratio": 1.63,
+  "coeur": true,
+  "timed": false,
+  "moving_s": null,
+  "point_range": [
+   0,
+   56
+  ]
+ },
+ {
+  "id": "REF-048",
+  "zone": "contamines",
+  "classe": "alpinisme",
+  "pair_type": "itineraire_topo",
+  "source": "camptocamp-topo",
+  "licence": "CC-BY-SA-3.0",
+  "publiable": true,
+  "url": "https://www.camptocamp.org/routes/55842",
+  "date": null,
+  "source_file": "c2c-route/55842",
+  "start_lonlat": [
+   6.77455,
+   45.76531
+  ],
+  "end_lonlat": [
+   6.77989,
+   45.74205
+  ],
+  "straight_m": 2617,
+  "ref_len_m": 9474,
+  "detour_ratio": 3.62,
+  "coeur": false,
+  "timed": false,
+  "moving_s": null,
+  "point_range": [
+   0,
+   200
+  ]
+ },
+ {
+  "id": "REF-049",
+  "zone": "contamines",
+  "classe": "alpinisme",
+  "pair_type": "itineraire_topo",
+  "source": "camptocamp-topo",
+  "licence": "CC-BY-SA-3.0",
+  "publiable": true,
+  "url": "https://www.camptocamp.org/routes/55843",
+  "date": null,
+  "source_file": "c2c-route/55843",
+  "start_lonlat": [
+   6.77467,
+   45.76536
+  ],
+  "end_lonlat": [
+   6.80704,
+   45.75137
+  ],
+  "straight_m": 2957,
+  "ref_len_m": 6264,
+  "detour_ratio": 2.12,
+  "coeur": true,
+  "timed": false,
+  "moving_s": null,
+  "point_range": [
+   0,
+   133
+  ]
+ },
+ {
+  "id": "REF-050",
+  "zone": "contamines",
+  "classe": "alpinisme",
+  "pair_type": "itineraire_topo",
+  "source": "camptocamp-topo",
+  "licence": "CC-BY-SA-3.0",
+  "publiable": true,
+  "url": "https://www.camptocamp.org/routes/57924",
+  "date": null,
+  "source_file": "c2c-route/57924",
+  "start_lonlat": [
+   6.76574,
+   45.78706
+  ],
+  "end_lonlat": [
+   6.73057,
+   45.81226
+  ],
+  "straight_m": 3911,
+  "ref_len_m": 18917,
+  "detour_ratio": 4.84,
+  "coeur": false,
+  "timed": false,
+  "moving_s": null,
+  "point_range": [
+   0,
+   176
+  ]
+ },
+ {
+  "id": "REF-051",
+  "zone": "contamines",
+  "classe": "rando",
+  "pair_type": "itineraire_topo",
+  "source": "camptocamp-topo",
+  "licence": "CC-BY-SA-3.0",
+  "publiable": true,
+  "url": "https://www.camptocamp.org/routes/57939",
+  "date": null,
+  "source_file": "c2c-route/57939",
+  "start_lonlat": [
+   6.72484,
+   45.80725
+  ],
+  "end_lonlat": [
+   6.77434,
+   45.76549
+  ],
+  "straight_m": 6025,
+  "ref_len_m": 14004,
+  "detour_ratio": 2.32,
+  "coeur": false,
+  "timed": false,
+  "moving_s": null,
+  "point_range": [
+   0,
+   217
+  ]
+ },
+ {
+  "id": "REF-052",
+  "zone": "chamonix",
+  "classe": "rando",
+  "pair_type": "itineraire_topo",
+  "source": "camptocamp-topo",
+  "licence": "CC-BY-SA-3.0",
+  "publiable": true,
+  "url": "https://www.camptocamp.org/routes/158743",
+  "date": null,
+  "source_file": "c2c-route/158743",
+  "start_lonlat": [
+   6.89479,
+   45.93961
+  ],
+  "end_lonlat": [
+   6.9655,
+   45.91013
+  ],
+  "straight_m": 6384,
+  "ref_len_m": 10789,
+  "detour_ratio": 1.69,
+  "coeur": true,
+  "timed": false,
+  "moving_s": null,
+  "point_range": [
+   0,
+   216
+  ]
+ },
+ {
+  "id": "REF-053",
+  "zone": "chamonix",
+  "classe": "rando",
+  "pair_type": "itineraire_topo",
+  "source": "camptocamp-topo",
+  "licence": "CC-BY-SA-3.0",
+  "publiable": true,
+  "url": "https://www.camptocamp.org/routes/187686",
+  "date": null,
+  "source_file": "c2c-route/187686",
+  "start_lonlat": [
+   6.79172,
+   45.90533
+  ],
+  "end_lonlat": [
+   6.82954,
+   45.92216
+  ],
+  "straight_m": 3477,
+  "ref_len_m": 8107,
+  "detour_ratio": 2.33,
+  "coeur": false,
+  "timed": false,
+  "moving_s": null,
+  "point_range": [
+   0,
+   141
+  ]
+ },
+ {
+  "id": "REF-054",
+  "zone": "chamonix",
+  "classe": "rando",
+  "pair_type": "itineraire_topo",
+  "source": "camptocamp-topo",
+  "licence": "CC-BY-SA-3.0",
+  "publiable": true,
+  "url": "https://www.camptocamp.org/routes/188336",
+  "date": null,
+  "source_file": "c2c-route/188336",
+  "start_lonlat": [
+   6.79145,
+   45.90542
+  ],
+  "end_lonlat": [
+   6.83744,
+   45.93382
+  ],
+  "straight_m": 4759,
+  "ref_len_m": 9485,
+  "detour_ratio": 1.99,
+  "coeur": true,
+  "timed": false,
+  "moving_s": null,
+  "point_range": [
+   0,
+   92
+  ]
+ },
+ {
+  "id": "REF-055",
+  "zone": "chamonix",
+  "classe": "rando",
+  "pair_type": "itineraire_topo",
+  "source": "camptocamp-topo",
+  "licence": "CC-BY-SA-3.0",
+  "publiable": true,
+  "url": "https://www.camptocamp.org/routes/233432",
+  "date": null,
+  "source_file": "c2c-route/233432",
+  "start_lonlat": [
+   6.91723,
+   45.93214
+  ],
+  "end_lonlat": [
+   6.88483,
+   45.90136
+  ],
+  "straight_m": 4242,
+  "ref_len_m": 5694,
+  "detour_ratio": 1.34,
+  "coeur": true,
+  "timed": false,
+  "moving_s": null,
+  "point_range": [
+   0,
+   137
+  ]
+ },
+ {
+  "id": "REF-056",
+  "zone": "chamonix",
+  "classe": "rando",
+  "pair_type": "itineraire_topo",
+  "source": "camptocamp-topo",
+  "licence": "CC-BY-SA-3.0",
+  "publiable": true,
+  "url": "https://www.camptocamp.org/routes/282634",
+  "date": null,
+  "source_file": "c2c-route/282634",
+  "start_lonlat": [
+   6.84949,
+   45.9043
+  ],
+  "end_lonlat": [
+   6.88514,
+   45.9014
+  ],
+  "straight_m": 2783,
+  "ref_len_m": 7207,
+  "detour_ratio": 2.59,
+  "coeur": false,
+  "timed": false,
+  "moving_s": null,
+  "point_range": [
+   0,
+   128
+  ]
+ },
+ {
+  "id": "REF-057",
+  "zone": "chamonix",
+  "classe": "rando",
+  "pair_type": "itineraire_topo",
+  "source": "camptocamp-topo",
+  "licence": "CC-BY-SA-3.0",
+  "publiable": true,
+  "url": "https://www.camptocamp.org/routes/312466",
+  "date": null,
+  "source_file": "c2c-route/312466",
+  "start_lonlat": [
+   6.90542,
+   45.95532
+  ],
+  "end_lonlat": [
+   6.91893,
+   45.94686
+  ],
+  "straight_m": 1406,
+  "ref_len_m": 2087,
+  "detour_ratio": 1.48,
+  "coeur": true,
+  "timed": false,
+  "moving_s": null,
+  "point_range": [
+   0,
+   50
+  ]
+ },
+ {
+  "id": "REF-058",
+  "zone": "contamines",
+  "classe": "rando",
+  "pair_type": "itineraire_topo",
+  "source": "camptocamp-topo",
+  "licence": "CC-BY-SA-3.0",
+  "publiable": true,
+  "url": "https://www.camptocamp.org/routes/363159",
+  "date": null,
+  "source_file": "c2c-route/363159",
+  "start_lonlat": [
+   6.65967,
+   45.83084
+  ],
+  "end_lonlat": [
+   6.69293,
+   45.82599
+  ],
+  "straight_m": 2637,
+  "ref_len_m": 6685,
+  "detour_ratio": 2.53,
+  "coeur": false,
+  "timed": false,
+  "moving_s": null,
+  "point_range": [
+   0,
+   176
+  ]
+ },
+ {
+  "id": "REF-059",
+  "zone": "contamines",
+  "classe": "rando",
+  "pair_type": "itineraire_topo",
+  "source": "camptocamp-topo",
+  "licence": "CC-BY-SA-3.0",
+  "publiable": true,
+  "url": "https://www.camptocamp.org/routes/473368",
+  "date": null,
+  "source_file": "c2c-route/473368",
+  "start_lonlat": [
+   6.78827,
+   45.88999
+  ],
+  "end_lonlat": [
+   6.72857,
+   45.81868
+  ],
+  "straight_m": 9175,
+  "ref_len_m": 17881,
+  "detour_ratio": 1.95,
+  "coeur": true,
+  "timed": false,
+  "moving_s": null,
+  "point_range": [
+   0,
+   138
+  ]
+ },
+ {
+  "id": "REF-060",
+  "zone": "contamines",
+  "classe": "rando",
+  "pair_type": "itineraire_topo",
+  "source": "camptocamp-topo",
+  "licence": "CC-BY-SA-3.0",
+  "publiable": true,
+  "url": "https://www.camptocamp.org/routes/565200",
+  "date": null,
+  "source_file": "c2c-route/565200",
+  "start_lonlat": [
+   6.73167,
+   45.80528
+  ],
+  "end_lonlat": [
+   6.76616,
+   45.78706
+  ],
+  "straight_m": 3357,
+  "ref_len_m": 8046,
+  "detour_ratio": 2.4,
+  "coeur": false,
+  "timed": false,
+  "moving_s": null,
+  "point_range": [
+   0,
+   251
+  ]
+ },
+ {
+  "id": "REF-061",
+  "zone": "contamines",
+  "classe": "rando",
+  "pair_type": "itineraire_topo",
+  "source": "camptocamp-topo",
+  "licence": "CC-BY-SA-3.0",
+  "publiable": true,
+  "url": "https://www.camptocamp.org/routes/663065",
+  "date": null,
+  "source_file": "c2c-route/663065",
+  "start_lonlat": [
+   6.77906,
+   45.73693
+  ],
+  "end_lonlat": [
+   6.67445,
+   45.7227
+  ],
+  "straight_m": 8288,
+  "ref_len_m": 12867,
+  "detour_ratio": 1.55,
+  "coeur": true,
+  "timed": false,
+  "moving_s": null,
+  "point_range": [
+   0,
+   197
+  ]
+ },
+ {
+  "id": "REF-062",
+  "zone": "contamines",
+  "classe": "rando",
+  "pair_type": "itineraire_topo",
+  "source": "camptocamp-topo",
+  "licence": "CC-BY-SA-3.0",
+  "publiable": true,
+  "url": "https://www.camptocamp.org/routes/664208",
+  "date": null,
+  "source_file": "c2c-route/664208",
+  "start_lonlat": [
+   6.67457,
+   45.72241
+  ],
+  "end_lonlat": [
+   6.61039,
+   45.79527
+  ],
+  "straight_m": 9506,
+  "ref_len_m": 15683,
+  "detour_ratio": 1.65,
+  "coeur": true,
+  "timed": false,
+  "moving_s": null,
+  "point_range": [
+   0,
+   225
+  ]
+ },
+ {
+  "id": "REF-063",
+  "zone": "contamines",
+  "classe": "alpinisme",
+  "pair_type": "itineraire_topo",
+  "source": "camptocamp-topo",
+  "licence": "CC-BY-SA-3.0",
+  "publiable": true,
+  "url": "https://www.camptocamp.org/routes/1225095",
+  "date": null,
+  "source_file": "c2c-route/1225095",
+  "start_lonlat": [
+   6.77798,
+   45.80051
+  ],
+  "end_lonlat": [
+   6.74264,
+   45.79145
+  ],
+  "straight_m": 2924,
+  "ref_len_m": 3704,
+  "detour_ratio": 1.27,
+  "coeur": true,
+  "timed": false,
+  "moving_s": null,
+  "point_range": [
+   0,
+   126
+  ]
  }
 ]
