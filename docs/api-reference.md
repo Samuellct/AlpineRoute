@@ -36,6 +36,25 @@ curl http://localhost:8000/health
 
 ---
 
+### GET /geocode
+
+Recherche de lieu (Nominatim, pays alpins, 5 résultats). Une requête par seconde au plus vers Nominatim pour tout le serveur, réponses gardées en cache.
+
+**Paramètres** : `q` (3 à 200 caractères, sinon 422).
+
+**Réponse** :
+```json
+{
+  "results": [
+    {"display_name": "Chamonix-Mont-Blanc, Haute-Savoie, ...", "lat": "45.92", "lon": "6.87"}
+  ]
+}
+```
+
+Nominatim en panne : 502, `{"detail": "...", "code": "geocode_unavailable"}`.
+
+---
+
 ### POST /calculate
 
 Calcul de route synchrone. Bloquant, renvoie le resultat directement.

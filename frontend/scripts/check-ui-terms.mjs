@@ -1,0 +1,192 @@
+// controle des termes affiches : chaque chaine visible du front doit etre dans docs/ui-terms.md
+// (ou n'etre faite que de nombres, unites et noms propres listes dans ce meme fichier)
+// usage : node scripts/check-ui-terms.mjs [--list]
+
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import ts from 'typescript'
+
+const here = path.dirname(fileURLToPath(import.meta.url))
+const SRC = path.join(here, '..', 'src')
+const REGISTRY = path.join(here, '..', '..', 'docs', 'ui-terms.md')
+
+// attributs jsx qui finissent a l'ecran (ou dans un lecteur d'ecran)
+const VISIBLE_ATTRS = new Set(['title', 'placeholder', 'aria-label', 'alt', 'label', 'formatter', 'labelFormatter', 'tickFormatter'])
+// cles d'objet qui portent un libelle
+const LABEL_KEYS = new Set(['label', 'title', 'message', 'text', 'placeholder'])
+// tables de libelles en tete de composant
+const LABEL_CONST = /(LABELS?|MONTHS|TEXTS?)$/
+
+export function normalize(s) {
+  return s.replace(/\s+/g, ' ').trim()
+    .replace(/^[\s«"'·:>]+/, '')
+    .replace(/[\s»"'·:.…,>]+$/, '')
+    .trim()
+}
+
+// ---- lecture du registre ----
+
+function readRegistry() {
+  const md = fs.readFileSync(REGISTRY, 'utf8')
+  const terms = new Set()
+  const words = new Set()
+  let section = ''
+  for (const line of md.split(/\r?\n/)) {
+    const h = line.match(/^##\s+(.*)/)
+    if (h) { section = h[1].toLowerCase(); continue }
+    if (section.startsWith('noms propres') || section.startsWith('unit')) {
+      const m = line.match(/^-\s+`?([^`]+)`?/)
+      if (m) words.add(m[1].trim().toLowerCase())
+      continue
+    }
+    if (section.startsWith('registre') && line.startsWith('|')) {
+      const cell = line.split('|')[1].trim()
+      if (!cell || /^-+$/.test(cell) || cell === 'terme affiché') continue
+      terms.add(normalize(cell.replace(/^`|`$/g, '').replace(/\\\|/g, '|')))
+    }
+  }
+  return { terms, words }
+}
+
+// ---- extraction ----
+
+function textParts(node, out) {
+  // chaines d'une expression qui peuvent s'afficher (pas les comparaisons ni les cles)
+  if (!node) return
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) { out.push(node.text); return }
+  if (ts.isTemplateExpression(node)) {
+    out.push(node.head.text)
+    for (const sp of node.templateSpans) { textParts(sp.expression, out); out.push(sp.literal.text) }
+    return
+  }
+  if (ts.isParenthesizedExpression(node)) return textParts(node.expression, out)
+  if (ts.isConditionalExpression(node)) { textParts(node.whenTrue, out); textParts(node.whenFalse, out); return }
+  if (ts.isBinaryExpression(node)) {
+    const k = node.operatorToken.kind
+    if (k === ts.SyntaxKind.AmpersandAmpersandToken) return textParts(node.right, out)
+    if (k === ts.SyntaxKind.BarBarToken || k === ts.SyntaxKind.QuestionQuestionToken) { textParts(node.left, out); textParts(node.right, out); return }
+    if (k === ts.SyntaxKind.PlusToken) { textParts(node.left, out); textParts(node.right, out) }
+    return
+  }
+  if (ts.isArrayLiteralExpression(node)) { node.elements.forEach(e => textParts(e, out)); return }
+  // formatters recharts : (v) => `${v} m`
+  if (ts.isArrowFunction(node) && !ts.isBlock(node.body)) return textParts(node.body, out)
+  // label={{ value: 'km' }} des axes recharts
+  if (ts.isObjectLiteralExpression(node)) {
+    for (const p of node.properties) {
+      if (ts.isPropertyAssignment(p) && p.name.getText() === 'value') textParts(p.initializer, out)
+    }
+  }
+}
+
+function collectFile(file) {
+  const code = fs.readFileSync(file, 'utf8')
+  const sf = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true, file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
+  const found = []
+  const add = (node, strings) => {
+    const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1
+    for (const s of strings) {
+      const n = normalize(s)
+      if (/\p{L}/u.test(n)) found.push({ text: n, where: `${path.relative(SRC, file)}:${line}` })
+    }
+  }
+
+  const visit = node => {
+    if (ts.isJsxText(node)) add(node, [node.text])
+
+    else if (ts.isJsxAttribute(node) && VISIBLE_ATTRS.has(node.name.getText(sf))) {
+      const init = node.initializer
+      const out = []
+      if (init && ts.isStringLiteral(init)) out.push(init.text)
+      else if (init && ts.isJsxExpression(init)) textParts(init.expression, out)
+      add(node, out)
+    }
+
+    // {expr} entre balises (pas les attributs)
+    else if (ts.isJsxExpression(node) && node.parent && !ts.isJsxAttribute(node.parent)) {
+      const out = []
+      textParts(node.expression, out)
+      add(node, out)
+    }
+
+    else if (ts.isPropertyAssignment(node) && LABEL_KEYS.has(node.name.getText(sf).replace(/['"]/g, ''))) {
+      const out = []
+      textParts(node.initializer, out)
+      add(node, out)
+    }
+
+    else if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && LABEL_CONST.test(node.name.text) && node.initializer) {
+      const out = []
+      const init = node.initializer
+      if (ts.isArrayLiteralExpression(init)) textParts(init, out)
+      else if (ts.isObjectLiteralExpression(init)) {
+        for (const p of init.properties) if (ts.isPropertyAssignment(p)) textParts(p.initializer, out)
+      }
+      add(node, out)
+    }
+
+    // popups construits a la main, messages d'erreur remontes a l'ecran
+    else if (ts.isCallExpression(node) && node.expression.getText(sf) === 'popupContent') {
+      const out = []
+      node.arguments.forEach(a => textParts(a, out))
+      add(node, out)
+    }
+    // seul api.ts remonte ses messages d'erreur a l'ecran
+    else if (ts.isNewExpression(node) && node.expression.getText(sf) === 'Error' && path.basename(file) === 'api.ts') {
+      const out = []
+      ;(node.arguments || []).forEach(a => textParts(a, out))
+      add(node, out)
+    }
+    else if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken
+      && /\.textContent$/.test(node.left.getText(sf))) {
+      const out = []
+      textParts(node.right, out)
+      add(node, out)
+    }
+
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  return found
+}
+
+function walk(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => {
+    const p = path.join(dir, e.name)
+    if (e.isDirectory()) return walk(p)
+    return /\.(ts|tsx)$/.test(e.name) && !e.name.endsWith('.d.ts') ? [p] : []
+  })
+}
+
+export function collectAll() {
+  return walk(SRC).flatMap(collectFile)
+}
+
+// nombre, unite ou nom propre seulement
+function onlyAllowedWords(text, words) {
+  const tokens = text.toLowerCase().split(/[\s/,:;()+=<>?!·]+/).filter(Boolean)
+  return tokens.every(t => /^[\d.,%°+-]+$/.test(t) || words.has(t))
+}
+
+// ---- main ----
+
+const list = process.argv.includes('--list')
+const found = collectAll()
+
+if (list) {
+  const seen = new Map()
+  for (const f of found) if (!seen.has(f.text)) seen.set(f.text, f.where)
+  for (const [t, w] of [...seen].sort((a, b) => a[0].localeCompare(b[0], 'fr'))) console.log(`${t}\t${w}`)
+  console.log(`\n${seen.size} chaines distinctes`)
+  process.exit(0)
+}
+
+const { terms, words } = readRegistry()
+const missing = found.filter(f => !terms.has(f.text) && !onlyAllowedWords(f.text, words))
+if (missing.length) {
+  console.error('termes hors registre (docs/ui-terms.md) :')
+  for (const m of missing) console.error(`  ${m.where}  "${m.text}"`)
+  process.exit(1)
+}
+console.log(`ui-terms ok : ${found.length} chaines, ${terms.size} termes au registre`)

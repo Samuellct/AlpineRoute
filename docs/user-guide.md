@@ -5,7 +5,7 @@ Guide pour utiliser AlpineRoute.
 ## Calcul d'un itinéraire
 
 1. Ouvrir l'application dans le navigateur (`http://localhost:5173` en dev local, ou `http://localhost:3000` via Docker).
-2. Placer le départ et l'arrivée : cliquer sur la carte (marqueur vert = départ, rouge = arrivée, ou taper un nom de lieu dans les champs texte (recherche Nominatim)).
+2. Placer le départ et l'arrivée : cliquer sur la carte (marqueur vert = départ, rouge = arrivée, ou taper un nom de lieu dans les champs texte puis Entrée, et choisir dans la liste).
 3. Dans le panneau latéral (onglet "Calcul"), ajuster les paramètres si besoin (voir section *Paramètres*).
 4. Cliquer sur **Calculer**. Une barre de progression affiche l'avancement du pipeline (Téléchargement Lidar, analyse terrain, calcul de coût, pathfinding...).
 5. Le calcul prend en moyenne entre 10s et 3min selon la taille de la zone et la résolution choisie. Le premier calcul sur une zone est plus lent car il faut télécharger les dalles lidar depuis l'API IGN.

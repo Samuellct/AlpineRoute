@@ -135,7 +135,7 @@ Quelques secondes pour Rhône-Alpes. Sans ce fichier, le calcul marche mais renv
 Recherche de lieux par nom dans les champs départ/arrivée du frontend.
 
 - **Service** : API Nominatim publique (OpenStreetMap)
-- **Usage** : recherche textuelle avec debounce 500ms cote frontend
+- **Usage** : une requête à la validation (Entrée), passée par le backend (`GET /geocode`) avec le User-Agent du projet, 1 requête/s pour toute l'appli et un cache de 128 recherches
 - **Licence** : ODbL (OpenStreetMap)
 
 ## Traces GPX alpinisme

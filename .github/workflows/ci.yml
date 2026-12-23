@@ -61,6 +61,11 @@ jobs:
         run: npm run lint
         working-directory: frontend
 
+      # chaque texte affiche doit etre au registre docs/ui-terms.md
+      - name: Termes affiches
+        run: npm run check:terms
+        working-directory: frontend
+
       - name: Build
         run: npm run build
         working-directory: frontend
