@@ -1,5 +1,12 @@
 # Changelog
 
+# [2.2.0](https://github.com/Samuellct/AlpineRoute/compare/v2.1.1...v2.2.0) (2026-12-23)
+
+
+### Features
+
+* **search:** recherche de lieu a la validation, via le backend ([e93fb4e](https://github.com/Samuellct/AlpineRoute/commit/e93fb4e3761c98f8c664b8bf499a24286134c4bd))
+
 ## [2.1.1](https://github.com/Samuellct/AlpineRoute/compare/v2.1.0...v2.1.1) (2026-12-23)
 
 
