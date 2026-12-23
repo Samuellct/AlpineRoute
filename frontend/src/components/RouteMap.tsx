@@ -1,7 +1,9 @@
 // carte principale
 import { useEffect, useRef, useCallback } from 'react'
-import maplibregl from 'maplibre-gl'
+import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
+// v6 : le bundler ne retrouve pas le worker tout seul, faut lui donner l'url
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { TerraDraw, TerraDrawPolygonMode } from 'terra-draw'
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter'
 import { useApp } from '../context'
@@ -10,6 +12,8 @@ import type { BasemapId, Coord3D, RouteFeature, ZoneType } from '../types'
 import { useSlopesOverlay, useGlaciersOverlay, useCostOverlay, useAlpineRoutesOverlay, useSegmentsOverlay, useAltitudeOverlay } from '../hooks/useOverlays'
 import BasemapSelector from './BasemapSelector'
 import Legend from './Legend'
+
+maplibregl.setWorkerUrl(workerUrl)
 
 // position par defaut
 const CENTER: [number, number] = [6.87, 45.88]

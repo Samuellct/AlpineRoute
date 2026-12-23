@@ -1,6 +1,6 @@
 // hooks overlay pour RouteMap
 import { useEffect, useRef } from 'react'
-import maplibregl from 'maplibre-gl'
+import * as maplibregl from 'maplibre-gl'
 import { fetchGlaciers, fetchCostSurface, fetchAltitudeSurface, fetchAlpineRoutesGeoJSON, fetchSegmentsGeoJSON } from '../api'
 import type { OverlayId, RouteResult } from '../types'
 
