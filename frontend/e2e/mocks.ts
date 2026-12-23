@@ -1,7 +1,7 @@
-import type { Page } from '@playwright/test'
+import type { Page, Route } from '@playwright/test'
 
 // png 1x1 transparent pour toutes les tuiles raster
-const PNG = Buffer.from(
+export const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
   'base64',
 )
@@ -9,8 +9,12 @@ const PNG = Buffer.from(
 const EMPTY_FC = { type: 'FeatureCollection', features: [] }
 
 // coupe tout le reseau externe + repond a l'api ; extra = routes /api specifiques au test
-export async function mockNetwork(page: Page, extra: Record<string, unknown> = {}) {
-  await page.route(/data\.geopf\.fr/, r => r.fulfill({ status: 200, contentType: 'image/png', body: PNG }))
+export async function mockNetwork(page: Page, extra: Record<string, unknown | ((r: Route) => unknown)> = {}) {
+  // latence des tuiles : le style reste "en chargement" un moment, comme en vrai
+  await page.route(/data\.geopf\.fr/, async r => {
+    await new Promise(res => setTimeout(res, 250))
+    await r.fulfill({ status: 200, contentType: 'image/png', body: PNG }).catch(() => {})
+  })
   // terrain maptiler : 404, maplibre ignore la tuile
   await page.route(/api\.maptiler\.com/, r => r.fulfill({ status: 404, body: '' }))
   await page.route(/nominatim\.openstreetmap\.org/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }))
@@ -18,7 +22,11 @@ export async function mockNetwork(page: Page, extra: Record<string, unknown> = {
   await page.route('**/api/**', route => {
     const url = new URL(route.request().url())
     const path = url.pathname.replace(/^\/api/, '')
-    if (path in extra) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(extra[path]) })
+    if (path in extra) {
+      const v = extra[path]
+      if (typeof v === 'function') return v(route)
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(v) })
+    }
     if (path === '/routes') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ routes: [], total: 0 }) })
     if (path === '/zones') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ zones: [], count: 0 }) })
     if (path === '/glaciers' || path.endsWith('/geojson')) {

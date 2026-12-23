@@ -29,7 +29,7 @@ export function useSlopesOverlay(
   overlays: OverlayId[],
 ) {
   useEffect(() => {
-    if (!map || !map.isStyleLoaded()) return
+    if (!map) return
 
     const srcId = 'overlay-slopes'
     const layerId = 'overlay-slopes-layer'
@@ -68,7 +68,7 @@ export function useGlaciersOverlay(
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
-    if (!map || !map.isStyleLoaded()) return
+    if (!map) return
 
     const active = overlays.includes('glaciers')
     const srcId = 'overlay-glaciers'
@@ -143,7 +143,7 @@ export function useCostOverlay(
   const urlRef = useRef<string | null>(null)
 
   useEffect(() => {
-    if (!map || !map.isStyleLoaded()) return
+    if (!map) return
 
     const active = overlays.includes('cost')
     const srcId = 'overlay-cost'
@@ -210,7 +210,7 @@ export function useAlpineRoutesOverlay(
   const popupRef = useRef<maplibregl.Popup | null>(null)
 
   useEffect(() => {
-    if (!map || !map.isStyleLoaded()) return
+    if (!map) return
 
     const active = overlays.includes('alpine-routes')
     const srcId = 'overlay-alpine-routes'
@@ -323,7 +323,7 @@ export function useSegmentsOverlay(
   const popupRef = useRef<maplibregl.Popup | null>(null)
 
   useEffect(() => {
-    if (!map || !map.isStyleLoaded()) return
+    if (!map) return
 
     const active = overlays.includes('segments')
     const srcId = 'overlay-segments'
@@ -417,7 +417,7 @@ export function useAltitudeOverlay(
   const urlRef = useRef<string | null>(null)
 
   useEffect(() => {
-    if (!map || !map.isStyleLoaded()) return
+    if (!map) return
 
     const active = overlays.includes('altitude')
     const srcId = 'overlay-altitude'

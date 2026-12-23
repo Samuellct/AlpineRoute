@@ -1,5 +1,5 @@
 // carte principale
-import { useEffect, useRef, useCallback } from 'react'
+import { useEffect, useRef, useCallback, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 // v6 : le bundler ne retrouve pas le worker tout seul, faut lui donner l'url
@@ -108,6 +108,8 @@ export default function RouteMap() {
   const { state, dispatch } = useApp()
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
+  // la carte passe dans le state au load : les effets se relancent quand elle est prete
+  const [map, setMap] = useState<maplibregl.Map | null>(null)
   const startMarkerRef = useRef<maplibregl.Marker | null>(null)
   const endMarkerRef = useRef<maplibregl.Marker | null>(null)
   const hoverMarkerRef = useRef<maplibregl.Marker | null>(null)
@@ -293,6 +295,8 @@ export default function RouteMap() {
           map.getCanvas().style.cursor = ''
         })
       }
+
+      setMap(map)
     })
 
     mapRef.current = map
@@ -302,6 +306,7 @@ export default function RouteMap() {
     return () => {
       map.remove()
       mapRef.current = null
+      setMap(null)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -318,8 +323,7 @@ export default function RouteMap() {
 
   // -- terrain 3D --
   useEffect(() => {
-    const map = mapRef.current
-    if (!map || !map.isStyleLoaded()) return
+    if (!map) return
     if (state.is3D) {
       map.setTerrain({ source: 'terrain-dem', exaggeration: 1.2 })
       map.easeTo({ pitch: 60, duration: 500 })
@@ -327,15 +331,15 @@ export default function RouteMap() {
       map.setTerrain(null)
       map.easeTo({ pitch: 0, duration: 500 })
     }
-  }, [state.is3D])
+  }, [map, state.is3D])
 
   // -- calques --
-  useSlopesOverlay(mapRef.current, state.activeOverlays)
-  useGlaciersOverlay(mapRef.current, state.activeOverlays)
-  useCostOverlay(mapRef.current, state.activeOverlays, state.routeResult)
-  useAlpineRoutesOverlay(mapRef.current, state.activeOverlays)
-  useSegmentsOverlay(mapRef.current, state.activeOverlays)
-  useAltitudeOverlay(mapRef.current, state.activeOverlays, state.routeResult)
+  useSlopesOverlay(map, state.activeOverlays)
+  useGlaciersOverlay(map, state.activeOverlays)
+  useCostOverlay(map, state.activeOverlays, state.routeResult)
+  useAlpineRoutesOverlay(map, state.activeOverlays)
+  useSegmentsOverlay(map, state.activeOverlays)
+  useAltitudeOverlay(map, state.activeOverlays, state.routeResult)
 
   // helper pour creer/deplacer un marker
   const upsertMarker = useCallback((
@@ -385,7 +389,6 @@ export default function RouteMap() {
 
   // -- affiche la route + alternatives --
   useEffect(() => {
-    const map = mapRef.current
     if (!map) return
 
     const routeSrc = map.getSource('route') as maplibregl.GeoJSONSource | undefined
@@ -438,7 +441,7 @@ export default function RouteMap() {
       )
       map.fitBounds(bounds, { padding: 80, pitch: state.is3D ? 60 : 0 })
     }
-  }, [state.routeResult, state.selectedRouteIndex, state.is3D])
+  }, [map, state.routeResult, state.selectedRouteIndex, state.is3D])
 
   // -- hover marker (synchro profil) --
   useEffect(() => {
@@ -470,7 +473,6 @@ export default function RouteMap() {
 
   // -- zones utilisateur sur la carte --
   useEffect(() => {
-    const map = mapRef.current
     if (!map) return
     const src = map.getSource('user-zones') as maplibregl.GeoJSONSource | undefined
     if (!src) return
@@ -492,7 +494,7 @@ export default function RouteMap() {
       })
 
     src.setData({ type: 'FeatureCollection', features })
-  }, [state.zones])
+  }, [map, state.zones])
 
   // -- terra-draw pour dessiner des zones --
   useEffect(() => {
