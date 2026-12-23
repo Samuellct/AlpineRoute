@@ -189,3 +189,11 @@ def test_judge_fewer_passes_fails(base):
     last["couples"][1]["passe"] = False
     fails, _ = judge.judge(base, last)
     assert any("passes" in f for f in fails)
+
+
+def test_judge_new_dangerous_fails_and_class_table(base):
+    last = copy.deepcopy(base)
+    last["couples"][2].update(dangereux=True, masque_m=40, falaise_m=8)
+    fails, md = judge.judge(base, last)
+    assert any("REF-003 devient dangereux" in f for f in fails)
+    assert "| rando | 10 | 5 | 0.24 |" in md and "1 echec(s) dangereux" in md

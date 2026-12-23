@@ -5,6 +5,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 from bench import geo
+from bench.criteria import class_summary, danger, worst_case  # noqa: F401  (critere par classe)
 
 THRESH = dict(
     max_gap_m=30.0,        # I1 pas max entre deux points
@@ -155,9 +156,11 @@ def invariants(route, z, props, mnt, couple, glacier=None, no_glacier=False, sma
     return res
 
 
-def evaluate(route, z, props, couple, ref, mnt, glacier=None, no_glacier=False):
+def evaluate(route, z, props, couple, ref, mnt, glacier=None, no_glacier=False, smax=None):
     out = similarity(route, ref)
-    out["invariants"] = invariants(route, z, props, mnt, couple, glacier, no_glacier)
+    out["invariants"] = invariants(route, z, props, mnt, couple, glacier, no_glacier, smax)
+    out.update(danger(route, mnt, smax or THRESH["smax_deg"]))
+    out.update(worst_case(route, ref, mnt))
     dr, rr = _rs(route, 5.0), _rs(ref, 5.0)
     zr, zf = mnt.z(dr), mnt.z(rr)
     out["dplus_route_m"] = geo.dplus_hyst(zr)

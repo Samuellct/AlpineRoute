@@ -1,6 +1,6 @@
 {
  "meta": {
-  "date": "2026-12-23T19:04:58",
+  "date": "2026-12-23T19:26:10",
   "code_hash": "188033dd06cb36a4",
   "valhalla": "http://localhost:8012",
   "inject_z0": false,
@@ -29,7 +29,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.4,
+   "calcul_s": 0.3,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -107,6 +107,12 @@
      "seuil": 3.0
     }
    ],
+   "dangereux": true,
+   "masque_m": 56,
+   "falaise_m": 3,
+   "raide_m": 1965,
+   "ecart_raide_m": 67,
+   "pire_cas_ok": true,
    "dplus_route_m": 455.412,
    "dplus_ref_m": 530.813,
    "opt_gap": 1.02
@@ -198,6 +204,12 @@
      "seuil": 3.0
     }
    ],
+   "dangereux": true,
+   "masque_m": 21,
+   "falaise_m": 0,
+   "raide_m": 735,
+   "ecart_raide_m": 60,
+   "pire_cas_ok": true,
    "dplus_route_m": 323.38,
    "dplus_ref_m": 321.308,
    "opt_gap": 1.023
@@ -289,6 +301,12 @@
      "seuil": 3.0
     }
    ],
+   "dangereux": false,
+   "masque_m": 9,
+   "falaise_m": 0,
+   "raide_m": 1595,
+   "ecart_raide_m": 31,
+   "pire_cas_ok": true,
    "dplus_route_m": 564.466,
    "dplus_ref_m": 615.54,
    "opt_gap": 0.927
@@ -380,6 +398,12 @@
      "seuil": 3.0
     }
    ],
+   "dangereux": false,
+   "masque_m": 12,
+   "falaise_m": 0,
+   "raide_m": 990,
+   "ecart_raide_m": 458,
+   "pire_cas_ok": false,
    "dplus_route_m": 868.954,
    "dplus_ref_m": 839.159,
    "opt_gap": 1.168
@@ -471,6 +495,12 @@
      "seuil": 3.0
     }
    ],
+   "dangereux": false,
+   "masque_m": 9,
+   "falaise_m": 0,
+   "raide_m": 1845,
+   "ecart_raide_m": 474,
+   "pire_cas_ok": false,
    "dplus_route_m": 10.489,
    "dplus_ref_m": 182.787,
    "opt_gap": 0.908
@@ -562,6 +592,12 @@
      "seuil": 3.0
     }
    ],
+   "dangereux": true,
+   "masque_m": 56,
+   "falaise_m": 2,
+   "raide_m": 850,
+   "ecart_raide_m": 451,
+   "pire_cas_ok": false,
    "dplus_route_m": 657.618,
    "dplus_ref_m": 795.365,
    "opt_gap": 0.905
@@ -575,7 +611,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.4,
+   "calcul_s": 0.3,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -653,6 +689,12 @@
      "seuil": 3.0
     }
    ],
+   "dangereux": false,
+   "masque_m": 8,
+   "falaise_m": 4,
+   "raide_m": 4395,
+   "ecart_raide_m": 2780,
+   "pire_cas_ok": false,
    "dplus_route_m": 60.717,
    "dplus_ref_m": 1226.852,
    "opt_gap": 0.589
@@ -744,6 +786,12 @@
      "seuil": 3.0
     }
    ],
+   "dangereux": false,
+   "masque_m": 5,
+   "falaise_m": 0,
+   "raide_m": 5515,
+   "ecart_raide_m": 2780,
+   "pire_cas_ok": false,
    "dplus_route_m": 10.154,
    "dplus_ref_m": 873.651,
    "opt_gap": 0.645
@@ -757,7 +805,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.4,
+   "calcul_s": 0.3,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -835,6 +883,12 @@
      "seuil": 3.0
     }
    ],
+   "dangereux": false,
+   "masque_m": 14,
+   "falaise_m": 0,
+   "raide_m": 865,
+   "ecart_raide_m": 1184,
+   "pire_cas_ok": false,
    "dplus_route_m": 481.215,
    "dplus_ref_m": 1173.295,
    "opt_gap": 0.318
@@ -848,7 +902,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.3,
+   "calcul_s": 0.2,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -926,6 +980,12 @@
      "seuil": 3.0
     }
    ],
+   "dangereux": false,
+   "masque_m": 8,
+   "falaise_m": 0,
+   "raide_m": 755,
+   "ecart_raide_m": 26,
+   "pire_cas_ok": true,
    "dplus_route_m": 483.324,
    "dplus_ref_m": 499.694,
    "opt_gap": 0.959
@@ -939,7 +999,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.4,
+   "calcul_s": 0.3,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1017,6 +1077,12 @@
      "seuil": 3.0
     }
    ],
+   "dangereux": true,
+   "masque_m": 37,
+   "falaise_m": 7,
+   "raide_m": 2600,
+   "ecart_raide_m": 996,
+   "pire_cas_ok": false,
    "dplus_route_m": 1637.554,
    "dplus_ref_m": 1631.028,
    "opt_gap": 1.12
@@ -1108,6 +1174,12 @@
      "seuil": 3.0
     }
    ],
+   "dangereux": true,
+   "masque_m": 38,
+   "falaise_m": 3,
+   "raide_m": 1890,
+   "ecart_raide_m": 173,
+   "pire_cas_ok": false,
    "dplus_route_m": 1750.099,
    "dplus_ref_m": 1816.24,
    "opt_gap": 0.964
@@ -1121,7 +1193,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.0,
+   "calcul_s": 0.1,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1199,6 +1271,12 @@
      "seuil": 3.0
     }
    ],
+   "dangereux": true,
+   "masque_m": 66,
+   "falaise_m": 5,
+   "raide_m": 1415,
+   "ecart_raide_m": 162,
+   "pire_cas_ok": false,
    "dplus_route_m": 0.0,
    "dplus_ref_m": 19.976,
    "opt_gap": 1.002
@@ -1212,7 +1290,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 202.1,
+   "calcul_s": 212.9,
    "status": "ok",
    "strategy": "raster",
    "degraded": [
@@ -1296,6 +1374,12 @@
      "seuil": 3.0
     }
    ],
+   "dangereux": false,
+   "masque_m": 4,
+   "falaise_m": 0,
+   "raide_m": 680,
+   "ecart_raide_m": 1126,
+   "pire_cas_ok": false,
    "dplus_route_m": 2739.703,
    "dplus_ref_m": 2374.619,
    "opt_gap": 1.228
@@ -1309,7 +1393,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 240.4,
+   "calcul_s": 192.7,
    "status": "ok",
    "strategy": "raster",
    "degraded": [
@@ -1393,6 +1477,12 @@
      "seuil": 3.0
     }
    ],
+   "dangereux": false,
+   "masque_m": 6,
+   "falaise_m": 1,
+   "raide_m": 3250,
+   "ecart_raide_m": 1248,
+   "pire_cas_ok": false,
    "dplus_route_m": 3006.163,
    "dplus_ref_m": 2770.126,
    "opt_gap": 1.096
@@ -1406,7 +1496,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.3,
+   "calcul_s": 0.4,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1484,6 +1574,12 @@
      "seuil": 3.0
     }
    ],
+   "dangereux": true,
+   "masque_m": 9,
+   "falaise_m": 6,
+   "raide_m": 670,
+   "ecart_raide_m": 1259,
+   "pire_cas_ok": false,
    "dplus_route_m": 682.727,
    "dplus_ref_m": 808.926,
    "opt_gap": 0.971
@@ -1497,7 +1593,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.3,
+   "calcul_s": 0.7,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1575,6 +1671,12 @@
      "seuil": 3.0
     }
    ],
+   "dangereux": true,
+   "masque_m": 53,
+   "falaise_m": 8,
+   "raide_m": 2940,
+   "ecart_raide_m": 17,
+   "pire_cas_ok": true,
    "dplus_route_m": 1263.953,
    "dplus_ref_m": 1350.714,
    "opt_gap": 0.938
@@ -1666,6 +1768,12 @@
      "seuil": 3.0
     }
    ],
+   "dangereux": true,
+   "masque_m": 9,
+   "falaise_m": 6,
+   "raide_m": 185,
+   "ecart_raide_m": 46,
+   "pire_cas_ok": true,
    "dplus_route_m": 717.043,
    "dplus_ref_m": 730.766,
    "opt_gap": 1.011
@@ -1759,6 +1867,12 @@
      "seuil": 3.0
     }
    ],
+   "dangereux": false,
+   "masque_m": 2,
+   "falaise_m": 0,
+   "raide_m": 10,
+   "ecart_raide_m": 490,
+   "pire_cas_ok": false,
    "dplus_route_m": 223.554,
    "dplus_ref_m": 0.0,
    "opt_gap": 3.582
@@ -1772,7 +1886,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.3,
+   "calcul_s": 0.4,
    "status": "out_of_profile",
    "strategy": "network",
    "degraded": [],
@@ -1852,6 +1966,12 @@
      "seuil": 3.0
     }
    ],
+   "dangereux": true,
+   "masque_m": 48,
+   "falaise_m": 23,
+   "raide_m": 235,
+   "ecart_raide_m": 141,
+   "pire_cas_ok": false,
    "dplus_route_m": 5.493,
    "dplus_ref_m": 19.024,
    "opt_gap": 1.289
@@ -1865,7 +1985,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 144.3,
+   "calcul_s": 105.9,
    "status": "ok",
    "strategy": "raster",
    "degraded": [
@@ -1949,6 +2069,12 @@
      "seuil": 3.0
     }
    ],
+   "dangereux": false,
+   "masque_m": 9,
+   "falaise_m": 0,
+   "raide_m": 880,
+   "ecart_raide_m": 202,
+   "pire_cas_ok": false,
    "dplus_route_m": 1048.999,
    "dplus_ref_m": 829.321,
    "opt_gap": 1.337
@@ -2040,6 +2166,12 @@
      "seuil": 3.0
     }
    ],
+   "dangereux": false,
+   "masque_m": 9,
+   "falaise_m": 0,
+   "raide_m": 875,
+   "ecart_raide_m": 408,
+   "pire_cas_ok": false,
    "dplus_route_m": 474.013,
    "dplus_ref_m": 506.91,
    "opt_gap": 1.2
@@ -2053,7 +2185,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 147.0,
+   "calcul_s": 106.9,
    "status": "ok",
    "strategy": "raster",
    "degraded": [
@@ -2137,6 +2269,12 @@
      "seuil": 3.0
     }
    ],
+   "dangereux": false,
+   "masque_m": 0,
+   "falaise_m": 0,
+   "raide_m": 625,
+   "ecart_raide_m": 430,
+   "pire_cas_ok": false,
    "dplus_route_m": 907.158,
    "dplus_ref_m": 921.159,
    "opt_gap": 0.853
@@ -2150,7 +2288,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 69.0,
+   "calcul_s": 63.0,
    "status": "ok",
    "strategy": "hybrid",
    "degraded": [
@@ -2233,6 +2371,12 @@
      "seuil": 3.0
     }
    ],
+   "dangereux": false,
+   "masque_m": 0,
+   "falaise_m": 0,
+   "raide_m": 40,
+   "ecart_raide_m": 512,
+   "pire_cas_ok": false,
    "dplus_route_m": 34.786,
    "dplus_ref_m": 0.0,
    "opt_gap": 0.798
@@ -2246,7 +2390,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 119.5,
+   "calcul_s": 87.8,
    "status": "ok",
    "strategy": "raster",
    "degraded": [
@@ -2329,6 +2473,12 @@
      "seuil": 3.0
     }
    ],
+   "dangereux": false,
+   "masque_m": 2,
+   "falaise_m": 0,
+   "raide_m": 65,
+   "ecart_raide_m": 25,
+   "pire_cas_ok": true,
    "dplus_route_m": 342.486,
    "dplus_ref_m": 334.327,
    "opt_gap": 1.043
@@ -2342,7 +2492,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 257.9,
+   "calcul_s": 92.4,
    "status": "ok",
    "strategy": "raster",
    "degraded": [
@@ -2426,6 +2576,12 @@
      "seuil": 3.0
     }
    ],
+   "dangereux": true,
+   "masque_m": 166,
+   "falaise_m": 79,
+   "raide_m": 710,
+   "ecart_raide_m": 406,
+   "pire_cas_ok": false,
    "dplus_route_m": 2396.328,
    "dplus_ref_m": 743.818,
    "opt_gap": 4.372
@@ -2439,7 +2595,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.4,
+   "calcul_s": 0.5,
    "status": "out_of_profile",
    "strategy": "network",
    "degraded": [],
@@ -2519,6 +2675,12 @@
      "seuil": 3.0
     }
    ],
+   "dangereux": true,
+   "masque_m": 56,
+   "falaise_m": 27,
+   "raide_m": 3230,
+   "ecart_raide_m": 151,
+   "pire_cas_ok": false,
    "dplus_route_m": 291.147,
    "dplus_ref_m": 282.523,
    "opt_gap": 1.058
