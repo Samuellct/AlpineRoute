@@ -40,6 +40,23 @@ jobs:
           path: backend/htmlcov
           if-no-files-found: warn
 
+  # banc de reference lance sur le PC (traces hors depot) ; ici on juge le resultat versionne
+  bench:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Juge du banc
+        run: |
+          pip install "scipy>=1.12"
+          cd backend
+          python -m bench.judge
+
   frontend:
     runs-on: ubuntu-latest
 
@@ -128,7 +145,7 @@ jobs:
 
   # version auto depuis les commits (feat/fix/perf), seulement sur push
   release:
-    needs: [backend, frontend, audit, e2e]
+    needs: [backend, bench, frontend, audit, e2e]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:

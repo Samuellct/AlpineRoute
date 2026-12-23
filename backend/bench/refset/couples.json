@@ -1,0 +1,1172 @@
+[
+ {
+  "id": "REF-001",
+  "zone": "chamonix",
+  "classe": "rando",
+  "pair_type": "trace_complete",
+  "source": "visugpx",
+  "licence": "aucune (non précisée)",
+  "publiable": false,
+  "url": "https://www.visugpx.com/i7ID7d9HuS",
+  "date": "2016-07-28",
+  "start_lonlat": [
+   6.91744,
+   45.93161
+  ],
+  "end_lonlat": [
+   6.88519,
+   45.90139
+  ],
+  "straight_m": 4185,
+  "ref_len_m": 5793,
+  "detour_ratio": 1.38,
+  "coeur": true,
+  "timed": true,
+  "moving_s": 5765,
+  "source_file": "visugpx/i7ID7d9HuS.gpx",
+  "point_range": [
+   0,
+   509
+  ]
+ },
+ {
+  "id": "REF-002",
+  "zone": "chamonix",
+  "classe": "rando",
+  "pair_type": "aller_de_boucle",
+  "source": "visugpx",
+  "licence": "aucune (non précisée)",
+  "publiable": false,
+  "url": "https://www.visugpx.com/w4WV70GXfE",
+  "date": "2015-07-19",
+  "start_lonlat": [
+   6.90656,
+   45.95265
+  ],
+  "end_lonlat": [
+   6.91896,
+   45.94571
+  ],
+  "straight_m": 1232,
+  "ref_len_m": 1641,
+  "detour_ratio": 1.33,
+  "coeur": true,
+  "timed": true,
+  "moving_s": 2329,
+  "source_file": "visugpx/w4WV70GXfE.gpx",
+  "point_range": [
+   0,
+   97
+  ]
+ },
+ {
+  "id": "REF-003",
+  "zone": "chamonix",
+  "classe": "rando",
+  "pair_type": "aller_de_boucle",
+  "source": "visugpx",
+  "licence": "aucune (non précisée)",
+  "publiable": false,
+  "url": "https://www.visugpx.com/1406667257",
+  "date": "2014-07-27",
+  "start_lonlat": [
+   6.87919,
+   45.92452
+  ],
+  "end_lonlat": [
+   6.91778,
+   45.94012
+  ],
+  "straight_m": 3456,
+  "ref_len_m": 4843,
+  "detour_ratio": 1.4,
+  "coeur": true,
+  "timed": true,
+  "moving_s": 4504,
+  "source_file": "visugpx/1406667257.gpx",
+  "point_range": [
+   0,
+   423
+  ]
+ },
+ {
+  "id": "REF-004",
+  "zone": "chamonix",
+  "classe": "rando",
+  "pair_type": "aller_de_boucle",
+  "source": "visugpx",
+  "licence": "aucune (non précisée)",
+  "publiable": false,
+  "url": "https://www.visugpx.com/AZn3uuKiy4",
+  "date": null,
+  "start_lonlat": [
+   6.87652,
+   45.92307
+  ],
+  "end_lonlat": [
+   6.91697,
+   45.93429
+  ],
+  "straight_m": 3373,
+  "ref_len_m": 5035,
+  "detour_ratio": 1.49,
+  "coeur": true,
+  "timed": false,
+  "moving_s": null,
+  "source_file": "visugpx/AZn3uuKiy4.gpx",
+  "point_range": [
+   0,
+   195
+  ]
+ },
+ {
+  "id": "REF-005",
+  "zone": "chamonix",
+  "classe": "rando",
+  "pair_type": "trace_complete",
+  "source": "visugpx",
+  "licence": "aucune (non précisée)",
+  "publiable": false,
+  "url": "https://www.visugpx.com/1324574134",
+  "date": null,
+  "start_lonlat": [
+   6.91667,
+   45.93353
+  ],
+  "end_lonlat": [
+   6.87784,
+   45.92374
+  ],
+  "straight_m": 3199,
+  "ref_len_m": 6546,
+  "detour_ratio": 2.05,
+  "coeur": true,
+  "timed": false,
+  "moving_s": null,
+  "source_file": "visugpx/1324574134.gpx",
+  "point_range": [
+   0,
+   1526
+  ]
+ },
+ {
+  "id": "REF-006",
+  "zone": "chamonix",
+  "classe": "rando",
+  "pair_type": "aller_de_boucle",
+  "source": "visugpx",
+  "licence": "aucune (non précisée)",
+  "publiable": false,
+  "url": "https://www.visugpx.com/D7XTSVmaTR",
+  "date": null,
+  "start_lonlat": [
+   6.91776,
+   45.93118
+  ],
+  "end_lonlat": [
+   6.8845,
+   45.90153
+  ],
+  "straight_m": 4182,
+  "ref_len_m": 18660,
+  "detour_ratio": 4.46,
+  "coeur": false,
+  "timed": false,
+  "moving_s": null,
+  "source_file": "visugpx/D7XTSVmaTR.gpx",
+  "point_range": [
+   0,
+   3833
+  ]
+ },
+ {
+  "id": "REF-007",
+  "zone": "chamonix",
+  "classe": "alpinisme",
+  "pair_type": "aller_de_boucle",
+  "source": "camptocamp",
+  "licence": "CC-BY-NC-ND-3.0",
+  "publiable": false,
+  "url": "https://www.camptocamp.org/outings/1954064",
+  "date": "2026-09-20",
+  "start_lonlat": [
+   6.917243,
+   45.93319
+  ],
+  "end_lonlat": [
+   6.878257,
+   45.921044
+  ],
+  "straight_m": 3309,
+  "ref_len_m": 10954,
+  "detour_ratio": 3.31,
+  "coeur": false,
+  "timed": true,
+  "moving_s": 15387,
+  "source_file": "camptocamp/1954064.gpx",
+  "point_range": [
+   0,
+   493
+  ]
+ },
+ {
+  "id": "REF-008",
+  "zone": "chamonix",
+  "classe": "alpinisme",
+  "pair_type": "aller_de_boucle",
+  "source": "camptocamp",
+  "licence": "CC-BY-NC-ND-3.0",
+  "publiable": false,
+  "url": "https://www.camptocamp.org/outings/1956713",
+  "date": "2026-09-27",
+  "start_lonlat": [
+   6.885326,
+   45.901347
+  ],
+  "end_lonlat": [
+   6.860463,
+   45.903196
+  ],
+  "straight_m": 1939,
+  "ref_len_m": 10280,
+  "detour_ratio": 5.3,
+  "coeur": false,
+  "timed": true,
+  "moving_s": 10892,
+  "source_file": "camptocamp/1956713.gpx",
+  "point_range": [
+   0,
+   493
+  ]
+ },
+ {
+  "id": "REF-009",
+  "zone": "chamonix",
+  "classe": "alpinisme",
+  "pair_type": "aller_de_boucle",
+  "source": "camptocamp",
+  "licence": "CC-BY-NC-ND-3.0",
+  "publiable": false,
+  "url": "https://www.camptocamp.org/outings/1965643",
+  "date": "2026-10-31",
+  "start_lonlat": [
+   6.917287,
+   45.932831
+  ],
+  "end_lonlat": [
+   6.911724,
+   45.913877
+  ],
+  "straight_m": 2149,
+  "ref_len_m": 3335,
+  "detour_ratio": 1.55,
+  "coeur": true,
+  "timed": true,
+  "moving_s": 6206,
+  "source_file": "camptocamp/1965643.gpx",
+  "point_range": [
+   0,
+   119
+  ]
+ },
+ {
+  "id": "REF-010",
+  "zone": "chamonix",
+  "classe": "autre",
+  "pair_type": "trace_complete",
+  "source": "osm",
+  "licence": "traces publiques OSM, licence non vérifiée",
+  "publiable": false,
+  "url": "https://www.openstreetmap.org/traces (points anonymes)",
+  "date": "2026-07-07",
+  "start_lonlat": [
+   6.91614,
+   45.97991
+  ],
+  "end_lonlat": [
+   6.80015,
+   45.89696
+  ],
+  "straight_m": 12869,
+  "ref_len_m": 20082,
+  "detour_ratio": 1.56,
+  "coeur": true,
+  "timed": true,
+  "moving_s": 6685,
+  "source_file": "osm/osm_chamonix_12.gpx",
+  "point_range": [
+   0,
+   1337
+  ]
+ },
+ {
+  "id": "REF-011",
+  "zone": "chamonix",
+  "classe": "autre",
+  "pair_type": "trace_complete",
+  "source": "osm",
+  "licence": "traces publiques OSM, licence non vérifiée",
+  "publiable": false,
+  "url": "https://www.openstreetmap.org/traces (points anonymes)",
+  "date": "2017-09-15",
+  "start_lonlat": [
+   6.887198,
+   45.959817
+  ],
+  "end_lonlat": [
+   6.803529,
+   45.89501
+  ],
+  "straight_m": 9687,
+  "ref_len_m": 19572,
+  "detour_ratio": 2.02,
+  "coeur": true,
+  "timed": true,
+  "moving_s": 24932,
+  "source_file": "osm/osm_chamonix_13.gpx",
+  "point_range": [
+   0,
+   2130
+  ]
+ },
+ {
+  "id": "REF-012",
+  "zone": "contamines",
+  "classe": "rando",
+  "pair_type": "aller_de_boucle",
+  "source": "visugpx",
+  "licence": "aucune (non précisée)",
+  "publiable": false,
+  "url": "https://www.visugpx.com/8lKuZ22Dl3",
+  "date": "2020-09-04",
+  "start_lonlat": [
+   6.72781,
+   45.80987
+  ],
+  "end_lonlat": [
+   6.74416,
+   45.79122
+  ],
+  "straight_m": 2429,
+  "ref_len_m": 6625,
+  "detour_ratio": 2.73,
+  "coeur": false,
+  "timed": true,
+  "moving_s": 6535,
+  "source_file": "visugpx/8lKuZ22Dl3.gpx",
+  "point_range": [
+   0,
+   6755
+  ]
+ },
+ {
+  "id": "REF-013",
+  "zone": "contamines",
+  "classe": "rando",
+  "pair_type": "aller_de_boucle",
+  "source": "visugpx",
+  "licence": "aucune (non précisée)",
+  "publiable": false,
+  "url": "https://www.visugpx.com/1247938678",
+  "date": "2009-07-11",
+  "start_lonlat": [
+   6.72803,
+   45.80985
+  ],
+  "end_lonlat": [
+   6.73497,
+   45.79178
+  ],
+  "straight_m": 2078,
+  "ref_len_m": 5901,
+  "detour_ratio": 2.84,
+  "coeur": false,
+  "timed": true,
+  "moving_s": 6702,
+  "source_file": "visugpx/1247938678.gpx",
+  "point_range": [
+   0,
+   745
+  ]
+ },
+ {
+  "id": "REF-014",
+  "zone": "contamines",
+  "classe": "rando",
+  "pair_type": "aller_de_boucle",
+  "source": "camptocamp",
+  "licence": "CC-BY-NC-ND-3.0",
+  "publiable": false,
+  "url": "https://www.camptocamp.org/outings/1965598",
+  "date": "2026-10-31",
+  "start_lonlat": [
+   6.733106,
+   45.860204
+  ],
+  "end_lonlat": [
+   6.762598,
+   45.841431
+  ],
+  "straight_m": 3096,
+  "ref_len_m": 5814,
+  "detour_ratio": 1.88,
+  "coeur": true,
+  "timed": true,
+  "moving_s": 7686,
+  "source_file": "camptocamp/1965598.gpx",
+  "point_range": [
+   0,
+   167
+  ]
+ },
+ {
+  "id": "REF-015",
+  "zone": "contamines",
+  "classe": "rando",
+  "pair_type": "trace_complete",
+  "source": "visugpx",
+  "licence": "aucune (non précisée)",
+  "publiable": false,
+  "url": "https://www.visugpx.com/1338926009",
+  "date": null,
+  "start_lonlat": [
+   6.73904,
+   45.84585
+  ],
+  "end_lonlat": [
+   6.76021,
+   45.83935
+  ],
+  "straight_m": 1795,
+  "ref_len_m": 3813,
+  "detour_ratio": 2.12,
+  "coeur": true,
+  "timed": false,
+  "moving_s": null,
+  "source_file": "visugpx/1338926009.gpx",
+  "point_range": [
+   0,
+   62
+  ]
+ },
+ {
+  "id": "REF-016",
+  "zone": "contamines",
+  "classe": "rando",
+  "pair_type": "trace_complete",
+  "source": "visugpx",
+  "licence": "aucune (non précisée)",
+  "publiable": false,
+  "url": "https://www.visugpx.com/2DbeLu1AIu",
+  "date": null,
+  "start_lonlat": [
+   6.73032,
+   45.81221
+  ],
+  "end_lonlat": [
+   6.76615,
+   45.78683
+  ],
+  "straight_m": 3961,
+  "ref_len_m": 8476,
+  "detour_ratio": 2.14,
+  "coeur": true,
+  "timed": false,
+  "moving_s": null,
+  "source_file": "visugpx/2DbeLu1AIu.gpx",
+  "point_range": [
+   0,
+   103
+  ]
+ },
+ {
+  "id": "REF-017",
+  "zone": "contamines",
+  "classe": "alpinisme",
+  "pair_type": "aller_de_boucle",
+  "source": "camptocamp",
+  "licence": "CC-BY-NC-ND-3.0",
+  "publiable": false,
+  "url": "https://www.camptocamp.org/outings/1927502",
+  "date": "2026-07-12",
+  "start_lonlat": [
+   6.760955,
+   45.868417
+  ],
+  "end_lonlat": [
+   6.818211,
+   45.85561
+  ],
+  "straight_m": 4664,
+  "ref_len_m": 9655,
+  "detour_ratio": 2.07,
+  "coeur": true,
+  "timed": true,
+  "moving_s": 13033,
+  "source_file": "camptocamp/1927502.gpx",
+  "point_range": [
+   0,
+   377
+  ]
+ },
+ {
+  "id": "REF-018",
+  "zone": "contamines",
+  "classe": "alpinisme",
+  "pair_type": "trace_complete",
+  "source": "camptocamp",
+  "licence": "CC-BY-NC-ND-3.0",
+  "publiable": false,
+  "url": "https://www.camptocamp.org/outings/1921641",
+  "date": "2026-06-29",
+  "start_lonlat": [
+   6.83058,
+   45.851225
+  ],
+  "end_lonlat": [
+   6.799347,
+   45.85634
+  ],
+  "straight_m": 2489,
+  "ref_len_m": 4781,
+  "detour_ratio": 1.92,
+  "coeur": true,
+  "timed": true,
+  "moving_s": 7654,
+  "source_file": "camptocamp/1921641.gpx",
+  "point_range": [
+   0,
+   244
+  ]
+ },
+ {
+  "id": "REF-019",
+  "zone": "contamines",
+  "classe": "alpinisme",
+  "pair_type": "trace_complete",
+  "source": "visugpx",
+  "licence": "aucune (non précisée)",
+  "publiable": false,
+  "url": "https://www.visugpx.com/OFocU78D3n",
+  "date": "2015-07-28",
+  "start_lonlat": [
+   6.81185,
+   45.82538
+  ],
+  "end_lonlat": [
+   6.73519,
+   45.82308
+  ],
+  "straight_m": 5957,
+  "ref_len_m": 16452,
+  "detour_ratio": 2.76,
+  "coeur": false,
+  "timed": true,
+  "moving_s": 24361,
+  "source_file": "visugpx/OFocU78D3n.gpx",
+  "point_range": [
+   0,
+   750
+  ]
+ },
+ {
+  "id": "REF-020",
+  "zone": "contamines",
+  "classe": "alpinisme",
+  "pair_type": "aller_de_boucle",
+  "source": "visugpx",
+  "licence": "aucune (non précisée)",
+  "publiable": false,
+  "url": "https://www.visugpx.com/1247937491",
+  "date": "2009-07-14",
+  "start_lonlat": [
+   6.76615,
+   45.78676
+  ],
+  "end_lonlat": [
+   6.73049,
+   45.81234
+  ],
+  "straight_m": 3968,
+  "ref_len_m": 22427,
+  "detour_ratio": 5.65,
+  "coeur": false,
+  "timed": true,
+  "moving_s": 33529,
+  "source_file": "visugpx/1247937491.gpx",
+  "point_range": [
+   0,
+   4329
+  ]
+ },
+ {
+  "id": "REF-021",
+  "zone": "contamines",
+  "classe": "alpinisme",
+  "pair_type": "aller_de_boucle",
+  "source": "visugpx",
+  "licence": "aucune (non précisée)",
+  "publiable": false,
+  "url": "https://www.visugpx.com/bEycNUnL6a",
+  "date": null,
+  "start_lonlat": [
+   6.71754,
+   45.7945
+  ],
+  "end_lonlat": [
+   6.79997,
+   45.81139
+  ],
+  "straight_m": 6671,
+  "ref_len_m": 13101,
+  "detour_ratio": 1.96,
+  "coeur": true,
+  "timed": false,
+  "moving_s": null,
+  "source_file": "visugpx/bEycNUnL6a.gpx",
+  "point_range": [
+   0,
+   491
+  ]
+ },
+ {
+  "id": "REF-022",
+  "zone": "contamines",
+  "classe": "alpinisme",
+  "pair_type": "aller_de_boucle",
+  "source": "visugpx",
+  "licence": "aucune (non précisée)",
+  "publiable": false,
+  "url": "https://www.visugpx.com/jrN1XHR8D3",
+  "date": null,
+  "start_lonlat": [
+   6.72087,
+   45.80202
+  ],
+  "end_lonlat": [
+   6.80028,
+   45.81526
+  ],
+  "straight_m": 6340,
+  "ref_len_m": 12976,
+  "detour_ratio": 2.05,
+  "coeur": true,
+  "timed": false,
+  "moving_s": null,
+  "source_file": "visugpx/jrN1XHR8D3.gpx",
+  "point_range": [
+   0,
+   571
+  ]
+ },
+ {
+  "id": "REF-023",
+  "zone": "contamines",
+  "classe": "autre",
+  "pair_type": "trace_complete",
+  "source": "osm",
+  "licence": "traces publiques OSM, licence non vérifiée",
+  "publiable": false,
+  "url": "https://www.openstreetmap.org/traces (points anonymes)",
+  "date": "2023-07-25",
+  "start_lonlat": [
+   6.780272,
+   45.828974
+  ],
+  "end_lonlat": [
+   6.710786,
+   45.758564
+  ],
+  "straight_m": 9501,
+  "ref_len_m": 16353,
+  "detour_ratio": 1.72,
+  "coeur": true,
+  "timed": true,
+  "moving_s": 14642,
+  "source_file": "osm/osm_contamines_11.gpx",
+  "point_range": [
+   0,
+   4999
+  ]
+ },
+ {
+  "id": "REF-024",
+  "zone": "contamines",
+  "classe": "autre",
+  "pair_type": "aller_de_boucle",
+  "source": "osm",
+  "licence": "traces publiques OSM, licence non vérifiée",
+  "publiable": false,
+  "url": "https://www.openstreetmap.org/traces (points anonymes)",
+  "date": "2019-07-29",
+  "start_lonlat": [
+   6.750619,
+   45.846779
+  ],
+  "end_lonlat": [
+   6.796606,
+   45.832344
+  ],
+  "straight_m": 3913,
+  "ref_len_m": 7036,
+  "detour_ratio": 1.8,
+  "coeur": true,
+  "timed": true,
+  "moving_s": 9510,
+  "source_file": "osm/osm_contamines_14.gpx",
+  "point_range": [
+   0,
+   724
+  ]
+ },
+ {
+  "id": "REF-025",
+  "zone": "contamines",
+  "classe": "autre",
+  "pair_type": "aller_de_boucle",
+  "source": "osm",
+  "licence": "traces publiques OSM, licence non vérifiée",
+  "publiable": false,
+  "url": "https://www.openstreetmap.org/traces (points anonymes)",
+  "date": "2020-08-01",
+  "start_lonlat": [
+   6.717619,
+   45.794401
+  ],
+  "end_lonlat": [
+   6.71165,
+   45.750047
+  ],
+  "straight_m": 4947,
+  "ref_len_m": 5674,
+  "detour_ratio": 1.15,
+  "coeur": true,
+  "timed": true,
+  "moving_s": 6050,
+  "source_file": "osm/osm_contamines_10.gpx",
+  "point_range": [
+   0,
+   1028
+  ]
+ },
+ {
+  "id": "REF-026",
+  "zone": "chamonix",
+  "classe": "rando",
+  "pair_type": "troncature",
+  "source": "visugpx",
+  "licence": "aucune (non précisée)",
+  "publiable": false,
+  "url": "https://www.visugpx.com/1406667257",
+  "date": "2014-07-27",
+  "start_lonlat": [
+   6.91503,
+   45.9396
+  ],
+  "end_lonlat": [
+   6.91662,
+   45.93165
+  ],
+  "straight_m": 891,
+  "ref_len_m": 7079,
+  "detour_ratio": 7.94,
+  "coeur": false,
+  "timed": true,
+  "moving_s": 10236,
+  "source_file": "visugpx/1406667257.gpx",
+  "point_range": [
+   388,
+   1099
+  ]
+ },
+ {
+  "id": "REF-027",
+  "zone": "chamonix",
+  "classe": "rando",
+  "pair_type": "troncature",
+  "source": "visugpx",
+  "licence": "aucune (non précisée)",
+  "publiable": false,
+  "url": "https://www.visugpx.com/AZn3uuKiy4",
+  "date": null,
+  "start_lonlat": [
+   6.90669,
+   45.93387
+  ],
+  "end_lonlat": [
+   6.90126,
+   45.91633
+  ],
+  "straight_m": 1993,
+  "ref_len_m": 5607,
+  "detour_ratio": 2.81,
+  "coeur": false,
+  "timed": false,
+  "moving_s": null,
+  "source_file": "visugpx/AZn3uuKiy4.gpx",
+  "point_range": [
+   115,
+   334
+  ]
+ },
+ {
+  "id": "REF-028",
+  "zone": "chamonix",
+  "classe": "rando",
+  "pair_type": "troncature",
+  "source": "visugpx",
+  "licence": "aucune (non précisée)",
+  "publiable": false,
+  "url": "https://www.visugpx.com/D7XTSVmaTR",
+  "date": null,
+  "start_lonlat": [
+   6.93241,
+   45.90615
+  ],
+  "end_lonlat": [
+   6.91923,
+   45.92752
+  ],
+  "straight_m": 2584,
+  "ref_len_m": 7491,
+  "detour_ratio": 2.9,
+  "coeur": false,
+  "timed": false,
+  "moving_s": null,
+  "source_file": "visugpx/D7XTSVmaTR.gpx",
+  "point_range": [
+   1117,
+   2870
+  ]
+ },
+ {
+  "id": "REF-029",
+  "zone": "contamines",
+  "classe": "rando",
+  "pair_type": "troncature",
+  "source": "visugpx",
+  "licence": "aucune (non précisée)",
+  "publiable": false,
+  "url": "https://www.visugpx.com/8lKuZ22Dl3",
+  "date": "2020-09-04",
+  "start_lonlat": [
+   6.73633,
+   45.79578
+  ],
+  "end_lonlat": [
+   6.74643,
+   45.80899
+  ],
+  "straight_m": 1664,
+  "ref_len_m": 7342,
+  "detour_ratio": 4.41,
+  "coeur": false,
+  "timed": true,
+  "moving_s": 7905,
+  "source_file": "visugpx/8lKuZ22Dl3.gpx",
+  "point_range": [
+   4248,
+   12816
+  ]
+ },
+ {
+  "id": "REF-030",
+  "zone": "chamonix",
+  "classe": "rando",
+  "pair_type": "segment_E5",
+  "source": "visugpx",
+  "licence": "aucune (non précisée)",
+  "publiable": false,
+  "url": "https://www.visugpx.com/1406482390",
+  "date": "2014-07-13",
+  "start_lonlat": [
+   6.93447,
+   45.88633
+  ],
+  "end_lonlat": [
+   6.94579,
+   45.90079
+  ],
+  "straight_m": 1830,
+  "ref_len_m": 2079,
+  "detour_ratio": 1.14,
+  "coeur": true,
+  "timed": true,
+  "moving_s": 2444,
+  "source_file": "visugpx/1406482390.gpx",
+  "point_range": [
+   111,
+   317
+  ]
+ },
+ {
+  "id": "REF-031",
+  "zone": "chamonix",
+  "classe": "rando",
+  "pair_type": "segment_E5",
+  "source": "visugpx",
+  "licence": "aucune (non précisée)",
+  "publiable": false,
+  "url": "https://www.visugpx.com/D7XTSVmaTR",
+  "date": null,
+  "start_lonlat": [
+   6.93272,
+   45.91398
+  ],
+  "end_lonlat": [
+   6.92915,
+   45.91859
+  ],
+  "straight_m": 582,
+  "ref_len_m": 830,
+  "detour_ratio": 1.43,
+  "coeur": true,
+  "timed": false,
+  "moving_s": null,
+  "source_file": "visugpx/D7XTSVmaTR.gpx",
+  "point_range": [
+   2446,
+   2621
+  ]
+ },
+ {
+  "id": "REF-032",
+  "zone": "chamonix",
+  "classe": "rando",
+  "pair_type": "segment_E5",
+  "source": "camptocamp",
+  "licence": "CC-BY-NC-ND-3.0",
+  "publiable": false,
+  "url": "https://www.camptocamp.org/outings/1959331",
+  "date": "2026-10-11",
+  "start_lonlat": [
+   6.84088,
+   45.891775
+  ],
+  "end_lonlat": [
+   6.851327,
+   45.882487
+  ],
+  "straight_m": 1312,
+  "ref_len_m": 2269,
+  "detour_ratio": 1.73,
+  "coeur": true,
+  "timed": false,
+  "moving_s": null,
+  "source_file": "camptocamp/1959331.gpx",
+  "point_range": [
+   57,
+   154
+  ]
+ },
+ {
+  "id": "REF-033",
+  "zone": "chamonix",
+  "classe": "alpinisme",
+  "pair_type": "segment_E5",
+  "source": "camptocamp",
+  "licence": "CC-BY-NC-ND-3.0",
+  "publiable": false,
+  "url": "https://www.camptocamp.org/outings/1954064",
+  "date": "2026-09-20",
+  "start_lonlat": [
+   6.911691,
+   45.927967
+  ],
+  "end_lonlat": [
+   6.912178,
+   45.914035
+  ],
+  "straight_m": 1548,
+  "ref_len_m": 2195,
+  "detour_ratio": 1.42,
+  "coeur": true,
+  "timed": true,
+  "moving_s": 4091,
+  "source_file": "camptocamp/1954064.gpx",
+  "point_range": [
+   63,
+   203
+  ]
+ },
+ {
+  "id": "REF-034",
+  "zone": "contamines",
+  "classe": "alpinisme",
+  "pair_type": "segment_E5",
+  "source": "camptocamp",
+  "licence": "CC-BY-NC-ND-3.0",
+  "publiable": false,
+  "url": "https://www.camptocamp.org/outings/1952502",
+  "date": "2026-09-14",
+  "start_lonlat": [
+   6.755367,
+   45.763421
+  ],
+  "end_lonlat": [
+   6.766448,
+   45.762641
+  ],
+  "straight_m": 866,
+  "ref_len_m": 2147,
+  "detour_ratio": 2.48,
+  "coeur": false,
+  "timed": true,
+  "moving_s": 3508,
+  "source_file": "camptocamp/1952502.gpx",
+  "point_range": [
+   0,
+   74
+  ]
+ },
+ {
+  "id": "REF-035",
+  "zone": "contamines",
+  "classe": "rando",
+  "pair_type": "segment_E5",
+  "source": "camptocamp",
+  "licence": "CC-BY-NC-ND-3.0",
+  "publiable": false,
+  "url": "https://www.camptocamp.org/outings/1965598",
+  "date": "2026-10-31",
+  "start_lonlat": [
+   6.743135,
+   45.853995
+  ],
+  "end_lonlat": [
+   6.763115,
+   45.852474
+  ],
+  "straight_m": 1560,
+  "ref_len_m": 2066,
+  "detour_ratio": 1.33,
+  "coeur": true,
+  "timed": true,
+  "moving_s": 4577,
+  "source_file": "camptocamp/1965598.gpx",
+  "point_range": [
+   33,
+   92
+  ]
+ },
+ {
+  "id": "REF-036",
+  "zone": "contamines",
+  "classe": "alpinisme",
+  "pair_type": "segment_E5",
+  "source": "visugpx",
+  "licence": "aucune (non précisée)",
+  "publiable": false,
+  "url": "https://www.visugpx.com/OFocU78D3n",
+  "date": "2015-07-28",
+  "start_lonlat": [
+   6.77795,
+   45.80016
+  ],
+  "end_lonlat": [
+   6.76884,
+   45.78908
+  ],
+  "straight_m": 1419,
+  "ref_len_m": 1531,
+  "detour_ratio": 1.08,
+  "coeur": true,
+  "timed": true,
+  "moving_s": 2443,
+  "source_file": "visugpx/OFocU78D3n.gpx",
+  "point_range": [
+   216,
+   284
+  ]
+ },
+ {
+  "id": "REF-037",
+  "zone": "contamines",
+  "classe": "alpinisme",
+  "pair_type": "segment_E5",
+  "source": "visugpx",
+  "licence": "aucune (non précisée)",
+  "publiable": false,
+  "url": "https://www.visugpx.com/bEycNUnL6a",
+  "date": null,
+  "start_lonlat": [
+   6.75081,
+   45.78779
+  ],
+  "end_lonlat": [
+   6.76348,
+   45.78316
+  ],
+  "straight_m": 1111,
+  "ref_len_m": 1677,
+  "detour_ratio": 1.51,
+  "coeur": true,
+  "timed": false,
+  "moving_s": null,
+  "source_file": "visugpx/bEycNUnL6a.gpx",
+  "point_range": [
+   290,
+   314
+  ]
+ },
+ {
+  "id": "REF-038",
+  "zone": "contamines",
+  "classe": "alpinisme",
+  "pair_type": "segment_E5",
+  "source": "camptocamp",
+  "licence": "CC-BY-NC-ND-3.0",
+  "publiable": false,
+  "url": "https://www.camptocamp.org/outings/1960340",
+  "date": "2026-10-14",
+  "start_lonlat": [
+   6.766999,
+   45.76246
+  ],
+  "end_lonlat": [
+   6.755345,
+   45.763546
+  ],
+  "straight_m": 914,
+  "ref_len_m": 1857,
+  "detour_ratio": 2.03,
+  "coeur": true,
+  "timed": true,
+  "moving_s": 2798,
+  "source_file": "camptocamp/1960340.gpx",
+  "point_range": [
+   111,
+   192
+  ]
+ },
+ {
+  "id": "REF-039",
+  "zone": "chamonix",
+  "classe": "rando",
+  "pair_type": "topo",
+  "source": "camptocamp (route)",
+  "licence": "CC-BY-SA-3.0",
+  "publiable": true,
+  "url": "https://www.camptocamp.org/routes/1096058",
+  "date": null,
+  "start_lonlat": [
+   6.954987,
+   45.924943
+  ],
+  "end_lonlat": [
+   6.878336,
+   45.924236
+  ],
+  "straight_m": 5941,
+  "ref_len_m": 12810,
+  "detour_ratio": 2.16,
+  "coeur": true,
+  "timed": false,
+  "moving_s": null,
+  "source_file": "c2c-route/1096058",
+  "point_range": [
+   0,
+   402
+  ]
+ }
+]
