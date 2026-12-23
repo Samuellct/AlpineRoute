@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useApp } from '../context'
-import { useNominatim } from '../hooks/useNominatim'
+import { useGeocode } from '../hooks/useGeocode'
 import type { MarkerPoint } from '../types'
 
 const MONTHS = [
@@ -34,7 +34,7 @@ function ClimbIcon({ on }: { on: boolean }) {
   )
 }
 
-// champ de recherche Nominatim + affichage coords
+// champ de recherche de lieu (requete a Entree) + affichage coords
 function SearchField({ label, point, onSelect }: {
   label: string
   point: MarkerPoint | null
@@ -42,7 +42,7 @@ function SearchField({ label, point, onSelect }: {
 }) {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
-  const { results, loading } = useNominatim(query, open)
+  const { results, loading, search, clear } = useGeocode()
 
   // coords formatees si point defini par clic carte
   const displayValue = point && !open
@@ -54,7 +54,8 @@ function SearchField({ label, point, onSelect }: {
       <label className="text-gray-400 text-xs">{label}</label>
       <input
         value={displayValue}
-        onChange={e => { setQuery(e.target.value); setOpen(true) }}
+        onChange={e => { setQuery(e.target.value); setOpen(true); clear() }}
+        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); setOpen(true); search(query) } }}
         onFocus={() => { if (!point) setOpen(true) }}
         onBlur={() => setTimeout(() => setOpen(false), 200)}
         placeholder="Rechercher un lieu..."

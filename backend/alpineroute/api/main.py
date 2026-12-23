@@ -21,6 +21,7 @@ from fastapi.responses import StreamingResponse, Response, FileResponse, JSONRes
 from alpineroute.config import DEM_CACHE_DIR, COST_CACHE_DIR, DB_PATH, CORS_ORIGINS, CRS_WGS84, NODATA_VALUE, GPX_DIR
 from alpineroute.api.models import RouteRequest, ZoneCreate, ZoneUpdate
 from alpineroute import pipeline as _pipeline
+from alpineroute import geocode
 from alpineroute.pipeline import run_pipeline
 from alpineroute.utils import (
     PointOutOfBoundsError, DownloadError, DataNotFoundError, ValhallaError, GridTooLargeError,
@@ -97,6 +98,7 @@ _ERROR_TEXT = {
     "point_out_of_bounds": "Point de départ ou d'arrivée hors de la zone de calcul.",
     "internal_error": "Erreur interne du calcul.",
     "no_route": "Aucun itinéraire trouvé entre ces deux points.",
+    "geocode_unavailable": "La recherche de lieu est indisponible pour le moment. Réessayer plus tard.",
 }
 
 
@@ -114,6 +116,19 @@ def _error_info(e):
     if isinstance(e, ValueError):
         return 400, "invalid_request", str(e)
     return 500, "internal_error", _ERROR_TEXT["internal_error"]
+
+
+# ---- Recherche de lieu ----
+
+# def sync : tourne dans le threadpool, le verrou 1 req/s peut dormir sans bloquer la boucle
+@app.get("/geocode")
+def api_geocode(q: str = Query(..., min_length=3, max_length=200)):
+    try:
+        return {"results": geocode.search(q)}
+    except DownloadError as e:
+        status, code, text = _error_info(e)
+        logger.warning("geocode fail: %s", e)
+        return JSONResponse(status_code=status, content={"detail": text, "code": code})
 
 
 @app.post("/calculate")

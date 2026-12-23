@@ -1,7 +1,7 @@
 // appels API backend
 import type {
   RouteResult, RouteParams, SSEMessage, MarkerPoint, HikerProfile,
-  RouteSummary, RouteDetail, UserZone, ZoneCreatePayload,
+  RouteSummary, RouteDetail, UserZone, ZoneCreatePayload, PlaceResult,
 } from './types'
 
 function buildBody(start: MarkerPoint, end: MarkerPoint, params: RouteParams, profile: HikerProfile) {
@@ -217,4 +217,15 @@ export async function fetchAltitudeSurface(): Promise<CostSurfaceData> {
     imageUrl,
     bounds: [[west, south], [east, north]],
   }
+}
+
+// recherche de lieu, passe par le backend (UA du projet, 1 req/s)
+export async function searchPlace(q: string): Promise<PlaceResult[]> {
+  const resp = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`)
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({ detail: resp.statusText }))
+    throw new Error(err.detail || `Erreur ${resp.status}`)
+  }
+  const data = await resp.json()
+  return data.results
 }

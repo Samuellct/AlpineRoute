@@ -136,11 +136,10 @@ export type SidebarTab = 'calcul' | 'historique'
 
 // -- nominatim --
 
-export interface NominatimResult {
+export interface PlaceResult {
   display_name: string
   lat: string
   lon: string
-  type: string
 }
 
 // helper route affichée
