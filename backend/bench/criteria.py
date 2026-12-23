@@ -6,7 +6,7 @@ import math
 import numpy as np
 from scipy.spatial import cKDTree
 
-from bench import geo
+# geo (gpxpy, rasterio) importe dans les fonctions : le juge de la CI n'a que scipy
 
 MIN_COUPLES = 30          # 30 a 40 couples par classe (choix de l'auteur)
 WILSON_MIN = 0.70
@@ -47,6 +47,7 @@ def _runs(flag, d):
 def danger(route, mnt, smax=45.0):
     """echec dangereux : > 20 m au-dela de la pente max du profil, ou contact d'une falaise
     (>= 60 deg sur >= 5 m), pente a l'echelle 6 m comme I5"""
+    from bench import geo
     from bench.metrics import slope_deg
     dens = geo.densify(route, 1.0) if len(route) > 1 else route
     d = geo.cum(dens)
@@ -59,6 +60,7 @@ def danger(route, mnt, smax=45.0):
 
 def worst_case(route, ref, mnt):
     """ecart max de la route aux points de la trace sur terrain > 35 deg (None si rien de raide)"""
+    from bench import geo
     from bench.metrics import slope_deg
     r = geo.densify(ref, 5.0) if len(ref) > 1 else ref
     steep = slope_deg(r, mnt) > STEEP_DEG
