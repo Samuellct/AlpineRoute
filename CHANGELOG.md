@@ -1,5 +1,21 @@
 # Changelog
 
+# [2.4.0](https://github.com/Samuellct/AlpineRoute/compare/v2.3.0...v2.4.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **routing:** glacier bloque hors sentier si le profil l'exclut ([f31cfa3](https://github.com/Samuellct/AlpineRoute/commit/f31cfa3d62a695e80d7a76ae84e9c97b0cbde5c9))
+* **routing:** valhalla epingle, coupure de 10 s absorbee ([be12fea](https://github.com/Samuellct/AlpineRoute/commit/be12feab6d72d02499794639b36fd1226bad0ae5))
+
+
+### Features
+
+* **cost:** occupation du sol BD TOPO, eau et bati ne font plus mur ([9eba1ec](https://github.com/Samuellct/AlpineRoute/commit/9eba1ec76fb4a228cac49eb7cacc3d0ff0373f03))
+* **dem:** relief du mont blanc lu dans une edition locale datee ([9ad9bb1](https://github.com/Samuellct/AlpineRoute/commit/9ad9bb1c104e71bf52525d435ffc58abdf67c18b))
+* **glacier:** contours BD TOPO en france, RGI ailleurs ([1974c0c](https://github.com/Samuellct/AlpineRoute/commit/1974c0c1d0407a7b0ec7f938bacd5cedb828099a))
+* **osm:** sentiers, obstacles et falaises lus dans un extrait date ([6dd9d46](https://github.com/Samuellct/AlpineRoute/commit/6dd9d465229733df1214a98847cda721d7f8f2b0))
+
 # [2.3.0](https://github.com/Samuellct/AlpineRoute/compare/v2.2.1...v2.3.0) (2026-12-24)
 
 
