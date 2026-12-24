@@ -12,6 +12,22 @@ logger = logging.getLogger(__name__)
 SMOOTH_TRUNCATE = 4.0   # portee du noyau en sigmas, sert aussi a la marge des tuiles de l'edition
 
 
+BAND_ROWS = 256         # lignes traitees a la fois : le float64 ne touche jamais la grille entiere
+
+
+def _by_bands(fn, dem, halo, n_out):
+    """Applique fn (-> n_out grilles float32) bande par bande. Avec halo lignes de recouvrement
+    le resultat est le meme qu'en une fois, au bit pres."""
+    H = dem.shape[0]
+    outs = [np.empty(dem.shape, dtype=np.float32) for _ in range(n_out)]
+    for r0 in range(0, H, BAND_ROWS):
+        r1 = min(r0 + BAND_ROWS, H)
+        a, b = max(0, r0 - halo), min(H, r1 + halo)
+        for out, part in zip(outs, fn(dem[a:b])):
+            out[r0:r1] = part[r0 - a:r1 - a]
+    return outs
+
+
 # -- lissage --
 
 def smooth_dem(dem, resolution, sigma_m=SLOPE_SMOOTH_M):
@@ -34,7 +50,15 @@ def smooth_dem(dem, resolution, sigma_m=SLOPE_SMOOTH_M):
 
 def compute_slope_aspect(dem, resolution):
     """Pente (deg) et aspect (deg, 0=N clockwise) via Horn kernels, sur MNT lisse."""
-    res = resolution
+    halo = int(SMOOTH_TRUNCATE * SLOPE_SMOOTH_M / resolution + 0.5) + 2   # noyau gaussien + Horn
+    slope_deg, aspect_deg = _by_bands(lambda z: _slope_aspect(z, resolution), dem, halo, 2)
+    valid = slope_deg != NODATA_VALUE
+    logger.info("slope/aspect: %d px valides, %d plats",
+                np.sum(valid), np.sum(valid & (aspect_deg == NODATA_VALUE)))
+    return slope_deg, aspect_deg
+
+
+def _slope_aspect(dem, res):
 
     work = smooth_dem(dem, res)
 
@@ -76,9 +100,6 @@ def compute_slope_aspect(dem, resolution):
     mask = make_nodata_mask(dem, dilate=True)
     slope_deg[mask] = NODATA_VALUE
     aspect_deg[mask] = NODATA_VALUE
-
-    logger.info("slope/aspect: %d px valides, %d plats",
-                np.sum(~mask), np.sum(flat_mask & ~mask))
     return slope_deg, aspect_deg
 
 
@@ -86,6 +107,12 @@ def compute_slope_aspect(dem, resolution):
 
 def compute_roughness(dem):
     """TRI via ecart-type 3x3, NaN-aware."""
+    roughness, = _by_bands(lambda z: (_roughness(z),), dem, 2, 1)
+    logger.info("roughness TRI 3x3 done")
+    return roughness
+
+
+def _roughness(dem):
     nodata_base = (dem == NODATA_VALUE) | np.isnan(dem)
     valid_px = (~nodata_base).astype(np.float64)
     work = np.where(nodata_base, 0.0, dem.astype(np.float64))
@@ -104,6 +131,4 @@ def compute_roughness(dem):
 
     mask = make_nodata_mask(dem, dilate=True)
     roughness[mask] = NODATA_VALUE
-
-    logger.info("roughness TRI 3x3 done")
     return roughness

@@ -65,3 +65,21 @@ def test_smoothing_ignores_nodata_and_calms_noise():
     s, _ = compute_slope_aspect(dem, 1.0)
     assert np.median(s[5:-5, 5:25]) < 15   # brut : 40 deg et plus
     assert np.allclose(smooth_dem(dem, 5.0)[:, :30], dem[:, :30])   # 5 m : rien a lisser
+
+
+@pytest.mark.parametrize("res", [1.0, 2.0, 5.0])
+def test_bands_change_nothing(res, monkeypatch):
+    from alpineroute.dem import terrain
+    rng = np.random.default_rng(7)
+    dem = (2000 + np.cumsum(rng.normal(0, 2, (301, 90)), axis=0)).astype(np.float32)
+    dem[120:135, 20:40] = NODATA_VALUE    # trou a cheval sur une couture
+    dem[250, 5] = np.nan
+    monkeypatch.setattr(terrain, "BAND_ROWS", 10_000)
+    whole = [*compute_slope_aspect(dem, res), compute_roughness(dem)]
+    monkeypatch.setattr(terrain, "BAND_ROWS", 64)
+    bands = [*compute_slope_aspect(dem, res), compute_roughness(dem)]
+    assert all(b.dtype == np.float32 for b in bands)
+    assert np.abs(whole[0] - bands[0]).max() < 1e-9    # bruit d'arrondi la ou la pente est nulle
+    sloped = whole[0] > 1e-6
+    assert np.array_equal(whole[1][sloped], bands[1][sloped])
+    assert np.array_equal(whole[2], bands[2])

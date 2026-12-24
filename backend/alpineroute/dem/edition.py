@@ -136,6 +136,8 @@ def _read_layer(layer, b, keys, fill, dtype):
         tx, ty = (int(v) * 1000 for v in key.split("-"))
         x0, x1 = max(tx, b["xmin"]), min(tx + 1000, b["xmax"])
         y0, y1 = max(ty - 1000, b["ymin"]), min(ty, b["ymax"])
+        if x0 >= x1 or y0 >= y1:
+            continue
         with rasterio.open(file_path(f"mnt/{key}_{layer}.tif")) as ds:
             win = Window(x0 - tx, ty - y1, x1 - x0, y1 - y0)
             out[b["ymax"] - y1:b["ymax"] - y0, x0 - b["xmin"]:x1 - b["xmin"]] = ds.read(1, window=win)
@@ -149,6 +151,17 @@ def _block_mean(dem, k):
     n = ok.sum(axis=(1, 3))
     total = np.where(ok, a, 0.0).sum(axis=(1, 3), dtype=np.float64)
     return np.where(n > 0, total / np.maximum(n, 1), NODATA_VALUE).astype(np.float32)
+
+
+def _read_dem_reduced(b, keys, k):
+    """MNT a k metres, lu par bandes d'1 km : la grille a 1 m n'est jamais entiere en memoire."""
+    h = (b["ymax"] - b["ymin"]) // k * k
+    step = max(1000 // k, 1) * k
+    parts = []
+    for r in range(0, h, step):
+        band = {**b, "ymax": b["ymax"] - r, "ymin": b["ymax"] - min(r + step, h)}
+        parts.append(_block_mean(_read_layer("dem", band, keys, NODATA_VALUE, np.float32), k))
+    return np.concatenate(parts)
 
 
 def read_terrain(bbox_l93, resolution):
@@ -167,10 +180,11 @@ def read_terrain(bbox_l93, resolution):
     keys = [key for key in keys if key in have]   # les absentes : pas de Lidar HD a cet endroit
     if not keys:
         return None
-    dem = _read_layer("dem", b, keys, NODATA_VALUE, np.float32)
     transform = from_origin(b["xmin"], b["ymax"], resolution, resolution)
     if k > 1:
-        return {"dem": _block_mean(dem, k), "transform": transform, "slope": None, "aspect": None}
+        return {"dem": _read_dem_reduced(b, keys, k), "transform": transform,
+                "slope": None, "aspect": None}
+    dem = _read_layer("dem", b, keys, NODATA_VALUE, np.float32)
     return {"dem": dem, "transform": transform,
             "slope": _decode(_read_layer("slope", b, keys, U8_NODATA, np.uint8), SLOPE_STEP),
             "aspect": _decode(_read_layer("aspect", b, keys, U8_NODATA, np.uint8), ASPECT_STEP)}
