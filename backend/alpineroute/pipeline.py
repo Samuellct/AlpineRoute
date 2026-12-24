@@ -1003,6 +1003,18 @@ def build_cost(ctx, terrain):
     return cost
 
 
+def _block_glaciers(ctx, cost, glacier_mask, start_rc, end_rc):
+    """Profil sans glacier : le glacier devient un mur, sauf si on en part ou si on y va."""
+    if glacier_mask is None or ctx.profile is None or getattr(ctx.profile, "glacier", False):
+        return
+    if glacier_mask[start_rc] or glacier_mask[end_rc]:
+        logger.info("profil sans glacier mais depart ou arrivee dessus, pas de blocage")
+        return
+    cost.display[glacier_mask] = NODATA_VALUE
+    if cost.base is not None:
+        cost.base[glacier_mask] = np.inf
+
+
 def _keep_layers(layers_out, terrain, cost):
     # calques dev du calcul : rattaches a l'appelant (le job), jamais en global
     if layers_out is not None:
@@ -1030,7 +1042,7 @@ def find_path(cost, dem, start_rc, end_rc, opts):
             results = [run_pathfinding(grid, start_rc, end_rc)]
         del grid
     if len(results) == 0 or len(results[0][0]) == 0:
-        raise RuntimeError("pathfinding a retourne un chemin vide")
+        raise RouteNotFoundError("pathfinding a retourne un chemin vide")
     return results
 
 
@@ -1237,6 +1249,10 @@ def _raster_route(ctx, plan, layers_out=None):
     logger.info("bbox L93: %s", bboxes["bbox_l93"])
     terrain = build_terrain(ctx, bboxes["bbox_l93"], bboxes["bbox_wgs84"])
     cost = build_cost(ctx, terrain)
+    shape = cost.display.shape
+    sr, sc, _, _ = wgs84_to_pixel(raster_start[0], raster_start[1], terrain.transform, shape)
+    er, ec, _, _ = wgs84_to_pixel(raster_end[0], raster_end[1], terrain.transform, shape)
+    _block_glaciers(ctx, cost, terrain.glacier_mask, (sr, sc), (er, ec))
     terrain.drop_cost_inputs()
     _keep_layers(layers_out, terrain, cost)
 
@@ -1247,9 +1263,6 @@ def _raster_route(ctx, plan, layers_out=None):
         ctx.fallback("hybrid_bridge", "raster", "no_bridge")
 
     ctx.progress("pathfinding", 0)
-    shape = cost.display.shape
-    sr, sc, _, _ = wgs84_to_pixel(raster_start[0], raster_start[1], terrain.transform, shape)
-    er, ec, _, _ = wgs84_to_pixel(raster_end[0], raster_end[1], terrain.transform, shape)
     opts = PathOptions(req.resolution, req.n_alternatives, getattr(req, "anisotropic", False))
     paths = find_path(cost, terrain.dem, (sr, sc), (er, ec), opts)
     cost.release()

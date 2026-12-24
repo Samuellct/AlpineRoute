@@ -1,6 +1,6 @@
 # profil du marcheur -> routage reseau qui reste dans ses capacites
 # cotation max (T1-T6 = sac_scale osm), glacier oui/non, escalade oui/non (via ferrata)
-# le raster hors sentier n'est PAS contraint ici (masques par profil plus tard)
+# hors sentier, seul le glacier est bloque (pipeline._block_glaciers), le reste plus tard
 
 import os
 import json

@@ -224,3 +224,25 @@ class TestPipelineProfile:
             with pytest.raises(_Stop):
                 pipeline.run_pipeline(_req())
         assert fx.call_args.kwargs["max_difficulty"] == 3
+
+
+# ---- hors sentier : glacier bloque si le profil l'exclut ----
+
+@pytest.mark.parametrize("profile,start,blocked", [
+    ({"glacier": False}, (0, 0), True),
+    ({"glacier": True}, (0, 0), False),
+    ({"glacier": False}, (10, 5), False),    # on part du glacier
+    (None, (0, 0), False),
+])
+def test_raster_glacier_blocked_by_profile(profile, start, blocked):
+    from types import SimpleNamespace
+    import numpy as np
+    from alpineroute import pipeline
+    gl = np.zeros((20, 20), bool)
+    gl[8:12] = True
+    cost = pipeline.CostSurface(display=np.ones((20, 20)), base=np.ones((20, 20)))
+    ctx = SimpleNamespace(profile=SimpleNamespace(**profile) if profile else None)
+    pipeline._block_glaciers(ctx, cost, gl, start, (19, 19))
+    assert (cost.display[10, 0] == -9999) == blocked
+    assert np.isinf(cost.base[10, 0]) == blocked
+    assert cost.display[0, 0] == 1

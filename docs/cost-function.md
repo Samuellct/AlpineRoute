@@ -119,6 +119,8 @@ Le masque glacier provient du Randolph Glacier Inventory 7 rasterisé sur la gri
 
 ### Limites
 
+Si le profil exclut les glaciers, ils deviennent infranchissables, sauf quand le départ ou l'arrivée est dessus.
+
 Le modèle ne détecte pas les crevasses individuelles. Le surcoût est uniforme sur toute la zone glaciaire pour une tranche de pente donnée.
 
 ## Facteur rugosité
