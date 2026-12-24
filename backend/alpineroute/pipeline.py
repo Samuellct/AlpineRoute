@@ -267,7 +267,7 @@ def _profile_checker(profile):
             x1, y1 = wgs84_to_l93(key[1], key[0])
             x2, y2 = wgs84_to_l93(key[3], key[2])
             return glacier_polygons({"xmin": min(x1, x2), "ymin": min(y1, y2),
-                                     "xmax": max(x1, x2), "ymax": max(y1, y2)})
+                                        "xmax": max(x1, x2), "ymax": max(y1, y2)})
         except Exception as e:
             logger.warning("controle glacier impossible: %s", e)
             return None
@@ -337,7 +337,8 @@ def _optional_layer(name, degraded, fn, *args, **kwargs):
         return fn(*args, **kwargs)
     except Exception as e:
         logger.warning("couche %s indisponible (non bloquant): %s", name, e)
-        degraded.append(name)
+        if name not in degraded:
+            degraded.append(name)
         return None
 
 
@@ -798,6 +799,13 @@ def _osm_layers(ctx, bbox_l93, transform, shape):
     except Exception as e:
         logger.warning("segments terrain echec (non bloquant): %s", e)
         ctx.degraded.append("segments")
+
+    if barrier_masks is not None:
+        # un sentier connu ouvre tous les murs : echelles, vires, et 1 pont sur 4 sans tag bridge
+        walls = barrier_masks["barrier_mask"] | barrier_masks["cliff_mask"]
+        if trail_cost is not None:
+            walls = walls & ~(trail_cost < 1.0)
+        barrier_masks["barrier_mask"] = walls
     ctx.progress("osm", 1.0)
     return trail_cost, barrier_masks, segments_loaded
 

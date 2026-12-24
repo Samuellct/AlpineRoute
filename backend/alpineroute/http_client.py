@@ -1,4 +1,4 @@
-# en-tetes communs pour toute requete sortante (Overpass refuse l'UA httpx par defaut, 406)
+# en-tetes communs pour toute requete sortante (des services publics refusent l'UA httpx par defaut, 406)
 
 import os
 import tomllib

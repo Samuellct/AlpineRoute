@@ -131,3 +131,11 @@ class TestDijkstraAnisotropic:
         # si on a des alternatives, elles doivent couter plus cher
         if len(results) > 1:
             assert results[1][1] >= results[0][1]
+
+
+def test_wall_between_points_is_no_route():
+    from alpineroute.utils import RouteNotFoundError
+    cost = np.ones((20, 20))
+    cost[:, 10] = np.inf
+    with pytest.raises(RouteNotFoundError):
+        run_pathfinding(cost, (0, 0), (19, 19))

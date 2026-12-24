@@ -44,25 +44,6 @@ def test_copernicus_sends_ua(tmp_path):
     assert seen and _ua(seen[0]).startswith("AlpineRoute/")
 
 
-def _overpass_resp():
-    m = MagicMock()
-    m.json.return_value = {"elements": []}
-    m.raise_for_status.return_value = None
-    return m
-
-
-@pytest.mark.parametrize("mod,fn", [("trails", "download_trails"), ("barriers", "download_barriers")])
-def test_overpass_sends_ua(tmp_path, mod, fn):
-    import importlib
-    m = importlib.import_module(f"alpineroute.cost.{mod}")
-    bbox = {"xmin": 1001000, "ymin": 6541000, "xmax": 1002000, "ymax": 6542000}
-    with patch.object(m, "OSM_CACHE_DIR", str(tmp_path)), \
-         patch.object(m.httpx, "post", return_value=_overpass_resp()) as post:
-        getattr(m, fn)(bbox)
-    headers = post.call_args.kwargs.get("headers") or {}
-    assert headers.get("User-Agent", "").startswith("AlpineRoute/")
-
-
 def test_valhalla_sends_ua():
     import alpineroute.routing.network as net
     with patch.object(net.httpx, "get", return_value=MagicMock(status_code=200)) as g:

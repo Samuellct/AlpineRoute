@@ -17,6 +17,7 @@ from alpineroute.config import (
     GRADIENT_CLIP,
     STEEP_ONSET_DEG, STEEP_FULL_DEG, STEEP_MAX_MULTIPLIER,
 )
+from alpineroute.utils import RouteNotFoundError
 
 logger = logging.getLogger(__name__)
 
@@ -38,13 +39,17 @@ def run_pathfinding(cost, start_rc, end_rc):
                 start_rc, end_rc, cost.shape[0], cost.shape[1], cost.size)
 
     t0 = time.time()
-    path_coords, path_cost = route_through_array(
-        cost,
-        start=start_rc,
-        end=end_rc,
-        fully_connected=True,
-        geometric=True,
-    )
+    try:
+        path_coords, path_cost = route_through_array(
+            cost,
+            start=start_rc,
+            end=end_rc,
+            fully_connected=True,
+            geometric=True,
+        )
+    except ValueError as e:
+        # murs continus entre les deux points
+        raise RouteNotFoundError(f"arrivee inaccessible: {e}")
     dt = time.time() - t0
 
     path_coords = np.array(path_coords)

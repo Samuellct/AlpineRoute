@@ -23,7 +23,7 @@ def pytest_configure(config):
 @pytest.fixture(autouse=True)
 def _no_network(request):
     """Toute connexion hors localhost leve SocketConnectBlockedError.
-    Un test qui oublie de simuler IGN / Overpass echoue au lieu de passer quand la source tombe."""
+    Un test qui oublie de simuler IGN echoue au lieu de passer quand la source tombe."""
     if request.node.get_closest_marker("network"):
         yield
         return
@@ -45,6 +45,14 @@ def _no_cost_cache(request, tmp_path):
     with patch("alpineroute.pipeline.get_cached_cost", return_value=None), \
          patch("alpineroute.pipeline.save_cost_cache"):
         yield
+
+
+@pytest.fixture(autouse=True)
+def edition_dir(tmp_path):
+    """Pas d'edition par defaut : les tests ne lisent jamais celle du PC."""
+    d = tmp_path / "edition"
+    with patch("alpineroute.dem.edition.EDITION_DIR", str(d)):
+        yield d
 
 
 @pytest.fixture(autouse=True)

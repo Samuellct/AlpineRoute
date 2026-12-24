@@ -9,9 +9,9 @@ conda run -n alpineroute pytest tests/contract -m network   # vraies sources (so
 ```
 
 Aucun test ordinaire ne touche le réseau : le `conftest.py` n'autorise que localhost
-(pytest-socket), une connexion vers IGN, Overpass ou Copernicus non simulée fait échouer le test.
-Les pannes de source se simulent avec `httpx.MockTransport` (`_synth.mock_client_factory`,
-`_synth.mock_post`).
+(pytest-socket), une connexion vers IGN ou Copernicus non simulée fait échouer le test.
+Les pannes de source se simulent avec `httpx.MockTransport` (`_synth.mock_client_factory`).
+L'édition de données du PC n'est jamais lue (fixture `edition_dir`).
 
 ## Structure
 

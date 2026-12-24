@@ -13,7 +13,9 @@ from alpineroute.config import (
     PROFILE_MAX_EXCLUDE_LOCATIONS, PROFILE_MAX_REROUTES,
     VIA_FERRATA_IDS_PATH,
 )
+from alpineroute.dem.edition import file_path
 from alpineroute.http_client import HEADERS
+from alpineroute.utils import DataNotFoundError
 
 log = logging.getLogger(__name__)
 
@@ -108,25 +110,27 @@ def sac_scale_segments(edges, coords, offset_km=0.0):
 
 # --- donnees de controle ---
 
-_vf_cache = {"mtime": None, "ids": None}
+_vf_cache = {"key": None, "ids": None}
 
 
 def via_ferrata_way_ids():
-    """ids OSM des via ferrata, lus dans la liste tiree du PBF du moteur.
-    Leve si le fichier manque (controle alors marque non fait)."""
-    # overpass public refuse les requetes automatiques (502) : liste locale a la place
-    mtime = os.path.getmtime(VIA_FERRATA_IDS_PATH)
-    if _vf_cache["mtime"] != mtime:
-        with open(VIA_FERRATA_IDS_PATH, encoding="utf-8") as f:
+    """ids OSM des via ferrata, tires du meme PBF que les tuiles du moteur.
+    Leve si la liste manque (controle alors marque non fait)."""
+    try:
+        path = file_path("osm/via_ferrata_ids.json")
+    except DataNotFoundError:
+        path = VIA_FERRATA_IDS_PATH   # pas d'edition : liste locale
+    key = (path, os.path.getmtime(path))
+    if _vf_cache["key"] != key:
+        with open(path, encoding="utf-8") as f:
             _vf_cache["ids"] = set(json.load(f)["way_ids"])
-        _vf_cache["mtime"] = mtime
+        _vf_cache["key"] = key
     return _vf_cache["ids"]
 
 
 def glacier_polygons(bbox_l93):
     """Contours RGI de l'emprise (GeoDataFrame L93), ou leve si RGI absent."""
     from alpineroute.cost.glacier import find_rgi_shapefiles, load_and_clip_rgi
-    from alpineroute.utils import DataNotFoundError
     shp = find_rgi_shapefiles()
     if not shp:
         raise DataNotFoundError("pas de shapefiles RGI")

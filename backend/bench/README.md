@@ -28,8 +28,8 @@ conda run -n alpineroute python -m bench.run_refset --baseline  # nouvelle réf�
 La CI échoue si le code de calcul (`pipeline.py`, `config.py`, `routing/`, `cost/`, `dem/`,
 `alpine/`) a changé depuis la dernière mesure : relancer le banc et commiter `latest.json`.
 
-Overpass est coupé par défaut (l'instance publique refuse les scripts) : les couches sentiers et
-obstacles sortent dégradées, comme dans l'app aujourd'hui. `--overpass` pour l'interroger.
+Sentiers, obstacles et relief viennent de l'édition de données locale (`ALPINEROUTE_EDITION_DIR`),
+dont l'empreinte est notée dans `meta.edition` des résultats. Sans édition, ces couches sortent dégradées.
 
 Profil par classe : randonnée T4 sans glacier, alpinisme T6 avec glacier, sans escalade.
 Un couple passe si précision et rappel à 60 m valent au moins 0,8.

@@ -1,4 +1,4 @@
-# pannes de source simulees (MockTransport) : WFS, WMS-R, Copernicus, Overpass
+# pannes de source simulees (MockTransport) : WFS, WMS-R, Copernicus
 # + le reseau interdit lui-meme. Les contrats reels sont dans tests/contract (sonde du lundi).
 
 import os
@@ -12,11 +12,8 @@ from pytest_socket import SocketConnectBlockedError
 from rasterio.transform import from_origin
 
 import alpineroute.dem.download as dl
-import alpineroute.cost.trails as trails
-import alpineroute.cost.barriers as barriers
-from alpineroute.config import OVERPASS_URLS
 from alpineroute.utils import DownloadError
-from tests._synth import make_dem, write_tif, mock_client_factory, mock_post
+from tests._synth import make_dem, write_tif, mock_client_factory
 
 BBOX = {"xmin": 1001000, "ymin": 6543000, "xmax": 1002000, "ymax": 6544000}
 WGS = {"lon_min": 6.86, "lat_min": 45.86, "lon_max": 6.87, "lat_max": 45.87}
@@ -28,8 +25,7 @@ FEAT = {"type": "Feature", "properties": {"coordonnees_nw": "1001-6544", "url_mn
 
 @pytest.fixture(autouse=True)
 def _no_sleep():
-    with patch.object(dl.time, "sleep"), patch.object(trails.time, "sleep"), \
-         patch.object(barriers.time, "sleep"):
+    with patch.object(dl.time, "sleep"):
         yield
 
 
@@ -254,70 +250,3 @@ def test_copernicus_progress(dem_cache, tmp_path):
     with patch.object(dl, "download_copernicus_tile", return_value=tile):
         dl.get_dem_copernicus(WGS, BBOX, 30.0, progress_callback=lambda s, i, n: steps.append(s))
     assert steps[0] == "download_copernicus" and steps[-1] == "mosaic"
-
-
-# ---- Overpass (sentiers, obstacles) ----
-
-def _way(tags, pts=((6.865, 45.865), (6.866, 45.866))):
-    return {"type": "way", "tags": tags, "geometry": [{"lon": x, "lat": y} for x, y in pts]}
-
-
-@pytest.fixture
-def osm_cache(tmp_path):
-    d = str(tmp_path / "osm")
-    with patch.object(trails, "OSM_CACHE_DIR", d), patch.object(barriers, "OSM_CACHE_DIR", d):
-        yield d
-
-
-@pytest.mark.parametrize("mod,fn", [(trails, "download_trails"), (barriers, "download_barriers")])
-def test_overpass_down_raises_after_rotation(osm_cache, mod, fn):
-    seen = []
-    with patch.object(mod.httpx, "post", mock_post(lambda r: httpx.Response(502), seen)):
-        with pytest.raises(httpx.HTTPStatusError):
-            getattr(mod, fn)(BBOX)
-    assert len(seen) == mod.MAX_RETRIES
-    # une tentative par serveur, dans l'ordre
-    hosts = [r.url.host for r in seen]
-    assert hosts == [httpx.URL(OVERPASS_URLS[i % len(OVERPASS_URLS)]).host for i in range(len(seen))]
-
-
-@pytest.mark.parametrize("mod,fn,tags", [
-    (trails, "download_trails", {"highway": "path", "sac_scale": "mountain_hiking"}),
-    (barriers, "download_barriers", {"waterway": "river"}),
-])
-def test_overpass_ok_then_cache_hit(osm_cache, mod, fn, tags):
-    payload = {"elements": [_way(tags), {"type": "node"}, _way({"highway": "path"}, pts=((6.86, 45.86),))]}
-    seen = []
-    with patch.object(mod.httpx, "post", mock_post(lambda r: httpx.Response(200, json=payload), seen)):
-        gdf = getattr(mod, fn)(BBOX)
-        again = getattr(mod, fn)(BBOX)
-    assert len(gdf) == 1 and len(again) == 1
-    assert gdf.crs.to_epsg() == 2154 and again.crs.to_epsg() == 2154
-    assert len(seen) == 1
-
-
-@pytest.mark.parametrize("mod,fn", [(trails, "download_trails"), (barriers, "download_barriers")])
-def test_overpass_empty_not_cached(osm_cache, mod, fn):
-    seen = []
-    with patch.object(mod.httpx, "post", mock_post(lambda r: httpx.Response(200, json={"elements": []}), seen)):
-        assert len(getattr(mod, fn)(BBOX)) == 0
-        getattr(mod, fn)(BBOX)
-    assert len(seen) == 2
-
-
-def test_trail_gdf_none_when_overpass_down(osm_cache):
-    with patch.object(trails.httpx, "post", mock_post(lambda r: httpx.Response(503))):
-        assert trails.get_trail_gdf(BBOX) is None
-
-
-def test_trail_cost_from_overpass(osm_cache, fake_transform):
-    # chaine complete download -> classify -> raster, sentier T2 au milieu de la grille
-    from alpineroute.utils import l93_to_wgs84
-    a = l93_to_wgs84(1001002, 6541990)
-    b = l93_to_wgs84(1001018, 6541990)
-    payload = {"elements": [_way({"highway": "path", "sac_scale": "mountain_hiking"}, pts=(a, b))]}
-    with patch.object(trails.httpx, "post", mock_post(lambda r: httpx.Response(200, json=payload))):
-        r = trails.get_trail_cost(BBOX, fake_transform, (20, 20), resolution=1.0)
-    assert r.shape == (20, 20)
-    assert r[10, 10] < 1.0
-    assert r[0, 0] == pytest.approx(1.0) or r[0, 0] > 1.0

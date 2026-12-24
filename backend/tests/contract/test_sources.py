@@ -1,9 +1,6 @@
 # contrats des sources reelles : tournent dans la sonde du lundi, jamais en CI ordinaire
 # (marqueur network, deselectionne par defaut). Un echec ici = la source a change, pas le code.
 #   cd backend && pytest tests/contract -m network
-#
-# overpass absent expres : l'instance publique refuse les scripts (502) depuis 2026-12,
-# a remplacer par osmium + PBF date. TODO: contrat du PBF quand osmium sera branche
 
 import httpx
 import pytest

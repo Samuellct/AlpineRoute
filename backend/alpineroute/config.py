@@ -14,6 +14,8 @@ COST_CACHE_MAX_AGE_DAYS = 90    # TTL cache en jours
 # plafond disque du cache de cout (Mo), eviction LRU au-dela ; 171 a 437 Mo par grosse entree
 COST_CACHE_MAX_MB = int(os.environ.get("ALPINEROUTE_COST_CACHE_MAX_MB", "5000"))
 COST_CACHE_VERSION = "2.0.6"    # bump pour invalider les anciens caches
+# donnees preparees sur le PC et datees (cf backend/scripts/build_*.py), lecture seule
+EDITION_DIR = os.environ.get("ALPINEROUTE_EDITION_DIR", os.path.join(DATA_DIR, "edition"))
 RGI_DIR = os.path.join(DATA_DIR, "rgi")         # shapefiles glaciers RGI 7.0
 DB_PATH = os.environ.get("ALPINEROUTE_DB_PATH", os.path.join(DATA_DIR, "alpineroute.db"))  # sqlite
 GPX_DIR = os.path.join(DATA_DIR, "gpx")          # traces GPX importees
@@ -125,15 +127,6 @@ WORLDCOVER_MULTIPLIERS = {     # multiplicateur de cout par classe ESA
 WORLDCOVER_URL_PATTERN = "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_{tile}_Map.tif"  # S3 public ESA
 
 # ---- OSM / sentiers & barrieres ----
-OVERPASS_URLS = [                # serveurs Overpass avec fallback
-    "https://overpass-api.de/api/interpreter",
-    "https://lz4.overpass-api.de/api/interpreter",
-    "https://z.overpass-api.de/api/interpreter",
-]
-OVERPASS_TIMEOUT = 300           # avant 180, augmente pour gros bbox
-OSM_CACHE_DIR = os.path.join(CACHE_DIR, "osm")  # cache requetes Overpass
-OSM_CACHE_TTL_DAYS = 30         # duree cache OSM (jours)
-
 TRAIL_COST_MULTIPLIERS = {       # multiplicateur cout par type de sentier (<1 = bonus)
     "paved": 0.15,
     "gravel": 0.20,
@@ -167,7 +160,8 @@ CANAL_BUFFER_M = 3.0              # canaux
 STREAM_BUFFER_M = 2.0             # torrents (penalite, pas barriere)
 BRIDGE_BUFFER_M = 3.0             # ponts = ouvertures dans les barrieres
 MOTORWAY_BUFFER_M = 5.0           # autoroutes infranchissables
-STREAM_CROSSING_PENALTY = 6.0     # penalite traversee torrent hors pont
+CLIFF_BUFFER_M = 2.0              # falaises OSM, ouvertes la ou passe un sentier
+STREAM_CROSSING_PENALTY = 2.0     # penalite traversee torrent hors pont (avant 6, detours de plusieurs km)
 
 # ---- Valhalla (routage reseau) ----
 VALHALLA_BASE_URL = os.environ.get("ALPINEROUTE_VALHALLA_URL", "http://localhost:8002")  # conteneur Docker
@@ -175,7 +169,7 @@ VALHALLA_TIMEOUT_S = 30           # timeout appel /route (sec)
 VALHALLA_MAX_HIKING_DIFFICULTY = 4   # echelle 1-6 = T1-T6 (sac_scale osm) ; defaut si pas de profil, avant 6 = T6 ouvert sans le dire
 PROFILE_MAX_EXCLUDE_LOCATIONS = 50   # limite valhalla par defaut (service_limits.max_exclude_locations)
 PROFILE_MAX_REROUTES = 3             # tours d'exclusion des troncons hors profil
-VIA_FERRATA_IDS_PATH = os.path.join(DATA_DIR, "osm", "via_ferrata_ids.json")  # cf backend/scripts/extract_via_ferrata.py
+VIA_FERRATA_IDS_PATH = os.path.join(DATA_DIR, "osm", "via_ferrata_ids.json")  # repli si pas d'edition
 VALHALLA_ELEVATION_INTERVAL_M = 30  # pas d'echantillonnage altitude le long de la route (m)
 VALHALLA_DETOUR_THRESHOLD = 3.0   # ratio dist_valhalla / vol_oiseau
 # TODO: P02 (lacets, 3,65) part en raster a tort ; un seuil en durees vs ligne droite casse

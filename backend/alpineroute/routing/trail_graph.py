@@ -1,4 +1,4 @@
-# trail_graph.py -- graphe local depuis les sentiers OSM (Overpass)
+# trail_graph.py -- graphe local depuis les sentiers OSM (edition)
 # fallback quand Valhalla ne couvre pas la zone
 # construit un NetworkX a partir du GeoDataFrame de trails.py
 

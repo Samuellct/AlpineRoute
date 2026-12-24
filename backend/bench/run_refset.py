@@ -15,9 +15,6 @@ import sys
 import time
 import traceback
 
-from contextlib import ExitStack
-from unittest.mock import patch
-
 import numpy as np
 
 from bench import geo, metrics
@@ -33,12 +30,6 @@ PROFILES = {"rando": dict(max_grade=4, glacier=False, climbing=False),
 MARGIN_M = 150.0
 
 log = logging.getLogger("bench")
-
-
-def _overpass_down(*a, **k):
-    # overpass public refuse les scripts (502) : sans ca chaque couple raster attend ~30 min
-    # (300 s x 3 essais x 2 couches) pour finir en couche degradee. Meme resultat, tout de suite.
-    raise ConnectionError("overpass coupe par le banc (--overpass pour l'interroger)")
 
 
 def _bbox(*arrays):
@@ -140,12 +131,12 @@ def main(argv=None):
     ap.add_argument("--ids", nargs="*", help="sous-ensemble de couples")
     ap.add_argument("--all", action="store_true", help="tous les couples, pas seulement le coeur")
     ap.add_argument("--inject-z0", action="store_true", help="altitudes forcees a 0 (test du juge)")
-    ap.add_argument("--overpass", action="store_true", help="interroger vraiment overpass")
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s %(message)s")
     log.setLevel(logging.INFO)
 
     from alpineroute.config import VALHALLA_BASE_URL
+    from alpineroute.dem.edition import signature
     from alpineroute.routing.network import valhalla_available
     if not valhalla_available():
         sys.exit(f"Valhalla injoignable sur {VALHALLA_BASE_URL} : banc impossible (tout passerait en raster)")
@@ -153,16 +144,10 @@ def main(argv=None):
     couples = geo.load_couples()
     couples = [c for c in couples if (a.all or c["coeur"]) and (not a.ids or c["id"] in a.ids)]
 
-    rows = []
-    stack = ExitStack()
-    if not a.overpass:
-        stack.enter_context(patch("alpineroute.cost.trails.download_trails", _overpass_down))
-        stack.enter_context(patch("alpineroute.cost.barriers.download_barriers", _overpass_down))
-    with stack:
-        rows = _run_all(couples, a.inject_z0)
+    rows = _run_all(couples, a.inject_z0)
 
     out = dict(meta=dict(date=dt.datetime.now().isoformat(timespec="seconds"), code_hash=code_hash(),
-                         valhalla=VALHALLA_BASE_URL, inject_z0=a.inject_z0, overpass=a.overpass, n=len(rows),
+                         valhalla=VALHALLA_BASE_URL, inject_z0=a.inject_z0, edition=signature(), n=len(rows),
                          seuils=metrics.THRESH),
                couples=rows)
     path = a.out or os.path.join(RESULTS, "baseline.json" if a.baseline else "latest.json")

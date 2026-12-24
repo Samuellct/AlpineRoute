@@ -10,7 +10,7 @@ from alpineroute.cost.barriers import build_barrier_masks
 
 def _make_barrier_gdf(rows):
     """Helper: GDF L93 avec colonnes waterway/highway/bridge/ford."""
-    cols = ["geometry", "waterway", "highway", "bridge", "ford"]
+    cols = ["geometry", "waterway", "highway", "bridge", "ford", "natural"]
     features = []
     for r in rows:
         coords = r.pop("coords", [(1001005, 6541990), (1001015, 6541990)])
@@ -59,3 +59,9 @@ class TestBuildBarrierMasks:
         masks = build_barrier_masks(gdf, fake_transform, (20, 20))
         assert not np.any(masks["barrier_mask"])
         assert not np.any(masks["stream_mask"])
+
+    def test_cliff_apart(self, fake_transform):
+        # la falaise ne va pas dans barrier_mask ici : le pipeline doit d'abord l'ouvrir aux sentiers
+        masks = build_barrier_masks(_make_barrier_gdf([{"natural": "cliff"}]), fake_transform, (20, 20))
+        assert masks["cliff_mask"][10, 10]
+        assert not np.any(masks["barrier_mask"])

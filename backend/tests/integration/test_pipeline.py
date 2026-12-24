@@ -208,7 +208,8 @@ class TestPipelineIntegration:
         bmask[:, 30:34] = True
         bmask[22:25, 30:34] = False  # passage
         smask = np.zeros((50, 50), dtype=bool)
-        mock_barrier.return_value = {"barrier_mask": bmask, "stream_mask": smask}
+        mock_barrier.return_value = {"barrier_mask": bmask, "stream_mask": smask,
+                                     "cliff_mask": np.zeros_like(bmask)}
 
         from alpineroute.pipeline import run_pipeline
         req = _fake_req()

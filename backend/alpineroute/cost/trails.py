@@ -1,123 +1,26 @@
-# download + classification + rasterisation des sentiers OSM
+# lecture + classification + rasterisation des sentiers OSM
 
-import os
-import time
-import hashlib
 import logging
 
 import numpy as np
-import geopandas as gpd
-import httpx
-from shapely.geometry import LineString
 from rasterio.features import rasterize
 from scipy.ndimage import binary_dilation
 
 from alpineroute.config import (
-    CRS_L93, OVERPASS_URLS, OVERPASS_TIMEOUT,
-    OSM_CACHE_DIR, OSM_CACHE_TTL_DAYS,
     TRAIL_COST_MULTIPLIERS, TRAIL_BUFFER_M,
     TRAIL_PROXIMITY_BUFFER_M, TRAIL_PROXIMITY_PENALTY,
-    MAX_RETRIES, RETRY_DELAY,
 )
-from alpineroute.utils import l93_to_wgs84
-from alpineroute.http_client import HEADERS
+from alpineroute.dem.edition import read_vector
 
 logger = logging.getLogger(__name__)
 
 
-# --- cache helpers ---
+# --- lecture ---
 
-def _bbox_cache_key(bbox_l93):
-    raw = f"{bbox_l93['xmin']:.0f}_{bbox_l93['ymin']:.0f}_{bbox_l93['xmax']:.0f}_{bbox_l93['ymax']:.0f}"
-    return hashlib.md5(raw.encode()).hexdigest()[:12]
-
-
-def _cache_valid(path):
-    if not os.path.exists(path):
-        return False
-    age_days = (time.time() - os.path.getmtime(path)) / 86400
-    return age_days < OSM_CACHE_TTL_DAYS
-
-
-# --- overpass parsing ---
-
-def _parse_overpass_ways(data, tag_keys):
-    """Parse les ways de la reponse Overpass (out geom;) en GeoDataFrame."""
-    rows = []
-    for elem in data.get("elements", []):
-        if elem.get("type") != "way":
-            continue
-        geom_pts = elem.get("geometry", [])
-        if len(geom_pts) < 2:
-            continue
-        coords = [(p["lon"], p["lat"]) for p in geom_pts]
-        tags = elem.get("tags", {})
-        row = {"geometry": LineString(coords)}
-        for k in tag_keys:
-            row[k] = tags.get(k, "")
-        rows.append(row)
-
-    if not rows:
-        return gpd.GeoDataFrame(columns=["geometry"] + tag_keys, crs="EPSG:4326")
-    return gpd.GeoDataFrame(rows, crs="EPSG:4326")
-
-
-# --- download ---
-
-def download_trails(bbox_l93):
-    """Telecharge les highways depuis Overpass, cache en .gpkg."""
-    os.makedirs(OSM_CACHE_DIR, exist_ok=True)
-    cache_key = _bbox_cache_key(bbox_l93)
-    cache_path = os.path.join(OSM_CACHE_DIR, f"trails_{cache_key}.gpkg")
-
-    if _cache_valid(cache_path):
-        logger.info("trails cache hit: %s", cache_path)
-        gdf = gpd.read_file(cache_path)
-        if gdf.crs and gdf.crs.to_epsg() != 2154:
-            gdf = gdf.to_crs(CRS_L93)
-        return gdf
-
-    # bbox WGS84
-    lon_min, lat_min = l93_to_wgs84(bbox_l93["xmin"], bbox_l93["ymin"])
-    lon_max, lat_max = l93_to_wgs84(bbox_l93["xmax"], bbox_l93["ymax"])
-
-    # filtre: seulement les types pertinents pour le routage montagne
-    # exclut motorway/trunk/primary qui sont lourds et inutiles en alpin
-    query = f"""[out:json][timeout:{OVERPASS_TIMEOUT}];
-way["highway"~"^(path|footway|track|steps|bridleway|service|residential|tertiary|secondary|unclassified|living_street)$"]({lat_min},{lon_min},{lat_max},{lon_max});
-out geom;"""
-
-    logger.info("overpass trails query %.4f,%.4f -> %.4f,%.4f", lat_min, lon_min, lat_max, lon_max)
-    last_err = None
-    for attempt in range(MAX_RETRIES):
-        # rotation endpoint: chaque tentative sur un serveur different
-        url = OVERPASS_URLS[attempt % len(OVERPASS_URLS)]
-        try:
-            resp = httpx.post(url, data={"data": query}, headers=HEADERS,
-                               timeout=OVERPASS_TIMEOUT + 10)
-            resp.raise_for_status()
-            break
-        except httpx.HTTPError as e:
-            last_err = e
-            if attempt < MAX_RETRIES - 1:
-                logger.warning("overpass trails tentative %d/%d echec (%s): %s",
-                               attempt + 1, MAX_RETRIES, url.split("//")[1].split("/")[0], e)
-                time.sleep(RETRY_DELAY * (attempt + 1))
-    else:
-        raise last_err
-
-    tag_keys = ["highway", "surface", "tracktype", "sac_scale", "foot", "access"]
-    gdf = _parse_overpass_ways(resp.json(), tag_keys)
-
-    if len(gdf) == 0:
-        logger.warning("aucun highway dans la bbox")
-        return gdf
-
-    # reprojection WGS84 -> L93
-    gdf = gdf.to_crs(CRS_L93)
-
-    gdf.to_file(cache_path, driver="GPKG")
-    logger.info("trails cache saved: %d ways -> %s", len(gdf), cache_path)
+def load_trails(bbox_l93):
+    """Sentiers et routes OSM de l'edition dans la bbox (L93). Leve si zone non couverte."""
+    gdf = read_vector("osm", "osm/trails.fgb", bbox_l93)
+    logger.info("trails: %d ways", len(gdf))
     return gdf
 
 
@@ -270,9 +173,9 @@ def rasterize_trail_cost(gdf, transform, shape, resolution=1.0):
 # --- wrapper pipeline ---
 
 def get_trail_cost(bbox_l93, transform, shape, resolution=1.0):
-    """Pipeline complet trails: download -> classify -> rasterize.
+    """Pipeline complet trails: lecture -> classify -> rasterize.
     Leve si echec (couche optionnelle, geree par le pipeline)."""
-    gdf = download_trails(bbox_l93)
+    gdf = load_trails(bbox_l93)
     gdf = classify_trails(gdf)
     raster = rasterize_trail_cost(gdf, transform, shape, resolution=resolution)
     logger.info("trail cost ready: %s", raster.shape)
@@ -280,10 +183,10 @@ def get_trail_cost(bbox_l93, transform, shape, resolution=1.0):
 
 
 def get_trail_gdf(bbox_l93):
-    """Retourne le GeoDataFrame classifie (download + classify).
+    """Retourne le GeoDataFrame classifie (lecture + classify).
     Pour le trail_graph. Retourne None si echec."""
     try:
-        gdf = download_trails(bbox_l93)
+        gdf = load_trails(bbox_l93)
         return classify_trails(gdf)
     except Exception as e:
         logger.warning("trail gdf echec: %s", e)

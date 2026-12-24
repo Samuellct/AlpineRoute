@@ -66,8 +66,8 @@ def test_landcover_back_is_used(dem_path, _no_cost_cache):
 @pytest.mark.real_cost_cache
 def test_trails_down_warns_no_cache(dem_path, _no_cost_cache):
     with pipeline_patches(dem_path, get_trail_cost=None), \
-         patch("alpineroute.cost.trails.download_trails",
-               side_effect=httpx.ConnectError("refused")):
+         patch("alpineroute.cost.trails.load_trails",
+               side_effect=OSError("fichier illisible")):
         r = pipeline.run_pipeline(fake_req())
     assert "osm_trails" in r["degraded_layers"]
     assert "layer_unavailable" in _codes(r)
@@ -77,8 +77,8 @@ def test_trails_down_warns_no_cache(dem_path, _no_cost_cache):
 @pytest.mark.real_cost_cache
 def test_barriers_down_warns(dem_path, _no_cost_cache):
     with pipeline_patches(dem_path, get_barrier_masks=None), \
-         patch("alpineroute.cost.barriers.download_barriers",
-               side_effect=httpx.ConnectError("refused")):
+         patch("alpineroute.cost.barriers.load_barriers",
+               side_effect=OSError("fichier illisible")):
         r = pipeline.run_pipeline(fake_req())
     assert "osm_barriers" in r["degraded_layers"]
     assert _cache_files(_no_cost_cache) == []

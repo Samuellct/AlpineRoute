@@ -31,8 +31,11 @@ services:
       - ./data:/app/data
       # caches lourds a part : ALPINEROUTE_CACHE_HOST_DIR dans .env pour les mettre sur un autre disque
       - ${ALPINEROUTE_CACHE_HOST_DIR:-./data/cache}:/app/cache
+      # donnees preparees par backend/scripts/build_*.py, jamais ecrites par le calcul
+      - ${ALPINEROUTE_EDITION_HOST_DIR:-./data/edition}:/app/edition:ro
     environment:
       - ALPINEROUTE_DATA_DIR=/app/data
+      - ALPINEROUTE_EDITION_DIR=/app/edition
       - ALPINEROUTE_CACHE_DIR=/app/cache
       - ALPINEROUTE_VALHALLA_URL=http://valhalla:8002
       - ALPINEROUTE_DEV_LAYERS=1

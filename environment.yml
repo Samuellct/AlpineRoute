@@ -13,6 +13,7 @@ dependencies:
   - pyproj>=3.6
   - pyogrio>=0.7
   - networkx>=3.2
+  - osmium-tool>=1.16   # preparation des couches OSM (scripts/), pas dans l'image docker
   - pyosmium>=4.0
   - pip
   - pip:
