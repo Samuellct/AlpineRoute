@@ -77,7 +77,6 @@ export interface HikerProfile {
 export const DEFAULT_HIKER_PROFILE: HikerProfile = { max_grade: 4, glacier: false, climbing: false }
 
 export interface RouteParams {
-  resolution: number
   month: number
   acclimatized: boolean
   n_alternatives: number

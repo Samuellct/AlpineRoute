@@ -8,8 +8,6 @@ const MONTHS = [
   'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre',
 ]
 
-const RESOLUTIONS = [0.5, 1.0, 2.0, 5.0, 10.0]
-
 // pictos profil : colores si autorise, gris barre sinon
 function GlacierIcon({ on }: { on: boolean }) {
   return (
@@ -100,22 +98,6 @@ export default function ParamsForm() {
         point={state.endPoint}
         onSelect={pt => dispatch({ type: 'SET_END_POINT', point: pt })}
       />
-
-      {/* resolution */}
-      <div title="Taille du pixel MNT en metres. Plus petit = plus precis mais plus lent.">
-        <label className="text-gray-400 text-xs">Résolution Lidar MNT (m)</label>
-        <select
-          value={state.params.resolution}
-          onChange={e => dispatch({
-            type: 'SET_PARAMS', params: { resolution: parseFloat(e.target.value) },
-          })}
-          className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white"
-        >
-          {RESOLUTIONS.map(r => (
-            <option key={r} value={r}>{r}m</option>
-          ))}
-        </select>
-      </div>
 
       {/* mois */}
       <div title="Influence le calcul : ensoleillement, neige, conditions glaciaires.">

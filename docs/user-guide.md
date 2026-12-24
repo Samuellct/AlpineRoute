@@ -65,9 +65,8 @@ L'onglet "Historique" dans le panneau lateral liste les routes calculées préc�
 
 | Paramètre | Valeurs | Effet |
 |-----------|---------|-------|
-| Resolution MNT | 0.5, 1, 2, 5, 10 m | Plus la résolution est fine, plus le calcul est precis mais lent. 1m est un bon compromis. 0.5m = natif Lidar HD. |
 | Mois | Janvier - Decembre | Influence le facteur d'orientation : en été (juin-sept), les faces sud en altitude sont pénalisées (risque fonte/serac). En hiver, les faces nord raides sont pénalisées (glace, mauvaises conditions). |
-| Routes alternatives | 0-5 | Nombre de traces supplémentaires calculées via la méthode de pénalité. |
+| Routes alternatives | 0-5 (2 par défaut) | Nombre de traces supplémentaires calculées via la méthode de pénalité. |
 | Acclimatation altitude | oui/non | Modifie le facteur hypoxie au-dessus de 1500m. Une non-aclimatation entraîne une pénalité plus forte en altitude. |
 | Terrain 3D | on/off | Active la vue en relief sur la carte. |
 

@@ -46,7 +46,7 @@ Modele numerique de terrain derive du programme national Lidar HD de l'IGN.
 
 - **Produit** : MNT Lidar HD (Modele Numerique de Terrain)
 - **Resolution native** : 50 cm
-- **Resolution de travail** : 1 m (resample bilineaire, ajustable dans `config.py`)
+- **Resolution de travail** : 2 m par défaut, 5 ou 10 m si la zone est grande (`dem/grid.py`)
 - **Couverture** : France metropolitaine
 - **CRS** : EPSG:2154 (Lambert-93)
 - **Format** : GeoTIFF, dalles de 1 km x 1 km

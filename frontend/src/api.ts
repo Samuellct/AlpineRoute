@@ -10,7 +10,6 @@ function buildBody(start: MarkerPoint, end: MarkerPoint, params: RouteParams, pr
     start_lon: start.lng,
     end_lat: end.lat,
     end_lon: end.lng,
-    resolution: params.resolution,
     month: params.month,
     acclimatized: params.acclimatized,
     n_alternatives: params.n_alternatives,

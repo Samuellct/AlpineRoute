@@ -66,10 +66,9 @@ Calcul de route synchrone. Bloquant, renvoie le resultat directement.
   "start_lon": 6.8875,
   "end_lat": 45.8527,
   "end_lon": 6.8943,
-  "resolution": 1.0,
   "month": 7,
   "acclimatized": true,
-  "n_alternatives": 0,
+  "n_alternatives": 2,
   "save": true,
   "name": "Requin - Midi"
 }
@@ -562,10 +561,10 @@ Recharge l'index des traces GPX depuis `data/gpx/index.json` et synchronise la b
 | `start_lon` | float | requis | Longitude du depart (WGS84, range 4-9) |
 | `end_lat` | float | requis | Latitude de l'arrivee |
 | `end_lon` | float | requis | Longitude de l'arrivee |
-| `resolution` | float | 1.0 | Résolution Lidar en m (0.5, 1.0, 2.0, 5.0, 10.0) |
+| `resolution` | float | null | Maille du calcul en m (0.5, 1, 2, 5, 10). Vide : 2 m, puis 5 ou 10 m si la zone ne tient pas en mémoire. Une valeur trop fine pour la zone renvoie `grid_too_large` |
 | `month` | int | 7 | Mois pour le facteur aspect/saison (1-12) |
 | `acclimatized` | bool | true | Si l'utilisateur est acclimaté |
-| `n_alternatives` | int | 0 | Nombre de routes alternatives (0-5) |
+| `n_alternatives` | int | 2 | Nombre de routes alternatives (0-5) |
 | `save` | bool | true | Sauvegarder automatiquement la route en DB |
 | `name` | string | null | Nom optionnel pour la route |
 | `anisotropic` | bool | false | Pathfinding anisotrope (cout directionnel pente) |

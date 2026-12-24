@@ -50,7 +50,7 @@ COPERNICUS_S3_BASE = "https://copernicus-dem-30m.s3.eu-central-1.amazonaws.com" 
 COPERNICUS_DL_TIMEOUT = 120   # timeout download (sec)
 
 # ---- bbox dynamique ----
-BBOX_MARGIN_M = 4000       # marge autour des pts depart/arrivee
+BBOX_MARGIN_M = 4000       # marge autour des pts depart/arrivee, si rien n'est precise
 BBOX_MAX_SIZE_M = 30000    # max 30km x 30km
 BBOX_ALIGN_M = 1000        # aligner sur les dalles IGN (1km)
 
@@ -188,7 +188,7 @@ BRIDGE_BBOX_MARGIN_M = 200        # marge autour du pont pour le pathfinding loc
 # verification snap Valhalla -- dist max entre point demande et snap reseau
 SNAP_MAX_DISTANCE_M = 500
 GHOST_ROUTE_MIN_DISTANCE_KM = 1.0   # en dessous, route fantome detectee
-HYBRID_BBOX_MARGIN_M = 4000         # marge bbox pour CAS B (assez large pour alternatives)
+HYBRID_BBOX_MARGIN_M = 4000         # marge pour chercher des sentiers autour d'une sortie de trace
 
 # bbox couverture PBF Alps (WGS84) -- west, south, east, north
 # couvre l'arc alpin FR/IT/CH/AT/SI/DE, a ajuster si changement de PBF
@@ -207,10 +207,18 @@ DEV_LAYERS = os.environ.get("ALPINEROUTE_DEV_LAYERS", "0") == "1"
 VALID_LAT_RANGE = (41.0, 50.0)    # France + Alpes + Pyrenees + Benelux
 VALID_LON_RANGE = (-2.0, 18.0)    # Atlantique -> Alpes orientales
 VALID_RESOLUTIONS = (0.5, 1.0, 2.0, 5.0, 10.0)  # resolutions acceptees par l'API (m)
-MAX_GRID_PIXELS = 200_000_000     # garde-fou memoire (isotrope)
-MAX_GRID_PIXELS_ANISO = int(os.environ.get(
-    "ALPINEROUTE_MAX_GRID_ANISO", 50_000_000
-))  # aniso gourmand en RAM, surcharger si machine costaud
+
+# ---- grille du calcul raster (cf dem/grid.py) ----
+AUTO_RESOLUTIONS = (2.0, 5.0, 10.0)   # maille sans demande explicite : la plus fine qui tient
+BBOX_MARGINS_M = (4000, 3000, 2000, 1500, 1000)   # marge essayee, de la plus large a la plus courte
+# budget memoire d'un calcul (Mo) : un serveur de 2 a 4 Go doit en porter un sans tomber
+CALC_MAX_MB = int(os.environ.get("ALPINEROUTE_CALC_MAX_MB", "1400"))
+CALC_ANISO_MAX_MB = int(os.environ.get("ALPINEROUTE_CALC_ANISO_MAX_MB", "4000"))  # mode precis, gourmand
+# pic mesure = base + Mpx x cout, sur des calculs a froid de 3 a 30 Mpx
+CALC_BASE_MB = 172
+CALC_MB_PER_MPX = 121
+CALC_MB_PER_MPX_ANISO = 530
+CALC_MB_PER_MPX_HORIZON = 193       # 36 directions en float32 et leur calcul
 
 # ---- warnings ----
 ISOTROPIC_WARNING_DPLUS_M = 500  # seuil D+ pour warning isotrope

@@ -331,7 +331,7 @@ class TestPipelineIntegration:
     @patch("alpineroute.pipeline.get_landcover_cost", return_value=None)
     @patch("alpineroute.pipeline.get_dem")
     @patch("alpineroute.pipeline.list_zones", return_value=[])
-    @patch("alpineroute.pipeline.reduce_bbox")
+    @patch("alpineroute.pipeline.compute_bbox")
     @patch("alpineroute.pipeline.wgs84_to_pixel")
     def test_snap_end_too_far_triggers_hybrid(self, mock_w2p, mock_rbbox,
                                                mock_zones, mock_get_dem,
@@ -383,7 +383,7 @@ class TestPipelineIntegration:
     @patch("alpineroute.pipeline.get_landcover_cost", return_value=None)
     @patch("alpineroute.pipeline.get_dem")
     @patch("alpineroute.pipeline.list_zones", return_value=[])
-    @patch("alpineroute.pipeline.reduce_bbox")
+    @patch("alpineroute.pipeline.compute_bbox")
     @patch("alpineroute.pipeline.wgs84_to_pixel")
     def test_hybrid_entry_no_crash(self, mock_w2p, mock_rbbox,
                                     mock_zones, mock_get_dem,

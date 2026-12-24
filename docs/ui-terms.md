@@ -100,7 +100,6 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | Novembre | calendrier | oui |
 | Décembre | calendrier | oui |
 | Résolution | taille du pixel du MNT, vocabulaire SIG | oui |
-| Résolution Lidar MNT (m) | IGN Lidar HD, MNT : modèle numérique de terrain (IGN) | oui |
 | Altitude MNT | calque du MNT IGN en couleurs | oui |
 | Mode précis | option du calcul qui tient compte du sens de marche | oui |
 | Dijkstra anisotrope | algorithme du mode précis, jargon du moteur, à revoir | oui |

@@ -3,7 +3,6 @@
 # (find_path = le point ou brancher le futur moteur)
 
 import json
-import math
 import sqlite3
 import logging
 from dataclasses import dataclass, field
@@ -12,8 +11,7 @@ from typing import Optional
 import numpy as np
 
 from alpineroute.config import (
-    MAX_GRID_PIXELS, MAX_GRID_PIXELS_ANISO,
-    MAX_ROUTE_POINTS_API, NODATA_VALUE, DB_PATH,
+    AUTO_RESOLUTIONS, MAX_ROUTE_POINTS_API, NODATA_VALUE, DB_PATH,
     ISOTROPIC_WARNING_DPLUS_M, STREAM_CROSSING_PENALTY,
     SNAP_MAX_DISTANCE_M, GHOST_ROUTE_MIN_DISTANCE_KM, HYBRID_BBOX_MARGIN_M,
     VALHALLA_COVERAGE_BBOX,
@@ -22,10 +20,11 @@ from alpineroute.config import (
 from alpineroute.utils import (
     compute_bbox, load_dem, wgs84_to_pixel,
     compute_path_stats, reproject_to_wgs84, wgs84_to_l93,
-    GridTooLargeError, RouteNotFoundError,
+    RouteNotFoundError,
 )
 from alpineroute.dem.download import get_dem, read_dem_source
 from alpineroute.dem.edition import clamp_bbox, read_terrain
+from alpineroute.dem.grid import fit_grid
 from alpineroute.dem.terrain import compute_slope_aspect, compute_roughness
 from alpineroute.cost.landcover import get_lake_mask, get_landcover_cost
 from alpineroute.cost.glacier import get_glacier_mask, load_glaciers
@@ -131,6 +130,11 @@ class Ctx:
     warnings: list = field(default_factory=list)
     degraded: list = field(default_factory=list)
     fallbacks: list = field(default_factory=list)   # replis pris, dans l'ordre
+    resolution: Optional[float] = None   # maille du calcul : demandee, sinon choisie par fit_grid
+
+    def __post_init__(self):
+        if self.resolution is None:
+            self.resolution = self.req.resolution
 
     def fallback(self, frm, to, reason):
         logger.info("repli %s -> %s : %s", frm, to, reason)
@@ -748,32 +752,10 @@ def plan_network(ctx):
 def _raster_endpoints(ctx, plan):
     h = plan.hybrid
     if plan.strategy != "hybrid" or h is None:
-        return ctx.start, ctx.end, compute_bbox(ctx.start, ctx.end)
+        return ctx.start, ctx.end
     rs, re_ = (h.point, ctx.end) if h.raster_starts_here else (ctx.start, h.point)
     logger.info("hybrid raster: start=(%.5f,%.5f) -> end=(%.5f,%.5f)", rs[0], rs[1], re_[0], re_[1])
-    return rs, re_, reduce_bbox(rs, re_, margin_m=HYBRID_BBOX_MARGIN_M)
-
-
-def _check_grid(n_px, res, aniso, estimated, area_m2=None):
-    """GridTooLargeError si la grille depasse le plafond (isotrope ou mode precis)."""
-    area = area_m2 if area_m2 is not None else n_px * res ** 2
-    if n_px > MAX_GRID_PIXELS:
-        rec = math.ceil(math.sqrt(area / MAX_GRID_PIXELS))
-        if estimated:
-            raise GridTooLargeError(
-                f"grille estimee trop grande: ~{n_px/1e6:.0f}M px "
-                f"(max {MAX_GRID_PIXELS/1e6:.0f}M). "
-                f"Reduire la zone ou augmenter la resolution (recommande: {rec}m+).")
-        raise GridTooLargeError(
-            f"grille trop grande: {n_px/1e6:.0f}M px (max {MAX_GRID_PIXELS/1e6:.0f}M). "
-            f"Reduire la zone ou passer a {rec}m+.")
-    if aniso and n_px > MAX_GRID_PIXELS_ANISO:
-        rec = math.ceil(math.sqrt(area / MAX_GRID_PIXELS_ANISO))
-        est = f"estimee trop grande pour le mode precis: ~{n_px/1e6:.0f}M px" if estimated \
-            else f"trop grande pour le mode precis: {n_px/1e6:.0f}M px"
-        raise GridTooLargeError(
-            f"grille {est} (max {MAX_GRID_PIXELS_ANISO/1e6:.0f}M). "
-            f"Resolution recommandee: {rec}m ou plus.")
+    return rs, re_
 
 
 def _osm_layers(ctx, bbox_l93, transform, shape):
@@ -781,7 +763,7 @@ def _osm_layers(ctx, bbox_l93, transform, shape):
     req = ctx.req
     ctx.progress("osm", 0)
     trail_cost = _optional_layer("osm_trails", ctx.degraded, get_trail_cost,
-                                 bbox_l93, transform, shape, resolution=req.resolution)
+                                 bbox_l93, transform, shape, resolution=ctx.resolution)
     if trail_cost is None:
         logger.warning("ATTENTION: trail_cost=None, aucun sentier OSM ne sera utilise pour le pathfinding")
     ctx.progress("osm", 0.5)
@@ -793,7 +775,7 @@ def _osm_layers(ctx, bbox_l93, transform, shape):
     try:
         segments = load_segments_for_bbox(bbox_l93)
         if segments:
-            seg_cost = rasterize_segments(segments, transform, shape, resolution=req.resolution)
+            seg_cost = rasterize_segments(segments, transform, shape, resolution=ctx.resolution)
             trail_cost = merge_trail_layers(trail_cost, seg_cost)
             segments_loaded = True
             logger.info("segments terrain: %d segments merged", len(segments))
@@ -834,18 +816,17 @@ def _terrain_from_cache(ctx, cached, cache_key):
 def _load_dem(ctx, bbox_l93, bbox_wgs84):
     req = ctx.req
     ctx.progress("dem", 0)
-    ready = read_terrain(bbox_l93, req.resolution)
+    ready = read_terrain(bbox_l93, ctx.resolution)
     if ready is not None:
         ctx.progress("dem", 1.0)
         logger.info("MNT de l'edition: %s (%.1f MP)", ready["dem"].shape, ready["dem"].size / 1e6)
         return ready, {"source": "lidar_hd", "native_res_m": 1.0}
-    dem_path = get_dem(bbox_l93, resolution=req.resolution,
+    dem_path = get_dem(bbox_l93, resolution=ctx.resolution,
                        progress_callback=ctx.progress.dem_callback(), bbox_wgs84=bbox_wgs84)
     ctx.progress("dem", 1.0)
     dem, _, transform = load_dem(dem_path)
     dem_info = read_dem_source(dem_path)
     logger.info("MNT chargé: %s (%.1f MP), source %s", dem.shape, dem.size / 1e6, dem_info["source"])
-    _check_grid(dem.size, req.resolution, getattr(req, "anisotropic", False), estimated=False)
     return {"dem": dem, "transform": transform, "slope": None, "aspect": None}, dem_info
 
 
@@ -873,7 +854,7 @@ def _terrain_from_scratch(ctx, bbox_l93, bbox_wgs84, cache_key):
     ctx.progress("terrain", 0)
     slope, aspect = relief["slope"], relief["aspect"]
     if slope is None:
-        slope, aspect = compute_slope_aspect(dem, req.resolution)
+        slope, aspect = compute_slope_aspect(dem, ctx.resolution)
     ctx.progress("terrain", 0.7)
     roughness = compute_roughness(dem)
     ctx.progress("terrain", 1.0)
@@ -888,7 +869,7 @@ def _terrain_from_scratch(ctx, bbox_l93, bbox_wgs84, cache_key):
     # radiation solaire (remplace f_aspect si dispo)
     ctx.progress("radiation", 0)
     radiation_cost = _optional_layer("radiation", ctx.degraded, get_radiation_cost,
-                                     dem, slope, aspect, req.resolution,
+                                     dem, slope, aspect, ctx.resolution,
                                      bbox_l93, bbox_wgs84, req.month)
     logger.info("radiation: %s", "modele physique actif" if radiation_cost is not None
                 else "fallback sur f_aspect cosinus")
@@ -905,7 +886,7 @@ def _terrain_from_scratch(ctx, bbox_l93, bbox_wgs84, cache_key):
         logger.warning("cost cache non ecrit, couches degradees: %s", ctx.degraded)
     else:
         save_cost_cache(cache_key, base, slope, dem, glacier_mask,
-                        nodata_mask, transform, bbox_l93, req.resolution, req.month,
+                        nodata_mask, transform, bbox_l93, ctx.resolution, req.month,
                         extra_meta={"acclimatized": bool(req.acclimatized),
                                     "dem_source": dem_info["source"],
                                     "dem_native_res_m": dem_info["native_res_m"]})
@@ -917,14 +898,8 @@ def _terrain_from_scratch(ctx, bbox_l93, bbox_wgs84, cache_key):
 def build_terrain(ctx, bbox_l93, bbox_wgs84):
     """Etage 2 : MNT et couches, depuis le cache de cout si possible. -> TerrainBundle"""
     req = ctx.req
-    width_m = bbox_l93["xmax"] - bbox_l93["xmin"]
-    height_m = bbox_l93["ymax"] - bbox_l93["ymin"]
-    est_pixels = int((width_m / req.resolution) * (height_m / req.resolution))
-    _check_grid(est_pixels, req.resolution, getattr(req, "anisotropic", False),
-                estimated=True, area_m2=width_m * height_m)
-
     ctx.progress("cache", 0)
-    cache_key = cost_cache_key(bbox_l93, req.resolution, req.month, req.acclimatized)
+    cache_key = cost_cache_key(bbox_l93, ctx.resolution, req.month, req.acclimatized)
     cached = get_cached_cost(cache_key)
     ctx.progress("cache", 1.0)
 
@@ -939,7 +914,7 @@ def build_terrain(ctx, bbox_l93, bbox_wgs84):
     # (Copernicus reechantillonne a 1 m reste du 30 m)
     dem_info = layers["dem_info"]
     native_res = dem_info.get("native_res_m")
-    dem_res = max(req.resolution, native_res) if native_res else req.resolution
+    dem_res = max(ctx.resolution, native_res) if native_res else ctx.resolution
     if dem_info["source"] == "copernicus_30m":
         ctx.warnings.append({
             "code": "dem_fallback",
@@ -1054,7 +1029,7 @@ def _raster_bridges(ctx, plan, terrain, cost):
         if not detours:
             return None
         bridges = [compute_raster_bridge(d["start"], d["end"], cost.display, terrain.transform,
-                                         terrain.dem, terrain.glacier_mask, ctx.req.resolution)
+                                         terrain.dem, terrain.glacier_mask, ctx.resolution)
                    for d in detours]
         if not any(br is not None for br in bridges):
             return None
@@ -1220,7 +1195,7 @@ def persist(ctx, result):
         "name": req.name,
         "start_lat": req.start_lat, "start_lon": req.start_lon,
         "end_lat": req.end_lat, "end_lon": req.end_lon,
-        "resolution": req.resolution, "month": req.month,
+        "resolution": ctx.resolution or AUTO_RESOLUTIONS[0], "month": req.month,
         "acclimatized": req.acclimatized,
         "distance_m": props["distance_km"] * 1000,
         "dplus_m": props["dplus_m"], "dminus_m": props["dminus_m"],
@@ -1244,8 +1219,11 @@ def persist(ctx, result):
 def _raster_route(ctx, plan, layers_out=None):
     req = ctx.req
     ctx.progress("bbox")
-    raster_start, raster_end, bboxes = _raster_endpoints(ctx, plan)
-    bboxes = clamp_bbox(bboxes, raster_start, raster_end, req.resolution)
+    raster_start, raster_end = _raster_endpoints(ctx, plan)
+    bboxes, ctx.resolution = fit_grid(
+        lambda margin, res: clamp_bbox(compute_bbox(raster_start, raster_end, margin_m=margin),
+                                       raster_start, raster_end, res),
+        req.resolution, getattr(req, "anisotropic", False))
     logger.info("bbox L93: %s", bboxes["bbox_l93"])
     terrain = build_terrain(ctx, bboxes["bbox_l93"], bboxes["bbox_wgs84"])
     cost = build_cost(ctx, terrain)
@@ -1263,7 +1241,7 @@ def _raster_route(ctx, plan, layers_out=None):
         ctx.fallback("hybrid_bridge", "raster", "no_bridge")
 
     ctx.progress("pathfinding", 0)
-    opts = PathOptions(req.resolution, req.n_alternatives, getattr(req, "anisotropic", False))
+    opts = PathOptions(ctx.resolution, req.n_alternatives, getattr(req, "anisotropic", False))
     paths = find_path(cost, terrain.dem, (sr, sc), (er, ec), opts)
     cost.release()
     ctx.progress("pathfinding", 1.0)

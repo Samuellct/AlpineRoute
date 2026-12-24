@@ -29,7 +29,7 @@ class RouteRequest(BaseModel):
     start_lon: float
     end_lat: float
     end_lon: float
-    resolution: float = 1.0
+    resolution: Optional[float] = None    # vide = choisie selon la taille de la zone
     month: int = 7
     acclimatized: bool = True
     n_alternatives: int = DEFAULT_ALTERNATIVE_ROUTES
@@ -57,7 +57,7 @@ class RouteRequest(BaseModel):
     @field_validator("resolution")
     @classmethod
     def check_resolution(cls, v):
-        if v not in VALID_RESOLUTIONS:
+        if v is not None and v not in VALID_RESOLUTIONS:
             raise ValueError(f"résolution {v} invalide, acceptée: {VALID_RESOLUTIONS}")
         return v
 
