@@ -5,7 +5,6 @@ import math
 import httpx
 
 from alpineroute.config import (
-    VALHALLA_BASE_URL,
     VALHALLA_TIMEOUT_S,
     VALHALLA_MAX_HIKING_DIFFICULTY,
     VALHALLA_ELEVATION_INTERVAL_M,
@@ -13,7 +12,7 @@ from alpineroute.config import (
     VALHALLA_MIN_DIRECT_M,
 )
 from alpineroute.utils import ValhallaError, setup_logging
-from alpineroute.http_client import HEADERS
+from alpineroute.routing import valhalla_client
 from alpineroute.routing.profile import trace_edges
 
 log = setup_logging(__name__)
@@ -58,11 +57,7 @@ def decode_valhalla_shape(encoded):
 
 def valhalla_available():
     """Check si Valhalla repond. Retourne True/False, jamais d'exception."""
-    try:
-        r = httpx.get(f"{VALHALLA_BASE_URL}/status", headers=HEADERS, timeout=5)
-        return r.status_code == 200
-    except (httpx.HTTPError, OSError):
-        return False
+    return valhalla_client.available()
 
 
 def valhalla_locate(point_wgs84, max_difficulty=None):
@@ -80,12 +75,7 @@ def valhalla_locate(point_wgs84, max_difficulty=None):
         },
     }
     try:
-        r = httpx.post(
-            f"{VALHALLA_BASE_URL}/locate",
-            json=payload,
-            headers=HEADERS,
-            timeout=VALHALLA_TIMEOUT_S,
-        )
+        r = valhalla_client.post("/locate", payload)
         if r.status_code == 200:
             return r.json()
         log.warning("locate %s -> HTTP %d", point_wgs84, r.status_code)
@@ -121,12 +111,7 @@ def valhalla_route(start_wgs84, end_wgs84, max_difficulty=None, exclude_location
         payload["exclude_locations"] = exclude_locations
 
     try:
-        r = httpx.post(
-            f"{VALHALLA_BASE_URL}/route",
-            json=payload,
-            headers=HEADERS,
-            timeout=VALHALLA_TIMEOUT_S,
-        )
+        r = valhalla_client.post("/route", payload)
     except httpx.TimeoutException:
         raise ValhallaError(f"Valhalla timeout ({VALHALLA_TIMEOUT_S}s)")
     except httpx.HTTPError as e:

@@ -166,6 +166,8 @@ STREAM_CROSSING_PENALTY = 2.0     # penalite traversee torrent hors pont (avant 
 # ---- Valhalla (routage reseau) ----
 VALHALLA_BASE_URL = os.environ.get("ALPINEROUTE_VALHALLA_URL", "http://localhost:8002")  # conteneur Docker
 VALHALLA_TIMEOUT_S = 30           # timeout appel /route (sec)
+VALHALLA_RETRY_DELAYS_S = (1, 2, 4, 6)   # reprise sur coupure : 13 s en tout, un redemarrage passe
+VALHALLA_STATE_TTL_S = 30         # duree de vie du dernier etat connu (up / down)
 VALHALLA_MAX_HIKING_DIFFICULTY = 4   # echelle 1-6 = T1-T6 (sac_scale osm) ; defaut si pas de profil, avant 6 = T6 ouvert sans le dire
 PROFILE_MAX_EXCLUDE_LOCATIONS = 50   # limite valhalla par defaut (service_limits.max_exclude_locations)
 PROFILE_MAX_REROUTES = 3             # tours d'exclusion des troncons hors profil

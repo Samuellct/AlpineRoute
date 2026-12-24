@@ -6,15 +6,13 @@ import os
 import json
 import logging
 
-import httpx
-
 from alpineroute.config import (
-    VALHALLA_BASE_URL, VALHALLA_TIMEOUT_S, SNAP_MAX_DISTANCE_M,
+    SNAP_MAX_DISTANCE_M,
     PROFILE_MAX_EXCLUDE_LOCATIONS, PROFILE_MAX_REROUTES,
     VIA_FERRATA_IDS_PATH,
 )
 from alpineroute.dem.edition import file_path
-from alpineroute.http_client import HEADERS
+from alpineroute.routing import valhalla_client
 from alpineroute.utils import DataNotFoundError
 
 log = logging.getLogger(__name__)
@@ -58,8 +56,7 @@ def trace_edges(coords):
         },
     }
     try:
-        r = httpx.post(f"{VALHALLA_BASE_URL}/trace_attributes", json=payload,
-                       headers=HEADERS, timeout=VALHALLA_TIMEOUT_S)
+        r = valhalla_client.post("/trace_attributes", payload)
         if r.status_code != 200:
             log.warning("trace_attributes HTTP %d: %s", r.status_code, r.text[:200])
             return None

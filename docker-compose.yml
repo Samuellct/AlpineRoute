@@ -1,24 +1,30 @@
 services:
   valhalla:
-    image: ghcr.io/valhalla/valhalla-scripted:latest
+    # 3.9.3, empreinte pour que l'image ne change pas toute seule
+    image: ghcr.io/valhalla/valhalla-scripted:3.9.3@sha256:d438516425e785442562852d2f38d048478b6895bb15850491b81332f85bc4be
     restart: unless-stopped
     ports:
       - "8002:8002"
     volumes:
-      - valhalla_tiles:/custom_files
+      # plusieurs Go : ALPINEROUTE_VALHALLA_HOST_DIR dans .env pour les mettre sur un autre disque
+      - ${ALPINEROUTE_VALHALLA_HOST_DIR:-./data/valhalla}:/custom_files
     environment:
-      - tile_urls=http://download.geofabrik.de/europe/alps-latest.osm.pbf
+      # meme PBF date que les couches OSM de l'edition. Geofabrik efface les extraits du jour au bout
+      # de quelques jours : poser le .osm.pbf dans le dossier monte, ou changer l'url dans .env
+      - tile_urls=${ALPINEROUTE_OSM_PBF_URL:-https://download.geofabrik.de/europe/alps/alps-261223.osm.pbf}
       - use_tiles_ignore_pbf=True
       - serve_tiles=True
       - build_elevation=True
       - build_admins=True
+      - build_time_zones=False
+      - build_tar=True
       - force_rebuild=False
     healthcheck:
       test: curl -sf http://localhost:8002/status || exit 1
       interval: 30s
       timeout: 10s
       retries: 5
-      start_period: 800s
+      start_period: 3600s   # premier lancement : tuiles des alpes entieres
 
   backend:
     restart: unless-stopped
@@ -52,6 +58,3 @@ services:
       - "3000:80"
     depends_on:
       - backend
-
-volumes:
-  valhalla_tiles:

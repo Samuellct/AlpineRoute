@@ -52,6 +52,7 @@ dirs            # deballage de os.walk
 
 # utilises par les tests seulement (remise a zero, lecture de l'etat)
 from alpineroute import geocode
-from alpineroute.routing import gpx_graph
+from alpineroute.routing import gpx_graph, valhalla_client
 geocode.clear_cache
 gpx_graph.current_network
+valhalla_client.reset_state

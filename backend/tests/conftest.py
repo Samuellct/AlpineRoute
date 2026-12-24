@@ -9,6 +9,7 @@ from rasterio.transform import from_origin
 from pytest_socket import enable_socket, socket_allow_hosts
 
 from alpineroute.db.schema import init_db
+from alpineroute.routing import valhalla_client
 
 # localhost seulement : --disable-socket casse la boucle asyncio sous windows
 # (self-pipe en tcp local), donc on filtre les connexions au lieu de couper les sockets
@@ -44,6 +45,14 @@ def _no_cost_cache(request, tmp_path):
         return
     with patch("alpineroute.pipeline.get_cached_cost", return_value=None), \
          patch("alpineroute.pipeline.save_cost_cache"):
+        yield
+
+
+@pytest.fixture(autouse=True)
+def _valhalla_state():
+    # etat memorise d'un test a l'autre sinon ; et pas de vraie attente entre deux essais
+    valhalla_client.reset_state()
+    with patch("alpineroute.routing.valhalla_client.time.sleep"):
         yield
 
 
