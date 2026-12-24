@@ -224,7 +224,7 @@ def find_network_exit(start, end, max_snap_m=None, max_difficulty=None):
 
     # verif: l'approche ne doit pas faire un detour excessif
     # (ex: contourner le massif via tunnel Mont-Blanc pour rejoindre un snap)
-    if is_detour_excessive(vr["distance_km"], start, actual_exit):
+    if is_detour_excessive(vr, start, actual_exit):
         log.info("find_network_exit: approach detour excessif (%.1fkm pour "
                  "%.1fkm direct), skip",
                  vr["distance_km"],

@@ -129,6 +129,11 @@ class Ctx:
     progress: ProgressReporter
     warnings: list = field(default_factory=list)
     degraded: list = field(default_factory=list)
+    fallbacks: list = field(default_factory=list)   # replis pris, dans l'ordre
+
+    def fallback(self, frm, to, reason):
+        logger.info("repli %s -> %s : %s", frm, to, reason)
+        self.fallbacks.append({"from": frm, "to": to, "reason": reason})
 
 
 @dataclass
@@ -221,7 +226,7 @@ def _try_valhalla_egress(from_wgs84, to_wgs84, max_difficulty=None):
     vr = _route_or_none(from_wgs84, to_wgs84, max_difficulty)
     if vr is None:
         return None
-    if is_detour_excessive(vr["distance_km"], from_wgs84, to_wgs84):
+    if is_detour_excessive(vr, from_wgs84, to_wgs84):
         logger.debug("egress detour excessif: %.1fkm", vr["distance_km"])
         return None
     if not _snap_ok(vr):
@@ -443,6 +448,7 @@ def _reject_reason(vr, start, end):
 
 def _network_up(ctx):
     if not valhalla_available():   # ne leve jamais
+        ctx.fallback("network", "raster", "valhalla_down")
         return False
     start_ok = _in_coverage(*ctx.start)
     end_ok = _in_coverage(*ctx.end)
@@ -450,6 +456,7 @@ def _network_up(ctx):
         logger.warning("hors couverture PBF: start_ok=%s end_ok=%s", start_ok, end_ok)
         ctx.warnings.append({"code": "valhalla_out_of_coverage",
                              "message": "Point(s) hors couverture Valhalla, routage raster."})
+        ctx.fallback("network", "raster", "out_of_coverage")
         return False
     return True
 
@@ -481,26 +488,32 @@ def _valhalla_plan(ctx, plan):
             "reasons": prof["unchecked"],
         })
 
+    reason = "no_route"
     if vr is not None:
         logger.info("valhalla: dist=%.2fkm snap_start=%.0fm snap_end=%.0fm",
                     vr["distance_km"], vr["snap_start_m"], vr["snap_end_m"])
-        if _reject_reason(vr, ctx.start, ctx.end) is not None:
+        reason = _reject_reason(vr, ctx.start, ctx.end)
+        if reason is not None:
             vr = None
 
     if vr is not None:
         # detour -> raster, mais on garde vr pour tenter des ponts
         plan.valhalla_result = vr
-        plan.strategy = "raster" if is_detour_excessive(vr["distance_km"], ctx.start, ctx.end) \
-            else "network"
+        plan.strategy = "network"
+        if is_detour_excessive(vr, ctx.start, ctx.end):
+            plan.strategy = "raster"
+            ctx.fallback("network", "raster", "detour")
     elif (plan.oop is not None and prof["route"] is None
           and _snap_ok(plan.oop["free"])):
         # rien sur sentiers dans le profil : pas d'itineraire principal,
         # pas de bascule raster, l'itineraire hors profil en alternative signalee
         plan.strategy = "out_of_profile"
+        ctx.fallback("network", "out_of_profile", "no_route_in_profile")
     else:
         # NoRoute / ghost / snap loin -> tenter hybride
         plan.hybrid = _hybrid_leg(ctx)
         plan.strategy = "hybrid" if plan.hybrid is not None else "raster"
+        ctx.fallback("network", plan.strategy, reason)
 
 
 def _out_of_profile_done(ctx, plan):
@@ -571,7 +584,7 @@ def _checked_leg(vr, a, b, label, check_start=False, check_end=False):
     """Route Valhalla d'un troncon GPX : None si detour ou snap trop loin."""
     if vr is None:
         return None
-    if is_detour_excessive(vr["distance_km"], a, b):
+    if is_detour_excessive(vr, a, b):
         logger.warning("gpx %s: detour excessif (%.1fkm), drop", label, vr["distance_km"])
         return None
     if not _snap_ok(vr, start=check_start, end=check_end):
@@ -598,6 +611,7 @@ def _gpx_full(ctx, plan):
         d_m = haversine_km(c[0], c[1], ctx.start[0], ctx.start[1]) * 1000
         if d_m > SNAP_MAX_DISTANCE_M:
             logger.warning("gpx full -> partial: entry a %.0fm du depart sans approach", d_m)
+            ctx.fallback("gpx_full", "gpx_partial", "gpx_entry_far")
             plan.gpx_result = {**gpx, "coverage": "partial", "gpx_exit_wgs84": exit_p["gpx_coords"]}
             return None
 
@@ -611,6 +625,7 @@ def _gpx_full(ctx, plan):
                 logger.info("gpx full: trail_graph egress OK (%.2fkm)", egress["distance_km"])
             elif d_m > SNAP_MAX_DISTANCE_M:
                 logger.warning("gpx full -> partial: exit a %.0fm de dest, trail_graph echec", d_m)
+                ctx.fallback("gpx_full", "gpx_partial", "gpx_exit_far")
                 plan.gpx_result = {**gpx, "coverage": "partial", "gpx_exit_wgs84": c}
                 return None
 
@@ -646,6 +661,7 @@ def _gpx_partial_forward(ctx, plan):
 
     # ni Valhalla ni trail_graph : raster depuis la sortie du GPX
     plan.strategy = "hybrid"
+    ctx.fallback("gpx_partial", "hybrid", "no_egress")
     plan.hybrid = HybridLeg("gpx_forward", gpx_exit, approach, gpx)
     plan.valhalla_result = approach
     logger.info("gpx fwd: aucun egress, raster depuis (%.5f,%.5f) -> dest", gpx_exit[0], gpx_exit[1])
@@ -663,7 +679,7 @@ def _gpx_partial_reverse(ctx, plan):
         return None
 
     approach = _route_or_none(ctx.start, gpx_entry, ctx.max_diff)
-    if approach is not None and (is_detour_excessive(approach["distance_km"], ctx.start, gpx_entry)
+    if approach is not None and (is_detour_excessive(approach, ctx.start, gpx_entry)
                                  or not _snap_ok(approach, end=False)):
         approach = None
     if approach is not None:
@@ -673,6 +689,7 @@ def _gpx_partial_reverse(ctx, plan):
 
     # approche impossible : raster start -> GPX + egress
     plan.strategy = "hybrid"
+    ctx.fallback("gpx_partial", "hybrid", "no_approach")
     plan.hybrid = HybridLeg("gpx_reverse", gpx_entry, egress, gpx)
     logger.info("gpx rev: raster start->(%.5f,%.5f) + GPX + egress", gpx_entry[0], gpx_entry[1])
     return None
@@ -705,6 +722,7 @@ def plan_network(ctx):
             _valhalla_plan(ctx, plan)
         except ValhallaError:
             plan.strategy = "raster"
+            ctx.fallback("network", "raster", "valhalla_error")
     ctx.progress("network", 1.0)
 
     if plan.strategy == "out_of_profile":
@@ -1202,6 +1220,7 @@ def _raster_route(ctx, plan, layers_out=None):
         bridge = _raster_bridges(ctx, plan, terrain, cost)
         if bridge is not None:
             return _bridge_done(ctx, terrain, bridge)
+        ctx.fallback("hybrid_bridge", "raster", "no_bridge")
 
     ctx.progress("pathfinding", 0)
     shape = cost.display.shape
@@ -1225,6 +1244,13 @@ def _run_pipeline(req, progress_callback=None, layers_out=None):
     ctx.progress("result", 1.0)
     if ctx.warnings:
         result["warnings"] = ctx.warnings
+    # branche prise et pourquoi (dernier repli), pour le client et les journaux
+    result["decision"] = {
+        "branch": "out_of_profile" if result.get("status") == "out_of_profile" else result.get("strategy"),
+        "reason": ctx.fallbacks[-1]["reason"] if ctx.fallbacks else "direct",
+        "fallbacks": ctx.fallbacks,
+    }
+    logger.info("decision: %s (%s)", result["decision"]["branch"], result["decision"]["reason"])
     return result
 
 

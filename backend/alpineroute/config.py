@@ -178,6 +178,8 @@ PROFILE_MAX_REROUTES = 3             # tours d'exclusion des troncons hors profi
 VIA_FERRATA_IDS_PATH = os.path.join(DATA_DIR, "osm", "via_ferrata_ids.json")  # cf backend/scripts/extract_via_ferrata.py
 VALHALLA_ELEVATION_INTERVAL_M = 30  # pas d'echantillonnage altitude le long de la route (m)
 VALHALLA_DETOUR_THRESHOLD = 3.0   # ratio dist_valhalla / vol_oiseau
+# TODO: P02 (lacets, 3,65) part en raster a tort ; un seuil en durees vs ligne droite casse
+# 4 couples du banc, a reprendre en comparant a une vraie duree raster
 VALHALLA_MIN_DIRECT_M = 500       # en dessous, pas de test detour
 
 # ponts raster (Phase 7) -- comble les gaps OSM courts

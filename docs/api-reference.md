@@ -110,6 +110,20 @@ Calcul de route synchrone. Bloquant, renvoie le resultat directement.
 
 Les champs `routes`, `n_routes` ne sont présents que si `n_alternatives > 0`.
 
+`decision` dit quelle branche a été prise et pourquoi : `branch` (`network`, `raster`, `hybrid`, `hybrid_bridge`,
+`gpx_hybrid`, `gpx_trail_hybrid`, `out_of_profile`), `reason` (dernier repli, `direct` sans repli) et `fallbacks`,
+la liste des replis dans l'ordre (`from`, `to`, `reason`). Raisons : `valhalla_down`, `valhalla_error`,
+`out_of_coverage`, `detour`, `ghost`, `snap_far`, `no_route`, `no_route_in_profile`, `gpx_entry_far`, `gpx_exit_far`,
+`no_egress`, `no_approach`, `no_bridge`.
+
+```json
+"decision": {"branch": "raster", "reason": "no_bridge", "fallbacks": [
+  {"from": "network", "to": "raster", "reason": "detour"},
+  {"from": "hybrid_bridge", "to": "raster", "reason": "no_bridge"}]}
+```
+
+Un itinéraire réseau est un détour quand il dépasse 3 fois la distance à vol d'oiseau (au-delà de 500 m).
+
 **Erreurs** :
 - 400 : coordonnées hors zone valide, résolution invalide, paramètres incohérents
 - 429 : file de calcul pleine (`code: busy`), réessayer plus tard

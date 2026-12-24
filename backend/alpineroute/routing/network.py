@@ -249,20 +249,19 @@ def haversine_km(lat1, lon1, lat2, lon2):
     return R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
-def is_detour_excessive(valhalla_distance_km, start_wgs84, end_wgs84):
-    """Verifie si la route Valhalla fait un detour absurde par rapport au vol d'oiseau.
-    Retourne True si ratio > seuil (sauf si distance < VALHALLA_MIN_DIRECT_M)."""
-    lat1, lon1 = start_wgs84
-    lat2, lon2 = end_wgs84
-    direct_km = haversine_km(lat1, lon1, lat2, lon2)
+def is_detour_excessive(vr, start_wgs84, end_wgs84):
+    """True si la route reseau fait un detour absurde par rapport au vol d'oiseau.
+    vr : route Valhalla (dict) ou sa distance en km."""
+    dist_km = vr["distance_km"] if isinstance(vr, dict) else vr
+    direct_km = haversine_km(start_wgs84[0], start_wgs84[1], end_wgs84[0], end_wgs84[1])
 
     # court trajet -> on laisse passer
     if direct_km < VALHALLA_MIN_DIRECT_M / 1000:
         return False
 
-    ratio = valhalla_distance_km / direct_km
+    ratio = dist_km / direct_km
     if ratio > VALHALLA_DETOUR_THRESHOLD:
         log.info("detour excessif: %.1f km Valhalla / %.1f km direct = ratio %.1f",
-                 valhalla_distance_km, direct_km, ratio)
+                 dist_km, direct_km, ratio)
         return True
     return False
