@@ -1,5 +1,18 @@
 # Changelog
 
+# [2.5.0](https://github.com/Samuellct/AlpineRoute/compare/v2.4.0...v2.5.0) (2026-12-24)
+
+
+### Features
+
+* **routing:** maille et marge choisies selon la taille de la zone ([6a43d56](https://github.com/Samuellct/AlpineRoute/commit/6a43d561069b2cb0da0d52e949b4bde9239ff213))
+
+
+### Performance Improvements
+
+* **cost:** calcul a froid trois fois plus rapide ([f52f994](https://github.com/Samuellct/AlpineRoute/commit/f52f994b80a0acfaf5ff88a4658f26ee6f5469aa))
+* **dem:** relief traite par bandes, 6 fois moins de memoire ([8ad2642](https://github.com/Samuellct/AlpineRoute/commit/8ad2642347f1b765df6010db31c7e1ce444d6ff2))
+
 # [2.4.0](https://github.com/Samuellct/AlpineRoute/compare/v2.3.0...v2.4.0) (2026-12-24)
 
 
