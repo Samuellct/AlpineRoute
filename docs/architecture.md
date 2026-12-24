@@ -23,14 +23,14 @@ flowchart LR
     N -- miss --> B[Bbox L93]
     B --> CC{Cache cout?}
     CC -- hit --> F2[Load cache]
-    CC -- miss --> C[Download lidar MNT]
+    CC -- miss --> C[MNT edition, sinon lidar IGN]
     C --> D[Mosaic + crop]
     D --> E[Terrain: pente, rugosite]
     E --> F[Surface de cout]
     E --> RAD[Radiation solaire]
     RAD --> F
-    GL[Glaciers RGI] --> F
-    WC[WorldCover ESA] --> F
+    GL[Glaciers BD TOPO, RGI] --> F
+    WC[Occupation du sol] --> F
     OSM[Sentiers + barrieres OSM] --> F
     F --> F2
     F2 --> I[Dijkstra skimage]
@@ -50,14 +50,16 @@ Le code backend est dans `backend/alpineroute/` :
 | `utils` | `utils.py` | I/O raster, reprojection, stats de trajet, exceptions custom. |
 | `pipeline` | `pipeline.py` | Orchestration du calcul : selection strategie, enchainement etapes, progression SSE. |
 | `dem/download` | `dem/download.py` | Telechargement dalles IGN via WFS/WMS-R, fallback Copernicus GLO-30, mosaic rasterio. |
-| `dem/terrain` | `dem/terrain.py` | Pente et aspect (Horn's method via scipy), rugosite TRI 3x3. |
+| `dem/edition` | `dem/edition.py` | Lecture de l'edition de donnees locale : manifeste, tuiles MNT, couches vecteur. |
+| `dem/terrain` | `dem/terrain.py` | Pente et aspect sur MNT lisse a 2 m (Horn's method via scipy), rugosite TRI 3x3. |
 | `cost/surface` | `cost/surface.py` | Facteurs de cout individuels (Tobler, hypoxie, radiation, glacier, rugosite, hillslope) et assemblage multiplicatif. |
 | `cost/cache` | `cost/cache.py` | Cache surface de cout. Cle = sha256(bbox+res+mois), stockage npz + JSON sidecar, TTL 90j. |
 | `cost/radiation` | `cost/radiation.py` | Radiation solaire : position NOAA, horizons vectorises, ombres portees, irradiance directe. |
-| `cost/landcover` | `cost/landcover.py` | WorldCover ESA : lecture /vsicurl/, reprojection L93, multiplicateurs par classe. |
-| `cost/trails` | `cost/trails.py` | Sentiers OSM : dl Overpass, classification 12 niveaux, rasterisation sur grille lidar. |
-| `cost/barriers` | `cost/barriers.py` | Barrieres OSM : rivieres/autoroutes infranchissables, detection ponts. |
+| `cost/landcover` | `cost/landcover.py` | Classes de sol de l'edition (repli WorldCover ESA en ligne), multiplicateurs par classe, lacs. |
+| `cost/trails` | `cost/trails.py` | Sentiers OSM : lecture de l'edition, classification 12 niveaux, rasterisation sur grille lidar. |
+| `cost/barriers` | `cost/barriers.py` | Barrieres OSM : rivieres, voies rapides, falaises infranchissables, detection ponts. |
 | `routing/pathfinding` | `routing/pathfinding.py` | Preparation grille et `skimage.graph.route_through_array`. |
+| `routing/valhalla_client` | `routing/valhalla_client.py` | Appels HTTP a Valhalla : reprise sur coupure (13 s), etat garde 30 s. |
 | `routing/network` | `routing/network.py` | Client Valhalla : route, locate, status. |
 | `routing/hybrid` | `routing/hybrid.py` | Assemblage route hybride : segments Valhalla + raster. |
 | `routing/gpx_graph` | `routing/gpx_graph.py` | Graphe topologique des traces GPX, portails vers le reseau OSM. |

@@ -76,7 +76,7 @@ L'onglet "Historique" dans le panneau lateral liste les routes calculées préc�
 Les calques sont accessibles depuis le sélecteur en bas à droite de la carte :
 
 - **Pentes** : couche de pentes coloree.
-- **Glaciers** : contours glaciaires RGI 7.0 en bleu semi-transparent. Se rafraîchit au déplacement de la carte.
+- **Glaciers** : contours glaciaires en bleu semi-transparent. Se rafraîchit au déplacement de la carte.
 - **Cout** : heatmap de la surface de cout du chemin (vert = facile, rouge = difficile). Disponible uniquement après un calcul de trace.
 - **Traces alpinisme** : courses indexées depuis les fichiers GPX, colorées par cotation. Tooltip au survol.
 - **Segments terrain** : connexions locales (échelles, passages glaciers, etc.) en pointillé jaune.
@@ -86,6 +86,6 @@ Les calques sont accessibles depuis le sélecteur en bas à droite de la carte :
 - **Dépendance Valhalla** : le routage réseau et hybride nécessite Valhalla (lancé par Docker). Sans Valhalla, le pipeline bascule automatiquement en raster pur.
 - **Zone de calcul** : La zone s'étend à 4km autour des points de départ et d'arrivée.
 - **Bbox max 30km** : La zone de calcul est limitée à 30x30 km. Pour des traversées plus longues, découper en étapes.
-- **Premier calcul lent** : Le téléchargement des dalles Lidar peut prendre 1-5 min au premier usage sur une zone. Les dalles sont ensuite en cache local.
-- **WorldCover 10m** : la couche land cover (foret, moraine, eau...) a une résolution de 10m, plus grossière que le fond de carte.
-- **Précision glaciers** : les contours glaciaires viennent du RGI 7.0 (données jusqu'en 2021). Les glaciers évoluent vite, les contours peuvent être en retard de quelques années.
+- **Premier calcul lent** : Hors du Mont-Blanc français, le téléchargement des dalles Lidar peut prendre 1-5 min au premier usage sur une zone. Les dalles sont ensuite en cache local.
+- **Occupation du sol** : BD TOPO dans le Mont-Blanc français ; ailleurs WorldCover à 10 m, souvent faux en altitude.
+- **Précision glaciers** : les contours glaciaires viennent de la BD TOPO en France (2020 à 2026 selon le glacier) et du RGI 7.0 ailleurs (2003 pour la plupart). Les glaciers reculent vite, un contour peut être en retard de quelques années.

@@ -392,7 +392,7 @@ Supprime une zone.
 
 ### GET /glaciers
 
-Retourne les contours glaciaires RGI dans une bounding box.
+Retourne les contours glaciaires (BD TOPO en France, RGI 7.0 ailleurs) dans une bounding box.
 
 **Query params** :
 

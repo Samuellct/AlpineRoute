@@ -1,5 +1,45 @@
 # Sources de donnees
 
+## Édition de données locale
+
+Tout ce que le calcul peut préparer d'avance est rangé dans une édition datée, construite sur le PC et lue
+sans réseau. `ALPINEROUTE_EDITION_DIR` donne le dossier ; `current.txt` y nomme la version active.
+
+```
+edition/
+├── current.txt
+└── 2026-12-24/
+    ├── manifest.json    # sources, dates, licences, SHA-256 de chaque fichier
+    ├── osm/             # trails.fgb, barriers.fgb, via_ferrata_ids.json
+    ├── mnt/             # 1001-6544_dem.tif, _slope.tif, _aspect.tif (tuiles de 1 km, 1 m)
+    ├── glaciers/        # glaciers.fgb
+    └── landcover/       # landcover.tif (2 m)
+```
+
+| bloc | emprise | si on en sort |
+|---|---|---|
+| `mnt`, `landcover` | Mont-Blanc français, rectangle Lambert-93 de 31 x 34 km (728 dalles Lidar) | MNT de l'IGN à la requête, WorldCover en ligne |
+| `osm` | Alpes françaises et bordure (5,3 à 8,0 E, 43,6 à 46,6 N) | calcul sans sentiers ni obstacles, avec avertissement |
+| `glaciers` | arc alpin | shapefiles RGI de `data/rgi/` |
+
+Quand le départ et l'arrivée sont dans le périmètre, la zone de calcul s'arrête à son bord. À 0,5 m, plus fin
+que l'édition, le MNT vient toujours de l'IGN.
+
+### Construire une version
+
+```bash
+cd backend
+conda run -n alpineroute python scripts/build_osm.py <alps-AAMMJJ.osm.pbf> --version 2026-12-24
+conda run -n alpineroute python scripts/build_edition.py --version 2026-12-24     # ~15 min, 11 Go lus à l'IGN
+conda run -n alpineroute python scripts/build_glaciers.py --version 2026-12-24    # RGI requis dans data/rgi/
+conda run -n alpineroute python scripts/build_landcover.py --version 2026-12-24
+conda run -n alpineroute python scripts/_edition.py activate 2026-12-24           # vérifie les empreintes, puis bascule
+```
+
+`scripts/build_edition.py --version <v> --check` liste les dalles rééditées par l'IGN depuis la construction
+(`date_edition` du WFS). Le MNT est gardé en COG LERC à 1 cm près ; la pente vient du MNT lissé à 2 m
+(`SLOPE_SMOOTH_M`), comme sur la voie IGN.
+
 ## IGN Lidar HD MNT
 
 Modele numerique de terrain derive du programme national Lidar HD de l'IGN.
@@ -14,7 +54,7 @@ Modele numerique de terrain derive du programme national Lidar HD de l'IGN.
 - **Portail** : [cartes.gouv.fr](https://cartes.gouv.fr) (ex-Geoplateforme)
 - **Licence** : Licence Ouverte Etalab 2.0 (reutilisation libre, attribution)
 
-Le pipeline telecharge automatiquement les dalles qui intersectent la bbox de la requete, les assemble en mosaique et resample a la resolution demandee.
+Hors de l'édition, le pipeline telecharge automatiquement les dalles qui intersectent la bbox de la requete, les assemble en mosaique et resample a la resolution demandee.
 
 ## Copernicus GLO-30
 
@@ -30,9 +70,17 @@ MNT global utilisé comme fallback quand les data IGN ne sont pas disponibles (z
 
 La resolution est 60x inferieure au Lidar HD.
 
+## Glaciers : BD TOPO
+
+En France, les contours viennent de la BD TOPO V3 (`surface_hydrographique`, nature « Glacier, névé »), chaque
+contour gardant sa date. Au-delà de la frontière la BD TOPO n'a que de vieux tracés : le RGI prend le relais.
+
+- **Acces** : WFS de la Géoplateforme, lu par `build_glaciers.py`
+- **Licence** : Licence Ouverte Etalab 2.0
+
 ## RGI 7.0
 
-Contours des glaciers pour le masque glacier dans la surface de cout.
+Contours des glaciers hors de France, et repli sans édition. La plupart datent de 2003.
 
 - **Produit** : Randolph Glacier Inventory version 7.0
 - **Contenu** : Contours vectoriels (polygones) de tous les glaciers du monde
@@ -80,9 +128,15 @@ backend:
 
 Les shapefiles dans `data/rgi/` seront accessibles au backend dans `/app/data/rgi/`.
 
+## Occupation du sol : BD TOPO
+
+Forêt, lande (`zone_de_vegetation`), lacs permanents (`surface_hydrographique`) et bâtiments (`batiment`) de la
+BD TOPO V3, rasterisés à 2 m par `build_landcover.py`. WorldCover ne sert plus en France qu'à séparer l'herbe
+du minéral là où la BD TOPO est muette.
+
 ## ESA WorldCover
 
-Couverture du sol a 10 m pour les multiplicateurs de cout par type de terrain.
+Couverture du sol a 10 m. En altitude elle prend des éboulis pour de l'eau et des landes pour de la forêt.
 
 - **Produit** : ESA WorldCover v200 (2021)
 - **Resolution** : 10 m
@@ -94,40 +148,28 @@ Couverture du sol a 10 m pour les multiplicateurs de cout par type de terrain.
 - **Licence** : CC-BY 4.0
 - **Reference** : Zanaga D. et al. (2022). *ESA WorldCover 10 m 2021 v200.*
 
-Les multiplicateurs par classe sont definis dans `config.py` (`WORLDCOVER_MULTIPLIERS`). Voir [cost-function.md](cost-function.md) pour le detail.
+Les multiplicateurs par classe sont definis dans `config.py` (`LANDCOVER_MULTIPLIERS`). Voir [cost-function.md](cost-function.md) pour le detail.
 
-## OSM PBF (Valhalla)
+## OSM PBF
 
-Réseau routier et sentiers utilisé par Valhalla pour le routage sur le réseau OSM.
+Un seul extrait daté sert aux tuiles de Valhalla et aux couches sentiers, obstacles et falaises du raster.
 
-- **Produit** : Extrait PBF Geofabrik
-- **Zone** : Alps (`alps-latest.osm.pbf`)
+- **Produit** : extrait PBF Geofabrik, `alps-261223.osm.pbf` (2,35 Go)
 - **Couverture** : Arc alpin complet FR/IT/CH/AT/SI/DE (~4E-17.5E, ~43N-49N)
-- **Acces** : http://download.geofabrik.de/europe/alps-latest.osm.pbf
-- **Mise a jour** : Geofabrik quotidien
+- **Acces** : https://download.geofabrik.de/europe/alps/ (les extraits du jour n'y restent que quelques jours)
 - **Licence** : ODbL (OpenStreetMap)
 
-### Procédure de mise à jour PBF
+`build_osm.py` filtre l'extrait avec osmium-tool, le découpe, et écrit aussi la liste des via ferrata que le
+profil sans escalade écarte de l'itinéraire principal. Sans cette liste le calcul marche mais renvoie
+l'avertissement `profile_check_incomplete`. osmium ne sert qu'à ce script, pas dans l'image Docker.
 
-1. Modifier `tile_urls` dans `docker-compose.yml`
-2. Mettre à jour `VALHALLA_COVERAGE_BBOX` dans `config.py` si la zone change
-3. Passer `force_rebuild=True` dans `docker-compose.yml`
-4. `docker compose down && docker compose up -d` (delete l'ancien volume avec l'ancien fichier pbf)
-5. Attendre le rebuild des tiles (~10-20 min pour Alps, ~5 min pour Rhone-Alpes)
-6. Remettre `force_rebuild=False` après le build
-8. Regénérer la liste des via ferrata depuis le même PBF (voir ci-dessous)
+### Changer de PBF
 
-### Liste des via ferrata
-
-Le profil sans escalade écarte les via ferrata de l'itinéraire principal. Leurs ids de ways sont lus dans
-`data/osm/via_ferrata_ids.json`, tiré du PBF du moteur (`highway=via_ferrata` ou `via_ferrata_scale`) :
-
-```bash
-conda run -n alpineroute python backend/scripts/extract_via_ferrata.py <fichier.osm.pbf>
-```
-
-Quelques secondes pour Rhône-Alpes. Sans ce fichier, le calcul marche mais renvoie l'avertissement
-`profile_check_incomplete`. pyosmium (conda-forge) ne sert qu'à ce script.
+1. Télécharger le nouvel extrait daté et lancer `build_osm.py` dessus (nouvelle version de l'édition)
+2. Arrêter Valhalla, vider son dossier (`ALPINEROUTE_VALHALLA_HOST_DIR`), y poser le même `.osm.pbf`
+3. `docker compose up -d valhalla` : tuiles des Alpes construites en une trentaine de minutes
+4. Supprimer le sous-dossier `valhalla_tiles/` : seul `valhalla_tiles.tar` est lu ensuite
+5. Mettre à jour l'URL par défaut dans `docker-compose.yml`, et `VALHALLA_COVERAGE_BBOX` si la zone change
 
 ## Nominatim (geocoding)
 

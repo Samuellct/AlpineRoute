@@ -272,6 +272,65 @@ def test_glacier_not_counted_twice():
     assert np.allclose(with_lc[0], without[0]) and np.allclose(with_lc[1:], without[1:] * 1.5)
 
 
+# ---- occupation du sol ----
+
+def test_landcover_compose_priorities():
+    from rasterio.transform import from_origin
+    from shapely.geometry import box
+    from alpineroute.cost import landcover as lc
+    bl = _script("build_landcover")
+    # 1 ligne de 8 px : eau WC, arbre WC, herbe WC, ... ; france sauf les 2 derniers
+    wc = np.array([[80, 10, 30, 60, 60, 30, 10, 80]], np.uint8)
+    france = np.array([[1, 1, 1, 1, 1, 1, 0, 0]], bool)
+    cell = lambda i, j=None: box(i, 0, (i if j is None else j) + 1, 1)  # noqa: E731
+    gdf = lambda rows, *cols: gpd.GeoDataFrame([dict(zip(cols, r[:-1])) for r in rows],  # noqa: E731
+                                               geometry=[r[-1] for r in rows], crs="EPSG:2154")
+    veg = gdf([("Forêt fermée mixte", cell(2)), ("Lande ligneuse", cell(3)), ("Haie", cell(0))], "nature")
+    water = gdf([("Lac", "Permanent", cell(4)), ("Lac", "Intermittent", cell(5)),
+                 ("Glacier, névé", "Permanent", cell(0))], "nature", "persistance")
+    out = bl.compose(wc, france, veg, water, gdf([("x", cell(5))], "nature"), from_origin(0, 1, 1, 1))
+    assert out[0].tolist() == [lc.MINERAL, lc.GRASS, lc.FOREST, lc.SHRUB, lc.LAKE, lc.BUILDING,
+                               lc.FOREST, lc.LAKE]
+
+
+def test_landcover_edition_and_lakes(edition_dir, fake_transform):
+    import rasterio
+    from rasterio.transform import from_origin
+    from unittest.mock import patch
+    from alpineroute import pipeline
+    from alpineroute.cost import landcover as lc
+    from tests._synth import fake_req
+    d = edition_dir / "v1" / "landcover"
+    d.mkdir(parents=True)
+    a = np.full((500, 500), lc.FOREST, np.uint8)
+    a[:5, :5] = lc.LAKE         # 10 x 10 m au coin de la grille de test
+    with rasterio.open(d / "landcover.tif", "w", driver="GTiff", width=500, height=500, count=1,
+                       dtype="uint8", crs="EPSG:2154", transform=from_origin(1001000, 6542000, 2, 2)) as ds:
+        ds.write(a, 1)
+    (edition_dir / "v1" / "manifest.json").write_text(json.dumps(
+        {"landcover": {"bbox_l93": [1001000, 6541000, 1002000, 6542000]}}))
+    assert lc.get_lake_mask(BBOX, (20, 20), fake_transform) is None
+    (edition_dir / "current.txt").write_text("v1")
+    b = _b(1001000, 6541980, 1001020, 6542000)
+    assert lc.get_landcover_cost({}, b, (20, 20), fake_transform)[15, 15] == 2.0
+    lakes = lc.get_lake_mask(b, (20, 20), fake_transform)
+    assert lakes[:10, :10].all() and lakes.sum() == 100
+
+    # lac = mur, sauf sur un sentier
+    trail = np.ones((20, 20), np.float32)
+    trail[4] = 0.3
+    ctx = pipeline.Ctx(req=fake_req(), start=None, end=None, profile=None, max_diff=None,
+                       progress=pipeline.ProgressReporter())
+    with patch.object(pipeline, "get_trail_cost", return_value=trail):
+        _, masks, _ = pipeline._osm_layers(ctx, b, fake_transform, (20, 20))
+    assert masks["barrier_mask"][2, 2] and not masks["barrier_mask"][4, 2]
+
+
+def test_multipliers_bounded():
+    from alpineroute.config import LANDCOVER_MULTIPLIERS
+    assert all(1.0 <= m <= 2.0 for m in LANDCOVER_MULTIPLIERS.values())
+
+
 # ---- extraction OSM ----
 
 def test_osm_underground_ways_skipped():

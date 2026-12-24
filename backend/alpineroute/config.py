@@ -112,20 +112,18 @@ RADIATION_SUMMER_MONTHS = [6, 7, 8, 9]  # mois ou le soleil penalise (sinon c'es
 RADIATION_SLOPE_THRESHOLD = 15      # pas de penalite radiation sous ce seuil (deg)
 RADIATION_ALTITUDE_THRESHOLD = 2000 # pas de penalite radiation sous cette altitude (m)
 
-# ---- cost function : WorldCover (ESA 2021) ----
-WORLDCOVER_MULTIPLIERS = {     # multiplicateur de cout par classe ESA
-    10: 3.5,    # foret
-    20: 2.5,    # buissons
-    30: 1.1,    # herbe/alpage
-    40: 1.5,    # cultures
-    50: 1e6,    # bati - infranchissable
-    60: 3.0,    # moraine/eboulis
-    70: 1.5,    # neige/glace
-    80: 1e6,    # eau - infranchissable
-    90: 5.0,    # zone humide
-    95: 3.0,    # mangrove
-    100: 1.2,   # mousse/lichen
-    0: 1.0,     # nodata
+# ---- cost function : occupation du sol ----
+# entre 1 et 2, rien ne fait mur (les lacs passent par les obstacles). Pas calibre
+# TODO: a remplacer par des vitesses par classe avec le nouveau cout
+LANDCOVER_MULTIPLIERS = {
+    "unknown": 1.0,
+    "grass": 1.0,
+    "mineral": 1.3,        # l'eboulis paie deja par la rugosite du MNT
+    "shrub": 1.6,
+    "open_forest": 1.6,
+    "forest": 2.0,
+    "building": 2.0,       # franchissable : un refuge peut etre l'arrivee
+    "lake": 2.0,           # hors edition seulement, sinon obstacle
 }
 WORLDCOVER_URL_PATTERN = "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_{tile}_Map.tif"  # S3 public ESA
 

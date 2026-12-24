@@ -9,7 +9,7 @@ Calcul d'itinéraires optimaux pour l'alpinisme dans les Alpes. Générer des tr
 - Téléchargement automatique des données lidar MNT IGN (50 cm natif, échantillonnage 0.5 - 10 m)
 - Fallback Copernicus GLO-30 pour les zones hors France
 - Fonction de coût multi-critères : pente, altitude, radiation solaire, glacier, rugosité, couverture du sol, sentiers OSM, barrières
-- Intégration contours glaciaires RGI 7.0, landcover ESA WorldCover 10 m, sentiers/barrières OSM
+- Intégration contours glaciaires et occupation du sol BD TOPO (RGI 7.0 et ESA WorldCover en complément), sentiers/barrières OSM
 - Recherche de lieux par nom (Nominatim)
 - Pathfinding Dijkstra sur grille (skimage)
 - Export GPX
@@ -23,7 +23,7 @@ Calcul d'itinéraires optimaux pour l'alpinisme dans les Alpes. Générer des tr
 
 **Routage réseau** : Valhalla (Docker), PBF Alps via Geofabrik
 
-**Données** : IGN Lidar HD MNT, RGI 7.0, ESA WorldCover 10 m, OSM PBF Alps, Copernicus GLO-30
+**Données** : IGN Lidar HD MNT, IGN BD TOPO, RGI 7.0, ESA WorldCover 10 m, OSM PBF Alps, Copernicus GLO-30
 
 ## Structure du projet
 
@@ -82,6 +82,7 @@ npm run dev
 | Source | Resolution | Couverture | Licence |
 |--------|-----------|------------|---------|
 | IGN Lidar HD MNT | 50 cm | France metropolitaine | Etalab 2.0 |
+| IGN BD TOPO V3 | Vectoriel | France | Etalab 2.0 |
 | Copernicus GLO-30 | ~30 m | Mondial | Libre |
 | RGI 7.0 | Contours vectoriels | Mondial | CC-BY 4.0 |
 | ESA WorldCover v200 | 10 m | Mondial | CC-BY 4.0 |

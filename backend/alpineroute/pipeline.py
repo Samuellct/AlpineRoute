@@ -27,7 +27,7 @@ from alpineroute.utils import (
 from alpineroute.dem.download import get_dem, read_dem_source
 from alpineroute.dem.edition import clamp_bbox, read_terrain
 from alpineroute.dem.terrain import compute_slope_aspect, compute_roughness
-from alpineroute.cost.landcover import get_landcover_cost
+from alpineroute.cost.landcover import get_lake_mask, get_landcover_cost
 from alpineroute.cost.glacier import get_glacier_mask, load_glaciers
 from alpineroute.cost.surface import build_terrain_base, compose_cost
 from alpineroute.cost.radiation import get_radiation_cost
@@ -801,9 +801,15 @@ def _osm_layers(ctx, bbox_l93, transform, shape):
         logger.warning("segments terrain echec (non bloquant): %s", e)
         ctx.degraded.append("segments")
 
+    lakes = _optional_layer("landcover", ctx.degraded, get_lake_mask, bbox_l93, shape, transform)
+    if barrier_masks is None and lakes is not None:
+        barrier_masks = {k: np.zeros(shape, dtype=bool)
+                         for k in ("barrier_mask", "stream_mask", "cliff_mask")}
     if barrier_masks is not None:
-        # un sentier connu ouvre tous les murs : echelles, vires, et 1 pont sur 4 sans tag bridge
+        # un sentier connu ouvre tous les murs : echelles, digues, et 1 pont sur 4 sans tag bridge
         walls = barrier_masks["barrier_mask"] | barrier_masks["cliff_mask"]
+        if lakes is not None:
+            walls = walls | lakes
         if trail_cost is not None:
             walls = walls & ~(trail_cost < 1.0)
         barrier_masks["barrier_mask"] = walls

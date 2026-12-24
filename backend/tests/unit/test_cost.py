@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from alpineroute.config import (
-    NODATA_VALUE, WORLDCOVER_MULTIPLIERS,
+    NODATA_VALUE,
     STEEP_ONSET_DEG, STEEP_FULL_DEG, STEEP_MAX_MULTIPLIER,
     GLACIER_COST_FLAT, GLACIER_COST_STEEP, GLACIER_COST_VERY_STEEP,
     ROUGHNESS_SCALE, ROUGHNESS_CUT,
@@ -17,7 +17,7 @@ from alpineroute.cost.surface import (
     compute_hillslope_cost,
     build_cost_surface,
 )
-from alpineroute.cost.landcover import build_landcover_cost
+from alpineroute.cost.landcover import build_landcover_cost, classes_from_worldcover
 
 
 # ---- slope cost (Tobler) ----
@@ -265,26 +265,10 @@ class TestBuildCostWithRadiation:
         assert "aspect" not in factors
 
 
-# ---- WorldCover infranchissable ----
+# ---- repli WorldCover : eau et bati ne font plus mur ----
 
-class TestWorldCoverImpassable:
-    def test_water_impassable(self):
-        assert WORLDCOVER_MULTIPLIERS[80] >= 1e6
-
-    def test_built_impassable(self):
-        assert WORLDCOVER_MULTIPLIERS[50] >= 1e6
-
-    def test_water_grid_cost(self):
-        # grille 100% eau -> cout >= 1e6 partout
-        grid = np.full((5, 5), 80, dtype=np.uint8)
-        cost = build_landcover_cost(grid)
-        assert np.all(cost >= 1e6)
-
-    def test_built_grid_cost(self):
-        grid = np.full((5, 5), 50, dtype=np.uint8)
-        cost = build_landcover_cost(grid)
-        assert np.all(cost >= 1e6)
-
-    def test_grass_reasonable(self):
-        # herbe (code 30) doit rester raisonnable
-        assert WORLDCOVER_MULTIPLIERS[30] < 2.0
+def test_worldcover_never_blocks():
+    codes = np.array([[10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100, 0, 7]], dtype=np.uint8)
+    cost = build_landcover_cost(classes_from_worldcover(codes))
+    assert cost.min() >= 1.0 and cost.max() <= 2.0
+    assert cost[0, 2] == 1.0 and cost[0, 11] == 1.0 and cost[0, 12] == 1.0

@@ -20,12 +20,14 @@ Ca lance le backend (port 8000), le frontend (port 3000) et Valhalla (port 8002)
 - API docs : http://localhost:8000/docs
 - Health check : http://localhost:8000/health
 
-**Valhalla** : le conteneur Valhalla télécharge le PBF Alps et build les tiles au premier lancement (env 5-10 min). Les lignes sont persistantes dans un volume Docker. Sans Valhalla, le pipeline fonctionne en mode raster pur.
+**Valhalla** : le conteneur Valhalla télécharge le PBF Alps et build les tiles au premier lancement (une trentaine de minutes pour les Alpes). Tuiles et PBF restent dans `./data/valhalla` par défaut ; `valhalla_tiles/` peut être supprimé une fois `valhalla_tiles.tar` écrit. Sans Valhalla, le pipeline fonctionne en mode raster pur.
 
 La base SQLite et les traces GPX restent dans `./data`, les caches lourds (dalles Lidar, mosaïques, coût, radiation) dans `./data/cache` par défaut. Pour mettre ces caches sur un autre disque, créer un fichier `.env` à la racine :
 
 ```
 ALPINEROUTE_CACHE_HOST_DIR=D:/CodingData/AlpineRoute/cache
+ALPINEROUTE_EDITION_HOST_DIR=D:/CodingData/AlpineRoute/edition
+ALPINEROUTE_VALHALLA_HOST_DIR=D:/CodingData/AlpineRoute/valhalla
 ```
 
 Tout persiste entre les arrêts et relances des containers.
@@ -34,7 +36,6 @@ Pour tout arrêter :
 
 ```bash
 docker compose down          # garde les data
-docker compose down -v       # supprime aussi le volume (reset)
 ```
 
 ---
@@ -92,7 +93,7 @@ Le frontend tourne sur http://localhost:5173 en dev (avec proxy automatique vers
 
 ## Premier lancement
 
-Au premier calcul de route, le backend télécharge automatiquement les tuiles MNT depuis l'api IGN (Lidar HD). Ca prend quelques minutes selon la zone et la connexion. Les tuiles sont cachées dans `data/cache/dem/` et réutilisées ensuite.
+Au premier calcul de route, le backend lit l'édition de données (voir [data-sources.md](data-sources.md)) si elle couvre la zone. Sinon il télécharge les tuiles MNT depuis l'api IGN (Lidar HD). Ca prend quelques minutes selon la zone et la connexion. Les tuiles sont cachées dans `data/cache/dem/` et réutilisées ensuite.
 
 Structure du dossier data apres un premier calcul :
 
@@ -101,8 +102,7 @@ data/
 ├── cache/
 │   ├── dem/          # tuiles lidar MNT IGN (.tif)
 │   ├── cost/         # surfaces de coût pré-calculées (.npz)
-│   ├── radiation/    # angles d'horizon + radiation mensuelle
-│   └── osm/          # sentiers/barrières OSM (.gpkg)
+│   └── radiation/    # angles d'horizon + radiation mensuelle
 ├── derived/          # grilles calculées (pente, rugosite...)
 ├── gpx/              # traces alpinisme (index.json + fichiers GPX)
 ├── rgi/              # contours glaciaires
@@ -119,7 +119,8 @@ Optionnelles, valeurs par défaut adaptées au dev local.
 |----------|--------|-------------|
 | `ALPINEROUTE_DATA_DIR` | `<repo>/data` | Dossier data (cache lidar, SQLite) |
 | `ALPINEROUTE_DB_PATH` | `<data>/alpineroute.db` | Chemin base SQLite |
-| `ALPINEROUTE_CACHE_DIR` | `<data>/cache` | Caches lourds (MNT, coût, radiation, OSM), à mettre sur un disque rapide |
+| `ALPINEROUTE_CACHE_DIR` | `<data>/cache` | Caches lourds (MNT, coût, radiation), à mettre sur un disque rapide |
+| `ALPINEROUTE_EDITION_DIR` | `<data>/edition` | Édition de données préparée sur le PC, lue sans réseau |
 | `ALPINEROUTE_RADIATION_CACHE_MAX_MB` | `5000` | Plafond du cache de radiation, éviction LRU au-delà |
 | `ALPINEROUTE_CORS_ORIGINS` | `*` | Origins CORS (séparés par des virgules) |
 | `ALPINEROUTE_VALHALLA_URL` | `http://localhost:8002` | URL du service Valhalla |

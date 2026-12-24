@@ -14,7 +14,7 @@ Source : `backend/alpineroute/cost/surface.py`
 
 ## Facteur pente
 
-Le facteur principal. Basé en partie sur la hiking function de Tobler (1993).
+Le facteur principal. Basé en partie sur la hiking function de Tobler (1993). La pente est calculée sur le MNT lissé par une gaussienne de 2 m (`SLOPE_SMOOTH_M`) : à 1 m brut, chaque bloc devient une paroi.
 
 ### Vitesse de déplacement
 
@@ -147,26 +147,21 @@ Ou :
 
 Riley S.J. et al. (1999). *A terrain ruggedness index that quantifies topographic heterogeneity.* Intermountain Journal of Sciences.
 
-## Couverture du sol (WorldCover)
+## Couverture du sol
 
-Multiplicateur additionnel basé sur les classes ESA WorldCover 10 m.
+Multiplicateur borné entre 1 et 2 : une préférence entre terrains, jamais un mur. Valeurs non calibrées.
 
-| Code | Classe | Multiplicateur |
-|------|--------|---------------|
-| 10 | Foret | 3.5 |
-| 20 | Buissons | 2.5 |
-| 30 | Herbe / alpage | 1.1 |
-| 40 | Cultures | 1.5 |
-| 50 | Bati | 1e6 (infranchissable) |
-| 60 | Moraine / eboulis | 3.0 |
-| 70 | Neige / glace | 1.5 |
-| 80 | Eau | 1e6 (infranchissable) |
-| 90 | Zone humide | 5.0 |
-| 95 | Mangrove | 3.0 |
-| 100 | Mousse / lichen | 1.2 |
-| 0 | Nodata | 1.0 |
+| Classe | Multiplicateur |
+|--------|---------------|
+| Herbe, cultures | 1.0 |
+| Minéral (rocher, éboulis, moraine) | 1.3 |
+| Lande, forêt ouverte | 1.6 |
+| Forêt fermée | 2.0 |
+| Bâti | 2.0 |
 
-Source : `backend/alpineroute/config.py` (`WORLDCOVER_MULTIPLIERS`)
+Sur glacier ce facteur vaut 1 : le coût glacier compte déjà. Les lacs passent par les barrières.
+
+Source : `backend/alpineroute/config.py` (`LANDCOVER_MULTIPLIERS`)
 
 ## Sentiers OSM
 
@@ -190,11 +185,12 @@ Source : `backend/alpineroute/config.py` (`TRAIL_COST_MULTIPLIERS`)
 
 ## Barrières OSM
 
-Les barrières sont des zones infranchissables ou pénalisées, téléchargées via Overpass.
+Les barrières sont des zones infranchissables ou pénalisées, lues dans l'édition de données (OSM, et BD TOPO pour les lacs).
 
-- **Rivières** : buffer 5 m, cout infranchissable (1e6). Les ponts detectes dans OSM creent des ouvertures.
-- **Ruisseaux** : buffer 2 m, penalite x6
-- **Autoroutes/voies ferrees** : infranchissables.
+- **Rivières** : buffer 5 m, cout infranchissable (1e6). Les ponts et les sentiers qui les traversent creent des ouvertures.
+- **Ruisseaux** : buffer 2 m, penalite x2
+- **Autoroutes et voies rapides** : infranchissables.
+- **Falaises** (`natural=cliff`) et **lacs** : infranchissables, sauf là où passe un sentier connu.
 
 
 ## Paramètres configurables
@@ -228,5 +224,5 @@ Tous les paramètres sont centralisés dans `backend/alpineroute/config.py` :
 
 ## Limites
 
-- **Pas de détection de crevasses** : le masque RGI donne les contours glaciaires mais pas la structure interne.
+- **Pas de détection de crevasses** : le masque donne les contours glaciaires mais pas la structure interne.
 - **Radiation simplifiee** : le modèle calcule l'irradiance directe mais pas la diffuse (ciel couvert, réflexions). Suffisant pour discriminer faces exposées/ombres en haute montagne.
