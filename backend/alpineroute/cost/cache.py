@@ -16,6 +16,7 @@ from alpineroute.config import (
     COST_CACHE_DIR, COST_CACHE_MAX_AGE_DAYS, COST_CACHE_VERSION, COST_CACHE_MAX_MB,
     WFS_TYPENAME, WORLDCOVER_URL_PATTERN, COPERNICUS_S3_BASE, RGI_DIR,
 )
+from alpineroute.dem.edition import signature as edition_signature
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +26,7 @@ def _sources_signature():
     rgi = ""
     if os.path.isdir(RGI_DIR):
         rgi = ",".join(sorted(f for _, _, fs in os.walk(RGI_DIR) for f in fs if f.endswith(".shp")))
-    return f"{WFS_TYPENAME}|{COPERNICUS_S3_BASE}|{WORLDCOVER_URL_PATTERN}|{rgi}"
+    return f"{edition_signature()}|{WFS_TYPENAME}|{COPERNICUS_S3_BASE}|{WORLDCOVER_URL_PATTERN}|{rgi}"
 
 
 def cost_cache_key(bbox_l93, resolution, month, acclimatized=True):

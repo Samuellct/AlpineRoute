@@ -93,7 +93,87 @@ def test_cliff_open_under_trail(osm_edition, fake_transform):
     assert masks["barrier_mask"][10, 10]
 
 
-# ---- extraction OSM ----
+# ---- MNT de l'edition ----
+
+@pytest.fixture
+def mnt_edition(edition_dir):
+    """2 x 1 dalles en pente reguliere vers l'est (1001 et 1002), 1003 sans lidar."""
+    import rasterio
+    from rasterio.transform import from_origin
+    d = edition_dir / "v1" / "mnt"
+    d.mkdir(parents=True)
+    keys = ["1001-6542", "1002-6542"]
+    for n, k in enumerate(keys):
+        z = np.broadcast_to(2000 + 0.5 * (np.arange(1000) + 1000 * n), (1000, 1000)).astype(np.float32)
+        slope = np.full((1000, 1000), 26.5, np.float32)
+        layers = {"dem": z, "slope": edition.encode_slope(slope),
+                  "aspect": edition.encode_aspect(np.full_like(slope, 270), slope)}
+        for name, a in layers.items():
+            with rasterio.open(d / f"{k}_{name}.tif", "w", driver="GTiff", width=1000, height=1000, count=1,
+                               dtype=a.dtype, crs="EPSG:2154",
+                               transform=from_origin(int(k[:4]) * 1000, 6542000, 1, 1)) as ds:
+                ds.write(a, 1)
+    (edition_dir / "v1" / "manifest.json").write_text(json.dumps(
+        {"mnt": {"bbox_l93": [1001000, 6541000, 1004000, 6542000], "tiles": dict.fromkeys(keys, "2025-06-13Z")}}))
+    (edition_dir / "current.txt").write_text("v1")
+    return edition_dir
+
+
+def _b(x0, y0, x1, y1):
+    return {"xmin": x0, "ymin": y0, "xmax": x1, "ymax": y1}
+
+
+def test_terrain_across_tiles(mnt_edition):
+    r = edition.read_terrain(_b(1001900, 6541200, 1002100, 6541300), 1.0)
+    assert r["dem"].shape == (100, 200)
+    assert np.allclose(r["dem"][0], 2000 + 0.5 * np.arange(900, 1100))
+    assert (r["transform"].c, r["transform"].f) == (1001900, 6541300)
+    assert np.all(r["slope"] == 26.5) and np.all(r["aspect"] == 270)
+
+
+def test_terrain_coarser_is_mean(mnt_edition):
+    r = edition.read_terrain(_b(1001000, 6541000, 1002000, 6542000), 5.0)
+    assert r["dem"].shape == (200, 200) and r["slope"] is None
+    assert r["dem"][0, 0] == pytest.approx(2001.0)
+
+
+def test_terrain_tile_without_lidar_is_nodata(mnt_edition):
+    r = edition.read_terrain(_b(1002000, 6541000, 1004000, 6542000), 2.0)
+    assert np.all(r["dem"][:, 500:] == -9999) and np.all(r["dem"][:, :500] > 0)
+
+
+@pytest.mark.parametrize("bbox,res", [
+    (_b(1000000, 6541000, 1002000, 6542000), 1.0),   # deborde
+    (_b(1001000, 6541000, 1002000, 6542000), 0.5),   # plus fin que l'edition
+    (_b(1003000, 6541000, 1004000, 6542000), 1.0),   # que du vide
+])
+def test_terrain_left_to_ign(mnt_edition, bbox, res):
+    assert edition.read_terrain(bbox, res) is None
+
+
+def test_clamp_bbox(mnt_edition):
+    from alpineroute.utils import l93_to_wgs84
+    inside = [l93_to_wgs84(x, 6541500)[::-1] for x in (1001500, 1002500)]
+    big = {"bbox_l93": _b(997000, 6537000, 1007000, 6546000), "bbox_wgs84": {}}
+    assert edition.clamp_bbox(big, *inside, 1.0)["bbox_l93"] == _b(1001000, 6541000, 1004000, 6542000)
+    assert edition.clamp_bbox(big, *inside, 0.5) is big
+    assert edition.clamp_bbox(big, inside[0], (46.5, 6.0), 1.0) is big
+
+
+def test_pipeline_no_ign_call(mnt_edition):
+    # reseau coupe par conftest, et get_dem interdit : le relief vient de l'edition
+    from unittest.mock import patch
+    from alpineroute import pipeline
+    from tests._synth import fake_req
+    ctx = pipeline.Ctx(req=fake_req(), start=None, end=None, profile=None, max_diff=None,
+                       progress=pipeline.ProgressReporter())
+    with patch.object(pipeline, "get_dem", side_effect=AssertionError("appel IGN")):
+        relief, info = pipeline._load_dem(ctx, _b(1001000, 6541000, 1002000, 6542000), {})
+    assert relief["slope"] is not None or ctx.req.resolution != 1.0
+    assert info["source"] == "lidar_hd"
+
+
+# ---- construction (scripts) ----
 
 def _script(name):
     import importlib
@@ -104,6 +184,48 @@ def _script(name):
         sys.path.insert(0, p)
     return importlib.import_module(name)
 
+
+def test_to_1m_half_pixel():
+    # plan incline : les centres IGN tombent sur les metres ronds, ceux de sortie sur les demis
+    be = _script("build_edition")
+    col = np.arange(be.RAW + 1) * 0.5
+    raw = np.broadcast_to(col[:-1], (be.RAW, be.RAW)).astype(np.float32)
+    nxt = np.full((be.RAW, be.RAW), col[-1], np.float32)
+    out = be.to_1m(raw, nxt, raw, nxt)
+    assert np.allclose(out[0], np.arange(1000) + 0.5)
+    lone = be.to_1m(raw, None, None, None)      # bord du lidar : pas de trou
+    assert np.all(lone != -9999) and np.allclose(lone[0, :-1], np.arange(999) + 0.5)
+
+
+def test_manifest_verify_and_activate(tmp_path):
+    from unittest.mock import patch
+    ed = _script("_edition")
+    with patch.object(ed, "EDITION_DIR", str(tmp_path)):
+        f = tmp_path / "v9" / "osm" / "a.txt"
+        f.parent.mkdir(parents=True)
+        f.write_text("ok")
+        ed.write_component("v9", "osm", {"date_osm": "2026-12-23"}, ["osm/a.txt"])
+        assert ed.verify("v9") == []
+        ed.activate("v9")
+        assert (tmp_path / "current.txt").read_text().strip() == "v9"
+        f.write_text("abime")
+        assert ed.verify("v9") == ["osm: osm/a.txt"]
+        with pytest.raises(SystemExit):
+            ed.activate("v9")
+
+
+def test_check_lists_reedited_tiles(tmp_path, capsys):
+    from unittest.mock import patch
+    ed, be = _script("_edition"), _script("build_edition")
+    feat = lambda k, d: {"properties": {"coordonnees_nw": k, "date_edition": d}}  # noqa: E731
+    with patch.object(ed, "EDITION_DIR", str(tmp_path)):
+        ed.write_component("v9", "mnt", {"bbox_l93": [0, 0, 1, 1], "tiles": {"a": "2024", "b": "2024"}}, [])
+        with patch.object(be.download, "discover_tiles", return_value=[feat("a", "2024"), feat("b", "2026")]):
+            assert be.check("v9") == [("b", "2024", "2026")]
+    assert "1 dalle(s)" in capsys.readouterr().out
+
+
+# ---- extraction OSM ----
 
 def test_osm_underground_ways_skipped():
     bo = pytest.importorskip("osmium") and _script("build_osm")

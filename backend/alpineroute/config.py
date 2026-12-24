@@ -13,7 +13,7 @@ COST_CACHE_DIR = os.path.join(CACHE_DIR, "cost")     # surfaces de cout serialis
 COST_CACHE_MAX_AGE_DAYS = 90    # TTL cache en jours
 # plafond disque du cache de cout (Mo), eviction LRU au-dela ; 171 a 437 Mo par grosse entree
 COST_CACHE_MAX_MB = int(os.environ.get("ALPINEROUTE_COST_CACHE_MAX_MB", "5000"))
-COST_CACHE_VERSION = "2.0.6"    # bump pour invalider les anciens caches
+COST_CACHE_VERSION = "2.4.0"    # bump pour invalider les anciens caches
 # donnees preparees sur le PC et datees (cf backend/scripts/build_*.py), lecture seule
 EDITION_DIR = os.environ.get("ALPINEROUTE_EDITION_DIR", os.path.join(DATA_DIR, "edition"))
 RGI_DIR = os.path.join(DATA_DIR, "rgi")         # shapefiles glaciers RGI 7.0
@@ -58,6 +58,9 @@ BBOX_ALIGN_M = 1000        # aligner sur les dalles IGN (1km)
 TOBLER_BASE_SPEED_KMH = 6.0    # vitesse max de la fct Tobler (terrain plat)
 TOBLER_OPTIMAL_GRADIENT = 0.05  # pente optimale legere descente (~3 deg)
 GRADIENT_CLIP = 10.0  # |gradient| max avant Tobler
+
+# ---- pente ----
+SLOPE_SMOOTH_M = 2.0            # sigma du lissage du MNT avant la pente (m)
 
 # ---- cost function : penalite progressive pour les pentes ----
 STEEP_ONSET_DEG = 35          # deg debut penalite

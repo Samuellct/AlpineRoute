@@ -52,3 +52,16 @@ class TestRoughness:
         center = rough[5:25, 5:25]
         valid = center != NODATA_VALUE
         assert np.mean(center[valid]) > 1.0
+
+
+def test_smoothing_ignores_nodata_and_calms_noise():
+    from alpineroute.dem.terrain import smooth_dem
+    rng = np.random.default_rng(1)
+    dem = (2000 + rng.normal(0, 1, (60, 60))).astype(np.float32)
+    dem[:, 30:] = -9999.0
+    z = smooth_dem(dem, 1.0)
+    assert np.isnan(z[:, 30:]).all()
+    assert abs(np.nanmean(z) - 2000) < 0.2 and np.nanstd(z) < 0.4
+    s, _ = compute_slope_aspect(dem, 1.0)
+    assert np.median(s[5:-5, 5:25]) < 15   # brut : 40 deg et plus
+    assert np.allclose(smooth_dem(dem, 5.0)[:, :30], dem[:, :30])   # 5 m : rien a lisser

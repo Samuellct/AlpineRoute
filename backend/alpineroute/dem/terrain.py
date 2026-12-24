@@ -1,24 +1,42 @@
 # analyse terrain : pente, aspect, rugosite
 
 import numpy as np
-from scipy.ndimage import convolve
+from scipy.ndimage import convolve, gaussian_filter
 import logging
 
-from alpineroute.config import NODATA_VALUE
+from alpineroute.config import NODATA_VALUE, SLOPE_SMOOTH_M
 from alpineroute.utils import make_nodata_mask
 
 logger = logging.getLogger(__name__)
+
+SMOOTH_TRUNCATE = 4.0   # portee du noyau en sigmas, sert aussi a la marge des tuiles de l'edition
+
+
+# -- lissage --
+
+def smooth_dem(dem, resolution, sigma_m=SLOPE_SMOOTH_M):
+    """Gaussienne de sigma_m metres, les px sans donnee ne comptent pas (NaN en sortie).
+    Une pente brute a 1 m voit chaque bloc : versants entiers infranchissables a tort."""
+    nodata = (dem == NODATA_VALUE) | np.isnan(dem)
+    z = np.where(nodata, 0.0, dem).astype(np.float64)
+    sigma = sigma_m / resolution
+    if sigma >= 0.5:      # en dessous le noyau tient dans 1 px, rien a lisser
+        z = gaussian_filter(z, sigma, mode="nearest", truncate=SMOOTH_TRUNCATE)
+        if nodata.any():
+            w = gaussian_filter((~nodata).astype(np.float64), sigma, mode="nearest",
+                                truncate=SMOOTH_TRUNCATE)
+            z = z / np.maximum(w, 1e-6)
+    z[nodata] = np.nan
+    return z
 
 
 # -- pente/aspect (Horn) --
 
 def compute_slope_aspect(dem, resolution):
-    """Calcule pente (deg) et aspect (deg, 0=N clockwise) via Horn kernels."""
+    """Pente (deg) et aspect (deg, 0=N clockwise) via Horn kernels, sur MNT lisse."""
     res = resolution
 
-    work = dem.astype(np.float64)
-    nodata_base = (dem == NODATA_VALUE) | np.isnan(dem)
-    work[nodata_base] = np.nan
+    work = smooth_dem(dem, res)
 
     padded = np.pad(work, 1, mode='reflect')
 

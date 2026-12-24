@@ -6,8 +6,13 @@ import hashlib
 import json
 import os
 
-from alpineroute.config import EDITION_DIR
-from alpineroute.utils import DataNotFoundError, l93_to_wgs84
+import numpy as np
+import rasterio
+from rasterio.transform import from_origin
+from rasterio.windows import Window
+
+from alpineroute.config import EDITION_DIR, NODATA_VALUE
+from alpineroute.utils import DataNotFoundError, l93_to_wgs84, wgs84_to_l93
 
 _cache = {"key": None, "dir": None, "manifest": None, "sig": None}
 
@@ -67,3 +72,105 @@ def read_vector(name, rel, bbox_l93):
         raise DataNotFoundError(f"emprise hors de l'edition ({name})")
     b = bbox_l93
     return gpd.read_file(file_path(rel), bbox=(b["xmin"], b["ymin"], b["xmax"], b["ymax"]))
+
+
+# --- MNT, pente, exposition : tuiles de 1 km a 1 m, nommees par leur coin NW comme l'IGN ---
+
+MNT_RES = 1
+SLOPE_STEP = 0.5       # deg par unite, uint8
+ASPECT_STEP = 1.5
+ASPECT_FLAT = 254
+U8_NODATA = 255
+
+
+def encode_slope(slope):
+    out = np.round(np.clip(slope, 0, 90) / SLOPE_STEP).astype(np.uint8)
+    out[slope == NODATA_VALUE] = U8_NODATA
+    return out
+
+
+def encode_aspect(aspect, slope):
+    out = (np.round(np.clip(aspect, 0, 360) / ASPECT_STEP) % 240).astype(np.uint8)
+    out[aspect == NODATA_VALUE] = ASPECT_FLAT
+    out[slope == NODATA_VALUE] = U8_NODATA
+    return out
+
+
+def _decode(u8, step):
+    out = u8.astype(np.float32) * step
+    out[u8 >= ASPECT_FLAT] = NODATA_VALUE
+    return out
+
+
+def _inside_mnt(b):
+    c = component("mnt")
+    if c is None:
+        return False
+    p = c["bbox_l93"]
+    return p[0] <= b["xmin"] and p[1] <= b["ymin"] and b["xmax"] <= p[2] and b["ymax"] <= p[3]
+
+
+def clamp_bbox(bboxes, start, end, resolution):
+    """Depart et arrivee (lat, lon) dans l'edition : la marge s'arrete au bord du perimetre,
+    sinon quelques km de trop feraient tout repasser par l'IGN. Sinon bboxes inchange."""
+    c = component("mnt")
+    if c is None or resolution < MNT_RES:
+        return bboxes
+    x0, y0, x1, y1 = c["bbox_l93"]
+    for lat, lon in (start, end):
+        x, y = wgs84_to_l93(lon, lat)
+        if not (x0 < x < x1 and y0 < y < y1):
+            return bboxes
+    b = bboxes["bbox_l93"]
+    b = {"xmin": max(b["xmin"], x0), "ymin": max(b["ymin"], y0),
+         "xmax": min(b["xmax"], x1), "ymax": min(b["ymax"], y1)}
+    lon0, lat0 = l93_to_wgs84(b["xmin"], b["ymin"])
+    lon1, lat1 = l93_to_wgs84(b["xmax"], b["ymax"])
+    return {"bbox_l93": b, "bbox_wgs84": {"lon_min": lon0, "lat_min": lat0,
+                                          "lon_max": lon1, "lat_max": lat1}}
+
+
+def _read_layer(layer, b, keys, fill, dtype):
+    out = np.full((b["ymax"] - b["ymin"], b["xmax"] - b["xmin"]), fill, dtype=dtype)
+    for key in keys:
+        tx, ty = (int(v) * 1000 for v in key.split("-"))
+        x0, x1 = max(tx, b["xmin"]), min(tx + 1000, b["xmax"])
+        y0, y1 = max(ty - 1000, b["ymin"]), min(ty, b["ymax"])
+        with rasterio.open(file_path(f"mnt/{key}_{layer}.tif")) as ds:
+            win = Window(x0 - tx, ty - y1, x1 - x0, y1 - y0)
+            out[b["ymax"] - y1:b["ymax"] - y0, x0 - b["xmin"]:x1 - b["xmin"]] = ds.read(1, window=win)
+    return out
+
+
+def _block_mean(dem, k):
+    h, w = dem.shape[0] // k, dem.shape[1] // k
+    a = dem[:h * k, :w * k].reshape(h, k, w, k)
+    ok = a != NODATA_VALUE
+    n = ok.sum(axis=(1, 3))
+    total = np.where(ok, a, 0.0).sum(axis=(1, 3), dtype=np.float64)
+    return np.where(n > 0, total / np.maximum(n, 1), NODATA_VALUE).astype(np.float32)
+
+
+def read_terrain(bbox_l93, resolution):
+    """MNT de l'edition sur la bbox, sans reseau. None si pas couvert (la voie IGN prend le relais).
+    -> dict dem, transform, slope, aspect (les deux derniers None si resolution > 1 m)."""
+    k = int(resolution)
+    if k < MNT_RES or k != resolution or not _inside_mnt(bbox_l93):
+        return None
+    b = {n: int(v) for n, v in bbox_l93.items()}
+    if any(b[n] != bbox_l93[n] for n in b):
+        return None
+    have = component("mnt")["tiles"]
+    keys = [f"{x:04d}-{y:04d}"
+            for x in range(b["xmin"] // 1000, -(-b["xmax"] // 1000))
+            for y in range(b["ymin"] // 1000 + 1, -(-b["ymax"] // 1000) + 1)]
+    keys = [key for key in keys if key in have]   # les absentes : pas de Lidar HD a cet endroit
+    if not keys:
+        return None
+    dem = _read_layer("dem", b, keys, NODATA_VALUE, np.float32)
+    transform = from_origin(b["xmin"], b["ymax"], resolution, resolution)
+    if k > 1:
+        return {"dem": _block_mean(dem, k), "transform": transform, "slope": None, "aspect": None}
+    return {"dem": dem, "transform": transform,
+            "slope": _decode(_read_layer("slope", b, keys, U8_NODATA, np.uint8), SLOPE_STEP),
+            "aspect": _decode(_read_layer("aspect", b, keys, U8_NODATA, np.uint8), ASPECT_STEP)}

@@ -25,6 +25,7 @@ from alpineroute.utils import (
     GridTooLargeError, RouteNotFoundError,
 )
 from alpineroute.dem.download import get_dem, read_dem_source
+from alpineroute.dem.edition import clamp_bbox, read_terrain
 from alpineroute.dem.terrain import compute_slope_aspect, compute_roughness
 from alpineroute.cost.landcover import get_landcover_cost
 from alpineroute.cost.glacier import get_glacier_mask
@@ -827,6 +828,11 @@ def _terrain_from_cache(ctx, cached, cache_key):
 def _load_dem(ctx, bbox_l93, bbox_wgs84):
     req = ctx.req
     ctx.progress("dem", 0)
+    ready = read_terrain(bbox_l93, req.resolution)
+    if ready is not None:
+        ctx.progress("dem", 1.0)
+        logger.info("MNT de l'edition: %s (%.1f MP)", ready["dem"].shape, ready["dem"].size / 1e6)
+        return ready, {"source": "lidar_hd", "native_res_m": 1.0}
     dem_path = get_dem(bbox_l93, resolution=req.resolution,
                        progress_callback=ctx.progress.dem_callback(), bbox_wgs84=bbox_wgs84)
     ctx.progress("dem", 1.0)
@@ -834,7 +840,7 @@ def _load_dem(ctx, bbox_l93, bbox_wgs84):
     dem_info = read_dem_source(dem_path)
     logger.info("MNT chargé: %s (%.1f MP), source %s", dem.shape, dem.size / 1e6, dem_info["source"])
     _check_grid(dem.size, req.resolution, getattr(req, "anisotropic", False), estimated=False)
-    return dem, transform, dem_info
+    return {"dem": dem, "transform": transform, "slope": None, "aspect": None}, dem_info
 
 
 def _glacier_layer(ctx, bbox_l93, transform, shape):
@@ -855,10 +861,13 @@ def _terrain_from_scratch(ctx, bbox_l93, bbox_wgs84, cache_key):
     sont chargees ici aussi car une couche en panne interdit l'ecriture du cache."""
     req = ctx.req
     logger.info("cost cache miss: key=%s, calcul complet", cache_key)
-    dem, transform, dem_info = _load_dem(ctx, bbox_l93, bbox_wgs84)
+    relief, dem_info = _load_dem(ctx, bbox_l93, bbox_wgs84)
+    dem, transform = relief["dem"], relief["transform"]
 
     ctx.progress("terrain", 0)
-    slope, aspect = compute_slope_aspect(dem, req.resolution)
+    slope, aspect = relief["slope"], relief["aspect"]
+    if slope is None:
+        slope, aspect = compute_slope_aspect(dem, req.resolution)
     ctx.progress("terrain", 0.7)
     roughness = compute_roughness(dem)
     ctx.progress("terrain", 1.0)
@@ -1218,6 +1227,7 @@ def _raster_route(ctx, plan, layers_out=None):
     req = ctx.req
     ctx.progress("bbox")
     raster_start, raster_end, bboxes = _raster_endpoints(ctx, plan)
+    bboxes = clamp_bbox(bboxes, raster_start, raster_end, req.resolution)
     logger.info("bbox L93: %s", bboxes["bbox_l93"])
     terrain = build_terrain(ctx, bboxes["bbox_l93"], bboxes["bbox_wgs84"])
     cost = build_cost(ctx, terrain)

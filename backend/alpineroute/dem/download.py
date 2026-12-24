@@ -27,6 +27,8 @@ logger = logging.getLogger(__name__)
 
 
 # --- WFS discovery ---
+WFS_PAGE = 500
+
 def discover_tiles(bbox_l93, resolution=1.0):
     """Interroge le WFS metadonnees Lidar HD : dalles qui intersectent la bbox.
     Retourne la liste de features GeoJSON, une par dalle (coordonnees_nw)."""
@@ -43,16 +45,21 @@ def discover_tiles(bbox_l93, resolution=1.0):
         "TYPENAMES": WFS_TYPENAME,
         "OUTPUTFORMAT": "application/json",
         "BBOX": f"{bbox_str},EPSG:2154",
-        "COUNT": "500",
+        "COUNT": str(WFS_PAGE),
     }
 
     logger.info("WFS query bbox L93: %s", bbox_str)
     # toute panne du WFS = erreur typee ; pas de repli ici (zone peut-etre couverte)
     try:
         with httpx.Client(timeout=HTTP_TIMEOUT, headers=HEADERS) as client:
-            resp = client.get(WFS_URL, params=params)
-            resp.raise_for_status()
-        features = resp.json()["features"]
+            features = []
+            while True:   # au-dela de WFS_PAGE dalles la reponse est tronquee sans le dire
+                resp = client.get(WFS_URL, params={**params, "STARTINDEX": str(len(features))})
+                resp.raise_for_status()
+                page = resp.json()["features"]
+                features += page
+                if len(page) < WFS_PAGE:
+                    break
     except httpx.HTTPStatusError as e:
         logger.warning("WFS lidar HTTP %d: %s", e.response.status_code, e.response.text[:300])
         raise DownloadError(f"WFS Lidar HD: HTTP {e.response.status_code}", code="dem_unavailable")
