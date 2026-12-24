@@ -60,7 +60,7 @@ const defaultParams: RouteParams = {
   resolution: 1.0,
   month: 7,
   acclimatized: true,
-  n_alternatives: 0,
+  n_alternatives: 2,
   anisotropic: false,
 }
 

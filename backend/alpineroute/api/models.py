@@ -6,7 +6,7 @@ from typing import Optional
 
 from alpineroute.config import (
     VALID_LAT_RANGE, VALID_LON_RANGE, VALID_RESOLUTIONS,
-    MAX_ALTERNATIVE_ROUTES, ZONE_TYPES,
+    DEFAULT_ALTERNATIVE_ROUTES, MAX_ALTERNATIVE_ROUTES, ZONE_TYPES,
 )
 
 
@@ -32,7 +32,7 @@ class RouteRequest(BaseModel):
     resolution: float = 1.0
     month: int = 7
     acclimatized: bool = True
-    n_alternatives: int = 0
+    n_alternatives: int = DEFAULT_ALTERNATIVE_ROUTES
     anisotropic: bool = False
     profile: HikerProfile = HikerProfile()
     save: bool = True

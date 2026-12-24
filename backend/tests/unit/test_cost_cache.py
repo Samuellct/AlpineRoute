@@ -202,8 +202,8 @@ def test_hit_trail_altitude_uses_acclimatized(tmp_path, _no_cost_cache):
 
 # ---- plafond en octets, eviction LRU ----
 
-def _entry(seed, shape=(200, 200)):
-    # donnees aleatoires = peu compressibles, ~0,4 Mo par entree
+def _entry(seed, shape=(180, 180)):
+    # pas de compression : 14 octets par px, ~0,45 Mo par entree
     rng = np.random.default_rng(seed)
     return {
         "cached_base": rng.random(shape).astype(np.float32) + 1.0,

@@ -175,3 +175,23 @@ class TestRadiationCacheCap:
         os.utime(path, (1, 1))
         assert rad.load_horizon_cache(bbox, 5.0) is not None
         assert os.path.getmtime(path) > 1000
+
+
+def test_horizons_match_direct_arctan():
+    # ancienne version : une arctangente par distance. TODO: virer qd la radiation sort du cout
+    import math
+    rng = np.random.default_rng(3)
+    dem = (np.cumsum(rng.normal(0, 4, (90, 110)), axis=0) + 2500).astype(np.float32)
+    dem[40:44, 50:55] = np.nan
+    got = compute_horizon_angles(dem, 5.0, n_azimuths=12)
+    H, W = dem.shape
+    for ai in range(12):
+        az = math.radians(ai * 30.0)
+        ref = np.zeros((H, W))
+        for d in (1, 2, 3, 5, 8, 13, 20, 32, 50, 80, 130, 200, 320, 500, 800):
+            sx, sy = int(round(math.sin(az) * d)), int(round(-math.cos(az) * d))
+            rr, cc = np.mgrid[0:H, 0:W]
+            ok = (rr + sy >= 0) & (rr + sy < H) & (cc + sx >= 0) & (cc + sx < W)
+            dz = dem[(rr + sy)[ok], (cc + sx)[ok]] - dem[ok]
+            ref[ok] = np.fmax(ref[ok], np.degrees(np.arctan2(dz, math.hypot(sx, sy) * 5.0)))
+        assert np.abs(got[ai] - ref).max() < 1e-4

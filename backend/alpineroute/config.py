@@ -103,6 +103,7 @@ RADIATION_CACHE_DIR = os.path.join(CACHE_DIR, "radiation")  # horizons + radiati
 # plafond disque (Mo), eviction LRU au-dela ; un horizon pese 0,4 a 0,6 Go a 5 m
 RADIATION_CACHE_MAX_MB = int(os.environ.get("ALPINEROUTE_RADIATION_CACHE_MAX_MB", "5000"))
 RADIATION_N_AZIMUTHS = 36           # 36 directions = 10 deg par pas
+RADIATION_THREADS = 2               # fils pour les horizons, par calcul
 RADIATION_DEM_RESOLUTION = 5.0      # resolution reduite pour les horizons
 RADIATION_TIME_STEP_H = 0.5         # pas de temps integration journaliere (30 min)
 RADIATION_HORIZON_MAX_DIST_M = 5000  # portee max calcul ombres (m)
@@ -222,6 +223,7 @@ MAX_ROUTE_POINTS_API = 5000  # sous-echantillonnage si plus
 PENALTY_MULTIPLIER = 5.0        # facteur penalite sur le chemin optimal
 PENALTY_BUFFER_PX = 15          # minimum garanti en px
 PENALTY_BUFFER_M = 50           # buffer minimum en m
+DEFAULT_ALTERNATIVE_ROUTES = 2  # sans demande explicite
 MAX_ALTERNATIVE_ROUTES = 5      # max pour l'API
 
 # ---- zones utilisateur ----

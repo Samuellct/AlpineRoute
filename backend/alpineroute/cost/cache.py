@@ -100,7 +100,8 @@ def save_cost_cache(cache_key, cached_base, slope_deg, dem, glacier_mask,
         # glacier_mask peut etre None
         gl = glacier_mask if glacier_mask is not None else np.zeros(dem.shape, dtype=bool)
 
-        np.savez_compressed(
+        # pas de compression : 0,3 s au lieu de 8, pour ~2 fois plus de disque
+        np.savez(
             npz_path,
             cached_base=cached_base.astype(np.float32),
             slope_deg=slope_deg.astype(np.float32),

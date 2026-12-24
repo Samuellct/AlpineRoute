@@ -7,6 +7,7 @@ import zipfile
 import hashlib
 import logging
 import math
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 from scipy.ndimage import zoom
@@ -15,6 +16,7 @@ from alpineroute.config import (
     RADIATION_CACHE_DIR,
     RADIATION_CACHE_MAX_MB,
     RADIATION_N_AZIMUTHS,
+    RADIATION_THREADS,
     RADIATION_DEM_RESOLUTION,
     RADIATION_TIME_STEP_H,
     RADIATION_HORIZON_MAX_DIST_M,
@@ -83,57 +85,32 @@ def compute_horizon_angles(dem, resolution, n_azimuths=36):
     Retourne array (n_azimuths, H, W) en degres."""
     H, W = dem.shape
     horizons = np.zeros((n_azimuths, H, W), dtype=np.float32)
-    azimuths = np.linspace(0, 360, n_azimuths, endpoint=False)
 
     # distances en pixels (espacement logarithmique)
     max_px = int(RADIATION_HORIZON_MAX_DIST_M / resolution)
     distances = [1, 2, 3, 5, 8, 13, 20, 32, 50, 80, 130, 200, 320, 500, 800]
-    distances = [d for d in distances if d <= max_px]
-    if not distances:
-        distances = [1]
+    distances = [d for d in distances if d <= max_px] or [1]
 
-    for ai, az in enumerate(azimuths):
-        az_rad = math.radians(az)
+    def one(ai):
+        az = math.radians(ai * 360.0 / n_azimuths)
         # direction: dx=sin(az), dy=-cos(az) car y pointe vers le sud en raster
-        dx = math.sin(az_rad)
-        dy = -math.cos(az_rad)
-
-        max_angle = np.full((H, W), -90.0, dtype=np.float32)
-
+        dx, dy = math.sin(az), -math.cos(az)
+        # on garde la plus grande tangente, une seule arctangente a la fin (elle est monotone)
+        best = np.zeros((H, W), dtype=np.float32)
         for d in distances:
-            # shift en pixels entiers (arrondi au plus proche)
-            shift_x = int(round(dx * d))
-            shift_y = int(round(dy * d))
-            if shift_x == 0 and shift_y == 0:
+            sx, sy = int(round(dx * d)), int(round(dy * d))
+            if (sx == 0 and sy == 0) or abs(sx) >= W or abs(sy) >= H:
                 continue
+            dist_m = math.sqrt(sx * sx + sy * sy) * resolution
+            here = np.s_[max(0, -sy):H - max(0, sy), max(0, -sx):W - max(0, sx)]
+            there = np.s_[max(0, sy):H - max(0, -sy), max(0, sx):W - max(0, -sx)]
+            t = (dem[there] - dem[here]) / np.float32(dist_m)
+            np.fmax(best[here], t, out=best[here])   # fmax : un NaN ne gagne jamais
+        horizons[ai] = np.degrees(np.arctan(best))
 
-            dist_m = math.sqrt(shift_x**2 + shift_y**2) * resolution
-
-            # decaler le MNT: shifted[r,c] = dem[r+shift_y, c+shift_x]
-            # (on veut l'altitude du point distant dans la direction az)
-            shifted = np.full_like(dem, np.nan)
-            src_y0 = max(0, shift_y)
-            src_y1 = H - max(0, -shift_y)
-            src_x0 = max(0, shift_x)
-            src_x1 = W - max(0, -shift_x)
-            dst_y0 = max(0, -shift_y)
-            dst_y1 = H - max(0, shift_y)
-            dst_x0 = max(0, -shift_x)
-            dst_x1 = W - max(0, shift_x)
-
-            if src_y1 <= src_y0 or src_x1 <= src_x0:
-                continue
-
-            shifted[dst_y0:dst_y1, dst_x0:dst_x1] = dem[src_y0:src_y1, src_x0:src_x1]
-
-            # angle d'elevation vers le point distant
-            dz = shifted - dem
-            angle = np.degrees(np.arctan2(dz, dist_m))
-            valid = ~np.isnan(shifted)
-            max_angle = np.where(valid & (angle > max_angle), angle, max_angle)
-
-        horizons[ai] = np.maximum(max_angle, 0.0)
-
+    # numpy relache le GIL, chaque azimut ecrit dans sa tranche
+    with ThreadPoolExecutor(max_workers=RADIATION_THREADS) as ex:
+        list(ex.map(one, range(n_azimuths)))
     return horizons
 
 
@@ -276,9 +253,9 @@ def _load_npz(path, key):
 
 
 def _save_npz(path, key, arr):
-    """Sauvegarde un array en npz compresse."""
+    """Sauvegarde un array en npz, sans compression (15 s d'ecriture pour un horizon sinon)."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    np.savez_compressed(path, **{key: arr})
+    np.savez(path, **{key: arr})
     _evict_lru(keep=path)
 
 

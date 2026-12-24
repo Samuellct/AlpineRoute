@@ -139,3 +139,29 @@ def test_wall_between_points_is_no_route():
     cost[:, 10] = np.inf
     with pytest.raises(RouteNotFoundError):
         run_pathfinding(cost, (0, 0), (19, 19))
+
+
+def test_corridor_matches_disk_dilation():
+    # l'ancienne penalite dilatait toute la grille avec un disque : meme masque exige
+    from scipy.ndimage import binary_dilation
+    from skimage.morphology import disk
+    from alpineroute.routing.pathfinding import _corridor
+    rng = np.random.default_rng(4)
+    for buf in (1, 15, 25):
+        # marche au hasard qui longe les bords
+        path = np.clip(np.cumsum(rng.integers(-1, 2, (300, 2)), axis=0), 0, [79, 119])
+        full = np.zeros((80, 120), bool)
+        full[path[:, 0], path[:, 1]] = True
+        got = np.zeros_like(full)
+        win, near = _corridor(path, full.shape, buf)
+        got[win] = near
+        assert np.array_equal(got, binary_dilation(full, structure=disk(buf)))
+
+
+def test_penalty_leaves_nodata_and_far_pixels():
+    from alpineroute.routing.pathfinding import _apply_penalty
+    cost = np.ones((60, 60))
+    cost[30, 31] = np.inf
+    _apply_penalty(cost, np.array([[30, 30], [30, 32]]), multiplier=5.0, buffer_px=3)
+    assert np.isinf(cost[30, 31])
+    assert cost[30, 30] == 5.0 and cost[0, 0] == 1.0

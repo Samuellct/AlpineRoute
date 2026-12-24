@@ -5,10 +5,9 @@ import time
 import logging
 import numpy as np
 from skimage.graph import route_through_array
-from scipy.ndimage import binary_dilation
+from scipy.ndimage import distance_transform_edt
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra as sp_dijkstra
-from skimage.morphology import disk
 
 from alpineroute.config import (
     NODATA_VALUE, COST_NODATA_VALUE,
@@ -59,6 +58,17 @@ def run_pathfinding(cost, start_rc, end_rc):
     return path_coords, path_cost, dt
 
 
+def _corridor(path_coords, shape, buffer_px):
+    """Pixels a buffer_px ou moins du trajet. -> (fenetre, masque), la fenetre evite de balayer toute la grille."""
+    r, c = path_coords[:, 0], path_coords[:, 1]
+    r0, c0 = max(int(r.min()) - buffer_px, 0), max(int(c.min()) - buffer_px, 0)
+    r1 = min(int(r.max()) + buffer_px + 1, shape[0])
+    c1 = min(int(c.max()) + buffer_px + 1, shape[1])
+    off = np.ones((r1 - r0, c1 - c0), dtype=bool)
+    off[r - r0, c - c0] = False
+    return np.s_[r0:r1, c0:c1], distance_transform_edt(off) <= buffer_px
+
+
 def _apply_penalty(cost_grid, path_coords, multiplier=None, buffer_px=None,
                     resolution=None):
     """Penalise le corridor autour d'un trajet pour forcer des alternatives.
@@ -71,17 +81,10 @@ def _apply_penalty(cost_grid, path_coords, multiplier=None, buffer_px=None,
     if resolution is not None and resolution > 0:
         buffer_px = max(buffer_px, int(PENALTY_BUFFER_M / resolution))
 
-    mask = np.zeros(cost_grid.shape, dtype=bool)
-    rows, cols = path_coords[:, 0], path_coords[:, 1]
-    mask[rows, cols] = True
-
-    # dilater autour du trajet
-    struct = disk(buffer_px)
-    corridor = binary_dilation(mask, structure=struct)
-
+    win, corridor = _corridor(path_coords, cost_grid.shape, buffer_px)
+    sub = cost_grid[win]     # vue, on modifie la grille d'origine
     # pas de penalite sur nodata
-    valid = np.isfinite(cost_grid) & corridor
-    cost_grid[valid] *= multiplier
+    sub[corridor & np.isfinite(sub)] *= multiplier
 
 
 def run_pathfinding_alternatives(cost_grid, start_rc, end_rc, n_alt=3,
@@ -272,14 +275,9 @@ def _apply_penalty_sparse(w_arr, src_arr, dst_arr, path_coords, W,
         buffer_px = max(buffer_px, int(PENALTY_BUFFER_M / resolution))
 
     H = int(src_arr.max() // W) + 2  # approximation hauteur grille
-    mask = np.zeros(H * W, dtype=bool)
-    flat_idx = path_coords[:, 0] * W + path_coords[:, 1]
-    mask[flat_idx] = True
-
-    # dilater en 2D
-    mask_2d = mask[:H * W].reshape(H, W)
-    struct = disk(buffer_px)
-    corridor_2d = binary_dilation(mask_2d, structure=struct)
+    corridor_2d = np.zeros((H, W), dtype=bool)
+    win, near = _corridor(path_coords, (H, W), buffer_px)
+    corridor_2d[win] = near
     corridor_flat = corridor_2d.ravel()
 
     # penaliser les aretes dont src ou dst dans le corridor
