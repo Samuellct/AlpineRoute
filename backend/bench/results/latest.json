@@ -1,7 +1,7 @@
 {
  "meta": {
-  "date": "2026-12-24T16:22:07",
-  "code_hash": "ae63d594f9700745",
+  "date": "2026-12-24T18:16:18",
+  "code_hash": "f30638c396333593",
   "valhalla": "http://localhost:8012",
   "inject_z0": false,
   "edition": "eb057922de5d",
@@ -29,7 +29,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.1,
+   "calcul_s": 0.2,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -223,7 +223,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.2,
+   "calcul_s": 0.1,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -999,7 +999,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.1,
+   "calcul_s": 0.2,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1290,7 +1290,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 385.9,
+   "calcul_s": 14.0,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
@@ -1298,29 +1298,128 @@
     "isotropic_mode"
    ],
    "hors_profil": false,
-   "frechet_m": 717.994,
-   "hausdorff_m": 566.509,
-   "mean_route_to_ref_m": 72.51,
-   "precision_15m": 0.635,
-   "recall_15m": 0.722,
-   "precision_60m": 0.748,
-   "recall_60m": 0.832,
-   "len_route_m": 14610.058,
+   "frechet_m": 1630.492,
+   "hausdorff_m": 1228.029,
+   "mean_route_to_ref_m": 274.061,
+   "precision_15m": 0.418,
+   "recall_15m": 0.512,
+   "precision_60m": 0.458,
+   "recall_60m": 0.552,
+   "len_route_m": 16295.228,
    "len_ref_m": 13101.145,
-   "len_ratio": 1.115,
+   "len_ratio": 1.244,
    "passe": false,
    "invariants": [
     {
      "id": "I1",
      "ok": true,
-     "valeur": 2.9,
+     "valeur": 7.2,
      "seuil": 30.0
     },
     {
      "id": "I2",
      "ok": true,
      "valeur": [
-      0,
+      3,
+      3
+     ],
+     "seuil": 100.0
+    },
+    {
+     "id": "I3",
+     "ok": true,
+     "valeur": {
+      "absente": 0.0,
+      "nulle": 0.0,
+      "ecart_mnt_m": 0.0
+     },
+     "seuil": 5.0
+    },
+    {
+     "id": "I4",
+     "ok": false,
+     "valeur": {
+      "annonce": 3061,
+      "mnt": 2903
+     },
+     "seuil": 145
+    },
+    {
+     "id": "I5",
+     "ok": true,
+     "valeur": {
+      "suite_max_m": 19,
+      "total_m": 73,
+      "pente_max": 59
+     },
+     "seuil": {
+      "pente": 45.0,
+      "suite_m": 20.0
+     }
+    },
+    {
+     "id": "I6",
+     "ok": null,
+     "valeur": 15.9,
+     "seuil": "info"
+    },
+    {
+     "id": "I7",
+     "ok": true,
+     "valeur": 2.44,
+     "seuil": 3.0
+    }
+   ],
+   "dangereux": false,
+   "masque_m": 19,
+   "falaise_m": 2,
+   "raide_m": 680,
+   "ecart_raide_m": 1202,
+   "pire_cas_ok": false,
+   "dplus_route_m": 2903.368,
+   "dplus_ref_m": 2374.619,
+   "opt_gap": 1.368
+  },
+  {
+   "id": "REF-022",
+   "classe": "alpinisme",
+   "profil": {
+    "max_grade": 6,
+    "glacier": true,
+    "climbing": false
+   },
+   "bibliotheque": 5,
+   "calcul_s": 14.0,
+   "status": "ok",
+   "strategy": "raster",
+   "degraded": [],
+   "warnings": [
+    "isotropic_mode"
+   ],
+   "hors_profil": false,
+   "frechet_m": 1012.145,
+   "hausdorff_m": 1013.163,
+   "mean_route_to_ref_m": 405.299,
+   "precision_15m": 0.308,
+   "recall_15m": 0.393,
+   "precision_60m": 0.329,
+   "recall_60m": 0.422,
+   "len_route_m": 16506.76,
+   "len_ref_m": 12975.897,
+   "len_ratio": 1.272,
+   "passe": false,
+   "invariants": [
+    {
+     "id": "I1",
+     "ok": true,
+     "valeur": 7.2,
+     "seuil": 30.0
+    },
+    {
+     "id": "I2",
+     "ok": true,
+     "valeur": [
+      2,
       1
      ],
      "seuil": 100.0
@@ -1339,18 +1438,18 @@
      "id": "I4",
      "ok": false,
      "valeur": {
-      "annonce": 2687,
-      "mnt": 2425
+      "annonce": 3255,
+      "mnt": 3082
      },
-     "seuil": 121
+     "seuil": 154
     },
     {
      "id": "I5",
      "ok": true,
      "valeur": {
-      "suite_max_m": 5,
-      "total_m": 10,
-      "pente_max": 55
+      "suite_max_m": 19,
+      "total_m": 88,
+      "pente_max": 59
      },
      "seuil": {
       "pente": 45.0,
@@ -1360,124 +1459,25 @@
     {
      "id": "I6",
      "ok": null,
-     "valeur": 17.3,
+     "valeur": 20.9,
      "seuil": "info"
     },
     {
      "id": "I7",
      "ok": true,
-     "valeur": 2.19,
+     "valeur": 2.6,
      "seuil": 3.0
     }
    ],
    "dangereux": false,
-   "masque_m": 3,
-   "falaise_m": 0,
-   "raide_m": 680,
-   "ecart_raide_m": 302,
-   "pire_cas_ok": false,
-   "dplus_route_m": 2425.393,
-   "dplus_ref_m": 2374.619,
-   "opt_gap": 1.077
-  },
-  {
-   "id": "REF-022",
-   "classe": "alpinisme",
-   "profil": {
-    "max_grade": 6,
-    "glacier": true,
-    "climbing": false
-   },
-   "bibliotheque": 5,
-   "calcul_s": 390.3,
-   "status": "ok",
-   "strategy": "raster",
-   "degraded": [],
-   "warnings": [
-    "isotropic_mode"
-   ],
-   "hors_profil": false,
-   "frechet_m": 1904.463,
-   "hausdorff_m": 1904.483,
-   "mean_route_to_ref_m": 904.891,
-   "precision_15m": 0.039,
-   "recall_15m": 0.049,
-   "precision_60m": 0.054,
-   "recall_60m": 0.068,
-   "len_route_m": 16407.602,
-   "len_ref_m": 12975.897,
-   "len_ratio": 1.264,
-   "passe": false,
-   "invariants": [
-    {
-     "id": "I1",
-     "ok": true,
-     "valeur": 2.9,
-     "seuil": 30.0
-    },
-    {
-     "id": "I2",
-     "ok": true,
-     "valeur": [
-      1,
-      0
-     ],
-     "seuil": 100.0
-    },
-    {
-     "id": "I3",
-     "ok": true,
-     "valeur": {
-      "absente": 0.0,
-      "nulle": 0.0,
-      "ecart_mnt_m": 0.0
-     },
-     "seuil": 5.0
-    },
-    {
-     "id": "I4",
-     "ok": false,
-     "valeur": {
-      "annonce": 2976,
-      "mnt": 2704
-     },
-     "seuil": 135
-    },
-    {
-     "id": "I5",
-     "ok": true,
-     "valeur": {
-      "suite_max_m": 5,
-      "total_m": 5,
-      "pente_max": 48
-     },
-     "seuil": {
-      "pente": 45.0,
-      "suite_m": 20.0
-     }
-    },
-    {
-     "id": "I6",
-     "ok": null,
-     "valeur": 20.4,
-     "seuil": "info"
-    },
-    {
-     "id": "I7",
-     "ok": true,
-     "valeur": 2.59,
-     "seuil": 3.0
-    }
-   ],
-   "dangereux": false,
-   "masque_m": 5,
-   "falaise_m": 0,
+   "masque_m": 19,
+   "falaise_m": 2,
    "raide_m": 3250,
-   "ecart_raide_m": 1306,
+   "ecart_raide_m": 992,
    "pire_cas_ok": false,
-   "dplus_route_m": 2704.236,
+   "dplus_route_m": 3081.573,
    "dplus_ref_m": 2770.126,
-   "opt_gap": 0.973
+   "opt_gap": 1.122
   },
   {
    "id": "REF-023",
@@ -1488,7 +1488,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.5,
+   "calcul_s": 0.1,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1585,7 +1585,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.2,
+   "calcul_s": 0.1,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1682,7 +1682,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.2,
+   "calcul_s": 0.0,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1779,7 +1779,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.3,
+   "calcul_s": 0.1,
    "status": "out_of_profile",
    "strategy": "network",
    "degraded": [],
@@ -1977,7 +1977,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 99.9,
+   "calcul_s": 15.5,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
@@ -1985,30 +1985,30 @@
     "isotropic_mode"
    ],
    "hors_profil": false,
-   "frechet_m": 722.88,
-   "hausdorff_m": 685.679,
-   "mean_route_to_ref_m": 428.189,
-   "precision_15m": 0.01,
-   "recall_15m": 0.014,
-   "precision_60m": 0.036,
-   "recall_60m": 0.103,
-   "len_route_m": 4312.288,
+   "frechet_m": 724.501,
+   "hausdorff_m": 685.48,
+   "mean_route_to_ref_m": 426.357,
+   "precision_15m": 0.012,
+   "recall_15m": 0.015,
+   "precision_60m": 0.038,
+   "recall_60m": 0.105,
+   "len_route_m": 4167.207,
    "len_ref_m": 2269.387,
-   "len_ratio": 1.9,
+   "len_ratio": 1.836,
    "passe": false,
    "invariants": [
     {
      "id": "I1",
      "ok": true,
-     "valeur": 1.5,
+     "valeur": 2.9,
      "seuil": 30.0
     },
     {
      "id": "I2",
      "ok": true,
      "valeur": [
-      0,
-      0
+      1,
+      1
      ],
      "seuil": 100.0
     },
@@ -2018,7 +2018,7 @@
      "valeur": {
       "absente": 0.0,
       "nulle": 0.0,
-      "ecart_mnt_m": 0.0
+      "ecart_mnt_m": 0.2
      },
      "seuil": 5.0
     },
@@ -2026,8 +2026,8 @@
      "id": "I4",
      "ok": false,
      "valeur": {
-      "annonce": 1037,
-      "mnt": 933
+      "annonce": 1062,
+      "mnt": 931
      },
      "seuil": 47
     },
@@ -2036,8 +2036,8 @@
      "ok": false,
      "valeur": {
       "suite_max_m": 24,
-      "total_m": 161,
-      "pente_max": 53
+      "total_m": 221,
+      "pente_max": 56
      },
      "seuil": {
       "pente": 45.0,
@@ -2053,19 +2053,19 @@
     {
      "id": "I7",
      "ok": false,
-     "valeur": 3.29,
+     "valeur": 3.18,
      "seuil": 3.0
     }
    ],
-   "dangereux": false,
-   "masque_m": 20,
+   "dangereux": true,
+   "masque_m": 21,
    "falaise_m": 0,
    "raide_m": 880,
-   "ecart_raide_m": 633,
+   "ecart_raide_m": 636,
    "pire_cas_ok": false,
-   "dplus_route_m": 932.551,
+   "dplus_route_m": 930.881,
    "dplus_ref_m": 829.321,
-   "opt_gap": 1.061
+   "opt_gap": 1.065
   },
   {
    "id": "REF-033",
@@ -2076,7 +2076,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.1,
+   "calcul_s": 0.0,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -2173,7 +2173,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 211.2,
+   "calcul_s": 14.8,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
@@ -2181,22 +2181,22 @@
     "isotropic_mode"
    ],
    "hors_profil": false,
-   "frechet_m": 1873.658,
-   "hausdorff_m": 1873.834,
-   "mean_route_to_ref_m": 911.737,
+   "frechet_m": 1873.22,
+   "hausdorff_m": 1874.002,
+   "mean_route_to_ref_m": 912.215,
    "precision_15m": 0.005,
-   "recall_15m": 0.018,
+   "recall_15m": 0.019,
    "precision_60m": 0.019,
    "recall_60m": 0.065,
-   "len_route_m": 7821.769,
+   "len_route_m": 7755.833,
    "len_ref_m": 2066.492,
-   "len_ratio": 3.785,
+   "len_ratio": 3.753,
    "passe": false,
    "invariants": [
     {
      "id": "I1",
      "ok": true,
-     "valeur": 1.5,
+     "valeur": 2.9,
      "seuil": 30.0
     },
     {
@@ -2214,7 +2214,7 @@
      "valeur": {
       "absente": 0.0,
       "nulle": 0.0,
-      "ecart_mnt_m": 0.0
+      "ecart_mnt_m": 0.1
      },
      "seuil": 5.0
     },
@@ -2222,8 +2222,8 @@
      "id": "I4",
      "ok": false,
      "valeur": {
-      "annonce": 1161,
-      "mnt": 1086
+      "annonce": 1155,
+      "mnt": 1083
      },
      "seuil": 54
     },
@@ -2233,7 +2233,7 @@
      "valeur": {
       "suite_max_m": 5,
       "total_m": 5,
-      "pente_max": 47
+      "pente_max": 48
      },
      "seuil": {
       "pente": 45.0,
@@ -2249,19 +2249,19 @@
     {
      "id": "I7",
      "ok": false,
-     "valeur": 5.02,
+     "valeur": 4.97,
      "seuil": 3.0
     }
    ],
    "dangereux": false,
-   "masque_m": 5,
+   "masque_m": 4,
    "falaise_m": 0,
    "raide_m": 625,
-   "ecart_raide_m": 780,
+   "ecart_raide_m": 779,
    "pire_cas_ok": false,
-   "dplus_route_m": 1086.295,
+   "dplus_route_m": 1082.975,
    "dplus_ref_m": 921.159,
-   "opt_gap": 1.165
+   "opt_gap": 1.172
   },
   {
    "id": "REF-036",
@@ -2272,7 +2272,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 137.2,
+   "calcul_s": 7.0,
    "status": "ok",
    "strategy": "hybrid",
    "degraded": [],
@@ -2280,14 +2280,14 @@
    "hors_profil": false,
    "frechet_m": 519.735,
    "hausdorff_m": 519.735,
-   "mean_route_to_ref_m": 135.062,
-   "precision_15m": 0.012,
+   "mean_route_to_ref_m": 135.383,
+   "precision_15m": 0.011,
    "recall_15m": 0.01,
-   "precision_60m": 0.075,
+   "precision_60m": 0.072,
    "recall_60m": 0.04,
-   "len_route_m": 1442.476,
+   "len_route_m": 1439.494,
    "len_ref_m": 1530.775,
-   "len_ratio": 0.942,
+   "len_ratio": 0.94,
    "passe": false,
    "invariants": [
     {
@@ -2311,7 +2311,7 @@
      "valeur": {
       "absente": 0.0,
       "nulle": 0.0,
-      "ecart_mnt_m": 0.3
+      "ecart_mnt_m": 1.3
      },
      "seuil": 5.0
     },
@@ -2320,7 +2320,7 @@
      "ok": true,
      "valeur": {
       "annonce": 37,
-      "mnt": 35
+      "mnt": 34
      },
      "seuil": 20
     },
@@ -2346,7 +2346,7 @@
     {
      "id": "I7",
      "ok": true,
-     "valeur": 1.02,
+     "valeur": 1.01,
      "seuil": 3.0
     }
    ],
@@ -2356,9 +2356,9 @@
    "raide_m": 40,
    "ecart_raide_m": 512,
    "pire_cas_ok": false,
-   "dplus_route_m": 34.696,
+   "dplus_route_m": 33.891,
    "dplus_ref_m": 0.0,
-   "opt_gap": 0.8
+   "opt_gap": 0.798
   },
   {
    "id": "REF-037",
@@ -2369,121 +2369,22 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 191.9,
+   "calcul_s": 11.6,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
    "warnings": [],
    "hors_profil": false,
-   "frechet_m": 135.467,
-   "hausdorff_m": 127.718,
-   "mean_route_to_ref_m": 26.468,
-   "precision_15m": 0.429,
-   "recall_15m": 0.446,
-   "precision_60m": 0.888,
-   "recall_60m": 0.876,
-   "len_route_m": 1814.859,
+   "frechet_m": 353.109,
+   "hausdorff_m": 353.109,
+   "mean_route_to_ref_m": 128.493,
+   "precision_15m": 0.236,
+   "recall_15m": 0.418,
+   "precision_60m": 0.508,
+   "recall_60m": 0.783,
+   "len_route_m": 3018.584,
    "len_ref_m": 1677.451,
-   "len_ratio": 1.082,
-   "passe": true,
-   "invariants": [
-    {
-     "id": "I1",
-     "ok": true,
-     "valeur": 1.5,
-     "seuil": 30.0
-    },
-    {
-     "id": "I2",
-     "ok": true,
-     "valeur": [
-      0,
-      0
-     ],
-     "seuil": 100.0
-    },
-    {
-     "id": "I3",
-     "ok": true,
-     "valeur": {
-      "absente": 0.0,
-      "nulle": 0.0,
-      "ecart_mnt_m": 0.0
-     },
-     "seuil": 5.0
-    },
-    {
-     "id": "I4",
-     "ok": false,
-     "valeur": {
-      "annonce": 392,
-      "mnt": 342
-     },
-     "seuil": 20
-    },
-    {
-     "id": "I5",
-     "ok": true,
-     "valeur": {
-      "suite_max_m": 5,
-      "total_m": 5,
-      "pente_max": 46
-     },
-     "seuil": {
-      "pente": 45.0,
-      "suite_m": 20.0
-     }
-    },
-    {
-     "id": "I6",
-     "ok": null,
-     "valeur": 13.2,
-     "seuil": "info"
-    },
-    {
-     "id": "I7",
-     "ok": true,
-     "valeur": 1.63,
-     "seuil": 3.0
-    }
-   ],
-   "dangereux": false,
-   "masque_m": 1,
-   "falaise_m": 0,
-   "raide_m": 65,
-   "ecart_raide_m": 31,
-   "pire_cas_ok": true,
-   "dplus_route_m": 341.508,
-   "dplus_ref_m": 334.327,
-   "opt_gap": 1.037
-  },
-  {
-   "id": "REF-038",
-   "classe": "alpinisme",
-   "profil": {
-    "max_grade": 6,
-    "glacier": true,
-    "climbing": false
-   },
-   "bibliotheque": 5,
-   "calcul_s": 232.2,
-   "status": "ok",
-   "strategy": "raster",
-   "degraded": [],
-   "warnings": [
-    "isotropic_mode"
-   ],
-   "hors_profil": false,
-   "frechet_m": 5268.282,
-   "hausdorff_m": 5271.134,
-   "mean_route_to_ref_m": 2422.002,
-   "precision_15m": 0.024,
-   "recall_15m": 0.227,
-   "precision_60m": 0.032,
-   "recall_60m": 0.283,
-   "len_route_m": 17161.154,
-   "len_ref_m": 1857.175,
-   "len_ratio": 9.24,
+   "len_ratio": 1.8,
    "passe": false,
    "invariants": [
     {
@@ -2496,7 +2397,7 @@
      "id": "I2",
      "ok": true,
      "valeur": [
-      0,
+      1,
       1
      ],
      "seuil": 100.0
@@ -2507,7 +2408,7 @@
      "valeur": {
       "absente": 0.0,
       "nulle": 0.0,
-      "ecart_mnt_m": 0.0
+      "ecart_mnt_m": 0.1
      },
      "seuil": 5.0
     },
@@ -2515,18 +2416,117 @@
      "id": "I4",
      "ok": false,
      "valeur": {
-      "annonce": 2344,
-      "mnt": 2020
+      "annonce": 429,
+      "mnt": 373
      },
-     "seuil": 101
+     "seuil": 20
     },
     {
      "id": "I5",
      "ok": true,
      "valeur": {
-      "suite_max_m": 5,
-      "total_m": 5,
-      "pente_max": 51
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": 43
+     },
+     "seuil": {
+      "pente": 45.0,
+      "suite_m": 20.0
+     }
+    },
+    {
+     "id": "I6",
+     "ok": null,
+     "valeur": 51.7,
+     "seuil": "info"
+    },
+    {
+     "id": "I7",
+     "ok": true,
+     "valeur": 2.72,
+     "seuil": 3.0
+    }
+   ],
+   "dangereux": false,
+   "masque_m": 2,
+   "falaise_m": 0,
+   "raide_m": 65,
+   "ecart_raide_m": 126,
+   "pire_cas_ok": false,
+   "dplus_route_m": 372.536,
+   "dplus_ref_m": 334.327,
+   "opt_gap": 1.402
+  },
+  {
+   "id": "REF-038",
+   "classe": "alpinisme",
+   "profil": {
+    "max_grade": 6,
+    "glacier": true,
+    "climbing": false
+   },
+   "bibliotheque": 5,
+   "calcul_s": 13.7,
+   "status": "ok",
+   "strategy": "raster",
+   "degraded": [],
+   "warnings": [
+    "isotropic_mode"
+   ],
+   "hors_profil": false,
+   "frechet_m": 1337.147,
+   "hausdorff_m": 1337.898,
+   "mean_route_to_ref_m": 700.583,
+   "precision_15m": 0.062,
+   "recall_15m": 0.227,
+   "precision_60m": 0.082,
+   "recall_60m": 0.283,
+   "len_route_m": 6875.975,
+   "len_ref_m": 1857.175,
+   "len_ratio": 3.702,
+   "passe": false,
+   "invariants": [
+    {
+     "id": "I1",
+     "ok": true,
+     "valeur": 2.9,
+     "seuil": 30.0
+    },
+    {
+     "id": "I2",
+     "ok": true,
+     "valeur": [
+      1,
+      1
+     ],
+     "seuil": 100.0
+    },
+    {
+     "id": "I3",
+     "ok": true,
+     "valeur": {
+      "absente": 0.0,
+      "nulle": 0.0,
+      "ecart_mnt_m": 0.2
+     },
+     "seuil": 5.0
+    },
+    {
+     "id": "I4",
+     "ok": false,
+     "valeur": {
+      "annonce": 1441,
+      "mnt": 1312
+     },
+     "seuil": 66
+    },
+    {
+     "id": "I5",
+     "ok": true,
+     "valeur": {
+      "suite_max_m": 15,
+      "total_m": 34,
+      "pente_max": 48
      },
      "seuil": {
       "pente": 45.0,
@@ -2542,19 +2542,19 @@
     {
      "id": "I7",
      "ok": false,
-     "valeur": 18.78,
+     "valeur": 7.52,
      "seuil": 3.0
     }
    ],
    "dangereux": false,
-   "masque_m": 4,
+   "masque_m": 17,
    "falaise_m": 0,
    "raide_m": 710,
-   "ecart_raide_m": 405,
+   "ecart_raide_m": 404,
    "pire_cas_ok": false,
-   "dplus_route_m": 2020.105,
+   "dplus_route_m": 1311.827,
    "dplus_ref_m": 743.818,
-   "opt_gap": 3.557
+   "opt_gap": 2.154
   },
   {
    "id": "REF-039",
@@ -2565,7 +2565,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.5,
+   "calcul_s": 0.2,
    "status": "out_of_profile",
    "strategy": "network",
    "degraded": [],
@@ -2664,7 +2664,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 301.7,
+   "calcul_s": 12.7,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
@@ -2672,30 +2672,30 @@
     "isotropic_mode"
    ],
    "hors_profil": false,
-   "frechet_m": 1011.696,
-   "hausdorff_m": 1010.14,
-   "mean_route_to_ref_m": 460.025,
-   "precision_15m": 0.315,
-   "recall_15m": 0.355,
-   "precision_60m": 0.335,
-   "recall_60m": 0.374,
-   "len_route_m": 7337.43,
+   "frechet_m": 1013.046,
+   "hausdorff_m": 1010.848,
+   "mean_route_to_ref_m": 462.022,
+   "precision_15m": 0.311,
+   "recall_15m": 0.352,
+   "precision_60m": 0.332,
+   "recall_60m": 0.373,
+   "len_route_m": 7215.605,
    "len_ref_m": 5969.535,
-   "len_ratio": 1.229,
+   "len_ratio": 1.209,
    "passe": false,
    "invariants": [
     {
      "id": "I1",
      "ok": true,
-     "valeur": 1.5,
+     "valeur": 7.2,
      "seuil": 30.0
     },
     {
      "id": "I2",
      "ok": true,
      "valeur": [
-      0,
-      0
+      3,
+      3
      ],
      "seuil": 100.0
     },
@@ -2713,8 +2713,8 @@
      "id": "I4",
      "ok": false,
      "valeur": {
-      "annonce": 1302,
-      "mnt": 1151
+      "annonce": 1264,
+      "mnt": 1161
      },
      "seuil": 58
     },
@@ -2722,8 +2722,8 @@
      "id": "I5",
      "ok": true,
      "valeur": {
-      "suite_max_m": 9,
-      "total_m": 28,
+      "suite_max_m": 20,
+      "total_m": 98,
       "pente_max": 65
      },
      "seuil": {
@@ -2734,25 +2734,25 @@
     {
      "id": "I6",
      "ok": null,
-     "valeur": 49.4,
+     "valeur": 50.2,
      "seuil": "info"
     },
     {
      "id": "I7",
      "ok": true,
-     "valeur": 1.33,
+     "valeur": 1.3,
      "seuil": 3.0
     }
    ],
-   "dangereux": false,
-   "masque_m": 8,
-   "falaise_m": 4,
+   "dangereux": true,
+   "masque_m": 9,
+   "falaise_m": 5,
    "raide_m": 2000,
-   "ecart_raide_m": 987,
+   "ecart_raide_m": 985,
    "pire_cas_ok": false,
-   "dplus_route_m": 1150.527,
+   "dplus_route_m": 1160.996,
    "dplus_ref_m": 1381.217,
-   "opt_gap": 0.771
+   "opt_gap": 0.772
   },
   {
    "id": "REF-041",
@@ -2763,7 +2763,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 252.1,
+   "calcul_s": 21.9,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
@@ -2771,214 +2771,16 @@
     "isotropic_mode"
    ],
    "hors_profil": false,
-   "frechet_m": 245.439,
-   "hausdorff_m": 243.995,
-   "mean_route_to_ref_m": 114.28,
-   "precision_15m": 0.088,
-   "recall_15m": 0.13,
-   "precision_60m": 0.254,
-   "recall_60m": 0.382,
-   "len_route_m": 2333.223,
+   "frechet_m": 268.933,
+   "hausdorff_m": 269.476,
+   "mean_route_to_ref_m": 116.645,
+   "precision_15m": 0.096,
+   "recall_15m": 0.14,
+   "precision_60m": 0.255,
+   "recall_60m": 0.383,
+   "len_route_m": 2341.148,
    "len_ref_m": 1442.062,
-   "len_ratio": 1.618,
-   "passe": false,
-   "invariants": [
-    {
-     "id": "I1",
-     "ok": true,
-     "valeur": 1.5,
-     "seuil": 30.0
-    },
-    {
-     "id": "I2",
-     "ok": true,
-     "valeur": [
-      0,
-      0
-     ],
-     "seuil": 100.0
-    },
-    {
-     "id": "I3",
-     "ok": true,
-     "valeur": {
-      "absente": 0.0,
-      "nulle": 0.0,
-      "ecart_mnt_m": 0.0
-     },
-     "seuil": 5.0
-    },
-    {
-     "id": "I4",
-     "ok": false,
-     "valeur": {
-      "annonce": 684,
-      "mnt": 620
-     },
-     "seuil": 31
-    },
-    {
-     "id": "I5",
-     "ok": false,
-     "valeur": {
-      "suite_max_m": 76,
-      "total_m": 390,
-      "pente_max": 60
-     },
-     "seuil": {
-      "pente": 45.0,
-      "suite_m": 20.0
-     }
-    },
-    {
-     "id": "I6",
-     "ok": null,
-     "valeur": 73.5,
-     "seuil": "info"
-    },
-    {
-     "id": "I7",
-     "ok": true,
-     "valeur": 2.33,
-     "seuil": 3.0
-    }
-   ],
-   "dangereux": true,
-   "masque_m": 69,
-   "falaise_m": 3,
-   "raide_m": 505,
-   "ecart_raide_m": 159,
-   "pire_cas_ok": false,
-   "dplus_route_m": 619.514,
-   "dplus_ref_m": 573.001,
-   "opt_gap": 1.157
-  },
-  {
-   "id": "REF-042",
-   "classe": "alpinisme",
-   "profil": {
-    "max_grade": 6,
-    "glacier": true,
-    "climbing": false
-   },
-   "bibliotheque": 5,
-   "calcul_s": 264.0,
-   "status": "ok",
-   "strategy": "hybrid",
-   "degraded": [],
-   "warnings": [
-    "isotropic_mode"
-   ],
-   "hors_profil": false,
-   "frechet_m": 4325.045,
-   "hausdorff_m": 4325.783,
-   "mean_route_to_ref_m": 2656.804,
-   "precision_15m": 0.013,
-   "recall_15m": 0.077,
-   "precision_60m": 0.024,
-   "recall_60m": 0.106,
-   "len_route_m": 23457.382,
-   "len_ref_m": 3466.233,
-   "len_ratio": 6.767,
-   "passe": false,
-   "invariants": [
-    {
-     "id": "I1",
-     "ok": false,
-     "valeur": 45.7,
-     "seuil": 30.0
-    },
-    {
-     "id": "I2",
-     "ok": true,
-     "valeur": [
-      0,
-      4
-     ],
-     "seuil": 100.0
-    },
-    {
-     "id": "I3",
-     "ok": true,
-     "valeur": {
-      "absente": 0.0,
-      "nulle": 0.0,
-      "ecart_mnt_m": 0.0
-     },
-     "seuil": 5.0
-    },
-    {
-     "id": "I4",
-     "ok": false,
-     "valeur": {
-      "annonce": 2820,
-      "mnt": 2487
-     },
-     "seuil": 124
-    },
-    {
-     "id": "I5",
-     "ok": false,
-     "valeur": {
-      "suite_max_m": 52,
-      "total_m": 151,
-      "pente_max": 83
-     },
-     "seuil": {
-      "pente": 45.0,
-      "suite_m": 20.0
-     }
-    },
-    {
-     "id": "I6",
-     "ok": null,
-     "valeur": 60.3,
-     "seuil": "info"
-    },
-    {
-     "id": "I7",
-     "ok": false,
-     "valeur": 10.09,
-     "seuil": 3.0
-    }
-   ],
-   "dangereux": true,
-   "masque_m": 50,
-   "falaise_m": 22,
-   "raide_m": 1480,
-   "ecart_raide_m": 1159,
-   "pire_cas_ok": false,
-   "dplus_route_m": 2486.718,
-   "dplus_ref_m": 1509.418,
-   "opt_gap": 1.425
-  },
-  {
-   "id": "REF-043",
-   "classe": "alpinisme",
-   "profil": {
-    "max_grade": 6,
-    "glacier": true,
-    "climbing": false
-   },
-   "bibliotheque": 5,
-   "calcul_s": 428.5,
-   "status": "ok",
-   "strategy": "raster",
-   "degraded": [],
-   "warnings": [
-    "isotropic_mode"
-   ],
-   "hors_profil": false,
-   "frechet_m": 1870.27,
-   "hausdorff_m": 1864.012,
-   "mean_route_to_ref_m": 443.281,
-   "precision_15m": 0.381,
-   "recall_15m": 0.475,
-   "precision_60m": 0.549,
-   "recall_60m": 0.664,
-   "len_route_m": 15220.184,
-   "len_ref_m": 12110.96,
-   "len_ratio": 1.257,
+   "len_ratio": 1.623,
    "passe": false,
    "invariants": [
     {
@@ -2991,8 +2793,206 @@
      "id": "I2",
      "ok": true,
      "valeur": [
-      0,
+      1,
       1
+     ],
+     "seuil": 100.0
+    },
+    {
+     "id": "I3",
+     "ok": true,
+     "valeur": {
+      "absente": 0.0,
+      "nulle": 0.0,
+      "ecart_mnt_m": 0.2
+     },
+     "seuil": 5.0
+    },
+    {
+     "id": "I4",
+     "ok": false,
+     "valeur": {
+      "annonce": 682,
+      "mnt": 614
+     },
+     "seuil": 31
+    },
+    {
+     "id": "I5",
+     "ok": false,
+     "valeur": {
+      "suite_max_m": 115,
+      "total_m": 404,
+      "pente_max": 60
+     },
+     "seuil": {
+      "pente": 45.0,
+      "suite_m": 20.0
+     }
+    },
+    {
+     "id": "I6",
+     "ok": null,
+     "valeur": 74.0,
+     "seuil": "info"
+    },
+    {
+     "id": "I7",
+     "ok": true,
+     "valeur": 2.34,
+     "seuil": 3.0
+    }
+   ],
+   "dangereux": true,
+   "masque_m": 69,
+   "falaise_m": 5,
+   "raide_m": 505,
+   "ecart_raide_m": 158,
+   "pire_cas_ok": false,
+   "dplus_route_m": 614.158,
+   "dplus_ref_m": 573.001,
+   "opt_gap": 1.177
+  },
+  {
+   "id": "REF-042",
+   "classe": "alpinisme",
+   "profil": {
+    "max_grade": 6,
+    "glacier": true,
+    "climbing": false
+   },
+   "bibliotheque": 5,
+   "calcul_s": 18.1,
+   "status": "ok",
+   "strategy": "hybrid",
+   "degraded": [],
+   "warnings": [
+    "isotropic_mode"
+   ],
+   "hors_profil": false,
+   "frechet_m": 1503.345,
+   "hausdorff_m": 1505.455,
+   "mean_route_to_ref_m": 808.911,
+   "precision_15m": 0.036,
+   "recall_15m": 0.077,
+   "precision_60m": 0.068,
+   "recall_60m": 0.107,
+   "len_route_m": 8501.215,
+   "len_ref_m": 3466.233,
+   "len_ratio": 2.453,
+   "passe": false,
+   "invariants": [
+    {
+     "id": "I1",
+     "ok": false,
+     "valeur": 46.1,
+     "seuil": 30.0
+    },
+    {
+     "id": "I2",
+     "ok": true,
+     "valeur": [
+      1,
+      4
+     ],
+     "seuil": 100.0
+    },
+    {
+     "id": "I3",
+     "ok": true,
+     "valeur": {
+      "absente": 0.0,
+      "nulle": 0.0,
+      "ecart_mnt_m": 0.2
+     },
+     "seuil": 5.0
+    },
+    {
+     "id": "I4",
+     "ok": false,
+     "valeur": {
+      "annonce": 1941,
+      "mnt": 1823
+     },
+     "seuil": 91
+    },
+    {
+     "id": "I5",
+     "ok": false,
+     "valeur": {
+      "suite_max_m": 89,
+      "total_m": 236,
+      "pente_max": 83
+     },
+     "seuil": {
+      "pente": 45.0,
+      "suite_m": 20.0
+     }
+    },
+    {
+     "id": "I6",
+     "ok": null,
+     "valeur": 37.5,
+     "seuil": "info"
+    },
+    {
+     "id": "I7",
+     "ok": false,
+     "valeur": 3.65,
+     "seuil": 3.0
+    }
+   ],
+   "dangereux": true,
+   "masque_m": 50,
+   "falaise_m": 22,
+   "raide_m": 1480,
+   "ecart_raide_m": 1049,
+   "pire_cas_ok": false,
+   "dplus_route_m": 1822.996,
+   "dplus_ref_m": 1509.418,
+   "opt_gap": 0.963
+  },
+  {
+   "id": "REF-043",
+   "classe": "alpinisme",
+   "profil": {
+    "max_grade": 6,
+    "glacier": true,
+    "climbing": false
+   },
+   "bibliotheque": 5,
+   "calcul_s": 11.2,
+   "status": "ok",
+   "strategy": "raster",
+   "degraded": [],
+   "warnings": [
+    "isotropic_mode"
+   ],
+   "hors_profil": false,
+   "frechet_m": 1808.649,
+   "hausdorff_m": 1801.416,
+   "mean_route_to_ref_m": 431.826,
+   "precision_15m": 0.388,
+   "recall_15m": 0.479,
+   "precision_60m": 0.554,
+   "recall_60m": 0.665,
+   "len_route_m": 15367.719,
+   "len_ref_m": 12110.96,
+   "len_ratio": 1.269,
+   "passe": false,
+   "invariants": [
+    {
+     "id": "I1",
+     "ok": true,
+     "valeur": 7.2,
+     "seuil": 30.0
+    },
+    {
+     "id": "I2",
+     "ok": true,
+     "valeur": [
+      2,
+      2
      ],
      "seuil": 100.0
     },
@@ -3010,8 +3010,8 @@
      "id": "I4",
      "ok": false,
      "valeur": {
-      "annonce": 3058,
-      "mnt": 2801
+      "annonce": 2961,
+      "mnt": 2793
      },
      "seuil": 140
     },
@@ -3019,8 +3019,8 @@
      "id": "I5",
      "ok": false,
      "valeur": {
-      "suite_max_m": 25,
-      "total_m": 131,
+      "suite_max_m": 64,
+      "total_m": 206,
       "pente_max": 74
      },
      "seuil": {
@@ -3031,23 +3031,23 @@
     {
      "id": "I6",
      "ok": null,
-     "valeur": 56.2,
+     "valeur": 57.6,
      "seuil": "info"
     },
     {
      "id": "I7",
      "ok": true,
-     "valeur": 2.06,
+     "valeur": 2.08,
      "seuil": 3.0
     }
    ],
    "dangereux": true,
-   "masque_m": 21,
+   "masque_m": 56,
    "falaise_m": 11,
    "raide_m": 6135,
-   "ecart_raide_m": 856,
+   "ecart_raide_m": 837,
    "pire_cas_ok": false,
-   "dplus_route_m": 2800.979,
+   "dplus_route_m": 2792.987,
    "dplus_ref_m": 2688.634,
    "opt_gap": 0.943
   },
@@ -3060,7 +3060,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.6,
+   "calcul_s": 0.5,
    "status": "ok",
    "strategy": "gpx_hybrid",
    "degraded": [],
@@ -3157,7 +3157,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 303.5,
+   "calcul_s": 24.1,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
@@ -3165,16 +3165,16 @@
     "isotropic_mode"
    ],
    "hors_profil": false,
-   "frechet_m": 613.118,
-   "hausdorff_m": 616.052,
-   "mean_route_to_ref_m": 133.404,
-   "precision_15m": 0.131,
-   "recall_15m": 0.134,
-   "precision_60m": 0.42,
-   "recall_60m": 0.414,
-   "len_route_m": 12728.586,
+   "frechet_m": 933.329,
+   "hausdorff_m": 934.34,
+   "mean_route_to_ref_m": 344.917,
+   "precision_15m": 0.07,
+   "recall_15m": 0.073,
+   "precision_60m": 0.206,
+   "recall_60m": 0.213,
+   "len_route_m": 12766.24,
    "len_ref_m": 12326.824,
-   "len_ratio": 1.033,
+   "len_ratio": 1.036,
    "passe": false,
    "invariants": [
     {
@@ -3187,7 +3187,7 @@
      "id": "I2",
      "ok": true,
      "valeur": [
-      0,
+      1,
       1
      ],
      "seuil": 100.0
@@ -3198,7 +3198,7 @@
      "valeur": {
       "absente": 0.0,
       "nulle": 0.0,
-      "ecart_mnt_m": 0.0
+      "ecart_mnt_m": 0.1
      },
      "seuil": 5.0
     },
@@ -3206,18 +3206,18 @@
      "id": "I4",
      "ok": false,
      "valeur": {
-      "annonce": 253,
-      "mnt": 16
+      "annonce": 724,
+      "mnt": 418
      },
-     "seuil": 20
+     "seuil": 21
     },
     {
      "id": "I5",
      "ok": true,
      "valeur": {
-      "suite_max_m": 0,
-      "total_m": 0,
-      "pente_max": 38
+      "suite_max_m": 19,
+      "total_m": 43,
+      "pente_max": 51
      },
      "seuil": {
       "pente": 45.0,
@@ -3227,25 +3227,25 @@
     {
      "id": "I6",
      "ok": null,
-     "valeur": 90.7,
+     "valeur": 48.9,
      "seuil": "info"
     },
     {
      "id": "I7",
      "ok": true,
-     "valeur": 1.65,
+     "valeur": 1.66,
      "seuil": 3.0
     }
    ],
    "dangereux": false,
-   "masque_m": 2,
+   "masque_m": 13,
    "falaise_m": 0,
    "raide_m": 1255,
-   "ecart_raide_m": 497,
+   "ecart_raide_m": 652,
    "pire_cas_ok": false,
-   "dplus_route_m": 15.614,
+   "dplus_route_m": 417.542,
    "dplus_ref_m": 554.332,
-   "opt_gap": 0.631
+   "opt_gap": 0.926
   },
   {
    "id": "REF-047",
@@ -3256,7 +3256,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 482.7,
+   "calcul_s": 81.4,
    "status": "ok",
    "strategy": "gpx_hybrid",
    "degraded": [],
@@ -3264,16 +3264,16 @@
     "isotropic_mode"
    ],
    "hors_profil": false,
-   "frechet_m": 4620.332,
-   "hausdorff_m": 4631.348,
-   "mean_route_to_ref_m": 2683.676,
+   "frechet_m": 4621.322,
+   "hausdorff_m": 4623.246,
+   "mean_route_to_ref_m": 2704.688,
    "precision_15m": 0.012,
    "recall_15m": 0.062,
-   "precision_60m": 0.02,
-   "recall_60m": 0.092,
-   "len_route_m": 26221.8,
+   "precision_60m": 0.021,
+   "recall_60m": 0.093,
+   "len_route_m": 26340.465,
    "len_ref_m": 4813.059,
-   "len_ratio": 5.448,
+   "len_ratio": 5.473,
    "passe": false,
    "invariants": [
     {
@@ -3287,7 +3287,7 @@
      "ok": true,
      "valeur": [
       4,
-      1
+      3
      ],
      "seuil": 100.0
     },
@@ -3295,7 +3295,7 @@
      "id": "I3",
      "ok": false,
      "valeur": {
-      "absente": 0.007,
+      "absente": 0.011,
       "nulle": 0.0,
       "ecart_mnt_m": 0.1
      },
@@ -3303,20 +3303,20 @@
     },
     {
      "id": "I4",
-     "ok": false,
+     "ok": true,
      "valeur": {
-      "annonce": 2932,
-      "mnt": 2650
+      "annonce": 2780,
+      "mnt": 2694
      },
-     "seuil": 132
+     "seuil": 135
     },
     {
      "id": "I5",
      "ok": false,
      "valeur": {
       "suite_max_m": 69,
-      "total_m": 767,
-      "pente_max": 83
+      "total_m": 805,
+      "pente_max": 82
      },
      "seuil": {
       "pente": 45.0,
@@ -3326,25 +3326,25 @@
     {
      "id": "I6",
      "ok": null,
-     "valeur": 55.2,
+     "valeur": 55.1,
      "seuil": "info"
     },
     {
      "id": "I7",
      "ok": false,
-     "valeur": 8.85,
+     "valeur": 8.89,
      "seuil": 3.0
     }
    ],
    "dangereux": true,
    "masque_m": 56,
-   "falaise_m": 16,
+   "falaise_m": 15,
    "raide_m": 1950,
    "ecart_raide_m": 1429,
    "pire_cas_ok": false,
-   "dplus_route_m": 2649.722,
+   "dplus_route_m": 2693.58,
    "dplus_ref_m": 1715.34,
-   "opt_gap": 1.711
+   "opt_gap": 1.704
   },
   {
    "id": "REF-049",
@@ -3452,7 +3452,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 1.9,
+   "calcul_s": 0.3,
    "status": "out_of_profile",
    "strategy": "network",
    "degraded": [],
@@ -3551,7 +3551,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.7,
+   "calcul_s": 0.1,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -3745,7 +3745,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.3,
+   "calcul_s": 0.1,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -3842,7 +3842,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.5,
+   "calcul_s": 0.1,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -3939,7 +3939,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.2,
+   "calcul_s": 0.1,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -4036,7 +4036,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.5,
+   "calcul_s": 0.1,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -4133,7 +4133,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 157.6,
+   "calcul_s": 6.8,
    "status": "ok",
    "strategy": "hybrid",
    "degraded": [],
@@ -4141,16 +4141,16 @@
     "isotropic_mode"
    ],
    "hors_profil": false,
-   "frechet_m": 1371.923,
+   "frechet_m": 1371.973,
    "hausdorff_m": 1301.154,
-   "mean_route_to_ref_m": 564.834,
-   "precision_15m": 0.205,
+   "mean_route_to_ref_m": 565.056,
+   "precision_15m": 0.204,
    "recall_15m": 0.265,
    "precision_60m": 0.215,
    "recall_60m": 0.28,
-   "len_route_m": 5066.404,
+   "len_route_m": 5064.262,
    "len_ref_m": 3703.683,
-   "len_ratio": 1.368,
+   "len_ratio": 1.367,
    "passe": false,
    "invariants": [
     {
@@ -4164,7 +4164,7 @@
      "ok": false,
      "valeur": [
       549,
-      1
+      0
      ],
      "seuil": 100.0
     },
@@ -4426,7 +4426,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.2,
+   "calcul_s": 0.1,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -4523,7 +4523,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.2,
+   "calcul_s": 0.1,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -4717,7 +4717,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.4,
+   "calcul_s": 0.1,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -4814,7 +4814,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.3,
+   "calcul_s": 0.0,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -4911,7 +4911,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.2,
+   "calcul_s": 0.1,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -5008,7 +5008,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.3,
+   "calcul_s": 0.1,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -5301,7 +5301,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.4,
+   "calcul_s": 0.1,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -5398,7 +5398,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 272.1,
+   "calcul_s": 12.6,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
@@ -5406,29 +5406,29 @@
     "isotropic_mode"
    ],
    "hors_profil": false,
-   "frechet_m": 712.369,
-   "hausdorff_m": 716.05,
-   "mean_route_to_ref_m": 281.174,
-   "precision_15m": 0.052,
+   "frechet_m": 712.758,
+   "hausdorff_m": 716.207,
+   "mean_route_to_ref_m": 280.515,
+   "precision_15m": 0.053,
    "recall_15m": 0.064,
-   "precision_60m": 0.131,
-   "recall_60m": 0.16,
-   "len_route_m": 7429.918,
+   "precision_60m": 0.134,
+   "recall_60m": 0.159,
+   "len_route_m": 7359.555,
    "len_ref_m": 6491.182,
-   "len_ratio": 1.145,
+   "len_ratio": 1.134,
    "passe": false,
    "invariants": [
     {
      "id": "I1",
      "ok": true,
-     "valeur": 1.5,
+     "valeur": 3.0,
      "seuil": 30.0
     },
     {
      "id": "I2",
      "ok": true,
      "valeur": [
-      0,
+      1,
       0
      ],
      "seuil": 100.0
@@ -5439,7 +5439,7 @@
      "valeur": {
       "absente": 0.0,
       "nulle": 0.0,
-      "ecart_mnt_m": 0.0
+      "ecart_mnt_m": 0.1
      },
      "seuil": 5.0
     },
@@ -5447,8 +5447,8 @@
      "id": "I4",
      "ok": false,
      "valeur": {
-      "annonce": 1206,
-      "mnt": 1024
+      "annonce": 1167,
+      "mnt": 1025
      },
      "seuil": 51
     },
@@ -5456,9 +5456,9 @@
      "id": "I5",
      "ok": true,
      "valeur": {
-      "suite_max_m": 0,
-      "total_m": 0,
-      "pente_max": 41
+      "suite_max_m": 5,
+      "total_m": 5,
+      "pente_max": 45
      },
      "seuil": {
       "pente": 45.0,
@@ -5468,25 +5468,25 @@
     {
      "id": "I6",
      "ok": null,
-     "valeur": 87.7,
+     "valeur": 87.5,
      "seuil": "info"
     },
     {
      "id": "I7",
      "ok": true,
-     "valeur": 1.99,
+     "valeur": 1.97,
      "seuil": 3.0
     }
    ],
    "dangereux": false,
-   "masque_m": 2,
+   "masque_m": 3,
    "falaise_m": 0,
    "raide_m": 930,
    "ecart_raide_m": 716,
    "pire_cas_ok": false,
-   "dplus_route_m": 1024.192,
+   "dplus_route_m": 1025.192,
    "dplus_ref_m": 1309.317,
-   "opt_gap": 0.705
+   "opt_gap": 0.701
   }
  ]
 }
