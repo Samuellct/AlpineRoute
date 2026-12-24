@@ -50,13 +50,13 @@ docker compose down -v       # supprime aussi le volume (reset)
 
 ### Backend
 
-Les libs géospatiales (GDAL, raster, fiona) doivent être installées via conda-forge, surtout sur Windows.
+Les libs géospatiales (GDAL, rasterio, pyogrio) doivent être installées via conda-forge, surtout sur Windows.
 
 ```bash
 # créer l'env conda
 conda create -n alpineroute python=3.11
 conda activate alpineroute
-conda install -c conda-forge gdal rasterio numpy scipy scikit-image geopandas shapely pyproj fiona owslib
+conda install -c conda-forge gdal rasterio numpy scipy scikit-image geopandas shapely pyproj pyogrio networkx
 
 # deps API
 pip install fastapi "uvicorn[standard]" httpx gpxpy pydantic
@@ -121,8 +121,6 @@ Optionnelles, valeurs par défaut adaptées au dev local.
 | `ALPINEROUTE_DB_PATH` | `<data>/alpineroute.db` | Chemin base SQLite |
 | `ALPINEROUTE_CACHE_DIR` | `<data>/cache` | Caches lourds (MNT, coût, radiation, OSM), à mettre sur un disque rapide |
 | `ALPINEROUTE_RADIATION_CACHE_MAX_MB` | `5000` | Plafond du cache de radiation, éviction LRU au-delà |
-| `ALPINEROUTE_HOST` | `127.0.0.1` | Adresse d'écoute du backend |
-| `ALPINEROUTE_PORT` | `8000` | Port du backend |
 | `ALPINEROUTE_CORS_ORIGINS` | `*` | Origins CORS (séparés par des virgules) |
 | `ALPINEROUTE_VALHALLA_URL` | `http://localhost:8002` | URL du service Valhalla |
 | `ALPINEROUTE_LOG_LEVEL` | `INFO` | Niveau de log backend (DEBUG, INFO, WARNING) |

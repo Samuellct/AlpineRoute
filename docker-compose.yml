@@ -32,7 +32,6 @@ services:
       # caches lourds a part : ALPINEROUTE_CACHE_HOST_DIR dans .env pour les mettre sur un autre disque
       - ${ALPINEROUTE_CACHE_HOST_DIR:-./data/cache}:/app/cache
     environment:
-      - ALPINEROUTE_HOST=0.0.0.0
       - ALPINEROUTE_DATA_DIR=/app/data
       - ALPINEROUTE_CACHE_DIR=/app/cache
       - ALPINEROUTE_VALHALLA_URL=http://valhalla:8002

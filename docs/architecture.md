@@ -61,7 +61,6 @@ Le code backend est dans `backend/alpineroute/` :
 | `routing/network` | `routing/network.py` | Client Valhalla : route, locate, status. |
 | `routing/hybrid` | `routing/hybrid.py` | Assemblage route hybride : segments Valhalla + raster. |
 | `routing/gpx_graph` | `routing/gpx_graph.py` | Graphe topologique des traces GPX, portails vers le reseau OSM. |
-| `routing/export` | `routing/export.py` | Export GPX (gpxpy) et GeoJSON 3D, simplification Douglas-Peucker. |
 | `alpine/index` | `alpine/index.py` | Indexation traces GPX depuis index.json, sync SQLite. |
 | `alpine/routes` | `alpine/routes.py` | Parsing GPX, conversion GeoJSON, cotations. |
 | `api/main` | `api/main.py` | App FastAPI : endpoints calcul, routes, zones, admin, glaciers. |

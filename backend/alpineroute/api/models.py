@@ -104,7 +104,3 @@ class ZoneUpdate(BaseModel):
         if v is not None and v not in ZONE_TYPES:
             raise ValueError(f"zone_type '{v}' invalide, acceptée: {ZONE_TYPES}")
         return v
-
-
-class HealthResponse(BaseModel):
-    status: str

@@ -3,6 +3,7 @@
 # position solaire NOAA -> horizons -> ombres -> irradiance directe -> cout
 
 import os
+import zipfile
 import hashlib
 import logging
 import math
@@ -265,7 +266,7 @@ def _load_npz(path, key):
     try:
         with np.load(path) as data:
             arr = data[key]
-    except Exception:
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile):
         return None
     try:
         os.utime(path)  # date d'acces pr l'eviction LRU

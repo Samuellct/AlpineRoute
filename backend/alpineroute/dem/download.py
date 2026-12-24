@@ -10,6 +10,7 @@ from urllib.parse import urlparse, parse_qs, urlencode
 import httpx
 import numpy as np
 import rasterio
+from rasterio.errors import RasterioIOError
 from rasterio.merge import merge
 from rasterio.warp import reproject, Resampling
 from rasterio.transform import from_bounds
@@ -151,7 +152,7 @@ def download_tile(tile_feature, cache_dir, resolution=1.0):
                 _ = ds.shape
             logger.debug("cache hit: %s", tile_name)
             return out_path
-        except Exception:
+        except (RasterioIOError, OSError):
             os.remove(out_path)
 
     result = _build_tile_url(tile_feature, resolution)
@@ -257,7 +258,7 @@ def build_mosaic(tile_paths, bbox_l93, resolution, source="lidar_hd"):
                     logger.info("mosaic en cache: %s", output_path)
                     return output_path
             logger.info("mosaic en cache invalide (emprise/res), on refait")
-        except Exception:
+        except (RasterioIOError, OSError):
             pass
 
     logger.info("merge %d dalles...", len(tile_paths))
@@ -359,7 +360,7 @@ def download_copernicus_tile(tile_name, cache_dir):
                 _ = ds.shape
             logger.debug("copernicus cache hit: %s", tile_name)
             return out_path
-        except Exception:
+        except (RasterioIOError, OSError):
             os.remove(out_path)
 
     url = f"{COPERNICUS_S3_BASE}/{tile_name}/{tile_name}.tif"

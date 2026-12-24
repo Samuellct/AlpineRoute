@@ -109,13 +109,12 @@ Réseau routier et sentiers utilisé par Valhalla pour le routage sur le réseau
 
 ### Procédure de mise à jour PBF
 
-1. Modifier `VALHALLA_PBF_URL` dans `config.py` avec la nouvelle URL
-2. Modifier `tile_urls` dans `docker-compose.yml`
-3. Mettre à jour `VALHALLA_COVERAGE_BBOX` dans `config.py` si la zone change
-4. Passer `force_rebuild=True` dans `docker-compose.yml`
-5. `docker compose down && docker compose up -d` (delete l'ancien volume avec l'ancien fichier pbf)
-6. Attendre le rebuild des tiles (~10-20 min pour Alps, ~5 min pour Rhone-Alpes)
-7. Remettre `force_rebuild=False` après le build
+1. Modifier `tile_urls` dans `docker-compose.yml`
+2. Mettre à jour `VALHALLA_COVERAGE_BBOX` dans `config.py` si la zone change
+3. Passer `force_rebuild=True` dans `docker-compose.yml`
+4. `docker compose down && docker compose up -d` (delete l'ancien volume avec l'ancien fichier pbf)
+5. Attendre le rebuild des tiles (~10-20 min pour Alps, ~5 min pour Rhone-Alpes)
+6. Remettre `force_rebuild=False` après le build
 8. Regénérer la liste des via ferrata depuis le même PBF (voir ci-dessous)
 
 ### Liste des via ferrata

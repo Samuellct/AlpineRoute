@@ -7,11 +7,9 @@ import numpy as np
 import rasterio
 from pyproj import Transformer
 from scipy.ndimage import binary_dilation
-from matplotlib.colors import LightSource
 
 from alpineroute.config import (
     CRS_L93, CRS_WGS84, NODATA_VALUE,
-    HILLSHADE_AZIMUTH, HILLSHADE_ALTITUDE, HILLSHADE_VERT_EXAG,
     BBOX_MARGIN_M, BBOX_MAX_SIZE_M, BBOX_ALIGN_M,
 )
 
@@ -74,40 +72,6 @@ def load_dem(path):
         profile = ds.profile.copy()
         transform = ds.transform
     return data, profile, transform
-
-
-def load_raster(path, dtype=np.float32):
-    if not os.path.exists(path):
-        raise DataNotFoundError(f"Raster introuvable: {path}")
-
-    with rasterio.open(path) as ds:
-        data = ds.read(1).astype(dtype)
-        profile = ds.profile.copy()
-    return data, profile
-
-
-def save_raster(data, path, profile, dtype="float32", nodata=None):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-
-    out_profile = profile.copy()
-    out_profile.update({
-        "driver": "GTiff",
-        "dtype": dtype,
-        "count": 1,
-        "nodata": nodata if nodata is not None else NODATA_VALUE,
-        "compress": "deflate",
-        "tiled": True,
-    })
-    # predictor=2 ok pour float, pas pour uint8
-    if dtype in ("float32", "float64"):
-        out_profile["predictor"] = 2
-    else:
-        out_profile.pop("predictor", None)
-
-    with rasterio.open(path, "w", **out_profile) as dst:
-        dst.write(data.astype(dtype), 1)
-
-    return path
 
 
 def make_nodata_mask(dem, dilate=True):
@@ -227,22 +191,6 @@ def compute_bbox(start_wgs84, end_wgs84, margin_m=None, max_size_m=None):
     return {"bbox_l93": bbox_l93, "bbox_wgs84": bbox_wgs84}
 
 
-# hillshade pour le fond de carte
-def make_hillshade(dem, resolution):
-    dem_display = np.where(dem == NODATA_VALUE, np.nan, dem)
-    dem_filled = np.where(np.isnan(dem_display), 0, dem_display)
-    ls = LightSource(azdeg=HILLSHADE_AZIMUTH, altdeg=HILLSHADE_ALTITUDE)
-    return ls.hillshade(dem_filled, vert_exag=HILLSHADE_VERT_EXAG,
-                        dx=resolution, dy=resolution)
-
-
-
-def compute_distance_2d(coords):
-    dx = np.diff(coords[:, 0])
-    dy = np.diff(coords[:, 1])
-    return float(np.sum(np.sqrt(dx**2 + dy**2)))
-
-
 def compute_path_stats(path_coords, dem, transform, glacier_mask=None,
                        tobler_speed=None, tobler_gradient=None):
     """Stats completes d'un trajet pixel.
@@ -318,20 +266,3 @@ def compute_path_stats(path_coords, dem, transform, glacier_mask=None,
     }
 
     return stats, arrays
-
-
-def save_figure(fig, path, dpi=150, uhd_dpi=None):
-    if uhd_dpi is None:
-        from alpineroute.config import UHD_DPI
-        uhd_dpi = UHD_DPI
-
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    fig.savefig(path, dpi=dpi, bbox_inches='tight', facecolor='white')
-
-    # version UHD dans un sous-dossier
-    parent = os.path.dirname(path)
-    fname = os.path.basename(path)
-    uhd_dir = os.path.join(parent, "uhd")
-    os.makedirs(uhd_dir, exist_ok=True)
-    fig.savefig(os.path.join(uhd_dir, fname), dpi=uhd_dpi,
-                bbox_inches='tight', facecolor='white')

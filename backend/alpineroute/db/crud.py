@@ -244,34 +244,6 @@ def delete_zone(db_path, zone_id):
 
 # cache DEM
 
-def register_cached_tile(db_path, source, tile_name, bbox, resolution, file_path, file_size):
-    """Enregistre une tuile DEM dans le cache."""
-    conn = get_connection(db_path)
-    try:
-        conn.execute("""
-            INSERT OR IGNORE INTO dem_cache
-                (source, tile_name, xmin, ymin, xmax, ymax, resolution, file_path, file_size_bytes)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (source, tile_name,
-              bbox.get("xmin"), bbox.get("ymin"), bbox.get("xmax"), bbox.get("ymax"),
-              resolution, file_path, file_size))
-        conn.commit()
-    finally:
-        conn.close()
-
-
-def get_cached_tiles(db_path, source, resolution):
-    conn = get_connection(db_path)
-    try:
-        rows = conn.execute(
-            "SELECT tile_name, file_path FROM dem_cache WHERE source=? AND resolution=?",
-            (source, resolution)
-        ).fetchall()
-        return {name: path for name, path in rows}
-    finally:
-        conn.close()
-
-
 # ---- Terrain segments ----
 
 def list_terrain_segments(db_path, segment_type=None):

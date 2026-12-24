@@ -6,6 +6,7 @@ import math
 import logging
 
 import gpxpy
+import gpxpy.gpx
 
 logger = logging.getLogger(__name__)
 
@@ -39,7 +40,7 @@ def load_gpx(gpx_path):
             logger.warning("gpx vide: %s", gpx_path)
             return None
         return points
-    except Exception as e:
+    except (OSError, ValueError, gpxpy.gpx.GPXException) as e:
         logger.warning("erreur parsing gpx %s: %s", gpx_path, e)
         return None
 

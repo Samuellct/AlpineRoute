@@ -15,8 +15,6 @@ COST_CACHE_MAX_AGE_DAYS = 90    # TTL cache en jours
 COST_CACHE_MAX_MB = int(os.environ.get("ALPINEROUTE_COST_CACHE_MAX_MB", "5000"))
 COST_CACHE_VERSION = "2.0.6"    # bump pour invalider les anciens caches
 RGI_DIR = os.path.join(DATA_DIR, "rgi")         # shapefiles glaciers RGI 7.0
-DERIVED_DIR = os.path.join(DATA_DIR, "derived")  # rasters derives (slope etc)
-OUTPUT_DIR = os.path.join(BASE_DIR, "output")    # exports GPX/GeoJSON
 DB_PATH = os.environ.get("ALPINEROUTE_DB_PATH", os.path.join(DATA_DIR, "alpineroute.db"))  # sqlite
 GPX_DIR = os.path.join(DATA_DIR, "gpx")          # traces GPX importees
 GPX_INDEX_PATH = os.path.join(GPX_DIR, "index.json")  # index des traces
@@ -34,7 +32,6 @@ CRS_L93 = "EPSG:2154"    # Lambert-93, projection officielle France
 CRS_WGS84 = "EPSG:4326"  # GPS classique (lat/lon)
 
 # ---- resolution lidar par defaut ----
-DEM_RESOLUTION = 1.0      # metres/pixel, cf CLAUDE.md (test phase = 1m)
 
 # ---- nodata ----
 NODATA_VALUE = -9999.0    # sentinel pour les px sans donnees
@@ -48,7 +45,6 @@ RETRY_DELAY = 2.0       # delai entre retries (sec)
 
 # ---- Copernicus GLO-30 (fallback hors France) ----
 COPERNICUS_S3_BASE = "https://copernicus-dem-30m.s3.eu-central-1.amazonaws.com"  # S3 public
-COPERNICUS_RESOLUTION = 30.0  # metres (natif ~30m, 1 arcsec)
 COPERNICUS_DL_TIMEOUT = 120   # timeout download (sec)
 
 # ---- bbox dynamique ----
@@ -65,7 +61,6 @@ GRADIENT_CLIP = 10.0  # |gradient| max avant Tobler
 STEEP_ONSET_DEG = 35          # deg debut penalite
 STEEP_FULL_DEG = 55           # deg de penalite maximale
 STEEP_MAX_MULTIPLIER = 20.0   # x20 au-dela de STEEP_FULL_DEG
-SERAC_SLOPE_DEG = 35          # seuil seracs a modifier
 
 # ---- cost function : altitude ----
 HYPOXIA_ALTITUDE_THRESHOLD = 1500       # debut effet altitude (m)
@@ -135,7 +130,6 @@ OVERPASS_URLS = [                # serveurs Overpass avec fallback
     "https://lz4.overpass-api.de/api/interpreter",
     "https://z.overpass-api.de/api/interpreter",
 ]
-OVERPASS_URL = OVERPASS_URLS[0]  # compat retro
 OVERPASS_TIMEOUT = 300           # avant 180, augmente pour gros bbox
 OSM_CACHE_DIR = os.path.join(CACHE_DIR, "osm")  # cache requetes Overpass
 OSM_CACHE_TTL_DAYS = 30         # duree cache OSM (jours)
@@ -183,7 +177,6 @@ PROFILE_MAX_EXCLUDE_LOCATIONS = 50   # limite valhalla par defaut (service_limit
 PROFILE_MAX_REROUTES = 3             # tours d'exclusion des troncons hors profil
 VIA_FERRATA_IDS_PATH = os.path.join(DATA_DIR, "osm", "via_ferrata_ids.json")  # cf backend/scripts/extract_via_ferrata.py
 VALHALLA_ELEVATION_INTERVAL_M = 30  # pas d'echantillonnage altitude le long de la route (m)
-VALHALLA_PBF_URL = "http://download.geofabrik.de/europe/alps-latest.osm.pbf"  # PBF Geofabrik Alps
 VALHALLA_DETOUR_THRESHOLD = 3.0   # ratio dist_valhalla / vol_oiseau
 VALHALLA_MIN_DIRECT_M = 500       # en dessous, pas de test detour
 
@@ -201,20 +194,9 @@ HYBRID_BBOX_MARGIN_M = 4000         # marge bbox pour CAS B (assez large pour al
 # couvre l'arc alpin FR/IT/CH/AT/SI/DE, a ajuster si changement de PBF
 VALHALLA_COVERAGE_BBOX = (4.0, 43.0, 17.5, 49.0)
 
-# ---- hillshade (code mort, cf CLN-02) ----
-HILLSHADE_AZIMUTH = 315       # direction lumiere (NW)
-HILLSHADE_ALTITUDE = 45       # angle soleil (deg)
-HILLSHADE_VERT_EXAG = 2       # exageration verticale
-
-# ---- export ----
-SIMPLIFY_TOLERANCE_M = 5.0    # tolerance Douglas-Peucker pour simplif trace
-UHD_DPI = 600                 # DPI figures haute-res (code mort, cf CLN-03)
-
 # ---- API ----
-API_HOST = os.environ.get("ALPINEROUTE_HOST", "127.0.0.1")  # bind address
-API_PORT = int(os.environ.get("ALPINEROUTE_PORT", "8000"))   # port uvicorn
 CORS_ORIGINS = os.environ.get("ALPINEROUTE_CORS_ORIGINS", "*").split(",")  # origins autorises
-# file de calcul : W en parallele, Q en attente, 429 au-dela (E9 : 2 workers pr 2 vCPU)
+# file de calcul : W en parallele, Q en attente, 429 au-dela (mesure : 2 workers pr 2 vCPU)
 JOB_WORKERS = int(os.environ.get("ALPINEROUTE_JOB_WORKERS", "2"))
 JOB_QUEUE = int(os.environ.get("ALPINEROUTE_JOB_QUEUE", "4"))
 JOB_TTL_S = int(os.environ.get("ALPINEROUTE_JOB_TTL_S", "900"))  # job fini purge apres 15 min
@@ -238,12 +220,10 @@ COST_NODATA_VALUE = 1e6     # cap pour eviter overflow
 MAX_ROUTE_POINTS_API = 5000  # sous-echantillonnage si plus
 
 # ---- routes alternatives (penalty method) ----
-N_ALTERNATIVE_ROUTES = 3        # nb alternatives par defaut
 PENALTY_MULTIPLIER = 5.0        # facteur penalite sur le chemin optimal
 PENALTY_BUFFER_PX = 15          # minimum garanti en px
 PENALTY_BUFFER_M = 50           # buffer minimum en m
 MAX_ALTERNATIVE_ROUTES = 5      # max pour l'API
 
 # ---- zones utilisateur ----
-FORBIDDEN_ZONE_MULTIPLIER = 1000.0  # quasi-infranchissable
 ZONE_TYPES = ("crevasse", "serac", "cornice", "rockfall", "forbidden", "custom")  # types valides

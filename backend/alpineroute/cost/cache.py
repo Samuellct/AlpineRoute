@@ -3,6 +3,7 @@
 # cle = hash(bbox + resolution + mois + acclimatized + sources des couches)
 
 import os
+import zipfile
 import json
 import time
 import hashlib
@@ -81,7 +82,7 @@ def get_cached_cost(cache_key):
             pass
         logger.info("cost cache hit: %s (%.0f jours)", cache_key, age_days)
         return result
-    except Exception as e:
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile) as e:
         logger.warning("cost cache load fail: %s", e)
         return None
 
@@ -205,7 +206,7 @@ def invalidate_cache(bbox_l93=None):
                 if (cb["xmax"] < bbox_l93["xmin"] or cb["xmin"] > bbox_l93["xmax"]
                         or cb["ymax"] < bbox_l93["ymin"] or cb["ymin"] > bbox_l93["ymax"]):
                     continue
-            except Exception:
+            except (OSError, ValueError, KeyError, TypeError):
                 continue
 
         # supprimer npz + json

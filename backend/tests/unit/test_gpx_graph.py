@@ -324,40 +324,6 @@ class TestRouteViaGpx:
 
 # ---- test geojson ----
 
-class TestGpxToGeojson:
-    def test_feature_structure(self):
-        from alpineroute.routing.gpx_graph import gpx_to_geojson_feature
-
-        gpx_result = {
-            "gpx_coords": [
-                (45.93, 6.87, 3000),
-                (45.931, 6.87, 2990),
-                (45.932, 6.87, 2980),
-            ],
-            "entry_portal": {"node_id": 0},
-            "exit_portal": {"node_id": 2},
-            "coverage": "full",
-            "distance_km": 0.22,
-            "dplus_m": 0,
-            "dminus_m": 20,
-            "gpx_sources": ["test.gpx"],
-        }
-
-        feature = gpx_to_geojson_feature(gpx_result)
-        assert feature["type"] == "Feature"
-        assert feature["geometry"]["type"] == "LineString"
-        coords = feature["geometry"]["coordinates"]
-        assert len(coords) == 3
-        assert coords[0][0] == 6.87
-        assert coords[0][1] == 45.93
-
-        props = feature["properties"]
-        assert props["strategy"] == "gpx_graph"
-        assert props["distance_km"] == 0.22
-        assert props["gpx_sources"] == ["test.gpx"]
-        assert "time_tobler_h" in props
-
-
 # ---- test rebuild ----
 
 class TestRebuild:

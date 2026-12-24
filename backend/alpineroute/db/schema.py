@@ -125,7 +125,7 @@ def init_db(db_path=None):
     for col in ("start_lat", "start_lon", "end_lat", "end_lon"):
         try:
             conn.execute(f"ALTER TABLE terrain_segments ADD COLUMN {col} REAL")
-        except Exception:
+        except sqlite3.OperationalError:
             pass  # colonne deja presente
     conn.commit()
 

@@ -7,7 +7,9 @@ from alpineroute.config import (
     MAX_ROUTE_POINTS_API,
     BRIDGE_MAX_DISTANCE_M, BRIDGE_DETOUR_RATIO, BRIDGE_BBOX_MARGIN_M,
 )
-from alpineroute.utils import wgs84_to_l93, l93_to_wgs84, wgs84_to_pixel
+from alpineroute.utils import (
+    wgs84_to_l93, l93_to_wgs84, wgs84_to_pixel, ValhallaError, PointOutOfBoundsError,
+)
 from alpineroute.routing.network import haversine_km
 from alpineroute.routing.profile import sac_scale_segments
 
@@ -211,7 +213,7 @@ def find_network_exit(start, end, max_snap_m=None, max_difficulty=None):
 
     try:
         vr = valhalla_route(start, snap_pt, max_difficulty=max_difficulty)
-    except Exception as e:
+    except (ValhallaError, ValueError) as e:
         log.warning("find_network_exit: valhalla_route echec: %s", e)
         return None
     if vr is None:
@@ -272,7 +274,7 @@ def find_network_entry(start, end, max_snap_m=None, max_difficulty=None):
 
     try:
         vr = valhalla_route(snap_pt, end, max_difficulty=max_difficulty)
-    except Exception as e:
+    except (ValhallaError, ValueError) as e:
         log.warning("find_network_entry: valhalla_route echec: %s", e)
         return None
     if vr is None:
@@ -364,7 +366,7 @@ def compute_raster_bridge(start_wgs84, end_wgs84, cost_surface,
             start_wgs84[0], start_wgs84[1], transform, cost_surface.shape)
         e_row, e_col, _, _ = wgs84_to_pixel(
             end_wgs84[0], end_wgs84[1], transform, cost_surface.shape)
-    except Exception:
+    except PointOutOfBoundsError:
         return None
 
     # fenetre locale autour du pont

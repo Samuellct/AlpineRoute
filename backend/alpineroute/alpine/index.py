@@ -23,7 +23,7 @@ def load_index(path=None):
     try:
         with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
-    except Exception as e:
+    except (OSError, ValueError) as e:
         logger.warning("erreur lecture index.json: %s", e)
         return []
 
@@ -126,11 +126,7 @@ def reload_index(db_path=None):
     la base et le graphe restent ceux d'avant, ensemble."""
     from alpineroute.routing.gpx_graph import build_gpx_network, rebuild_gpx_graph
     entries = load_index()
-    try:
-        net = build_gpx_network(entries)
-    except Exception as e:
-        logger.warning("gpx graph rebuild echec, index inchange: %s", e)
-        raise
+    net = build_gpx_network(entries)   # s'il plante, rien n'est touche
     result = sync_to_sqlite(entries, db_path=db_path)
     graph_info = rebuild_gpx_graph(network=net)
     logger.info("gpx graph: %s", graph_info)

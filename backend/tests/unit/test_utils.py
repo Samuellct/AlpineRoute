@@ -6,7 +6,7 @@ from alpineroute.config import NODATA_VALUE, BBOX_MAX_SIZE_M
 from alpineroute.utils import (
     wgs84_to_l93, l93_to_wgs84,
     wgs84_to_pixel, pixel_to_l93,
-    compute_bbox, compute_distance_2d, compute_path_stats,
+    compute_bbox, compute_path_stats,
     make_nodata_mask,
     PointOutOfBoundsError,
 )
@@ -94,20 +94,6 @@ class TestComputeBbox:
         bbox = result["bbox_l93"]
         assert bbox["xmin"] % 1000 == 0
         assert bbox["ymin"] % 1000 == 0
-
-
-# ---- compute_distance_2d ----
-
-class TestDistance2D:
-    def test_triangle_345(self):
-        coords = np.array([[0.0, 0.0], [3.0, 4.0]])
-        d = compute_distance_2d(coords)
-        assert abs(d - 5.0) < 1e-6
-
-    def test_straight_line(self):
-        coords = np.array([[0.0, 0.0], [10.0, 0.0], [20.0, 0.0]])
-        d = compute_distance_2d(coords)
-        assert abs(d - 20.0) < 1e-6
 
 
 # ---- compute_path_stats ----

@@ -61,7 +61,7 @@ def valhalla_available():
     try:
         r = httpx.get(f"{VALHALLA_BASE_URL}/status", headers=HEADERS, timeout=5)
         return r.status_code == 200
-    except Exception:
+    except (httpx.HTTPError, OSError):
         return False
 
 
@@ -90,7 +90,7 @@ def valhalla_locate(point_wgs84, max_difficulty=None):
             return r.json()
         log.warning("locate %s -> HTTP %d", point_wgs84, r.status_code)
         return None
-    except Exception as e:
+    except (httpx.HTTPError, OSError, ValueError) as e:
         log.warning("locate %s echec: %s", point_wgs84, e)
         return None
 

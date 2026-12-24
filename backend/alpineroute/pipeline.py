@@ -4,6 +4,7 @@
 
 import json
 import math
+import sqlite3
 import logging
 from dataclasses import dataclass, field
 from typing import Optional
@@ -47,7 +48,7 @@ from alpineroute.routing.hybrid import (
     find_network_exit, find_network_entry,
     assemble_gpx_route,
 )
-from alpineroute.routing.gpx_graph import route_via_gpx, gpx_to_geojson_feature
+from alpineroute.routing.gpx_graph import route_via_gpx
 from alpineroute.routing.trail_graph import route_via_trail_graph
 from alpineroute.routing.profile import (
     route_with_profile, max_difficulty as profile_max_difficulty,
@@ -210,7 +211,7 @@ def _snap_ok(vr, start=True, end=True):
 def _route_or_none(a, b, max_difficulty):
     try:
         return valhalla_route(a, b, max_difficulty=max_difficulty)
-    except Exception:
+    except (ValhallaError, ValueError):
         return None
 
 
@@ -441,11 +442,7 @@ def _reject_reason(vr, start, end):
 
 
 def _network_up(ctx):
-    try:
-        up = valhalla_available()
-    except Exception:
-        up = False
-    if not up:
+    if not valhalla_available():   # ne leve jamais
         return False
     start_ok = _in_coverage(*ctx.start)
     end_ok = _in_coverage(*ctx.end)
@@ -934,7 +931,7 @@ def _apply_zones(ctx, cost, transform):
     ctx.progress("zones", 0)
     try:
         user_zones = list_zones(DB_PATH, active_only=True)
-    except Exception as e:
+    except (sqlite3.Error, OSError) as e:
         logger.warning("zones utilisateur echec (non bloquant): %s", e)
         ctx.degraded.append("user_zones")
         user_zones = []
@@ -1182,7 +1179,7 @@ def persist(ctx, result):
     }
     try:
         result["saved_route_id"] = save_route(DB_PATH, route_data)
-    except Exception as e:
+    except (sqlite3.Error, OSError) as e:
         # save fail = pas bloquant, mais on le dit
         logger.warning("auto-save failed: %s", e)
         ctx.warnings.append({"code": "save_failed",

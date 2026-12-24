@@ -94,7 +94,7 @@ out geom;"""
                                timeout=OVERPASS_TIMEOUT + 10)
             resp.raise_for_status()
             break
-        except Exception as e:
+        except httpx.HTTPError as e:
             last_err = e
             if attempt < MAX_RETRIES - 1:
                 logger.warning("overpass barriers tentative %d/%d echec (%s): %s",

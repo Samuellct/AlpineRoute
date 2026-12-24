@@ -669,6 +669,7 @@ class TestPipelineGpxGraph:
             # 4e: approach pour partial (re-appel)
             {"coords": [(45.865, 6.865), (45.866, 6.866)],
              "distance_km": 0.3, "duration_s": 200},
+            None, None, None,  # appels suivants : pas d'itineraire
         ]
 
         # exit portal a ~5km de la dest: degradation vers partial quand egress rejete
@@ -735,6 +736,7 @@ class TestPipelineGpxGraph:
             {"coords": [(45.867, 6.867), (45.8675, 6.8675)],
              "distance_km": 0.2, "duration_s": 100,
              "snap_start_m": 10.0, "snap_end_m": 800.0},
+            None, None, None,  # appels suivants : pas d'itineraire
         ]
 
         # exit portal loin de la dest -> partial apres egress drop
@@ -803,6 +805,7 @@ class TestPipelineGpxGraph:
             {"coords": [(45.868, 6.868), (45.868, 6.869)],
              "distance_km": 0.1, "duration_s": 60,
              "snap_start_m": 10.0, "snap_end_m": 15.0},
+            None, None, None,  # appels suivants : pas d'itineraire
         ]
 
         # entry portal = Aiguille du Midi (~2km du depart Chamonix centre)

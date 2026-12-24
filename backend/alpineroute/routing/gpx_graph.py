@@ -192,11 +192,8 @@ def _ensure_portals(net):
         return net
 
     from alpineroute.routing.network import valhalla_available
-    try:
-        if not valhalla_available():
-            logger.info("gpx portals: Valhalla indisponible, retry plus tard")
-            return net
-    except Exception:
+    if not valhalla_available():   # ne leve jamais
+        logger.info("gpx portals: Valhalla indisponible, retry plus tard")
         return net
 
     ready = replace(net, portals=tuple(_detect_portals(net.graph, net.node_coords)))
@@ -382,7 +379,6 @@ def route_via_gpx(start_wgs84, end_wgs84):
         # seuil: le GPX doit couvrir au moins 5% du trajet et > 200m
         if usefulness > best_usefulness and gpx_dist > 200 and usefulness > 0.05:
             best_usefulness = usefulness
-            exitcoords = coords[far_nid]
             best_partial = {
                 "portal": portal,
                 "far_nid": far_nid,
@@ -540,35 +536,7 @@ def rebuild_gpx_graph(entries=None, network=None):
     return info
 
 
-# ---- conversion GeoJSON ----
-
-def gpx_to_geojson_feature(gpx_result, route_index=0):
-    """Convertit le resultat route_via_gpx() en GeoJSON Feature."""
-    coords = [
-        [round(lon, 6), round(lat, 6), None if alt is None else round(alt, 1)]
-        for lat, lon, alt in gpx_result["gpx_coords"]
-    ]
-
-    time_h = _estimate_tobler_time(gpx_result["gpx_coords"])
-
-    return {
-        "type": "Feature",
-        "geometry": {"type": "LineString", "coordinates": coords},
-        "properties": {
-            "route_index": route_index,
-            "is_optimal": route_index == 0,
-            "distance_km": gpx_result["distance_km"],
-            "dplus_m": gpx_result["dplus_m"],
-            "dminus_m": gpx_result["dminus_m"],
-            "time_tobler_h": round(time_h, 1),
-            "glacier_pct": 0,
-            "cost_total": 0,
-            "n_points": len(coords),
-            "strategy": "gpx_graph",
-            "gpx_sources": gpx_result["gpx_sources"],
-        },
-    }
-
+# ---- temps ----
 
 def _estimate_tobler_time(coords_list):
     """Estimation Tobler rapide depuis les coords (lat,lon,alt)."""

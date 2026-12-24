@@ -7,17 +7,14 @@ scikit-image>=0.22
 geopandas>=0.14
 shapely>=2.0
 pyproj>=3.6
-fiona>=1.9
-owslib>=0.31
+pyogrio>=0.7     # lecture vecteur de geopandas (remplace fiona)
+networkx>=3.2    # graphe GPX et sentiers
 
 # api
 fastapi>=0.110
 uvicorn[standard]>=0.27
 httpx>=0.27
 pydantic>=2.6
-
-# terrain
-matplotlib>=3.8
 
 # export
 gpxpy>=1.6
