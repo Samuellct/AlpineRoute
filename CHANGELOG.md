@@ -1,5 +1,18 @@
 # Changelog
 
+# [2.3.0](https://github.com/Samuellct/AlpineRoute/compare/v2.2.1...v2.3.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **api:** file de calcul bornee, calques rattaches au calcul ([1913665](https://github.com/Samuellct/AlpineRoute/commit/19136655bfe97bdbf9270705c06c3d87ff4913d0))
+* **routing:** replis du pipeline traces dans la reponse ([61ffb6f](https://github.com/Samuellct/AlpineRoute/commit/61ffb6f0b7c266d68775c4ea478d3838f1ad06e4))
+
+
+### Features
+
+* **config:** caches lourds dans un dossier a part ([0129e4e](https://github.com/Samuellct/AlpineRoute/commit/0129e4e73a8e0291361ca507d92319b898029efb))
+
 ## [2.2.1](https://github.com/Samuellct/AlpineRoute/compare/v2.2.0...v2.2.1) (2026-12-23)
 
 
