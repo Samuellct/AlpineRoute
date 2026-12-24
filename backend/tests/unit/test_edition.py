@@ -225,6 +225,53 @@ def test_check_lists_reedited_tiles(tmp_path, capsys):
     assert "1 dalle(s)" in capsys.readouterr().out
 
 
+# ---- glaciers ----
+
+def test_glaciers_from_edition_else_rgi(edition_dir, fake_transform):
+    from unittest.mock import patch
+    from shapely.geometry import box
+    from alpineroute.cost import glacier
+    d = edition_dir / "v1" / "glaciers"
+    d.mkdir(parents=True)
+    gpd.GeoDataFrame({"source": ["BD TOPO"]}, geometry=[box(1001000, 6541990, 1001010, 6542000)],
+                     crs="EPSG:2154").to_file(d / "glaciers.fgb", driver="FlatGeobuf")
+    (edition_dir / "v1" / "manifest.json").write_text(
+        json.dumps({"glaciers": {"bbox_wgs84": [4.0, 43.0, 17.5, 49.0]}}))
+    with patch.object(glacier, "find_rgi_shapefiles", return_value=[]):
+        with pytest.raises(DataNotFoundError):
+            glacier.load_glaciers(BBOX)
+        (edition_dir / "current.txt").write_text("v1")
+        assert glacier.get_glacier_mask(BBOX, fake_transform, (20, 20)).sum() == 100
+        assert glacier.get_glacier_mask(_b(1003000, 6541000, 1004000, 6542000), fake_transform, (20, 20)) is None
+
+
+def test_glacier_merge_cuts_at_border():
+    import shapely
+    from shapely.geometry import box
+    bg = _script("build_glaciers")
+    france = box(0, 0, 100, 100)
+    bd = gpd.GeoDataFrame({"date_modification": ["2024-06-05T13:08:08Z"]},
+                          geometry=[box(50, 0, 150, 10)], crs="EPSG:2154")
+    rgi = gpd.GeoDataFrame({"glac_name": [None], "src_date": ["2003-08-13"]},
+                           geometry=[shapely.force_3d(box(50, 0, 150, 10))], crs="EPSG:2154")
+    g = bg.merge(bd, rgi, france)
+    assert dict(zip(g["source"], g.area)) == {"BD TOPO": 500, "RGI 7.0": 500}
+    assert set(g["date"]) == {"2024-06-05", "2003-08-13"}
+
+
+def test_glacier_not_counted_twice():
+    from alpineroute.cost.surface import build_terrain_base
+    z = np.full((4, 4), 1000.0, np.float32)
+    flat = np.zeros_like(z)
+    gl = np.zeros((4, 4), bool)
+    gl[0] = True
+    snow = np.full((4, 4), 1.5, np.float32)
+    kw = dict(radiation_cost=np.ones_like(z))
+    with_lc, _ = build_terrain_base(z, flat, flat, flat, gl, landcover_cost=snow, **kw)
+    without, _ = build_terrain_base(z, flat, flat, flat, gl, **kw)
+    assert np.allclose(with_lc[0], without[0]) and np.allclose(with_lc[1:], without[1:] * 1.5)
+
+
 # ---- extraction OSM ----
 
 def test_osm_underground_ways_skipped():

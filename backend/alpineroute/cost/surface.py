@@ -159,7 +159,8 @@ def build_terrain_base(dem, slope, aspect, roughness, glacier_mask,
             * compute_roughness_cost(rough_c)
             * compute_hillslope_cost(slope_c))
     if landcover_cost is not None:
-        base *= landcover_cost
+        # sur glacier le cout glacier suffit, sinon la neige du landcover compte 2 fois
+        base *= landcover_cost if glacier_mask is None else np.where(glacier_mask, 1.0, landcover_cost)
     return base, nodata_mask
 
 

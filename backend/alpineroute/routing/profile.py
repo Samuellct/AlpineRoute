@@ -125,15 +125,6 @@ def via_ferrata_way_ids():
     return _vf_cache["ids"]
 
 
-def glacier_polygons(bbox_l93):
-    """Contours RGI de l'emprise (GeoDataFrame L93), ou leve si RGI absent."""
-    from alpineroute.cost.glacier import find_rgi_shapefiles, load_and_clip_rgi
-    shp = find_rgi_shapefiles()
-    if not shp:
-        raise DataNotFoundError("pas de shapefiles RGI")
-    return load_and_clip_rgi(shp[0], bbox_l93)
-
-
 # --- classement ---
 
 def violations(coords, edges, profile, vf_ids=None, glaciers=None):

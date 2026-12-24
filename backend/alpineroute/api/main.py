@@ -27,7 +27,7 @@ from alpineroute.utils import (
     PointOutOfBoundsError, DownloadError, DataNotFoundError, ValhallaError, GridTooLargeError,
     RouteNotFoundError,
 )
-from alpineroute.cost.glacier import find_rgi_shapefiles, load_and_clip_rgi
+from alpineroute.cost.glacier import load_glaciers
 from alpineroute.db.schema import init_db
 from alpineroute.db.crud import (
     get_route, list_routes, delete_route, save_route,
@@ -355,7 +355,7 @@ async def api_route_gpx(route_id: int):
 
 @app.get("/glaciers")
 async def api_glaciers(bbox: str = Query(..., description="xmin,ymin,xmax,ymax en WGS84")):
-    """Retourne les glaciers RGI dans la bbox en GeoJSON."""
+    """Retourne les contours glaciaires dans la bbox en GeoJSON."""
     try:
         parts = [float(x) for x in bbox.split(",")]
         if len(parts) != 4:
@@ -378,11 +378,10 @@ async def api_glaciers(bbox: str = Query(..., description="xmin,ymin,xmax,ymax e
             "xmax": max(x1, x2), "ymax": max(y1, y2),
         }
 
-        shp_files = find_rgi_shapefiles()
-        if not shp_files:
+        try:
+            gdf = load_glaciers(bbox_l93)
+        except DataNotFoundError:
             return {"type": "FeatureCollection", "features": []}
-
-        gdf = load_and_clip_rgi(shp_files[0], bbox_l93)
         if len(gdf) == 0:
             return {"type": "FeatureCollection", "features": []}
 
@@ -391,7 +390,7 @@ async def api_glaciers(bbox: str = Query(..., description="xmin,ymin,xmax,ymax e
         gdf["geometry"] = gdf.geometry.simplify(0.0005)  # ~50m
 
         # garder quelques colonnes utiles
-        keep = [c for c in ["glims_id", "glac_name", "area_km2", "geometry"]
+        keep = [c for c in ["source", "date", "nom", "glims_id", "glac_name", "area_km2", "geometry"]
                 if c in gdf.columns]
         geojson = json.loads(gdf[keep].to_json())
         return geojson

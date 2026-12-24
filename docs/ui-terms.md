@@ -14,7 +14,6 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 - MapTiler
 - Valhalla
 - Tobler
-- RGI
 - GPX
 - GeoJSON
 - Lidar
@@ -71,10 +70,9 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | Altitude | grandeur géographique, calque et infobulle du profil | oui |
 | Temps Tobler | durée de marche par la fonction de Tobler (1993) | oui |
 | Glacier | surface glaciaire, ligne de résultat et option du profil | oui |
-| Glaciers | calque des contours RGI 7.0 | oui |
+| Glaciers | calque et légende des contours glaciaires (BD TOPO, RGI 7.0) | oui |
 | Glacier autorisé | option du profil : itinéraire sur glacier admis | oui |
 | Glacier exclu | option du profil : glacier hors de l'itinéraire principal | oui |
-| Glacier RGI | contour issu du Randolph Glacier Inventory 7.0 | oui |
 | Escalade et via ferrata | option du profil, ways OSM `via_ferrata` et passages d'escalade | oui |
 | Escalade et via ferrata autorisées | état de l'option du profil | oui |
 | Escalade et via ferrata exclues | état de l'option du profil | oui |
@@ -146,8 +144,8 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | Calcul emprise | étape du calcul : emprise, zone géographique du calcul (SIG) | oui |
 | Téléchargement MNT | étape du calcul : dalles Lidar HD IGN | oui |
 | Analyse terrain | étape du calcul : pente, rugosité | oui |
-| Occupation du sol | étape du calcul : ESA WorldCover | oui |
-| Détection glaciers | étape du calcul : RGI 7.0 | oui |
+| Occupation du sol | étape du calcul : BD TOPO, ESA WorldCover | oui |
+| Détection glaciers | étape du calcul : BD TOPO, RGI 7.0 | oui |
 | Radiation solaire | étape du calcul : rayonnement direct du mois choisi | oui |
 | Sentiers OSM | étape du calcul : sentiers OpenStreetMap | oui |
 | Traces GPX | étape du calcul : traces GPX indexées | oui |

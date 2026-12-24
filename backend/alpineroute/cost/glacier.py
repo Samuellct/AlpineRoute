@@ -1,4 +1,4 @@
-# masque glaciaire RGI 7.0
+# masque glaciaire : contours de l'edition (BD TOPO + RGI hors France), sinon RGI 7.0
 
 import os
 import logging
@@ -7,6 +7,7 @@ import geopandas as gpd
 from rasterio.features import rasterize
 
 from alpineroute.config import RGI_DIR, CRS_L93
+from alpineroute.dem.edition import covers, read_vector
 from alpineroute.utils import DataNotFoundError
 
 logger = logging.getLogger(__name__)
@@ -55,15 +56,20 @@ def rasterize_glaciers(gdf, transform, shape):
     return mask.astype(bool)
 
 
-def get_glacier_mask(bbox_l93, transform, shape):
-    """Pipeline complet: find shp -> load/clip -> rasterize.
-    None = aucun glacier dans la bbox. Leve si les donnees RGI manquent ou plantent."""
+def load_glaciers(bbox_l93):
+    """Contours glaciaires de la bbox (L93). Leve si ni edition ni RGI."""
+    if covers("glaciers", bbox_l93):
+        return read_vector("glaciers", "glaciers/glaciers.fgb", bbox_l93)
     shp_files = find_rgi_shapefiles()
     if not shp_files:
-        raise DataNotFoundError(f"pas de shapefiles RGI dans {RGI_DIR}")
-
+        raise DataNotFoundError(f"ni edition ni shapefiles RGI ({RGI_DIR})")
     # prend le premier shp (region 11 normalement)
-    gdf = load_and_clip_rgi(shp_files[0], bbox_l93)
+    return load_and_clip_rgi(shp_files[0], bbox_l93)
+
+
+def get_glacier_mask(bbox_l93, transform, shape):
+    """None = aucun glacier dans la bbox. Leve si les contours manquent ou plantent."""
+    gdf = load_glaciers(bbox_l93)
     if len(gdf) == 0:
         logger.info("aucun glacier dans la bbox")
         return None

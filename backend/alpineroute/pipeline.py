@@ -28,7 +28,7 @@ from alpineroute.dem.download import get_dem, read_dem_source
 from alpineroute.dem.edition import clamp_bbox, read_terrain
 from alpineroute.dem.terrain import compute_slope_aspect, compute_roughness
 from alpineroute.cost.landcover import get_landcover_cost
-from alpineroute.cost.glacier import get_glacier_mask
+from alpineroute.cost.glacier import get_glacier_mask, load_glaciers
 from alpineroute.cost.surface import build_terrain_base, compose_cost
 from alpineroute.cost.radiation import get_radiation_cost
 from alpineroute.cost.trails import get_trail_cost
@@ -53,7 +53,7 @@ from alpineroute.routing.gpx_graph import route_via_gpx
 from alpineroute.routing.trail_graph import route_via_trail_graph
 from alpineroute.routing.profile import (
     route_with_profile, max_difficulty as profile_max_difficulty,
-    via_ferrata_way_ids, glacier_polygons, summarize as summarize_violations,
+    via_ferrata_way_ids, summarize as summarize_violations,
 )
 from alpineroute.cost.trails import get_trail_gdf
 from alpineroute.alpine.segments import (
@@ -267,8 +267,8 @@ def _profile_checker(profile):
         try:
             x1, y1 = wgs84_to_l93(key[1], key[0])
             x2, y2 = wgs84_to_l93(key[3], key[2])
-            return glacier_polygons({"xmin": min(x1, x2), "ymin": min(y1, y2),
-                                        "xmax": max(x1, x2), "ymax": max(y1, y2)})
+            return load_glaciers({"xmin": min(x1, x2), "ymin": min(y1, y2),
+                                     "xmax": max(x1, x2), "ymax": max(y1, y2)})
         except Exception as e:
             logger.warning("controle glacier impossible: %s", e)
             return None
