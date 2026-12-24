@@ -51,7 +51,12 @@ export interface RouteResult {
   coverage?: string
   snap_start_m?: number
   snap_end_m?: number
+  job_id?: string
+  dev_layers?: DevLayer[]
 }
+
+// calques dev d'un calcul (ALPINEROUTE_DEV_LAYERS cote serveur)
+export type DevLayer = 'cost' | 'altitude'
 
 export interface SSEMessage {
   progress: number

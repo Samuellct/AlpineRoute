@@ -214,6 +214,12 @@ UHD_DPI = 600                 # DPI figures haute-res (code mort, cf CLN-03)
 API_HOST = os.environ.get("ALPINEROUTE_HOST", "127.0.0.1")  # bind address
 API_PORT = int(os.environ.get("ALPINEROUTE_PORT", "8000"))   # port uvicorn
 CORS_ORIGINS = os.environ.get("ALPINEROUTE_CORS_ORIGINS", "*").split(",")  # origins autorises
+# file de calcul : W en parallele, Q en attente, 429 au-dela (E9 : 2 workers pr 2 vCPU)
+JOB_WORKERS = int(os.environ.get("ALPINEROUTE_JOB_WORKERS", "2"))
+JOB_QUEUE = int(os.environ.get("ALPINEROUTE_JOB_QUEUE", "4"))
+JOB_TTL_S = int(os.environ.get("ALPINEROUTE_JOB_TTL_S", "900"))  # job fini purge apres 15 min
+# calques cout et altitude du calcul, mode dev seulement
+DEV_LAYERS = os.environ.get("ALPINEROUTE_DEV_LAYERS", "0") == "1"
 
 # ---- validation inputs ----
 VALID_LAT_RANGE = (41.0, 50.0)    # France + Alpes + Pyrenees + Benelux

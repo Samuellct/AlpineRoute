@@ -62,12 +62,6 @@ from alpineroute.utils import ValhallaError
 
 logger = logging.getLogger(__name__)
 
-# cache de la derniere surface de cout (pour le calque front)
-_last_cost_surface: dict = {}
-# cache du dernier DEM (pour le calque altitude front)
-_last_dem_surface: dict = {}
-
-
 # poids SSE par etape (total = 100%)
 _STEP_WEIGHTS = {
     "network": 5,
@@ -971,13 +965,11 @@ def build_cost(ctx, terrain):
     return cost
 
 
-def _keep_layers(terrain, cost):
-    # calques altitude et cout du dernier calcul (front)
-    global _last_dem_surface, _last_cost_surface
-    _last_dem_surface = {"dem": terrain.dem.copy(), "bbox_wgs84": terrain.bbox_wgs84,
-                         "transform": terrain.transform, "shape": terrain.dem.shape}
-    _last_cost_surface = {"cost": cost.display.copy(), "bbox_wgs84": terrain.bbox_wgs84,
-                          "transform": terrain.transform, "shape": cost.display.shape}
+def _keep_layers(layers_out, terrain, cost):
+    # calques dev du calcul : rattaches a l'appelant (le job), jamais en global
+    if layers_out is not None:
+        layers_out["cost"] = (cost.display, terrain.bbox_wgs84)
+        layers_out["altitude"] = (terrain.dem, terrain.bbox_wgs84)
 
 
 # ==== etage 4 : chemin ====
@@ -1199,7 +1191,7 @@ def persist(ctx, result):
 
 # ==== enchainement ====
 
-def _raster_route(ctx, plan):
+def _raster_route(ctx, plan, layers_out=None):
     req = ctx.req
     ctx.progress("bbox")
     raster_start, raster_end, bboxes = _raster_endpoints(ctx, plan)
@@ -1207,7 +1199,7 @@ def _raster_route(ctx, plan):
     terrain = build_terrain(ctx, bboxes["bbox_l93"], bboxes["bbox_wgs84"])
     cost = build_cost(ctx, terrain)
     terrain.drop_cost_inputs()
-    _keep_layers(terrain, cost)
+    _keep_layers(layers_out, terrain, cost)
 
     if plan.valhalla_result is not None and plan.strategy == "raster":
         bridge = _raster_bridges(ctx, plan, terrain, cost)
@@ -1225,13 +1217,13 @@ def _raster_route(ctx, plan):
     return assemble(ctx, plan, terrain, paths)
 
 
-def _run_pipeline(req, progress_callback=None):
+def _run_pipeline(req, progress_callback=None, layers_out=None):
     profile = getattr(req, "profile", None)
     ctx = Ctx(req=req, start=(req.start_lat, req.start_lon), end=(req.end_lat, req.end_lon),
               profile=profile, max_diff=profile_max_difficulty(profile),
               progress=ProgressReporter(progress_callback))
     plan = plan_network(ctx)
-    result = plan.done if plan.done is not None else _raster_route(ctx, plan)
+    result = plan.done if plan.done is not None else _raster_route(ctx, plan, layers_out)
     persist(ctx, result)
     ctx.progress("result", 1.0)
     if ctx.warnings:
@@ -1239,12 +1231,13 @@ def _run_pipeline(req, progress_callback=None):
     return result
 
 
-def run_pipeline(req, progress_callback=None):
+def run_pipeline(req, progress_callback=None, layers_out=None):
     """Pipeline complet: coords -> GeoJSON result.
     req: RouteRequest (pydantic model)
     progress_callback(pct: int, step: str): pour SSE
+    layers_out: dict rempli des grilles cout et altitude (calques dev), sinon rien n'est garde
     """
-    result = _run_pipeline(req, progress_callback)
+    result = _run_pipeline(req, progress_callback, layers_out)
     # garde-fou : jamais de status ok avec une route vide
     if result.get("status") == "ok" and not _route_is_usable(result.get("route")):
         raise RouteNotFoundError("route vide ou nulle en sortie du pipeline")

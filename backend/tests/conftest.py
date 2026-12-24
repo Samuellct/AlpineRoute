@@ -58,15 +58,6 @@ def _isolated_db(tmp_path):
         yield db
 
 
-@pytest.fixture(autouse=True)
-def _reset_last_surfaces():
-    # etat global du pipeline (calques front) : sinon fuite d'un test a l'autre
-    yield
-    from alpineroute import pipeline
-    pipeline._last_cost_surface.clear()
-    pipeline._last_dem_surface.clear()
-
-
 # -- DEM synthetiques --
 
 @pytest.fixture

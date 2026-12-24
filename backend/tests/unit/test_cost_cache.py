@@ -162,9 +162,10 @@ def _run_cost(dem_path, acc, trail=None):
     over = {}
     if trail is not None:
         over["get_trail_cost"] = {"return_value": trail.copy()}
+    layers = {}
     with pipeline_patches(dem_path, **over):
-        pipeline.run_pipeline(fake_req(acclimatized=acc))
-    return pipeline._last_cost_surface["cost"].copy()
+        pipeline.run_pipeline(fake_req(acclimatized=acc), layers_out=layers)
+    return layers["cost"][0].copy()
 
 
 def _rel_err(a, b):

@@ -145,7 +145,7 @@ class TestNoOkWithEmptyRoute:
     def _run(self, monkeypatch, route):
         from alpineroute import pipeline
         monkeypatch.setattr(pipeline, "_run_pipeline",
-                            lambda req, cb=None: {"status": "ok", "route": route})
+                            lambda req, cb=None, layers=None: {"status": "ok", "route": route})
         return pipeline.run_pipeline(object())
 
     def test_none_route_raises(self, monkeypatch):

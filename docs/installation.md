@@ -126,6 +126,10 @@ Optionnelles, valeurs par défaut adaptées au dev local.
 | `ALPINEROUTE_CORS_ORIGINS` | `*` | Origins CORS (séparés par des virgules) |
 | `ALPINEROUTE_VALHALLA_URL` | `http://localhost:8002` | URL du service Valhalla |
 | `ALPINEROUTE_LOG_LEVEL` | `INFO` | Niveau de log backend (DEBUG, INFO, WARNING) |
+| `ALPINEROUTE_JOB_WORKERS` | `2` | Calculs menés en parallèle |
+| `ALPINEROUTE_JOB_QUEUE` | `4` | Calculs en attente au-delà ; ensuite 429 |
+| `ALPINEROUTE_JOB_TTL_S` | `900` | Durée de vie d'un job fini (résultat, calques) |
+| `ALPINEROUTE_DEV_LAYERS` | `0` | `1` : calques Coût et Altitude du calcul (mode dev, actif dans `docker-compose.yml`) |
 
 ---
 

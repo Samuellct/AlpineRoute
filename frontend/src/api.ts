@@ -1,7 +1,7 @@
 // appels API backend
 import type {
   RouteResult, RouteParams, SSEMessage, MarkerPoint, HikerProfile,
-  RouteSummary, RouteDetail, UserZone, ZoneCreatePayload, PlaceResult,
+  RouteSummary, RouteDetail, UserZone, ZoneCreatePayload, PlaceResult, DevLayer,
 } from './types'
 
 function buildBody(start: MarkerPoint, end: MarkerPoint, params: RouteParams, profile: HikerProfile) {
@@ -183,26 +183,9 @@ export interface CostSurfaceData {
   bounds: [[number, number], [number, number]]  // [[sw_lng, sw_lat], [ne_lng, ne_lat]]
 }
 
-export async function fetchCostSurface(): Promise<CostSurfaceData> {
-  const resp = await fetch('/api/cost-surface')
-  if (!resp.ok) throw new Error(`Erreur ${resp.status}`)
-
-  const south = parseFloat(resp.headers.get('X-Bounds-South') || '0')
-  const north = parseFloat(resp.headers.get('X-Bounds-North') || '0')
-  const west = parseFloat(resp.headers.get('X-Bounds-West') || '0')
-  const east = parseFloat(resp.headers.get('X-Bounds-East') || '0')
-
-  const blob = await resp.blob()
-  const imageUrl = URL.createObjectURL(blob)
-
-  return {
-    imageUrl,
-    bounds: [[west, south], [east, north]],
-  }
-}
-
-export async function fetchAltitudeSurface(): Promise<CostSurfaceData> {
-  const resp = await fetch('/api/altitude-surface')
+// calques dev du calcul (cout, altitude), rattaches au job
+export async function fetchJobLayer(jobId: string, kind: DevLayer): Promise<CostSurfaceData> {
+  const resp = await fetch(`/api/jobs/${encodeURIComponent(jobId)}/layers/${kind}`)
   if (!resp.ok) throw new Error(`Erreur ${resp.status}`)
 
   const south = parseFloat(resp.headers.get('X-Bounds-South') || '0')

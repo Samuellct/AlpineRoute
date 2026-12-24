@@ -49,12 +49,14 @@ def test_landcover_back_is_used(dem_path, _no_cost_cache):
     with pipeline_patches(dem_path, get_landcover_cost=None), \
          patch("alpineroute.cost.landcover.load_worldcover_windowed",
                side_effect=DownloadError("WorldCover: boom")):
-        pipeline.run_pipeline(fake_req())
-    c1 = pipeline._last_cost_surface["cost"].copy()
+        lay1 = {}
+        pipeline.run_pipeline(fake_req(), layers_out=lay1)
+    c1 = lay1["cost"][0]
     x2 = np.full((50, 50), 2.0, dtype=np.float32)
+    lay2 = {}
     with pipeline_patches(dem_path, get_landcover_cost={"return_value": x2}):
-        r2 = pipeline.run_pipeline(fake_req())
-    c2 = pipeline._last_cost_surface["cost"].copy()
+        r2 = pipeline.run_pipeline(fake_req(), layers_out=lay2)
+    c2 = lay2["cost"][0]
     v = (c1 > 0) & (c1 != -9999)
     assert np.isclose((c2[v] / c1[v]).mean(), 2.0, rtol=1e-4)
     assert r2.get("degraded_layers", []) == []

@@ -2,9 +2,13 @@
 # connecte au reseau OSM via portails Valhalla
 # recherche par corridor (pas par rayon autour start/end)
 
+import itertools
 import math
 import logging
 import os
+import threading
+from dataclasses import dataclass, replace
+from typing import Optional
 
 import networkx as nx
 
@@ -18,13 +22,29 @@ from alpineroute.alpine.index import load_index
 
 logger = logging.getLogger(__name__)
 
-# ---- cache module-level ----
-_gpx_graph = None       # nx.Graph
-_gpx_portals = None     # list[dict]
-_node_coords = {}       # node_id -> (lat, lon, alt)
-_portals_ready = False
+# ---- reseau courant ----
+# objet fige, construit en entier puis publie d'une seule affectation : un calcul garde
+# sa copie du debut a la fin, un rechargement ne le melange jamais avec un autre graphe
 
-_next_node_id = 0
+@dataclass(frozen=True)
+class GpxNetwork:
+    graph: nx.Graph                     # jamais modifie apres construction
+    node_coords: dict                   # node_id -> (lat, lon, alt)
+    portals: Optional[tuple] = None     # None = pas encore detectes (Valhalla requis)
+
+
+_network: Optional[GpxNetwork] = None
+_lock = threading.Lock()
+
+
+def current_network():
+    return _network
+
+
+def set_network(net):
+    global _network
+    with _lock:
+        _network = net
 
 
 # ---- helpers ----
@@ -73,13 +93,6 @@ def _find_nearby_node(lat, lon, node_coords, tolerance_m=None):
     return best_id
 
 
-def _new_node_id():
-    global _next_node_id
-    nid = _next_node_id
-    _next_node_id += 1
-    return nid
-
-
 def _point_to_segment_dist_m(plat, plon, lat1, lon1, lat2, lon2):
     """Distance perpendiculaire d'un point a un segment [A,B] en metres.
     Utilise une projection cartesienne locale (suffisant pour <100km)."""
@@ -112,9 +125,7 @@ def build_gpx_graph(entries, gpx_dir=None):
     if gpx_dir is None:
         gpx_dir = GPX_DIR
 
-    global _next_node_id
-    _next_node_id = 0
-
+    next_id = itertools.count()   # local : deux constructions ne partagent rien
     G = nx.Graph()
     node_coords = {}
 
@@ -147,7 +158,7 @@ def build_gpx_graph(entries, gpx_dir=None):
             if merged is not None:
                 trace_nodes.append(merged)
             else:
-                nid = _new_node_id()
+                nid = next(next_id)
                 node_coords[nid] = (lat, lon, alt)
                 G.add_node(nid, lat=lat, lon=lon, alt=alt)
                 trace_nodes.append(nid)
@@ -174,28 +185,33 @@ def build_gpx_graph(entries, gpx_dir=None):
 
 # ---- portails Valhalla (lazy) ----
 
-def _ensure_portals():
-    """Detection lazy des portails. Appele au premier route_via_gpx()."""
-    global _portals_ready, _gpx_portals
-
-    if _portals_ready:
-        return
-    if _gpx_graph is None:
-        logger.debug("gpx portals: pas de graphe, skip")
-        return
+def _ensure_portals(net):
+    """Detection lazy des portails sur net. Republie net avec ses portails seulement s'il est
+    encore le reseau courant (sinon un rechargement est passe pendant la detection)."""
+    if net is None or net.portals is not None:
+        return net
 
     from alpineroute.routing.network import valhalla_available
     try:
         if not valhalla_available():
             logger.info("gpx portals: Valhalla indisponible, retry plus tard")
-            return
+            return net
     except Exception:
-        return
+        return net
 
-    _gpx_portals = _detect_portals(_gpx_graph, _node_coords)
-    _portals_ready = True
+    ready = replace(net, portals=tuple(_detect_portals(net.graph, net.node_coords)))
+    global _network
+    with _lock:
+        cur = _network
+        if cur is net:
+            _network = ready
+        elif cur is not None and cur.graph is net.graph and cur.portals is not None:
+            return cur  # un autre calcul a detecte les portails du meme graphe en meme temps
+        else:
+            logger.info("gpx portals: graphe recharge pendant la detection, rien de publie")
     logger.info("gpx portals: %d detectes sur %d candidats",
-                len(_gpx_portals), _count_portal_candidates(_gpx_graph))
+                len(ready.portals), _count_portal_candidates(net.graph))
+    return ready
 
 
 def _count_portal_candidates(graph):
@@ -242,10 +258,10 @@ def _detect_portals(graph, node_coords):
 
 # ---- recherche par corridor ----
 
-def _portals_in_corridor(start_wgs84, end_wgs84):
+def _portals_in_corridor(portals, start_wgs84, end_wgs84):
     """Trouve les portails dans un corridor autour de la ligne start-end.
     Largeur corridor = GPX_CORRIDOR_RATIO * distance, min GPX_CORRIDOR_MIN_M."""
-    if not _gpx_portals:
+    if not portals:
         return []
 
     lat1, lon1 = start_wgs84
@@ -254,7 +270,7 @@ def _portals_in_corridor(start_wgs84, end_wgs84):
     corridor_width = max(GPX_CORRIDOR_MIN_M, route_dist_m * GPX_CORRIDOR_RATIO)
 
     result = []
-    for p in _gpx_portals:
+    for p in portals:
         plat, plon = p["gpx_coords"]
         dist_and_t = _point_to_segment_dist_m(plat, plon, lat1, lon1, lat2, lon2)
         perp_dist, t = dist_and_t
@@ -264,7 +280,7 @@ def _portals_in_corridor(start_wgs84, end_wgs84):
 
     logger.info("corridor search: route_dist=%.0fm, corridor=%.0fm, "
                 "%d/%d portails dans le corridor",
-                route_dist_m, corridor_width, len(result), len(_gpx_portals))
+                route_dist_m, corridor_width, len(result), len(portals))
     return result
 
 
@@ -290,18 +306,20 @@ def route_via_gpx(start_wgs84, end_wgs84):
     Recherche par corridor : portails le long de la ligne start-end.
     Supporte couverture partielle (un seul portail OSM).
     Return dict avec coords/portails/stats/coverage, ou None."""
-    _ensure_portals()
+    # une seule lecture du reseau courant : tout le calcul travaille sur cette copie
+    net = _ensure_portals(_network)
 
-    if _gpx_graph is None or _gpx_graph.number_of_nodes() == 0:
+    if net is None or net.graph.number_of_nodes() == 0:
         logger.info("route_via_gpx: pas de graphe GPX")
         return None
 
-    if not _gpx_portals:
+    if not net.portals:
         logger.info("route_via_gpx: aucun portail detecte")
         return None
+    G, coords = net.graph, net.node_coords
 
     # chercher portails dans le corridor
-    corridor = _portals_in_corridor(start_wgs84, end_wgs84)
+    corridor = _portals_in_corridor(net.portals, start_wgs84, end_wgs84)
     if not corridor:
         logger.info("route_via_gpx: aucun portail dans le corridor")
         return None
@@ -317,11 +335,11 @@ def route_via_gpx(start_wgs84, end_wgs84):
         for exit_p in by_end:
             if entry_p["node_id"] == exit_p["node_id"]:
                 continue
-            if nx.has_path(_gpx_graph, entry_p["node_id"], exit_p["node_id"]):
+            if nx.has_path(G, entry_p["node_id"], exit_p["node_id"]):
                 path = nx.shortest_path(
-                    _gpx_graph, entry_p["node_id"], exit_p["node_id"],
+                    G, entry_p["node_id"], exit_p["node_id"],
                     weight="weight")
-                result = _build_gpx_result(path, entry_p, exit_p, "full")
+                result = _build_gpx_result(net, path, entry_p, exit_p, "full")
                 logger.info("route_via_gpx: FULL coverage, %.2fkm via %s",
                             result["distance_km"], result["gpx_sources"])
                 return result
@@ -335,12 +353,12 @@ def route_via_gpx(start_wgs84, end_wgs84):
 
     for portal in corridor:
         pid = portal["node_id"]
-        component = nx.node_connected_component(_gpx_graph, pid)
+        component = nx.node_connected_component(G, pid)
         if len(component) < 2:
             continue
 
         # trouver le noeud le plus proche de la destination dans cette composante
-        far_nid, far_dist = _closest_gpx_node_to(end_wgs84, component, _node_coords)
+        far_nid, far_dist = _closest_gpx_node_to(end_wgs84, component, coords)
         if far_nid is None or far_nid == pid:
             continue
 
@@ -351,10 +369,10 @@ def route_via_gpx(start_wgs84, end_wgs84):
         if far_dist >= portal_to_end:
             continue  # le GPX ne rapproche pas de la destination
 
-        path = nx.shortest_path(_gpx_graph, pid, far_nid, weight="weight")
+        path = nx.shortest_path(G, pid, far_nid, weight="weight")
         gpx_dist = sum(
-            _haversine_m(_node_coords[path[i]][0], _node_coords[path[i]][1],
-                         _node_coords[path[i+1]][0], _node_coords[path[i+1]][1])
+            _haversine_m(coords[path[i]][0], coords[path[i]][1],
+                         coords[path[i+1]][0], coords[path[i+1]][1])
             for i in range(len(path) - 1)
         )
         # "utilite" = combien le GPX avance vers la destination vs la distance totale
@@ -364,7 +382,7 @@ def route_via_gpx(start_wgs84, end_wgs84):
         # seuil: le GPX doit couvrir au moins 5% du trajet et > 200m
         if usefulness > best_usefulness and gpx_dist > 200 and usefulness > 0.05:
             best_usefulness = usefulness
-            exit_node_coords = _node_coords[far_nid]
+            exitcoords = coords[far_nid]
             best_partial = {
                 "portal": portal,
                 "far_nid": far_nid,
@@ -380,12 +398,12 @@ def route_via_gpx(start_wgs84, end_wgs84):
 
     for portal in corridor:
         pid = portal["node_id"]
-        component = nx.node_connected_component(_gpx_graph, pid)
+        component = nx.node_connected_component(G, pid)
         if len(component) < 2:
             continue
 
         # noeud le plus proche du depart dans cette composante
-        near_nid, near_dist = _closest_gpx_node_to(start_wgs84, component, _node_coords)
+        near_nid, near_dist = _closest_gpx_node_to(start_wgs84, component, coords)
         if near_nid is None or near_nid == pid:
             continue
 
@@ -395,10 +413,10 @@ def route_via_gpx(start_wgs84, end_wgs84):
         if near_dist >= portal_to_start:
             continue  # le GPX ne rapproche pas du depart
 
-        path = nx.shortest_path(_gpx_graph, near_nid, pid, weight="weight")
+        path = nx.shortest_path(G, near_nid, pid, weight="weight")
         gpx_dist = sum(
-            _haversine_m(_node_coords[path[i]][0], _node_coords[path[i]][1],
-                         _node_coords[path[i+1]][0], _node_coords[path[i+1]][1])
+            _haversine_m(coords[path[i]][0], coords[path[i]][1],
+                         coords[path[i+1]][0], coords[path[i+1]][1])
             for i in range(len(path) - 1)
         )
         advance_m = portal_to_start - near_dist
@@ -421,8 +439,8 @@ def route_via_gpx(start_wgs84, end_wgs84):
         # forward partial (portail cote depart)
         p = best_partial
         result = _build_gpx_result(
-            p["path"], p["portal"], None, "partial")
-        far_coords = _node_coords[p["far_nid"]]
+            net, p["path"], p["portal"], None, "partial")
+        far_coords = coords[p["far_nid"]]
         result["gpx_exit_wgs84"] = (far_coords[0], far_coords[1])
         result["remaining_m"] = round(p["remaining_m"])
         result["direction"] = "forward"
@@ -436,8 +454,8 @@ def route_via_gpx(start_wgs84, end_wgs84):
         # reverse partial (portail cote destination)
         p = best_reverse
         result = _build_gpx_result(
-            p["path"], None, p["portal"], "partial")
-        entry_coords = _node_coords[p["near_nid"]]
+            net, p["path"], None, p["portal"], "partial")
+        entry_coords = coords[p["near_nid"]]
         result["gpx_entry_wgs84"] = (entry_coords[0], entry_coords[1])
         result["remaining_m"] = round(p["remaining_m"])
         result["direction"] = "reverse"
@@ -451,7 +469,7 @@ def route_via_gpx(start_wgs84, end_wgs84):
     return None
 
 
-def _build_gpx_result(path_nodes, entry_portal, exit_portal, coverage):
+def _build_gpx_result(net, path_nodes, entry_portal, exit_portal, coverage):
     """Construit le dict resultat depuis un chemin dans le graphe."""
     coords = []
     dist_total = 0.0
@@ -460,10 +478,10 @@ def _build_gpx_result(path_nodes, entry_portal, exit_portal, coverage):
     gpx_sources = set()
 
     for i, nid in enumerate(path_nodes):
-        c = _node_coords[nid]
+        c = net.node_coords[nid]
         coords.append(c)
         if i > 0:
-            prev = _node_coords[path_nodes[i - 1]]
+            prev = net.node_coords[path_nodes[i - 1]]
             dist_total += _haversine_m(prev[0], prev[1], c[0], c[1])
             if c[2] is not None and prev[2] is not None:
                 dz = c[2] - prev[2]
@@ -471,7 +489,7 @@ def _build_gpx_result(path_nodes, entry_portal, exit_portal, coverage):
                     dplus += dz
                 else:
                     dminus += abs(dz)
-            edge_data = _gpx_graph.get_edge_data(path_nodes[i - 1], nid)
+            edge_data = net.graph.get_edge_data(path_nodes[i - 1], nid)
             if edge_data and "gpx_source" in edge_data:
                 gpx_sources.add(edge_data["gpx_source"])
 
@@ -489,20 +507,19 @@ def _build_gpx_result(path_nodes, entry_portal, exit_portal, coverage):
 
 # ---- rebuild / cache management ----
 
-def rebuild_gpx_graph(entries=None):
-    """Reconstruit le graphe GPX. Reset les portails (lazy)."""
-    global _gpx_graph, _node_coords, _gpx_portals, _portals_ready
-
+def build_gpx_network(entries=None):
+    """Construit un GpxNetwork complet, sans le publier (portails detectes plus tard)."""
     if entries is None:
         entries = load_index()
-
     graph, nc = build_gpx_graph(entries)
+    return GpxNetwork(graph=graph, node_coords=nc)
 
-    # assignation atomique
-    _gpx_graph = graph
-    _node_coords = nc
-    _gpx_portals = None
-    _portals_ready = False
+
+def rebuild_gpx_graph(entries=None, network=None):
+    """Reconstruit (ou prend network deja construit) et publie le graphe GPX."""
+    net = network if network is not None else build_gpx_network(entries)
+    set_network(net)
+    graph = net.graph
 
     n_comp = nx.number_connected_components(graph) if len(graph) > 0 else 0
 
@@ -570,18 +587,3 @@ def _estimate_tobler_time(coords_list):
             speed_ms = 0.01
         total_s += d / speed_ms
     return total_s / 3600
-
-
-# ---- debug info ----
-
-def get_gpx_cache_info():
-    """Info debug: etat du cache."""
-    if _gpx_graph is None:
-        return {"n_nodes": 0, "n_edges": 0, "n_portals": 0, "n_components": 0}
-    n_comp = nx.number_connected_components(_gpx_graph) if len(_gpx_graph) > 0 else 0
-    return {
-        "n_nodes": _gpx_graph.number_of_nodes(),
-        "n_edges": _gpx_graph.number_of_edges(),
-        "n_portals": len(_gpx_portals) if _gpx_portals else 0,
-        "n_components": n_comp,
-    }

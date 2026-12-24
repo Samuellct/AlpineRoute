@@ -104,7 +104,9 @@ function OverlayLegend({ id }: { id: OverlayId }) {
 
 export default function Legend() {
   const { state } = useApp()
-  const active = state.activeOverlays
+  // cout et altitude n'existent que si le calcul porte ces calques dev
+  const dev: string[] = state.routeResult?.dev_layers ?? []
+  const active = state.activeOverlays.filter(id => (id !== 'cost' && id !== 'altitude') || dev.includes(id))
 
   if (active.length === 0) return null
 

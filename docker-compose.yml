@@ -36,6 +36,7 @@ services:
       - ALPINEROUTE_DATA_DIR=/app/data
       - ALPINEROUTE_CACHE_DIR=/app/cache
       - ALPINEROUTE_VALHALLA_URL=http://valhalla:8002
+      - ALPINEROUTE_DEV_LAYERS=1
     depends_on:
       valhalla:
         condition: service_healthy

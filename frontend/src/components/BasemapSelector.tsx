@@ -1,6 +1,6 @@
 // basemap + overlays
 import { useApp } from '../context'
-import type { BasemapId, OverlayId } from '../types'
+import type { BasemapId, DevLayer, OverlayId } from '../types'
 
 const basemaps: { id: BasemapId; label: string }[] = [
   { id: 'plan', label: 'Plan IGN' },
@@ -8,6 +8,9 @@ const basemaps: { id: BasemapId; label: string }[] = [
   { id: 'topo-global', label: 'Topo' },
   { id: 'satellite-global', label: 'Satellite' },
 ]
+
+// cout et altitude : calques dev, seulement si le calcul les porte
+const DEV_OVERLAYS: OverlayId[] = ['cost', 'altitude']
 
 const overlays: { id: OverlayId; label: string }[] = [
   { id: 'slopes', label: 'Pentes' },
@@ -20,13 +23,15 @@ const overlays: { id: OverlayId; label: string }[] = [
 
 export default function BasemapSelector() {
   const { state, dispatch } = useApp()
+  const devLayers: OverlayId[] = (state.routeResult?.dev_layers ?? []) as DevLayer[]
+  const shown = overlays.filter(o => !DEV_OVERLAYS.includes(o.id) || devLayers.includes(o.id))
 
   return (
     <div className="absolute bottom-6 right-3 flex flex-col gap-2 z-10">
       {/* calques */}
       <div className="flex flex-col gap-0.5">
         <span className="text-[10px] text-white/60 uppercase tracking-wider px-1">Calques</span>
-        {overlays.map(o => {
+        {shown.map(o => {
           const active = state.activeOverlays.includes(o.id)
           return (
             <button

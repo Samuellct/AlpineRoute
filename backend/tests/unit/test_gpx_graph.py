@@ -212,12 +212,12 @@ class TestCorridorSearch:
         import alpineroute.routing.gpx_graph as mod
 
         # portail a mi-chemin entre start et end
-        mod._gpx_portals = [{
+        portals = [{
             "node_id": 0, "gpx_coords": (45.925, 6.88),
             "osm_coords": (45.925, 6.88), "snap_m": 10,
         }]
 
-        result = _portals_in_corridor((45.92, 6.87), (45.93, 6.89))
+        result = _portals_in_corridor(portals, (45.92, 6.87), (45.93, 6.89))
         assert len(result) == 1
 
     def test_portal_outside_corridor(self):
@@ -225,12 +225,12 @@ class TestCorridorSearch:
         import alpineroute.routing.gpx_graph as mod
 
         # portail tres loin de la ligne start-end
-        mod._gpx_portals = [{
+        portals = [{
             "node_id": 0, "gpx_coords": (46.0, 7.0),
             "osm_coords": (46.0, 7.0), "snap_m": 10,
         }]
 
-        result = _portals_in_corridor((45.92, 6.87), (45.93, 6.89))
+        result = _portals_in_corridor(portals, (45.92, 6.87), (45.93, 6.89))
         assert len(result) == 0
 
 
@@ -243,9 +243,6 @@ class TestRouteViaGpx:
         gpx_dir, entries = mini_gpx_dir
         G, nc = mod.build_gpx_graph(entries, gpx_dir=str(gpx_dir))
 
-        mod._gpx_graph = G
-        mod._node_coords = nc
-
         endpoints = [n for n in G.nodes() if G.degree(n) == 1]
         portals = []
         for nid in endpoints:
@@ -257,8 +254,7 @@ class TestRouteViaGpx:
                 "snap_m": 11.0,
             })
 
-        mod._gpx_portals = portals
-        mod._portals_ready = True
+        mod.set_network(mod.GpxNetwork(G, nc, tuple(portals)))
         return G, nc, portals
 
     def test_route_full_coverage(self, mini_gpx_dir):
@@ -285,8 +281,6 @@ class TestRouteViaGpx:
         import alpineroute.routing.gpx_graph as mod
         gpx_dir, entries = mini_gpx_dir
         G, nc = mod.build_gpx_graph(entries, gpx_dir=str(gpx_dir))
-        mod._gpx_graph = G
-        mod._node_coords = nc
 
         # un seul portail (le nord de trace A)
         north_nid = max(nc.keys(), key=lambda n: nc[n][0])
@@ -296,8 +290,7 @@ class TestRouteViaGpx:
             "osm_coords": (nc[north_nid][0] + 0.0001, nc[north_nid][1]),
             "snap_m": 11.0,
         }]
-        mod._gpx_portals = portals
-        mod._portals_ready = True
+        mod.set_network(mod.GpxNetwork(G, nc, tuple(portals)))
 
         # start au nord, end au sud (loin du portail) -> le GPX rapproche
         result = mod.route_via_gpx(
@@ -323,9 +316,7 @@ class TestRouteViaGpx:
         """Aucun portail detecte -> None."""
         import alpineroute.routing.gpx_graph as mod
 
-        mod._gpx_graph = None
-        mod._gpx_portals = []
-        mod._portals_ready = True
+        mod.set_network(None)
 
         result = mod.route_via_gpx((45.93, 6.87), (45.94, 6.88))
         assert result is None
@@ -385,8 +376,9 @@ class TestRebuild:
 
         assert info["n_nodes"] > 0
         assert info["n_edges"] > 0
-        assert mod._gpx_graph is not None
-        assert mod._portals_ready is False
+        net = mod.current_network()
+        assert net is not None and net.graph.number_of_nodes() == info["n_nodes"]
+        assert net.portals is None   # detection lazy, au premier calcul
 
 
 # ---- test point to segment distance ----
@@ -412,3 +404,87 @@ class TestPointToSegment:
             45.93, 6.87,
         )
         assert dist < 10  # quasi sur la ligne
+
+
+# ---- exp. F de l'audit : rechargement pendant la detection des portails ----
+
+@pytest.fixture(autouse=True)
+def _reset_network():
+    yield
+    import alpineroute.routing.gpx_graph as mod
+    mod.set_network(None)
+
+
+def _trace(path, lat0, lon0, n=60):
+    _make_gpx_file(path, [(lat0 + i * 0.0003, lon0 + i * 0.0003, 2000 + i) for i in range(n)])
+
+
+class TestReloadRace:
+    def _two_zones(self, tmp_path):
+        _trace(tmp_path / "a.gpx", 45.90, 6.85)   # zone 1
+        _trace(tmp_path / "b.gpx", 46.30, 7.20)   # zone 2, tres loin
+        return [{"type": "route", "gpx_file": "a.gpx"}], [{"type": "route", "gpx_file": "b.gpx"}]
+
+    def test_reload_pendant_portails_rien_de_perime(self, tmp_path):
+        import alpineroute.routing.gpx_graph as mod
+        e1, e2 = self._two_zones(tmp_path)
+        net1 = mod.GpxNetwork(*mod.build_gpx_graph(e1, gpx_dir=str(tmp_path)))
+        net2 = mod.GpxNetwork(*mod.build_gpx_graph(e2, gpx_dir=str(tmp_path)))
+        mod.set_network(net1)
+        calls = {"n": 0}
+
+        def locate(pt, **k):
+            calls["n"] += 1
+            if calls["n"] == 1:      # POST /admin/reload-index pendant la detection
+                mod.rebuild_gpx_graph(network=net2)
+            return [{"edges": [{"correlated_lat": pt[0], "correlated_lon": pt[1]}]}]
+
+        with patch("alpineroute.routing.network.valhalla_available", return_value=True), \
+             patch("alpineroute.routing.network.valhalla_locate", side_effect=locate):
+            ready = mod._ensure_portals(net1)
+
+        # les portails calcules sont ceux de net1, coherents avec net1
+        assert ready.graph is net1.graph and len(ready.portals) >= 2
+        for p in ready.portals:
+            assert ready.node_coords[p["node_id"]][:2] == pytest.approx(p["gpx_coords"])
+        # le reseau courant est net2, sans portails perimes de net1
+        cur = mod.current_network()
+        assert cur is net2 and cur.portals is None
+
+    def test_lecture_concurrente_sans_keyerror(self, tmp_path):
+        # 3 threads : calculs pendant des rechargements, aucun KeyError ni noeud orphelin
+        import threading
+        import alpineroute.routing.gpx_graph as mod
+        e1, e2 = self._two_zones(tmp_path)
+        nets = [mod.GpxNetwork(*mod.build_gpx_graph(e, gpx_dir=str(tmp_path))) for e in (e1, e2)]
+        for n in nets:
+            ends = [k for k in n.graph if n.graph.degree(k) == 1]
+            object.__setattr__(n, "portals", tuple(
+                {"node_id": k, "gpx_coords": n.node_coords[k][:2],
+                 "osm_coords": n.node_coords[k][:2], "snap_m": 1.0} for k in ends))
+        mod.set_network(nets[0])
+        errors, stop = [], threading.Event()
+
+        def reload_loop():
+            i = 0
+            while not stop.is_set():
+                mod.set_network(nets[i % 2])
+                i += 1
+
+        def route_loop():
+            try:
+                for _ in range(200):
+                    mod.route_via_gpx((45.9001, 6.8501), (45.9177, 6.8677))
+            except Exception as e:  # noqa
+                errors.append(e)
+
+        t_reload = threading.Thread(target=reload_loop)
+        routers = [threading.Thread(target=route_loop) for _ in range(2)]
+        t_reload.start()
+        for r in routers:
+            r.start()
+        for r in routers:
+            r.join(30)
+        stop.set()
+        t_reload.join(5)
+        assert errors == []

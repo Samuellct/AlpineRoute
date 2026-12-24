@@ -1,8 +1,14 @@
 # tests API FastAPI (TestClient)
+import threading
+import time
+
+import numpy as np
 import pytest
 from unittest.mock import patch
 from fastapi.testclient import TestClient
 
+from alpineroute.api import main
+from alpineroute.api.jobs import JobStore
 from alpineroute.api.main import app
 from alpineroute.db.schema import init_db
 
@@ -43,11 +49,90 @@ class TestGlaciers:
         assert r.status_code == 400
 
 
-class TestCostSurface:
-    def test_cost_surface_no_calc(self, client):
-        """Pas de calcul lance -> 404."""
-        r = client.get("/cost-surface")
-        assert r.status_code == 404
+_REQ = {"start_lat": 45.9, "start_lon": 6.9, "end_lat": 45.91, "end_lon": 6.91, "save": False}
+_BBOX = {"lat_min": 45.9, "lat_max": 45.91, "lon_min": 6.9, "lon_max": 6.91}
+
+
+def _wait(client, job_id, timeout=10):
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        job = main.jobs.get(job_id)
+        if job and job["status"] in ("completed", "error"):
+            return job
+        time.sleep(0.05)
+    raise AssertionError("job pas fini")
+
+
+class TestJobs:
+    def test_layer_unknown_job_404(self, client):
+        assert client.get("/jobs/abc/layers/cost").status_code == 404
+
+    def test_old_global_endpoints_gone(self, client):
+        assert client.get("/cost-surface").status_code == 404
+        assert client.get("/altitude-surface").status_code == 404
+
+    def test_each_job_serves_its_own_layers(self, client):
+        # 2 calculs : chacun ses calques, jamais ceux de l'autre
+        calls = []
+
+        def fake(req, progress_callback=None, layers_out=None):
+            k = len(calls)
+            calls.append(k)
+            grid = np.full((20, 30), 1.0 + k, dtype=np.float32)
+            grid[:, : 10 * (k + 1)] = 50.0       # motif different par calcul
+            layers_out["cost"] = (grid, _BBOX)
+            layers_out["altitude"] = (np.full((20, 30), 1000.0 + 500 * k) + np.arange(30), _BBOX)
+            return {"status": "ok", "route": {"geometry": {"coordinates": [[0, 0], [1, 1]]},
+                                               "properties": {"distance_km": 1}}}
+
+        with patch.object(main, "DEV_LAYERS", True), patch.object(main, "run_pipeline", fake):
+            a = client.post("/calculate-async", json=_REQ).json()["job_id"]
+            ja = _wait(client, a)
+            b = client.post("/calculate-async", json=_REQ).json()["job_id"]
+            jb = _wait(client, b)
+            assert len(a) == 32 and a != b
+            assert ja["result"]["dev_layers"] == ["altitude", "cost"]
+            assert ja["result"]["job_id"] == a
+            pa = client.get(f"/jobs/{a}/layers/cost")
+            pb = client.get(f"/jobs/{b}/layers/cost")
+            assert pa.status_code == pb.status_code == 200
+            assert pa.headers["content-type"] == "image/png"
+            assert pa.content != pb.content
+            assert pa.content == ja["layers"]["cost"]["png"]
+            assert pb.content == jb["layers"]["cost"]["png"]
+            assert client.get(f"/jobs/{b}/layers/altitude").status_code == 200
+
+    def test_no_layers_without_dev_mode(self, client):
+        def fake(req, progress_callback=None, layers_out=None):
+            assert layers_out is None
+            return {"status": "ok", "route": None}
+        with patch.object(main, "DEV_LAYERS", False), patch.object(main, "run_pipeline", fake):
+            a = client.post("/calculate-async", json=_REQ).json()["job_id"]
+            job = _wait(client, a)
+            assert "dev_layers" not in job["result"]
+            assert client.get(f"/jobs/{a}/layers/cost").status_code == 404
+
+    def test_queue_full_429(self, client):
+        gate = threading.Event()
+
+        def slow(req, progress_callback=None, layers_out=None):
+            gate.wait(5)
+            return {"status": "ok"}
+
+        store = JobStore(workers=2, queue=4, ttl_s=900)
+        try:
+            with patch.object(main, "jobs", store), patch.object(main, "run_pipeline", slow):
+                codes = [client.post("/calculate-async", json=_REQ).status_code for _ in range(6)]
+                assert codes == [200] * 6
+                r = client.post("/calculate-async", json=_REQ)
+                assert r.status_code == 429
+                assert r.json()["code"] == "busy"
+                r = client.post("/calculate", json=_REQ)
+                assert r.status_code == 429
+                gate.set()
+        finally:
+            gate.set()
+            store.shutdown()
 
 
 class TestZonesCRUD:

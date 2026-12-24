@@ -112,8 +112,12 @@ Les champs `routes`, `n_routes` ne sont présents que si `n_alternatives > 0`.
 
 **Erreurs** :
 - 400 : coordonnées hors zone valide, résolution invalide, paramètres incohérents
+- 429 : file de calcul pleine (`code: busy`), réessayer plus tard
 - 502 : échec de téléchargement Lidar (timeout réseau, dalle IGN manquante)
 - 500 : erreur de calcul (grille trop grande)
+
+Les calculs passent par une file bornée, commune à `/calculate` et `/calculate-async` :
+`ALPINEROUTE_JOB_WORKERS` calculs en parallèle (2 par défaut), `ALPINEROUTE_JOB_QUEUE` en attente (4).
 
 **Exemple** :
 ```bash
@@ -133,9 +137,12 @@ Lance un calcul asynchrone. Retourne immediatement un `job_id` pour suivre la pr
 **Réponse** :
 ```json
 {
-  "job_id": "a1b2c3d4"
+  "job_id": "3f2a9c1e0b7d4e5f8a6b2c1d0e9f8a7b"
 }
 ```
+
+Identifiant de 128 bits. Le job et son résultat sont gardés `ALPINEROUTE_JOB_TTL_S` secondes après la
+fin (900 par défaut), puis purgés. 429 si la file est pleine.
 
 **Exemple** :
 ```bash
@@ -404,21 +411,21 @@ curl "http://localhost:8000/glaciers?bbox=6.85,45.85,6.95,45.92"
 
 ---
 
-### GET /cost-surface
+### GET /jobs/{job_id}/layers/{kind}
 
-Retourne la derniere surface de cout calculee sous forme d'image PNG.
+Calques de développement d'un calcul async : `kind` = `cost` (surface de coût, échelle log vert->rouge,
+infranchissable en noir) ou `altitude` (MNT coloré). Servis seulement si le serveur tourne avec
+`ALPINEROUTE_DEV_LAYERS=1` ; le résultat du job porte alors `job_id` et `dev_layers`.
 
-**Query params** : aucun
-
-**Réponse** : image PNG (RGBA, echelle log vert->rouge). Headers custom :
+**Réponse** : image PNG (RGBA, 500 px de côté au plus). Headers custom :
 - `X-Bounds-South` / `X-Bounds-North` / `X-Bounds-West` / `X-Bounds-East` : emprise WGS84
 
 **Erreurs** :
-- 404 : aucun calcul precedent (pas de surface en cache)
+- 404 : mode dev coupé, job inconnu ou purgé, calcul sans raster (réseau seul)
 
 **Exemple** :
 ```bash
-curl -o cost.png http://localhost:8000/cost-surface
+curl -o cost.png http://localhost:8000/jobs/3f2a9c1e0b7d4e5f8a6b2c1d0e9f8a7b/layers/cost
 ```
 
 ---

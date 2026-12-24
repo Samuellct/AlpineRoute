@@ -3,24 +3,24 @@
 
 import os
 import json
-import uuid
 import asyncio
 import logging
-import threading
 from contextlib import asynccontextmanager
-from concurrent.futures import ThreadPoolExecutor
 from typing import Optional
 
-import numpy as np
 import gpxpy
 import gpxpy.gpx
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse, Response, FileResponse, JSONResponse
 
-from alpineroute.config import DEM_CACHE_DIR, COST_CACHE_DIR, DB_PATH, CORS_ORIGINS, CRS_WGS84, NODATA_VALUE, GPX_DIR
+from alpineroute.config import (
+    DEM_CACHE_DIR, COST_CACHE_DIR, DB_PATH, CORS_ORIGINS, CRS_WGS84, GPX_DIR,
+    JOB_WORKERS, JOB_QUEUE, JOB_TTL_S, DEV_LAYERS,
+)
 from alpineroute.api.models import RouteRequest, ZoneCreate, ZoneUpdate
-from alpineroute import pipeline as _pipeline
+from alpineroute.api.jobs import JobStore, BusyError
+from alpineroute.api.layers import render_layer
 from alpineroute import geocode
 from alpineroute.pipeline import run_pipeline
 from alpineroute.utils import (
@@ -39,8 +39,8 @@ from alpineroute.alpine.index import reload_index
 
 logger = logging.getLogger(__name__)
 
-# stockage des jobs SSE (thread-safe via dict python)
-jobs: dict = {}
+# file de calcul bornee + jobs SSE (purges apres JOB_TTL_S)
+jobs = JobStore(JOB_WORKERS, JOB_QUEUE, JOB_TTL_S)
 
 
 # --- App ---
@@ -64,6 +64,7 @@ async def lifespan(app):
     logger.info("AlpineRoute API v2.0 ready")
     yield
     jobs.clear()
+    jobs.shutdown()
 
 
 app = FastAPI(
@@ -78,8 +79,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-executor = ThreadPoolExecutor(max_workers=2)
 
 
 # ---- Calculate ----
@@ -99,12 +98,15 @@ _ERROR_TEXT = {
     "internal_error": "Erreur interne du calcul.",
     "no_route": "Aucun itinéraire trouvé entre ces deux points.",
     "geocode_unavailable": "La recherche de lieu est indisponible pour le moment. Réessayer plus tard.",
+    "busy": "Serveur occupé, réessayer dans une minute.",
 }
 
 
 def _error_info(e):
     """exception -> (statut http, code, texte lisible)."""
     code = getattr(e, "code", None)
+    if isinstance(e, BusyError):
+        return 429, e.code, _ERROR_TEXT[e.code]
     if isinstance(e, GridTooLargeError):
         return 400, e.code, str(e)  # message utile (resolution conseillee), sans url
     if isinstance(e, PointOutOfBoundsError):
@@ -131,50 +133,61 @@ def api_geocode(q: str = Query(..., min_length=3, max_length=200)):
         return JSONResponse(status_code=status, content={"detail": text, "code": code})
 
 
+def _error_response(e):
+    status, code, text = _error_info(e)
+    return JSONResponse(status_code=status, content={"detail": text, "code": code})
+
+
 @app.post("/calculate")
 async def calculate(req: RouteRequest):
-    loop = asyncio.get_event_loop()
     try:
-        result = await loop.run_in_executor(executor, run_pipeline, req)
+        result = await asyncio.wrap_future(jobs.run(run_pipeline, req))
     except Exception as e:
-        status, code, text = _error_info(e)
+        status, code, _ = _error_info(e)
         if status >= 500:
             logger.exception("pipeline error (%s)", code)
         else:
             logger.info("pipeline refuse (%s): %s", code, e)
-        return JSONResponse(status_code=status, content={"detail": text, "code": code})
-
+        return _error_response(e)
     return result
 
 
 # -- SSE async --
 
-@app.post("/calculate-async")
-async def calculate_async(req: RouteRequest):
-    job_id = str(uuid.uuid4())[:8]
-    jobs[job_id] = {
-        "status": "running", "progress": 0,
-        "step": "init", "message": "Démarrage...",
-    }
+def _calc_job(req):
+    """Travail d'un job : pipeline, puis calques dev rendus et gardes avec le job."""
+    def work(job_id):
+        def _progress_cb(pct, step):
+            jobs.update(job_id, progress=pct, step=step, message=f"{step} ({pct}%)")
 
-    def _progress_cb(pct, step):
-        jobs[job_id].update(progress=pct, step=step,
-                            message=f"{step} ({pct}%)")
-
-    def _worker():
+        grids = {} if DEV_LAYERS else None
         try:
-            result = run_pipeline(req, progress_callback=_progress_cb)
-            jobs[job_id].update(
-                progress=100, step="done", message="Terminé",
-                status="completed", result=result,
-            )
+            result = run_pipeline(req, progress_callback=_progress_cb, layers_out=grids)
+            layers = {}
+            for kind, (grid, bbox) in (grids or {}).items():
+                png = render_layer(kind, grid, bbox)
+                if png is not None:
+                    layers[kind] = png
+            grids = None
+            result = {**result, "job_id": job_id}
+            if layers:
+                result["dev_layers"] = sorted(layers)
+            jobs.update(job_id, progress=100, step="done", message="Terminé",
+                        status="completed", result=result, layers=layers)
         except Exception as e:
             logger.exception("pipeline error job %s", job_id)
             _, code, text = _error_info(e)
-            jobs[job_id].update(status="error", message=text, code=code)
+            jobs.update(job_id, status="error", message=text, code=code)
+    return work
 
-    t = threading.Thread(target=_worker, daemon=True)
-    t.start()
+
+@app.post("/calculate-async")
+async def calculate_async(req: RouteRequest):
+    try:
+        job_id = jobs.submit(_calc_job(req))
+    except BusyError as e:
+        logger.info("calcul refuse: file pleine (%d)", jobs.active)
+        return _error_response(e)
     return {"job_id": job_id}
 
 
@@ -210,6 +223,26 @@ async def progress_sse(job_id: str):
     return StreamingResponse(
         gen(), media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+# --- Calques dev du job (cout, altitude), ALPINEROUTE_DEV_LAYERS=1 ---
+
+@app.get("/jobs/{job_id}/layers/{kind}")
+async def api_job_layer(job_id: str, kind: str):
+    job = jobs.get(job_id) if DEV_LAYERS else None
+    layer = (job or {}).get("layers", {}).get(kind)
+    if layer is None:
+        raise HTTPException(404, "calque indisponible pour ce calcul")
+    b = layer["bounds"]
+    return Response(
+        content=layer["png"],
+        media_type="image/png",
+        headers={
+            "X-Bounds-South": str(b["south"]), "X-Bounds-North": str(b["north"]),
+            "X-Bounds-West": str(b["west"]), "X-Bounds-East": str(b["east"]),
+            "Cache-Control": "no-cache",
+        },
     )
 
 
@@ -368,175 +401,6 @@ async def api_glaciers(bbox: str = Query(..., description="xmin,ymin,xmax,ymax e
     except Exception as e:
         logger.warning("glaciers endpoint error: %s", e)
         raise HTTPException(500, f"erreur glaciers: {e}")
-
-
-@app.get("/cost-surface")
-async def api_cost_surface():
-    """Retourne la surface de cout du dernier calcul en PNG + bounds."""
-    if not _pipeline._last_cost_surface:
-        raise HTTPException(404, "aucun calcul en cours, lancer /calculate d'abord")
-
-    try:
-        import io
-        from PIL import Image
-
-        cost = _pipeline._last_cost_surface["cost"]
-        bbox = _pipeline._last_cost_surface["bbox_wgs84"]
-
-        # masquer nodata, log-scale, normaliser 0-255
-        valid = np.isfinite(cost) & (cost > 0) & (cost != NODATA_VALUE)
-        if not np.any(valid):
-            raise HTTPException(404, "surface de coût vide")
-
-        # separer pixels infranchissables (>= 1e6) du terrain normal
-        impassable = valid & (cost >= 1e6)
-        traversable = valid & (cost < 1e6)
-
-        arr = np.where(traversable, cost, np.nan)
-        log_cost = np.where(traversable, np.log1p(arr), np.nan)
-
-        vmin = np.nanpercentile(log_cost, 2)
-        vmax = np.nanpercentile(log_cost, 98)
-        if vmax - vmin < 0.01:
-            vmax = vmin + 1
-
-        norm = np.clip((log_cost - vmin) / (vmax - vmin), 0, 1)
-
-        # colormap vert -> jaune -> rouge (RGBA)
-        H, W = norm.shape
-        rgba = np.zeros((H, W, 4), dtype=np.uint8)
-
-        # vert (0) -> jaune (0.5) -> rouge (1) pour le terrain traversable
-        r = np.where(norm < 0.5, norm * 2 * 255, 255).astype(np.uint8)
-        g = np.where(norm < 0.5, 255, (1 - (norm - 0.5) * 2) * 255).astype(np.uint8)
-        b = np.zeros_like(r)
-        a = np.where(traversable, 180, 0).astype(np.uint8)
-
-        # pixels infranchissables en noir semi-transparent
-        r[impassable] = 30
-        g[impassable] = 30
-        b[impassable] = 30
-        a[impassable] = 200
-
-        rgba[:, :, 0] = r
-        rgba[:, :, 1] = g
-        rgba[:, :, 2] = b
-        rgba[:, :, 3] = a
-
-        # sous-echantillonner si trop grand
-        max_dim = 500
-        if H > max_dim or W > max_dim:
-            scale = max_dim / max(H, W)
-            new_h, new_w = int(H * scale), int(W * scale)
-            img = Image.fromarray(rgba, 'RGBA')
-            img = img.resize((new_w, new_h), Image.NEAREST)
-        else:
-            img = Image.fromarray(rgba, 'RGBA')
-
-        buf = io.BytesIO()
-        img.save(buf, format='PNG')
-        buf.seek(0)
-
-        # bounds en WGS84
-        bounds = {
-            "south": bbox["lat_min"], "north": bbox["lat_max"],
-            "west": bbox["lon_min"], "east": bbox["lon_max"],
-        }
-
-        return Response(
-            content=buf.getvalue(),
-            media_type="image/png",
-            headers={
-                "X-Bounds-South": str(bounds["south"]),
-                "X-Bounds-North": str(bounds["north"]),
-                "X-Bounds-West": str(bounds["west"]),
-                "X-Bounds-East": str(bounds["east"]),
-                "Cache-Control": "no-cache",
-            },
-        )
-
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.exception("cost-surface error")
-        raise HTTPException(500, f"erreur cost surface: {e}")
-
-
-@app.get("/altitude-surface")
-async def api_altitude_surface():
-    """Retourne le MNT colore du dernier calcul en PNG + bounds."""
-    if not _pipeline._last_dem_surface:
-        raise HTTPException(404, "aucun calcul en cours, lancer /calculate d'abord")
-
-    try:
-        import io
-        from PIL import Image
-
-        dem = _pipeline._last_dem_surface["dem"]
-        bbox = _pipeline._last_dem_surface["bbox_wgs84"]
-
-        valid = np.isfinite(dem) & (dem != NODATA_VALUE) & (dem > -500)
-        if not np.any(valid):
-            raise HTTPException(404, "MNT vide")
-
-        arr = np.where(valid, dem, np.nan)
-        vmin = np.nanpercentile(arr, 2)
-        vmax = np.nanpercentile(arr, 98)
-        if vmax - vmin < 1:
-            vmax = vmin + 100
-
-        norm = np.clip((arr - vmin) / (vmax - vmin), 0, 1)
-
-        # colormap vert -> jaune -> rouge
-        H, W = norm.shape
-        rgba = np.zeros((H, W, 4), dtype=np.uint8)
-
-        r = np.where(norm < 0.5, norm * 2 * 255, 255).astype(np.uint8)
-        g = np.where(norm < 0.5, 255, (1 - (norm - 0.5) * 2) * 255).astype(np.uint8)
-        b = np.zeros_like(r)
-        a = np.where(valid, 180, 0).astype(np.uint8)
-
-        rgba[:, :, 0] = r
-        rgba[:, :, 1] = g
-        rgba[:, :, 2] = b
-        rgba[:, :, 3] = a
-
-        # sous-echantillonner si trop grand
-        max_dim = 500
-        if H > max_dim or W > max_dim:
-            scale = max_dim / max(H, W)
-            new_h, new_w = int(H * scale), int(W * scale)
-            img = Image.fromarray(rgba, 'RGBA')
-            img = img.resize((new_w, new_h), Image.NEAREST)
-        else:
-            img = Image.fromarray(rgba, 'RGBA')
-
-        buf = io.BytesIO()
-        img.save(buf, format='PNG')
-        buf.seek(0)
-
-        bounds = {
-            "south": bbox["lat_min"], "north": bbox["lat_max"],
-            "west": bbox["lon_min"], "east": bbox["lon_max"],
-        }
-
-        return Response(
-            content=buf.getvalue(),
-            media_type="image/png",
-            headers={
-                "X-Bounds-South": str(bounds["south"]),
-                "X-Bounds-North": str(bounds["north"]),
-                "X-Bounds-West": str(bounds["west"]),
-                "X-Bounds-East": str(bounds["east"]),
-                "Cache-Control": "no-cache",
-            },
-        )
-
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.exception("altitude-surface error")
-        raise HTTPException(500, f"erreur altitude surface: {e}")
 
 
 # Zones CRUD
