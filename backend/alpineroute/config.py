@@ -5,7 +5,7 @@ import os
 # ---- chemins de base ----
 # en dev: relatif au repo. En prod/docker: surcharge via env vars
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DATA_DIR = os.environ.get("ALPINEROUTE_DATA_DIR", os.path.join(BASE_DIR, "data"))
+DATA_DIR = os.environ.get("ALPINEROUTE_DATA_DIR", os.path.join(BASE_DIR, "data"))  # base sqlite, gpx, osm, rgi
 # caches lourds (MNT, cout, radiation, osm) : a part pr pouvoir les mettre sur un autre disque
 CACHE_DIR = os.environ.get("ALPINEROUTE_CACHE_DIR", os.path.join(DATA_DIR, "cache"))
 DEM_CACHE_DIR = os.path.join(CACHE_DIR, "dem")       # dalles MNT telecharges
@@ -94,7 +94,7 @@ HILLSLOPE_ONSET_DEG = 25            # debut penalite
 HILLSLOPE_SCALE = 0.8               # raideur de la penalite
 
 # ---- radiation solaire ----
-RADIATION_CACHE_DIR = os.path.join(CACHE_DIR, "radiation")
+RADIATION_CACHE_DIR = os.path.join(CACHE_DIR, "radiation")  # horizons + radiation mensuelle npz
 # plafond disque (Mo), eviction LRU au-dela ; un horizon pese 0,4 a 0,6 Go a 5 m
 RADIATION_CACHE_MAX_MB = int(os.environ.get("ALPINEROUTE_RADIATION_CACHE_MAX_MB", "5000"))
 RADIATION_N_AZIMUTHS = 36           # 36 directions = 10 deg par pas
@@ -103,12 +103,12 @@ RADIATION_TIME_STEP_H = 0.5         # pas de temps integration journaliere (30 m
 RADIATION_HORIZON_MAX_DIST_M = 5000  # portee max calcul ombres (m)
 RADIATION_SUMMER_PENALTY = 0.5      # penalite max face exposee en ete
 RADIATION_WINTER_PENALTY = 0.3      # penalite max face ombree en hiver
-RADIATION_SUMMER_MONTHS = [6, 7, 8, 9]
+RADIATION_SUMMER_MONTHS = [6, 7, 8, 9]  # mois ou le soleil penalise (sinon c'est l'ombre)
 RADIATION_SLOPE_THRESHOLD = 15      # pas de penalite radiation sous ce seuil (deg)
 RADIATION_ALTITUDE_THRESHOLD = 2000 # pas de penalite radiation sous cette altitude (m)
 
 # ---- cost function : WorldCover (ESA 2021) ----
-WORLDCOVER_MULTIPLIERS = {
+WORLDCOVER_MULTIPLIERS = {     # multiplicateur de cout par classe ESA
     10: 3.5,    # foret
     20: 2.5,    # buissons
     30: 1.1,    # herbe/alpage
@@ -163,10 +163,10 @@ TRAIL_GRAPH_MERGE_M = 5             # fusion noeuds (conservateur pour eviter le
 TRAIL_GRAPH_MAX_SNAP_M = 300        # snap max start/end sur le graphe
 
 RIVER_BUFFER_M = 5.0              # largeur rasterisation barrieres (m)
-CANAL_BUFFER_M = 3.0
-STREAM_BUFFER_M = 2.0
+CANAL_BUFFER_M = 3.0              # canaux
+STREAM_BUFFER_M = 2.0             # torrents (penalite, pas barriere)
 BRIDGE_BUFFER_M = 3.0             # ponts = ouvertures dans les barrieres
-MOTORWAY_BUFFER_M = 5.0
+MOTORWAY_BUFFER_M = 5.0           # autoroutes infranchissables
 STREAM_CROSSING_PENALTY = 6.0     # penalite traversee torrent hors pont
 
 # ---- Valhalla (routage reseau) ----
@@ -197,8 +197,8 @@ VALHALLA_COVERAGE_BBOX = (4.0, 43.0, 17.5, 49.0)
 # ---- API ----
 CORS_ORIGINS = os.environ.get("ALPINEROUTE_CORS_ORIGINS", "*").split(",")  # origins autorises
 # file de calcul : W en parallele, Q en attente, 429 au-dela (mesure : 2 workers pr 2 vCPU)
-JOB_WORKERS = int(os.environ.get("ALPINEROUTE_JOB_WORKERS", "2"))
-JOB_QUEUE = int(os.environ.get("ALPINEROUTE_JOB_QUEUE", "4"))
+JOB_WORKERS = int(os.environ.get("ALPINEROUTE_JOB_WORKERS", "2"))  # calculs en parallele
+JOB_QUEUE = int(os.environ.get("ALPINEROUTE_JOB_QUEUE", "4"))  # en attente au-dela des workers
 JOB_TTL_S = int(os.environ.get("ALPINEROUTE_JOB_TTL_S", "900"))  # job fini purge apres 15 min
 # calques cout et altitude du calcul, mode dev seulement
 DEV_LAYERS = os.environ.get("ALPINEROUTE_DEV_LAYERS", "0") == "1"
@@ -206,7 +206,7 @@ DEV_LAYERS = os.environ.get("ALPINEROUTE_DEV_LAYERS", "0") == "1"
 # ---- validation inputs ----
 VALID_LAT_RANGE = (41.0, 50.0)    # France + Alpes + Pyrenees + Benelux
 VALID_LON_RANGE = (-2.0, 18.0)    # Atlantique -> Alpes orientales
-VALID_RESOLUTIONS = (0.5, 1.0, 2.0, 5.0, 10.0)
+VALID_RESOLUTIONS = (0.5, 1.0, 2.0, 5.0, 10.0)  # resolutions acceptees par l'API (m)
 MAX_GRID_PIXELS = 200_000_000     # garde-fou memoire (isotrope)
 MAX_GRID_PIXELS_ANISO = int(os.environ.get(
     "ALPINEROUTE_MAX_GRID_ANISO", 50_000_000

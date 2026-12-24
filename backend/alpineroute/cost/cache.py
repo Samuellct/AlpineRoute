@@ -1,5 +1,5 @@
 # cache surface de cout pre-calculee
-# evite de recalculer DEM + terrain + worldcover + glacier a chaque requete
+# evite de recalculer MNT + terrain + worldcover + glacier a chaque requete
 # cle = hash(bbox + resolution + mois + acclimatized + sources des couches)
 
 import os

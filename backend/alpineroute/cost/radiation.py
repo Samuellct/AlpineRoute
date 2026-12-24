@@ -109,7 +109,7 @@ def compute_horizon_angles(dem, resolution, n_azimuths=36):
 
             dist_m = math.sqrt(shift_x**2 + shift_y**2) * resolution
 
-            # decaler le DEM: shifted[r,c] = dem[r+shift_y, c+shift_x]
+            # decaler le MNT: shifted[r,c] = dem[r+shift_y, c+shift_x]
             # (on veut l'altitude du point distant dans la direction az)
             shifted = np.full_like(dem, np.nan)
             src_y0 = max(0, shift_y)
@@ -358,7 +358,7 @@ def get_radiation_cost(dem, slope_deg, aspect_deg, resolution, bbox_l93, bbox_wg
     scale = resolution / work_res
 
     if scale < 1.0:
-        # downsampler le DEM pour les horizons
+        # downsampler le MNT pour les horizons
         dem_low = zoom(dem, scale, order=1)
         slope_low = zoom(slope_deg, scale, order=1)
         aspect_low = zoom(aspect_deg, scale, order=0)  # nearest pour aspect

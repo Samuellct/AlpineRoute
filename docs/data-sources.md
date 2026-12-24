@@ -20,7 +20,7 @@ Le pipeline telecharge automatiquement les dalles qui intersectent la bbox de la
 
 MNT global utilisé comme fallback quand les data IGN ne sont pas disponibles (zones hors France).
 
-- **Produit** : Copernicus DEM GLO-30
+- **Produit** : MNT Copernicus GLO-30
 - **Resolution** : ~30 m (1 arc-sec)
 - **Couverture** : Mondiale
 - **CRS** : EPSG:4326 (WGS84 natif), reprojete en L93 par le pipeline

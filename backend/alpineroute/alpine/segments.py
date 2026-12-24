@@ -46,7 +46,7 @@ def load_segments_for_bbox(bbox_l93, db_path=None):
 
 
 def rasterize_segments(segments, transform, shape, resolution=1.0):
-    """Rasterise les segments GPX custom sur la grille DEM.
+    """Rasterise les segments GPX custom sur la grille MNT.
     Retourne un float32 (1.0 = pas de segment, < 1.0 = segment)."""
     if not segments:
         return np.ones(shape, dtype=np.float32)

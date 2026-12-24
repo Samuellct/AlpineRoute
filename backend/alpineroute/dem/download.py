@@ -430,7 +430,7 @@ def get_dem(bbox_l93, resolution=1.0, cache_dir=None, progress_callback=None,
     """Pipeline complet: discover > download > mosaic.
     Si le WFS repond sans aucune dalle (hors couverture Lidar), repli Copernicus 30 m,
     marque dans les tags du fichier (read_dem_source) ; une panne du WFS leve, sans repli.
-    Retourne le chemin du DEM final.
+    Retourne le chemin du MNT final.
     progress_callback(step, current, total) pour SSE."""
     if cache_dir is None:
         cache_dir = os.path.join(DEM_CACHE_DIR, "lidar_hd")

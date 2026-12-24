@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS user_zones (
     active INTEGER NOT NULL DEFAULT 1
 );
 
--- cache DEM
+-- cache MNT
 CREATE TABLE IF NOT EXISTS dem_cache (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     source TEXT NOT NULL,

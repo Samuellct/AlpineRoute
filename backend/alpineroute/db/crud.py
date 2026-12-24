@@ -1,5 +1,5 @@
 # operations CRUD pour SQLite
-# routes + zones utilisateur + cache DEM
+# routes + zones utilisateur + segments + traces
 
 import json
 import logging
@@ -241,8 +241,6 @@ def delete_zone(db_path, zone_id):
     finally:
         conn.close()
 
-
-# cache DEM
 
 # ---- Terrain segments ----
 

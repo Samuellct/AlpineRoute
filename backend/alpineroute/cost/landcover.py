@@ -90,7 +90,7 @@ def build_landcover_cost(lc_data):
 
 def resample_to_grid(lc_cost, target_shape, src_transform=None,
                      dst_transform=None):
-    """Resample la grille landcover vers la grille DEM avec alignement spatial.
+    """Resample la grille landcover vers la grille MNT avec alignement spatial.
     Utilise rasterio.warp.reproject pour un calage geospatial exact."""
     if lc_cost.shape == target_shape:
         return lc_cost
@@ -110,7 +110,7 @@ def resample_to_grid(lc_cost, target_shape, src_transform=None,
 
 def get_landcover_cost(bbox_wgs84, bbox_l93, target_shape, dst_transform=None):
     """Pipeline complet WorldCover: load -> reproject -> cost -> resample.
-    dst_transform: transform de la grille DEM cible (pour alignement spatial).
+    dst_transform: transform de la grille MNT cible (pour alignement spatial).
     Leve en cas d'echec : c'est le pipeline qui decide (couche optionnelle)."""
     data, src_transform, src_crs = load_worldcover_windowed(bbox_wgs84)
     lc_l93, lc_transform = reproject_worldcover_l93(
