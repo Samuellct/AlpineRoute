@@ -1,5 +1,14 @@
 # Changelog
 
+# [2.8.0](https://github.com/Samuellct/AlpineRoute/compare/v2.7.0...v2.8.0) (2026-12-27)
+
+
+### Features
+
+* **gpx:** traces reliees aux croisements, poids en temps, comparees au reseau ([00777aa](https://github.com/Samuellct/AlpineRoute/commit/00777aad1a12a5a65a867fd51b49545b5c285e3a))
+* **route:** raccords traces a pied jusqu'au reseau, detour juge en duree ([f41191b](https://github.com/Samuellct/AlpineRoute/commit/f41191bcb0373cdd0e3a0bca7b18a874a06a0f0f))
+* **route:** un randonneur reste sur les sentiers qui menent a destination ([31e1ca8](https://github.com/Samuellct/AlpineRoute/commit/31e1ca8f70d1b24bef43f40f0b7d4b67e35d1350))
+
 # [2.7.0](https://github.com/Samuellct/AlpineRoute/compare/v2.6.0...v2.7.0) (2026-12-27)
 
 
