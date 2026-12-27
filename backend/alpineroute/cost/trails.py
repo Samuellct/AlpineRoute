@@ -159,11 +159,14 @@ def rasterize_trail_cost(gdf, transform, shape):
 
 # --- wrapper pipeline ---
 
-def get_trail_cost(bbox_l93, transform, shape):
+def get_trail_cost(bbox_l93, transform, shape, max_grade=None):
     """Pipeline complet trails: lecture -> classify -> rasterize.
+    max_grade : un sentier plus difficile n'est plus un sentier, la pente du profil s'y applique.
     Leve si echec (couche optionnelle, geree par le pipeline)."""
     gdf = load_trails(bbox_l93)
     gdf = classify_trails(gdf)
+    if max_grade is not None:
+        gdf = gdf[~gdf["trail_class"].isin([f"trail_t{g}" for g in range(max_grade + 1, 7)])]
     raster = rasterize_trail_cost(gdf, transform, shape)
     logger.info("trail cost ready: %s", raster.shape)
     return raster

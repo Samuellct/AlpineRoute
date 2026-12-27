@@ -2,6 +2,7 @@
 # altitudes, denivele, duree du modele et soleil, tous lus sur le meme relief
 
 import logging
+from types import SimpleNamespace
 
 import numpy as np
 import shapely
@@ -121,9 +122,9 @@ def _prepare(feature):
     return np.c_[wgs84_to_l93(lonlat[:, 0], lonlat[:, 1])], z
 
 
-def _describe(feature, xy0, z0, trails, month, activity, acclimatized):
-    s, xy, z, at = _resample(xy0, z0)
-    terrain = sample_line(xy)
+def _walk(line, trails, terrain):
+    """Durees de marche le long d'une trace reechantillonnee, relief de l'edition d'abord."""
+    s, xy, z, at = line
     if terrain is not None:
         z = np.where(np.isfinite(terrain["dem"]), terrain["dem"], z)
     cuts = _blocks(s, CHORD_M)
@@ -141,7 +142,30 @@ def _describe(feature, xy0, z0, trails, month, activity, acclimatized):
     rough = np.zeros(len(a)) if terrain is None else mean(terrain["roughness"])
     share = mean(speed > 0)
     t = chord_seconds(length, grad, slope, rough, np.where(share >= 0.5, mean(speed) / np.maximum(share, 0.5), 0))
-    elapsed = np.interp(s, s[cuts], np.r_[0, np.cumsum(t)])
+    return SimpleNamespace(s=s, xy=xy, z=z, at=at, terrain=terrain, cuts=cuts, t=t)
+
+
+def moving_hours(lines):
+    """Duree de marche du modele (h) de plusieurs traces [[lon, lat, z], ...], pour les comparer."""
+    lines = [_resample(*_prepare({"geometry": {"coordinates": c}})) for c in lines]
+    points = np.vstack([line[1] for line in lines])
+    trails = nearby_trails(points)
+    # tout le relief en une lecture : ces traces passent presque partout aux memes endroits
+    terrain = sample_line(points)
+    out, i = [], 0
+    for line in lines:
+        j = i + len(line[1])
+        out.append(float(_walk(line, trails, terrain and {k: v[i:j] for k, v in terrain.items()}).t.sum()) / 3600)
+        i = j
+    return out
+
+
+def _describe(feature, xy0, z0, trails, month, activity, acclimatized):
+    line = _resample(xy0, z0)
+    w = _walk(line, trails, sample_line(line[1]))
+    s, xy, z, at, terrain, t = w.s, w.xy, w.z, w.at, w.terrain, w.t
+    a, b = w.cuts[:-1], w.cuts[1:]
+    elapsed = np.interp(s, s[w.cuts], np.r_[0, np.cumsum(t)])
 
     props = feature["properties"]
     if np.isfinite(z).sum() > 1:

@@ -6,7 +6,7 @@ import json
 import logging
 import math
 import sqlite3
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Optional
 
 import numpy as np
@@ -14,8 +14,10 @@ import numpy as np
 from alpineroute.config import (
     FINE_RESOLUTIONS, CORRIDOR_BUFFERS_M, BRIDGE_BBOX_MARGIN_M,
     MAX_ROUTE_POINTS_API, NODATA_VALUE, DB_PATH, STEEP_DEG, STREAM_CROSSING_PENALTY,
-    SNAP_MAX_DISTANCE_M, GHOST_ROUTE_MIN_DISTANCE_KM, HYBRID_BBOX_MARGIN_M,
-    VALHALLA_COVERAGE_BBOX,
+    VALHALLA_DETOUR_THRESHOLD, SNAP_MAX_DISTANCE_M, GHOST_ROUTE_MIN_DISTANCE_KM, HYBRID_BBOX_MARGIN_M,
+    VALHALLA_COVERAGE_BBOX, JUNCTION_RADIUS_M, JUNCTION_RESOLUTION_M, JUNCTION_TRACED_M,
+    DETOUR_MAX_SLOWDOWN, DETOUR_CHECK_RATIO, JUNCTION_STEEP_FACTOR,
+    JUNCTION_STEEP_MAX_M,
 )
 from alpineroute.utils import (
     compute_bbox, load_dem, wgs84_to_pixel,
@@ -23,7 +25,7 @@ from alpineroute.utils import (
     RouteNotFoundError,
 )
 from alpineroute.dem.download import get_dem, read_dem_source
-from alpineroute.dem.edition import clamp_bbox, read_terrain
+from alpineroute.dem.edition import clamp_bbox, has_terrain, read_terrain
 from alpineroute.dem.grid import fine_resolution, fit_grid, window_around, window_bboxes
 from alpineroute.dem.terrain import compute_slope_aspect, compute_roughness
 from alpineroute.cost.landcover import get_lake_mask, get_landcover_cost
@@ -43,13 +45,14 @@ from alpineroute.routing.hybrid import (
     compute_raster_bridge, apply_bridges,
     assemble_route, reduce_bbox,
     find_network_exit, find_network_entry,
-    assemble_gpx_route,
+    assemble_gpx_route, shift_passage, with_access,
 )
 from alpineroute.routing.gpx_graph import route_via_gpx
-from alpineroute.routing.summary import summarize
+from alpineroute.routing.junction import best_pairs, reach
+from alpineroute.routing.summary import moving_hours, summarize
 from alpineroute.routing.trail_graph import route_via_trail_graph
 from alpineroute.routing.profile import (
-    route_with_profile, max_difficulty as profile_max_difficulty,
+    MAX_GRADE, route_with_profile, max_difficulty as profile_max_difficulty,
     via_ferrata_way_ids, summarize as summarize_violations,
 )
 from alpineroute.cost.trails import get_trail_gdf
@@ -134,6 +137,8 @@ class Ctx:
     degraded: list = field(default_factory=list)
     fallbacks: list = field(default_factory=list)   # replis pris, dans l'ordre
     resolution: Optional[float] = None   # maille du calcul : demandee, sinon choisie par fit_grid
+    trail_max_grade: Optional[int] = None   # sentiers plus durs traites comme du terrain nu
+    beyond_factor: float = 1.0      # surcout hors sentier au-dela de la pente du profil
     free: bool = False          # vrai : le profil ne ferme plus rien, tout est signale
 
     def __post_init__(self):
@@ -419,6 +424,8 @@ def _route_is_usable(route):
 
 def _network_done(ctx, feature, strategy, layers_used, **extra):
     """Resultat final sans raster (reseau, GPX + reseau)."""
+    if ctx.degraded:    # vu en tracant les raccords
+        ctx.warnings.append(_layers_warning(ctx.degraded))
     ctx.progress("result", 0)
     return {
         "status": "ok",
@@ -482,13 +489,172 @@ def _hybrid_leg(ctx):
     return None
 
 
+# --- jonctions : du point demande au reseau, a pied ---
+
+def _access_reach(ctx, point, backward=False):
+    """Ce qu'on atteint a pied autour d'un point, None si le relief n'est pas sur place."""
+    bboxes = clamp_bbox(window_around(point, point, JUNCTION_RADIUS_M), point, point, JUNCTION_RESOLUTION_M)
+    if not has_terrain(bboxes["bbox_l93"]):
+        return None
+    return reach(point, raster_pass(ctx, bboxes, JUNCTION_RESOLUTION_M, point, point), backward)
+
+
+def _off_trail_m(path, p):
+    """Longueur hors sentier d'un chemin de la grille."""
+    if p.terrain.on_trail is None:
+        off = np.ones(len(path) - 1, bool)
+    else:
+        off = ~p.terrain.on_trail[path[1:, 0], path[1:, 1]]
+    return float(np.hypot(*np.diff(path, axis=0).T)[off].sum()) * p.resolution
+
+
+def _access_leg(p, path, start, end):
+    """Raccord a pied, au format d'une route Valhalla, de start a end exactement."""
+    t = p.terrain
+    feature, _ = _build_route_feature(path, t.dem, t.transform, t.glacier_mask, p.resolution)
+    props = feature["properties"]
+    cells = feature["geometry"]["coordinates"]
+    inner = cells if len(path) > 2 else []      # points voisins : tout droit
+    return {
+        "coords": [start] + [(la, lo) for lo, la, _ in inner] + [end],
+        "elevations": [cells[0][2]] + [c[2] for c in inner] + [cells[-1][2]],
+        "distance_km": max(props["distance_km"], round(haversine_km(*start, *end), 3)),
+        "duration_s": props["time_tobler_h"] * 3600,
+        "glacier_km": props["distance_km"] * props["glacier_pct"] / 100,
+        "passages": steep_passages(path, t.slope, STEEP_DEG, p.resolution, t.on_trail),
+        "off_m": _off_trail_m(path, p),
+        "beyond_m": 0,
+    }
+
+
+def _slope_beyond_m(ctx, path, p):
+    """Metres hors sentier plus raides que le profil."""
+    found = steep_passages(path, p.terrain.slope, slope_limits(ctx.profile)[0], p.resolution, p.terrain.on_trail)
+    return sum(x["length_m"] for x in found if not x["on_trail"])
+
+
+def _fine_leg(ctx, r, hook):
+    """Raccord entre le point et une accroche, refait a maille fine s'il est assez long pour que ca compte."""
+    path = r.path(hook)
+    ends = (hook, r.point) if r.backward else (r.point, hook)
+    grid = r.grid
+    if len(path) * grid.resolution > JUNCTION_TRACED_M:
+        try:
+            fine = _refine(ctx, grid, [(path, 0, 0)], *ends)
+        except RouteNotFoundError:
+            fine = None     # passage ferme vu de pres : on garde le trace a 5 m
+        if fine is not None:
+            grid, path = fine[0], fine[1][0][0]
+    leg = _access_leg(grid, path, *ends)
+    if ctx.free:
+        leg["beyond_m"] = _slope_beyond_m(ctx, path, grid)
+    return leg
+
+
+def _flag_access(ctx, prof, legs):
+    """Raccords qui sortent du profil : quelques metres raides se signalent, au-dela tout l'itineraire est hors profil."""
+    slope_m = sum(x["beyond_m"] for x in legs)
+    glacier_m = 0 if getattr(ctx.profile, "glacier", False) else 1000 * sum(x["glacier_km"] for x in legs)
+    viol = [{"reason": k, "km": m / 1000} for k, m in (("slope", slope_m), ("glacier", glacier_m)) if m]
+    if not viol:
+        return prof
+    if prof["route"] is not None and (glacier_m or slope_m > JUNCTION_STEEP_MAX_M):
+        prof = {**prof, "route": None, "free": prof["route"], "free_viol": []}
+    if prof["route"] is not None:
+        ctx.warnings.append({"code": "access_beyond_profile", "reasons": ["slope"],
+                             "message": f"Raccord au sentier plus raide que votre profil sur {slope_m:.0f} m."})
+    elif prof["free"] is not None:
+        prof = {**prof, "free_viol": prof["free_viol"] + viol}
+    return prof
+
+
+def _line(vr):
+    z = vr.get("elevations") or [None] * len(vr["coords"])
+    return [[lo, la, h] for (la, lo), h in zip(vr["coords"], z)]
+
+
+def _junction_plan(ctx, route_between):
+    """Meilleur trajet a pied + reseau + a pied. route_between(a, b) -> resultat de route_with_profile.
+    -> le meme resultat, routes prolongees jusqu'aux points demandes ; None si pas de relief ou pas d'accroche."""
+    # rien d'accessible dans le profil (point pose dans une pente) : raccord libre, et signale
+    return _junctions(ctx, route_between) or _junctions(ctx, route_between, free=True)
+
+
+def _junctions(ctx, route_between, free=False):
+    sub = replace(ctx, progress=ProgressReporter(), trail_max_grade=None if free else ctx.max_diff, free=free,
+                  beyond_factor=JUNCTION_STEEP_FACTOR if free else 1.0)
+    try:
+        a = _access_reach(sub, ctx.start)
+        b = a and _access_reach(sub, ctx.end, backward=True)
+    except Exception as e:
+        logger.warning("jonctions impossibles: %s", e)
+        return None
+    if not b:
+        return None
+
+    def rough(r, hook):
+        return _access_leg(r.grid, r.path(hook), *((hook, r.point) if r.backward else (r.point, hook)))
+
+    found = []      # (heures, prof, accroche depart, accroche arrivee)
+    top = ctx.max_diff or MAX_GRADE
+    for grade in dict.fromkeys((top, MAX_GRADE)):
+        for p, q in best_pairs(a, b, grade):
+            prof = route_between(p, q)
+            # hors profil : seulement si aucune paire ne donne de route dans le profil
+            vr = prof["route"] or (prof["free"] if grade == MAX_GRADE else None)
+            if vr is not None and len(vr["coords"]) > 1:
+                found.append((_line(with_access(vr, rough(a, p), rough(b, q))), prof, p, q))
+        if found:
+            break
+    direct = rough(a, ctx.end) if a.cell(ctx.end) is not None else None
+    lines = [f[0] for f in found] + ([_line(direct)] if direct else [])
+    if not lines:
+        return None
+    hours = moving_hours(lines)
+    i = int(np.argmin(hours))
+    if i == len(found):
+        # les deux points sont voisins, passer par le reseau rallonge
+        leg = _fine_leg(sub, a, ctx.end)
+        prof = {"route": with_access(None, head=leg), "free": None, "free_viol": [], "unchecked": []}
+        return _flag_access(ctx, prof, [leg])
+    _, prof, p, q = found[i]
+    head, tail = _fine_leg(sub, a, p), _fine_leg(sub, b, q)
+    logger.info("jonctions: %.0f m au depart, %.0f m a l'arrivee, %.2f h", 1000 * head["distance_km"],
+                1000 * tail["distance_km"], hours[i])
+    prof = {**prof, **{k: with_access(prof[k], head, tail) for k in ("route", "free") if prof[k] is not None}}
+    return _flag_access(ctx, prof, [head, tail])
+
+
+def _warn_untraced(ctx, vr):
+    gaps = [(name, vr.get(key, 0)) for name, key in (("départ", "snap_start_m"), ("arrivée", "snap_end_m"))]
+    far = [f"{name} à {m:.0f} m du sentier" for name, m in gaps if m > JUNCTION_TRACED_M]
+    if far:
+        ctx.warnings.append({"code": "access_not_traced",
+                             "message": ", ".join(far).capitalize() + " : cette partie n'est pas tracée."})
+
+
+def _too_far_round(ctx, vr):
+    """Le hors sentier merite-t-il d'etre calcule aussi ? -> raison ou None"""
+    if is_detour_excessive(vr, ctx.start, ctx.end, DETOUR_CHECK_RATIO if "access_m" in vr else VALHALLA_DETOUR_THRESHOLD):
+        return "detour"
+    return "long_access" if vr.get("access_m", 0) > SNAP_MAX_DISTANCE_M else None
+
+
 def _valhalla_plan(ctx, plan):
     """Route Valhalla dans le profil, controles fantome et snap, choix de la strategie."""
-    prof = route_with_profile(
-        ctx.start, ctx.end, ctx.profile,
-        lambda s, e, max_difficulty, exclude_locations=None: valhalla_route(
-            s, e, max_difficulty=max_difficulty, exclude_locations=exclude_locations),
-        _profile_checker(ctx.profile))
+    checks = _profile_checker(ctx.profile)
+
+    def route_between(a, b):
+        return route_with_profile(
+            a, b, ctx.profile,
+            lambda s, e, max_difficulty, exclude_locations=None: valhalla_route(
+                s, e, max_difficulty=max_difficulty, exclude_locations=exclude_locations),
+            checks)
+
+    prof = _junction_plan(ctx, route_between)
+    joined = prof is not None
+    if not joined:
+        prof = route_between(ctx.start, ctx.end)
     vr = prof["route"]
     if prof["free"] is not None:
         plan.oop = prof
@@ -503,7 +669,7 @@ def _valhalla_plan(ctx, plan):
     if vr is not None:
         logger.info("valhalla: dist=%.2fkm snap_start=%.0fm snap_end=%.0fm",
                     vr["distance_km"], vr["snap_start_m"], vr["snap_end_m"])
-        reason = _reject_reason(vr, ctx.start, ctx.end)
+        reason = None if joined else _reject_reason(vr, ctx.start, ctx.end)
         if reason is not None:
             vr = None
 
@@ -511,9 +677,14 @@ def _valhalla_plan(ctx, plan):
         # detour -> raster, mais on garde vr pour tenter des ponts
         plan.valhalla_result = vr
         plan.strategy = "network"
-        if is_detour_excessive(vr, ctx.start, ctx.end):
+        why = _too_far_round(ctx, vr)
+        if why:
             plan.strategy = "raster"
-            ctx.fallback("network", "raster", "detour")
+            ctx.fallback("network", "raster", why)
+    elif joined and _too_far_round(ctx, plan.oop["free"]):
+        # hors profil et en plus un grand tour ou un long raccord : le hors sentier fera mieux
+        plan.strategy = "raster"
+        ctx.fallback("network", "raster", "no_route_in_profile")
     elif (plan.oop is not None and prof["route"] is None
           and _snap_ok(plan.oop["free"])):
         # rien sur sentiers dans le profil : pas d'itineraire principal,
@@ -553,6 +724,8 @@ def _out_of_profile_done(ctx, plan):
 def _network_route_done(ctx, plan):
     vr = plan.valhalla_result
     feature = valhalla_to_geojson_feature(vr)
+    _warn_untraced(ctx, vr)
+    _steep_warning(ctx, [feature])
     extra = {"snap_start_m": round(vr.get("snap_start_m", 0), 1),
              "snap_end_m": round(vr.get("snap_end_m", 0), 1)}
     if plan.oop is not None:
@@ -768,7 +941,7 @@ def _osm_layers(ctx, bbox_l93, transform, shape):
     req = ctx.req
     ctx.progress("osm", 0)
     trail_cost = _optional_layer("osm_trails", ctx.degraded, get_trail_cost,
-                                 bbox_l93, transform, shape)
+                                 bbox_l93, transform, shape, max_grade=ctx.trail_max_grade)
     if trail_cost is None:
         logger.warning("ATTENTION: trail_cost=None, aucun sentier OSM ne sera utilise pour le pathfinding")
     ctx.progress("osm", 0.5)
@@ -996,6 +1169,9 @@ def raster_pass(ctx, bboxes, resolution, start, end):
     e_rc = wgs84_to_pixel(end[0], end[1], terrain.transform, cost.shape)[:2]
     _block_glaciers(ctx, cost, terrain.glacier_mask, s_rc, e_rc)
     _block_steep(ctx, cost, terrain, s_rc, e_rc)
+    if ctx.beyond_factor != 1.0:
+        beyond = terrain.slope > slope_limits(ctx.profile)[0]
+        cost[beyond if terrain.on_trail is None else beyond & ~terrain.on_trail] *= ctx.beyond_factor
     terrain.drop_cost_inputs()
     return RasterPass(terrain, cost, s_rc, e_rc, resolution)
 
@@ -1169,7 +1345,7 @@ def _describe_steep(ctx, feature, path, terrain):
 
 
 def _steep_warning(ctx, routes):
-    found = routes[0]["properties"]["steep_passages"] if routes else []
+    found = routes[0]["properties"].get("steep_passages") if routes else []
     if found:
         lengths = [x["length_m"] for x in found]
         ctx.warnings.append({
@@ -1201,10 +1377,7 @@ def assemble(ctx, plan, terrain, paths):
         props = routes[0]["properties"]
         # km depuis le depart de l'itineraire complet
         shift = props["distance_km"] - raster["distance_km"] if plan.hybrid.raster_starts_here else 0
-        props["steep_passages"] = [
-            {**x, "from_km": round(x["from_km"] + shift, 4), "to_km": round(x["to_km"] + shift, 4),
-             "very_steep": [[round(v + shift, 4) for v in y] for y in x["very_steep"]]}
-            for x in raster["steep_passages"]]
+        props["steep_passages"] = [shift_passage(x, shift) for x in raster["steep_passages"]]
         if ctx.free:
             props["out_of_profile"] = raster["out_of_profile"]
     _steep_warning(ctx, routes)
@@ -1309,12 +1482,34 @@ def _raster_route(ctx, plan, layers_out=None):
     except RouteNotFoundError:
         if ctx.profile is None:
             raise
+        if _joined(plan):
+            return _back_to_network(ctx, plan, "no_raster")
         ctx.free = True
         ctx.fallback(plan.strategy, "out_of_profile", "no_route_in_profile")
         p, paths = _solve(ctx, bboxes, res, start, end, layers_out)
     ctx.progress("pathfinding", 1.0)
+    if not ctx.free and _joined(plan) and _network_holds(plan, p, paths[0][0]):
+        return _back_to_network(ctx, plan, "faster_than_raster")
     result = assemble(ctx, plan, p.terrain, paths)
     return _raster_out_of_profile(ctx, result) if ctx.free else result
+
+
+def _joined(plan):
+    return plan.strategy == "raster" and "access_m" in (plan.valhalla_result or {})
+
+
+def _network_holds(plan, p, path):
+    """Le reseau fait un detour : est-il vraiment plus lent que le trace hors sentier, memes vitesses ?"""
+    feature, _ = _build_route_feature(path, p.terrain.dem, p.terrain.transform, None, p.resolution)
+    net, raster = moving_hours([_line(plan.valhalla_result), feature["geometry"]["coordinates"]])
+    logger.info("detour: %.2f h par le reseau, %.2f h hors sentier", net, raster)
+    return net <= raster * DETOUR_MAX_SLOWDOWN
+
+
+def _back_to_network(ctx, plan, reason):
+    plan.strategy = "network"
+    ctx.fallback("raster", "network", reason)
+    return _network_route_done(ctx, plan)
 
 
 def _solve(ctx, bboxes, resolution, start, end, layers_out=None):

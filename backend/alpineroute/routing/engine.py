@@ -127,6 +127,12 @@ def _search(z, mult, res, sr, sc, er, ec, offs, hmin):
                 n += 1
     if not done[er, ec]:
         return np.inf, np.empty((0, 2), dtype=np.int64)
+    return dist[er, ec], _walk_back(came, offs, er, ec)
+
+
+@njit(cache=True, nogil=True)
+def _walk_back(came, offs, er, ec):
+    """Chemin de la source a (er, ec), relu dans les directions d'arrivee."""
     n = 1
     r, c = er, ec
     while came[r, c] >= 0:
@@ -140,7 +146,49 @@ def _search(z, mult, res, sr, sc, er, ec, offs, hmin):
         k = came[r, c]
         if k >= 0:
             r, c = r - offs[k, 0], c - offs[k, 1]
-    return dist[er, ec], path
+    return path
+
+
+@njit(cache=True, nogil=True)
+def _flood(z, mult, res, sr, sc, sign, offs):
+    """Dijkstra sans arrivee. sign = -1 : durees de chaque cellule vers la source."""
+    H, W = mult.shape
+    dist = np.full((H, W), np.inf)
+    came = np.full((H, W), -1, dtype=np.int8)
+    done = np.zeros((H, W), dtype=np.bool_)
+    hk = np.empty(1 << 16, dtype=np.float64)
+    hv = np.empty(1 << 16, dtype=np.int64)
+    dist[sr, sc] = 0.0
+    hk[0] = 0.0
+    hv[0] = sr * W + sc
+    n = 1
+    while n > 0:
+        u = hv[0]
+        n -= 1
+        _pop(hk, hv, n)
+        r, c = u // W, u % W
+        if done[r, c]:
+            continue
+        done[r, c] = True
+        for k in range(offs.shape[0]):
+            dr, dc = offs[k, 0], offs[k, 1]
+            r2, c2 = r + dr, c + dc
+            if r2 < 0 or r2 >= H or c2 < 0 or c2 >= W or done[r2, c2]:
+                continue
+            m = _mean_mult(mult, r, c, dr, dc)
+            if not m < np.inf:
+                continue
+            step = res * math.sqrt(dr * dr + dc * dc)
+            nd = dist[r, c] + step * m * pace(sign * (z[r2, c2] - z[r, c]) / step)
+            if nd < dist[r2, c2]:
+                dist[r2, c2] = nd
+                came[r2, c2] = k
+                if n == hk.size:
+                    hk = np.concatenate((hk, np.empty(n, dtype=np.float64)))
+                    hv = np.concatenate((hv, np.empty(n, dtype=np.int64)))
+                _push(hk, hv, n, nd, r2 * W + c2)
+                n += 1
+    return dist, came
 
 
 @njit(cache=True, nogil=True)
@@ -152,13 +200,18 @@ def _min_finite(a):
     return m
 
 
-def shortest_path(dem, mult, start_rc, end_rc, resolution, connectivity=8):
-    """A* de start a end. mult : s/m a plat (inf = mur). -> (secondes, chemin (n, 2)), chemin vide si murs."""
+def _grids(dem, mult, *points):
     z = np.ascontiguousarray(dem, dtype=np.float32)
     m = np.ascontiguousarray(mult, dtype=np.float32)
-    for r, c in (start_rc, end_rc):    # le code compile ne verifie pas les indices
+    for r, c in points:    # le code compile ne verifie pas les indices
         if not (0 <= r < m.shape[0] and 0 <= c < m.shape[1]) or z.shape != m.shape:
             raise ValueError(f"point ({r}, {c}) hors de la grille {m.shape}")
+    return z, m
+
+
+def shortest_path(dem, mult, start_rc, end_rc, resolution, connectivity=8):
+    """A* de start a end. mult : s/m a plat (inf = mur). -> (secondes, chemin (n, 2)), chemin vide si murs."""
+    z, m = _grids(dem, mult, start_rc, end_rc)
     low = _min_finite(m)
     if not np.isfinite(low):
         return np.inf, np.empty((0, 2), dtype=np.int64)
@@ -167,7 +220,21 @@ def shortest_path(dem, mult, start_rc, end_rc, resolution, connectivity=8):
                    neighborhood(connectivity), float(low) * MIN_PACE * 0.999)
 
 
+def flood(dem, mult, rc, resolution, backward=False):
+    """Durees (s) de rc vers toutes les cellules, ou de toutes les cellules vers rc si backward.
+    -> (secondes, inf si inaccessible ; directions pour path_to)"""
+    z, m = _grids(dem, mult, rc)
+    return _flood(z, m, float(resolution), int(rc[0]), int(rc[1]), -1.0 if backward else 1.0, neighborhood(8))
+
+
+def path_to(came, rc, backward=False):
+    """Chemin (n, 2) entre la source de flood et rc, dans le sens de la marche."""
+    path = _walk_back(came, neighborhood(8), int(rc[0]), int(rc[1]))
+    return path[::-1] if backward else path
+
+
 def warm_up():
     """Compile le noyau et le met en cache."""
     flat = np.zeros((4, 4), dtype=np.float32)
     shortest_path(flat, flat + 1, (0, 0), (3, 3), 1.0)
+    path_to(flood(flat, flat + 1, (0, 0), 1.0)[1], (3, 3))

@@ -78,7 +78,41 @@ def valhalla_to_geojson_feature(valhalla_result, route_index=0):
                 valhalla_result.get("edges"), valhalla_result["coords"]),
         },
     }
+    if "access_m" in valhalla_result:
+        props = feature["properties"]
+        props["steep_passages"] = valhalla_result["passages"]
+        if dist_km:
+            props["glacier_pct"] = round(100 * valhalla_result["glacier_km"] / dist_km, 1)
     return feature
+
+
+def with_access(vr, head=None, tail=None):
+    """Route reseau (ou None) + raccords a pied, au format d'une route Valhalla.
+    head, tail : {coords, elevations, distance_km, duration_s, glacier_km, passages, off_m}."""
+    legs = [x for x in (head, vr, tail) if x is not None]
+    out = {"coords": [], "elevations": [], "distance_km": 0.0, "duration_s": 0.0, "edges": [], "maneuvers": [],
+           "passages": [], "glacier_km": 0.0, "snap_start_m": 0.0, "snap_end_m": 0.0, "elevation_source": "valhalla+dem"}
+    for x in legs:
+        at, km = len(out["coords"]), out["distance_km"]
+        out["edges"] += [{**e, "from_idx": e["from_idx"] + at, "to_idx": e["to_idx"] + at} for e in x.get("edges") or []]
+        out["maneuvers"] += [{**m, "begin_shape_index": m["begin_shape_index"] + at,
+                              "end_shape_index": m["end_shape_index"] + at} for m in x.get("maneuvers") or []]
+        out["passages"] += [shift_passage(p, km) for p in x.get("passages") or []]
+        out["coords"] += x["coords"]
+        out["elevations"] += x.get("elevations") or [None] * len(x["coords"])
+        out["distance_km"] += x["distance_km"]
+        out["duration_s"] += x["duration_s"]
+        out["glacier_km"] += x.get("glacier_km", 0.0)
+    if vr is not None and vr.get("edges") is None:
+        out["edges"] = None
+    out["access_m"] = sum(x["off_m"] for x in (head, tail) if x is not None)
+    return out
+
+
+def shift_passage(p, km):
+    """Passage raide recale en km depuis le depart de l'itineraire complet."""
+    return {**p, "from_km": round(p["from_km"] + km, 4), "to_km": round(p["to_km"] + km, 4),
+            "very_steep": [[round(v + km, 4) for v in y] for y in p["very_steep"]]}
 
 
 def assemble_route(valhalla_coords, raster_feature, transition_point_wgs84,

@@ -3,6 +3,7 @@
 
 import math
 import httpx
+import numpy as np
 
 from alpineroute.config import (
     VALHALLA_TIMEOUT_S,
@@ -60,8 +61,9 @@ def valhalla_available():
     return valhalla_client.available()
 
 
-def valhalla_locate(point_wgs84, max_difficulty=None):
+def valhalla_locate(point_wgs84, max_difficulty=None, radius_m=None):
     """Snap un point WGS84 (lat, lon) sur le reseau Valhalla.
+    radius_m : tous les troncons a cette distance, sinon le plus proche seulement.
     Retourne le JSON brut ou None si echec."""
     if max_difficulty is None:
         max_difficulty = VALHALLA_MAX_HIKING_DIFFICULTY
@@ -74,6 +76,8 @@ def valhalla_locate(point_wgs84, max_difficulty=None):
             "pedestrian": {"max_hiking_difficulty": max_difficulty}
         },
     }
+    if radius_m is not None:
+        payload["locations"][0]["radius"] = int(radius_m)
     try:
         r = valhalla_client.post("/locate", payload)
         if r.status_code == 200:
@@ -82,6 +86,26 @@ def valhalla_locate(point_wgs84, max_difficulty=None):
         return None
     except (httpx.HTTPError, OSError, ValueError) as e:
         log.warning("locate %s echec: %s", point_wgs84, e)
+        return None
+
+
+def valhalla_matrix(sources, targets, max_difficulty):
+    """Durees Valhalla (s) entre deux listes de (lat, lon). -> tableau, inf sans chemin ; None si echec."""
+    payload = {
+        "sources": [{"lat": lat, "lon": lon} for lat, lon in sources],
+        "targets": [{"lat": lat, "lon": lon} for lat, lon in targets],
+        "costing": "pedestrian",
+        "costing_options": {"pedestrian": {"max_hiking_difficulty": max_difficulty}},
+    }
+    try:
+        r = valhalla_client.post("/sources_to_targets", payload)
+        if r.status_code != 200:
+            log.warning("matrice -> HTTP %d: %s", r.status_code, r.text[:200])
+            return None
+        rows = r.json()["sources_to_targets"]
+        return np.array([[np.inf if x.get("time") is None else x["time"] for x in row] for row in rows], float)
+    except (httpx.HTTPError, OSError, ValueError, KeyError) as e:
+        log.warning("matrice echec: %s", e)
         return None
 
 
@@ -234,7 +258,7 @@ def haversine_km(lat1, lon1, lat2, lon2):
     return R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
-def is_detour_excessive(vr, start_wgs84, end_wgs84):
+def is_detour_excessive(vr, start_wgs84, end_wgs84, threshold=VALHALLA_DETOUR_THRESHOLD):
     """True si la route reseau fait un detour absurde par rapport au vol d'oiseau.
     vr : route Valhalla (dict) ou sa distance en km."""
     dist_km = vr["distance_km"] if isinstance(vr, dict) else vr
@@ -245,7 +269,7 @@ def is_detour_excessive(vr, start_wgs84, end_wgs84):
         return False
 
     ratio = dist_km / direct_km
-    if ratio > VALHALLA_DETOUR_THRESHOLD:
+    if ratio > threshold:
         log.info("detour excessif: %.1f km Valhalla / %.1f km direct = ratio %.1f",
                  dist_km, direct_km, ratio)
         return True

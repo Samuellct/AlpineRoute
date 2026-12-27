@@ -122,3 +122,19 @@ class TestRasterizeTrailCost:
         )
         result = rasterize_trail_cost(gdf, fake_transform, (20, 20))
         assert np.all(result == 1.0)
+
+
+def test_trails_above_the_grade_are_bare_ground(monkeypatch):
+    import geopandas as gpd
+    from rasterio.transform import from_origin
+    from shapely.geometry import LineString
+    from alpineroute.cost import trails
+    gdf = gpd.GeoDataFrame({"trail_class": ["trail_t2", "trail_t5"], "trail_cost": [0.85, 0.9]},
+                           geometry=[LineString([(0, 90), (100, 90)]), LineString([(0, 20), (100, 20)])], crs="EPSG:2154")
+    monkeypatch.setattr(trails, "load_trails", lambda b: gdf)
+    monkeypatch.setattr(trails, "classify_trails", lambda g: g)
+    tr = from_origin(0, 100, 5, 5)
+    full = trails.get_trail_cost({}, tr, (20, 20))
+    t4 = trails.get_trail_cost({}, tr, (20, 20), max_grade=4)
+    assert (full[16] < 1).all() and (t4[16] == 1).all()
+    assert (t4[2] < 1).all()

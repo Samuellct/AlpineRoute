@@ -172,9 +172,20 @@ PROFILE_MAX_REROUTES = 3             # tours d'exclusion des troncons hors profi
 VIA_FERRATA_IDS_PATH = os.path.join(DATA_DIR, "osm", "via_ferrata_ids.json")  # repli si pas d'edition
 VALHALLA_ELEVATION_INTERVAL_M = 30  # pas d'echantillonnage altitude le long de la route (m)
 VALHALLA_DETOUR_THRESHOLD = 3.0   # ratio dist_valhalla / vol_oiseau
-# TODO: P02 (lacets, 3,65) part en raster a tort ; un seuil en durees vs ligne droite casse
-# 4 couples du banc, a reprendre en comparant a une vraie duree raster
+# au-dela, ou si le raccord est long : le hors sentier est calcule, et le reseau garde s'il n'est pas
+# plus lent que ca (durees du modele)
+DETOUR_CHECK_RATIO = 2.5
+DETOUR_MAX_SLOWDOWN = 1.1
 VALHALLA_MIN_DIRECT_M = 500       # en dessous, pas de test detour
+
+# jonctions : du point demande au reseau, a pied, vers l'accroche qui donne le trajet le plus court
+JUNCTION_CANDIDATES = 20          # accroches comparees par extremite (1 % de mieux au plus a 50)
+JUNCTION_RADIUS_M = 1000          # au-dela on ne cherche plus le reseau
+JUNCTION_RESOLUTION_M = 5.0       # maille des recherches autour des points
+JUNCTION_REPLAYS = 3              # meilleures paires refaites en entier, departagees avec nos vitesses
+JUNCTION_STEEP_MAX_M = 100        # raccord plus raide que le profil : signale jusque la, tout est hors profil au-dela
+JUNCTION_STEEP_FACTOR = 5         # et ces metres-la coutent plus cher, pour en faire le moins possible
+JUNCTION_TRACED_M = 25            # raccord plus long que ca : refait a maille fine, ou signale si non trace
 
 # ponts raster (Phase 7) -- comble les gaps OSM courts
 BRIDGE_MAX_DISTANCE_M = 300       # dist max directe pour tenter un pont

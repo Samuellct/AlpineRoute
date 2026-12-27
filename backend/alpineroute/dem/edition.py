@@ -113,6 +113,11 @@ def _inside_mnt(b):
     return p[0] <= b["xmin"] and p[1] <= b["ymin"] and b["xmax"] <= p[2] and b["ymax"] <= p[3]
 
 
+def has_terrain(bbox_l93):
+    """Le relief de toute la bbox est-il dans l'edition ? (sinon il faudrait le telecharger)"""
+    return _inside_mnt(bbox_l93)
+
+
 def clamp_bbox(bboxes, start, end, resolution):
     """Depart et arrivee (lat, lon) dans l'edition : la marge s'arrete au bord du perimetre,
     sinon quelques km de trop feraient tout repasser par l'IGN. Sinon bboxes inchange."""
