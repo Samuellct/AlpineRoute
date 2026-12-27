@@ -72,10 +72,20 @@ def chord_seconds(length, grad, slope, roughness, speed):
     return length * FLAT_S_PER_M * np.array([pace(g) for g in np.atleast_1d(grad)]) * versant * ground
 
 
+def served_by_trails(line, max_grade, distance_m):
+    """Le trace [[lon, lat, z], ...] reste-t-il a distance_m d'un sentier du profil ?"""
+    xy = _resample(*_prepare({"geometry": {"coordinates": line}}))[1]
+    trails = nearby_trails(xy)
+    if trails is None or len(trails) == 0:
+        return False
+    hard = [f"trail_t{g}" for g in range(max_grade + 1, 7)]
+    return bool((trail_speed(xy, trails[~trails["trail_class"].isin(hard)], distance_m) > 0).all())
+
+
 def nearby_trails(all_xy):
     """Sentiers OSM autour des traces, None si la couche manque (tout compte alors comme sentier)."""
-    b = {"xmin": float(all_xy[:, 0].min()) - 50, "ymin": float(all_xy[:, 1].min()) - 50,
-         "xmax": float(all_xy[:, 0].max()) + 50, "ymax": float(all_xy[:, 1].max()) + 50}
+    b = {"xmin": float(all_xy[:, 0].min()) - 200, "ymin": float(all_xy[:, 1].min()) - 200,
+         "xmax": float(all_xy[:, 0].max()) + 200, "ymax": float(all_xy[:, 1].max()) + 200}
     return get_trail_gdf(b)
 
 

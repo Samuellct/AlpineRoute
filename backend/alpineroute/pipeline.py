@@ -16,7 +16,7 @@ from alpineroute.config import (
     MAX_ROUTE_POINTS_API, NODATA_VALUE, DB_PATH, STEEP_DEG, STREAM_CROSSING_PENALTY,
     VALHALLA_DETOUR_THRESHOLD, SNAP_MAX_DISTANCE_M, GHOST_ROUTE_MIN_DISTANCE_KM, HYBRID_BBOX_MARGIN_M,
     VALHALLA_COVERAGE_BBOX, JUNCTION_RADIUS_M, JUNCTION_RESOLUTION_M, JUNCTION_TRACED_M,
-    DETOUR_MAX_SLOWDOWN, DETOUR_CHECK_RATIO, JUNCTION_STEEP_FACTOR,
+    DETOUR_MAX_SLOWDOWN, DETOUR_HIKING_SLOWDOWN, DETOUR_SERVED_M, DETOUR_CHECK_RATIO, JUNCTION_STEEP_FACTOR,
     JUNCTION_STEEP_MAX_M,
 )
 from alpineroute.utils import (
@@ -49,7 +49,7 @@ from alpineroute.routing.hybrid import (
 )
 from alpineroute.routing.gpx_graph import route_via_gpx
 from alpineroute.routing.junction import best_pairs, reach
-from alpineroute.routing.summary import moving_hours, summarize
+from alpineroute.routing.summary import moving_hours, served_by_trails, summarize
 from alpineroute.routing.trail_graph import route_via_trail_graph
 from alpineroute.routing.profile import (
     MAX_GRADE, route_with_profile, max_difficulty as profile_max_difficulty,
@@ -1571,7 +1571,7 @@ def _raster_route(ctx, plan, layers_out=None):
         ctx.fallback(plan.strategy, "out_of_profile", "no_route_in_profile")
         p, paths = _solve(ctx, bboxes, res, start, end, layers_out)
     ctx.progress("pathfinding", 1.0)
-    if not ctx.free and _joined(plan) and _network_holds(plan, p, paths[0][0]):
+    if not ctx.free and _joined(plan) and _network_holds(ctx, plan, p, paths[0][0]):
         return _back_to_network(ctx, plan, "faster_than_raster")
     seen = len(ctx.warnings)
     result = assemble(ctx, plan, p.terrain, paths)
@@ -1589,12 +1589,17 @@ def _joined(plan):
     return plan.strategy == "raster" and "access_m" in (plan.valhalla_result or {})
 
 
-def _network_holds(plan, p, path):
-    """Le reseau fait un detour : est-il vraiment plus lent que le trace hors sentier, memes vitesses ?"""
+def _network_holds(ctx, plan, p, path):
+    """Le reseau fait un detour : faut-il quand meme rester sur les sentiers ?"""
     feature, _ = _build_route_feature(path, p.terrain.dem, p.terrain.transform, None, p.resolution)
-    net, raster = moving_hours([_line(plan.valhalla_result), feature["geometry"]["coordinates"]])
+    line = feature["geometry"]["coordinates"]
+    net, raster = moving_hours([_line(plan.valhalla_result), line])
     logger.info("detour: %.2f h par le reseau, %.2f h hors sentier", net, raster)
-    return net <= raster * DETOUR_MAX_SLOWDOWN
+    if net <= raster * DETOUR_MAX_SLOWDOWN:
+        return True
+    if getattr(ctx.profile, "activity", "hiking") == "hiking":
+        return net <= raster * DETOUR_HIKING_SLOWDOWN
+    return served_by_trails(line, ctx.max_diff or MAX_GRADE, DETOUR_SERVED_M)
 
 
 def _back_to_network(ctx, plan, reason):

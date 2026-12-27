@@ -2,13 +2,15 @@
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import geopandas as gpd
 import numpy as np
 import pytest
 from rasterio.transform import from_origin
+from shapely.geometry import LineString
 
 from alpineroute import pipeline
 from alpineroute.api.models import HikerProfile, RouteRequest
-from alpineroute.routing import engine, junction
+from alpineroute.routing import engine, junction, summary
 from alpineroute.routing.hybrid import with_access
 from alpineroute.routing.network import haversine_km
 from alpineroute.utils import l93_to_wgs84, wgs84_to_l93, wgs84_to_pixel
@@ -170,14 +172,29 @@ def test_without_local_terrain_the_gap_is_said():
     assert len(w) == 1 and "300 m" in w[0]["message"]
 
 
-@pytest.mark.parametrize("net_km, kept", [(1.0, True), (3.0, False)])
-def test_detour_is_judged_on_durations(net_km, kept):
-    # reseau de net_km contre 1 km de grille plate
+def _holds(net_km, activity, trails_at=None):
+    """Reseau de net_km contre 1 km de grille plate, un sentier a trails_at m du trace."""
     g = _grid(A)
     r, c = g.start_rc
     path = np.c_[np.full(200, r), np.arange(c, c + 200)]
-    line = _net(A, _ll(X0 + 1000 * net_km, Y0))
-    assert pipeline._network_holds(pipeline.NetworkPlan(valhalla_result=line), g, path) is kept
+    req = RouteRequest(start_lat=A[0], start_lon=A[1], end_lat=B[0], end_lon=B[1], save=False)
+    ctx = pipeline.Ctx(req=req, start=A, end=B, profile=HikerProfile(activity=activity), max_diff=4,
+                       progress=pipeline.ProgressReporter())
+    gdf = None if trails_at is None else gpd.GeoDataFrame(
+        {"trail_class": ["trail_t1t2"]}, geometry=[LineString([(X0 - 100, Y0 + trails_at), (X0 + 1200, Y0 + trails_at)])])
+    with patch.object(summary, "get_trail_gdf", return_value=gdf):
+        plan = pipeline.NetworkPlan(valhalla_result=_net(A, _ll(X0 + 1000 * net_km, Y0)))
+        return pipeline._network_holds(ctx, plan, g, path)
+
+
+@pytest.mark.parametrize("net_km, kept", [(1.0, True), (1.6, True), (3.0, False)])
+def test_hikers_stay_on_trails_unless_twice_as_long(net_km, kept):
+    assert _holds(net_km, "hiking") is kept
+
+
+@pytest.mark.parametrize("net_km, trails_at, kept", [(1.0, None, True), (1.6, None, False), (1.6, 150, True), (1.6, 400, False)])
+def test_climbers_leave_trails_only_where_there_are_none(net_km, trails_at, kept):
+    assert _holds(net_km, "alpinism", trails_at) is kept
 
 
 def _gpx(minutes):

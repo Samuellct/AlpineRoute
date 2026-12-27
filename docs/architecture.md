@@ -95,7 +95,7 @@ Valhalla tourne dans un conteneur Docker avec le PBF Alps (arc alpin complet). L
 
 Quand le départ ou l'arrivée n'est pas sur un sentier, on ne saute pas au plus proche. Une recherche à 5 m donne la durée à pied jusqu'à 20 accroches dans un rayon de 1 km, la matrice de Valhalla donne les durées entre accroches, et les trois meilleures paires sont refaites en entier puis départagées avec les vitesses du modèle. Le raccord choisi est retracé à maille fine, avec les murs, glaciers et pentes du profil. S'il faut dépasser la pente du profil, c'est signalé jusqu'à 100 m, et l'itinéraire passe hors profil au-delà ou sur glacier. Hors de l'édition de données, le relief n'est pas sur place : le raccord n'est pas tracé et un avertissement le dit.
 
-Si le réseau dépasse 2,5 fois la distance à vol d'oiseau, ou si les raccords font plus de 500 m hors sentier, le hors sentier est calculé aussi. Il n'est retenu que si le réseau est plus de 10 % plus lent.
+Si le réseau dépasse 2,5 fois la distance à vol d'oiseau, ou si les raccords font plus de 500 m hors sentier, le hors sentier est calculé aussi. Le réseau est gardé s'il est au plus 10 % plus lent. Au-delà, un randonneur reste sur les sentiers tant qu'ils ne doublent pas la durée, et un alpiniste ne les quitte que si le tracé s'en éloigne de plus de 200 m : couper des lacets ne compte pas.
 
 ### SQLite
 

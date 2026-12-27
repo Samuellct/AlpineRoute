@@ -172,10 +172,12 @@ PROFILE_MAX_REROUTES = 3             # tours d'exclusion des troncons hors profi
 VIA_FERRATA_IDS_PATH = os.path.join(DATA_DIR, "osm", "via_ferrata_ids.json")  # repli si pas d'edition
 VALHALLA_ELEVATION_INTERVAL_M = 30  # pas d'echantillonnage altitude le long de la route (m)
 VALHALLA_DETOUR_THRESHOLD = 3.0   # ratio dist_valhalla / vol_oiseau
-# au-dela, ou si le raccord est long : le hors sentier est calcule, et le reseau garde s'il n'est pas
-# plus lent que ca (durees du modele)
+# au-dela, ou si le raccord est long : le hors sentier est calcule aussi, et compare en duree
 DETOUR_CHECK_RATIO = 2.5
-DETOUR_MAX_SLOWDOWN = 1.1
+DETOUR_MAX_SLOWDOWN = 1.1       # reseau a peine plus lent : garde
+# choix d'auteur : la ou des sentiers menent a destination, on ne coupe pas
+DETOUR_HIKING_SLOWDOWN = 2.0    # randonnee : hors sentier seulement si les sentiers doublent la duree
+DETOUR_SERVED_M = 200           # alpinisme : un trace qui ne s'eloigne pas plus des sentiers ne fait que couper leurs lacets
 VALHALLA_MIN_DIRECT_M = 500       # en dessous, pas de test detour
 
 # jonctions : du point demande au reseau, a pied, vers l'accroche qui donne le trajet le plus court
