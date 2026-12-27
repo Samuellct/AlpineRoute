@@ -23,12 +23,12 @@ GPX_DIR = os.path.join(DATA_DIR, "gpx")          # traces GPX importees
 GPX_INDEX_PATH = os.path.join(GPX_DIR, "index.json")  # index des traces
 
 # graphe GPX overlay (Phase 11)
-GPX_SUBSAMPLE_M = 10          # sous-echantillonnage (avant 50, coupait les virages)
-GPX_MERGE_TOLERANCE_M = 12    # fusion noeuds proches inter-traces (avant 30, ecrasait les lacets)
+GPX_SIMPLIFY_M = 1            # Douglas-Peucker : la trace a 1 m pres (un point tous les 10 m coupait les virages)
+GPX_MERGE_TOLERANCE_M = 12    # bout de trace si pres d'une autre : raccorde
 GPX_PORTAL_SNAP_M = 350       # max dist snap pour portal Valhalla
 GPX_CORRIDOR_RATIO = 0.50     # largeur corridor = 50% de la dist start-end
 GPX_CORRIDOR_MIN_M = 4000     # corridor minimum 4km
-GPX_ROUTE_TRAIL_COST = 0.30   # trail_cost fixe pour les traces "route"
+GPX_ROUTE_TRAIL_COST = 0.50   # trail_cost des traces "route", au plancher de TRAIL_COST_RANGE
 
 # ---- CRS ----
 CRS_L93 = "EPSG:2154"    # Lambert-93, projection officielle France

@@ -178,3 +178,23 @@ def test_detour_is_judged_on_durations(net_km, kept):
     path = np.c_[np.full(200, r), np.arange(c, c + 200)]
     line = _net(A, _ll(X0 + 1000 * net_km, Y0))
     assert pipeline._network_holds(pipeline.NetworkPlan(valhalla_result=line), g, path) is kept
+
+
+def _gpx(minutes):
+    """Trace GPX qui part de A et finit en B, plus ou moins longue."""
+    far = _ll(X0 + 2000, Y0 + 50 * minutes)
+    return {"gpx_coords": [(*A, 2000), (*far, 2000), (*B, 2000)], "coverage": "full", "distance_km": 4, "dplus_m": 0,
+            "dminus_m": 0, "gpx_sources": ["t.gpx"], "entry_portal": {"gpx_coords": A, "osm_coords": A},
+            "exit_portal": {"gpx_coords": B, "osm_coords": B}}
+
+
+@pytest.mark.parametrize("minutes, kept", [(0, True), (100, False)])
+def test_gpx_only_if_faster_than_network(minutes, kept):
+    req = RouteRequest(start_lat=A[0], start_lon=A[1], end_lat=B[0], end_lon=B[1], save=False)
+    ctx = pipeline.Ctx(req=req, start=A, end=B, profile=None, max_diff=4, progress=pipeline.ProgressReporter())
+    net = _net(A, _ll(X0 + 5000, Y0))
+    plan = pipeline.NetworkPlan(strategy="raster", valhalla_up=True, valhalla_result=net, network=net, gpx_result=_gpx(minutes))
+    done = pipeline._gpx_done(ctx, None, plan.gpx_result, None)
+    out = pipeline._gpx_or_network(ctx, plan, done)
+    assert (out is done) is kept
+    assert (plan.gpx_result is not None) is kept

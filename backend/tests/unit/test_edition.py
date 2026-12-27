@@ -79,17 +79,17 @@ def test_cliff_open_under_trail(osm_edition, fake_transform):
     from tests._synth import fake_req
     ctx = pipeline.Ctx(req=fake_req(), start=None, end=None, profile=None, max_diff=None,
                        progress=pipeline.ProgressReporter())
-    _, masks, _ = pipeline._osm_layers(ctx, BBOX, fake_transform, (20, 20))
+    _, masks, _, _ = pipeline._osm_layers(ctx, BBOX, fake_transform, (20, 20))
     assert ctx.degraded == [] and not masks["barrier_mask"][10, 10]
     # pareil pour une riviere passee par un sentier sans pont dans osm
     river = np.ones((20, 20), bool)
     empty = np.zeros((20, 20), bool)
     with patch("alpineroute.pipeline.get_barrier_masks", return_value={
             "barrier_mask": river, "stream_mask": empty, "cliff_mask": empty}):
-        _, masks, _ = pipeline._osm_layers(ctx, BBOX, fake_transform, (20, 20))
+        _, masks, _, _ = pipeline._osm_layers(ctx, BBOX, fake_transform, (20, 20))
     assert not masks["barrier_mask"][10, 10] and masks["barrier_mask"][0, 0]
     with patch("alpineroute.pipeline.get_trail_cost", return_value=np.ones((20, 20), np.float32)):
-        _, masks, _ = pipeline._osm_layers(ctx, BBOX, fake_transform, (20, 20))
+        _, masks, _, _ = pipeline._osm_layers(ctx, BBOX, fake_transform, (20, 20))
     assert masks["barrier_mask"][10, 10]
 
 
@@ -361,7 +361,7 @@ def test_landcover_edition_and_lakes(edition_dir, fake_transform):
     ctx = pipeline.Ctx(req=fake_req(), start=None, end=None, profile=None, max_diff=None,
                        progress=pipeline.ProgressReporter())
     with patch.object(pipeline, "get_trail_cost", return_value=trail):
-        _, masks, _ = pipeline._osm_layers(ctx, b, fake_transform, (20, 20))
+        _, masks, _, _ = pipeline._osm_layers(ctx, b, fake_transform, (20, 20))
     assert masks["barrier_mask"][2, 2] and not masks["barrier_mask"][4, 2]
 
 

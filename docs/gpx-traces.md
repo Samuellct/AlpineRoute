@@ -49,7 +49,11 @@ L'index est une liste d'entrées JSON. Deux types :
 }
 ```
 
-Le `trail_cost` est le multiplicateur appliqué sur la surface de cout (meme échelle que les sentiers OSM t1-t6).
+Le `trail_cost` est le multiplicateur appliqué sur la surface de cout (meme échelle que les sentiers OSM t1-t6), ramené entre 0,5 et 0,95. Sur glacier, l'évitement du glacier s'y ajoute.
+
+## Réseau des traces
+
+Chaque trace est simplifiée à 1 m près. Deux traces qui se croisent partagent un nœud, et une extrémité à moins de 12 m d'une autre trace y est raccordée. Chaque tronçon porte une durée de marche dans chaque sens, calculée sur le relief de l'édition (altitude GPS sinon). Une trace n'est retenue que si elle va plus vite que le réseau OSM seul.
 
 ## Ajouter une trace
 

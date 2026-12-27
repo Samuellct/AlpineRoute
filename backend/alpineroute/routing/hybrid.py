@@ -493,6 +493,7 @@ def apply_bridges(valhalla_result, detours, bridge_results):
     log.info("ponts raster appliques: %d segments remplaces", n_bridges)
 
     return {
+        **valhalla_result,
         "coords": coords,
         "distance_km": valhalla_result.get("distance_km", 0),
         "duration_s": valhalla_result.get("duration_s", 0),

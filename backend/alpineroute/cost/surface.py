@@ -40,12 +40,15 @@ def build_terrain_base(slope, roughness, glacier_mask=None, landcover_cost=None)
     return base.astype(np.float32), nodata_mask
 
 
-def compose_cost(base, slope, nodata_mask, trail_cost=None):
+def compose_cost(base, slope, nodata_mask, trail_cost=None, glacier_trail=None):
     """Base + sentiers. -> s/m a plat, inf = mur.
-    Sur un sentier connu ni glacier, ni rugosite, ni occupation du sol."""
+    Sur un sentier connu ni glacier, ni rugosite, ni occupation du sol.
+    glacier_trail : segments enregistres sur glacier, l'evitement du glacier y reste."""
     cost = base.copy()
     if trail_cost is not None:
         on = trail_cost < 1.0
         cost[on] = FLAT_S_PER_M * hillslope_factor(slope[on], on_trail=True) * trail_cost[on]
+    if glacier_trail is not None:
+        cost[glacier_trail] *= GLACIER_AVOIDANCE
     cost[nodata_mask] = np.inf
     return cost

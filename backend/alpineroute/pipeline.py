@@ -175,6 +175,7 @@ class NetworkPlan:
     valhalla_result: Optional[dict] = None
     hybrid: Optional[HybridLeg] = None
     gpx_result: Optional[dict] = None
+    network: Optional[dict] = None   # route reseau complete, gardee pour comparer
     oop: Optional[dict] = None
     done: Optional[dict] = None   # resultat final si le reseau suffit
 
@@ -194,6 +195,7 @@ class TerrainBundle:
     trail_cost: Optional[np.ndarray]
     barrier_masks: Optional[dict]
     segments_loaded: bool
+    glacier_trail: Optional[np.ndarray] = None   # segment enregistre, sans sentier OSM, sur glacier
 
     def drop_cost_inputs(self):
         # plus utiles une fois le cout compose, on libere avant le pathfinding
@@ -482,19 +484,29 @@ def _network_up(ctx):
 def _hybrid_leg(ctx):
     h = find_network_exit(ctx.start, ctx.end, max_difficulty=ctx.max_diff)
     if h is not None:
-        return HybridLeg("exit", h["exit_point"], h["approach"])
+        leg = _walked_route(ctx, ctx.start, h["exit_point"], lambda: h["approach"])
+        if leg is not None:
+            return HybridLeg("exit", h["exit_point"], leg)
     h = find_network_entry(ctx.start, ctx.end, max_difficulty=ctx.max_diff)
     if h is not None:
-        return HybridLeg("entry", h["entry_point"], h["continuation"])
+        leg = _walked_route(ctx, h["entry_point"], ctx.end, lambda: h["continuation"])
+        if leg is not None:
+            return HybridLeg("entry", h["entry_point"], leg)
     return None
 
 
 # --- jonctions : du point demande au reseau, a pied ---
 
-def _access_reach(ctx, point, backward=False):
-    """Ce qu'on atteint a pied autour d'un point, None si le relief n'est pas sur place."""
+def _access_window(point):
+    """Emprise autour d'un point, None si le relief n'est pas sur place."""
     bboxes = clamp_bbox(window_around(point, point, JUNCTION_RADIUS_M), point, point, JUNCTION_RESOLUTION_M)
-    if not has_terrain(bboxes["bbox_l93"]):
+    return bboxes if has_terrain(bboxes["bbox_l93"]) else None
+
+
+def _access_reach(ctx, point, backward=False):
+    """Ce qu'on atteint a pied autour d'un point, None sans relief sur place."""
+    bboxes = _access_window(point)
+    if bboxes is None:
         return None
     return reach(point, raster_pass(ctx, bboxes, JUNCTION_RESOLUTION_M, point, point), backward)
 
@@ -640,17 +652,34 @@ def _too_far_round(ctx, vr):
     return "long_access" if vr.get("access_m", 0) > SNAP_MAX_DISTANCE_M else None
 
 
+def _router(ctx):
+    checks = _profile_checker(ctx.profile)
+    return lambda a, b: route_with_profile(
+        a, b, ctx.profile,
+        lambda s, e, max_difficulty, exclude_locations=None: valhalla_route(
+            s, e, max_difficulty=max_difficulty, exclude_locations=exclude_locations),
+        checks)
+
+
+def _walked_route(ctx, a, b, without_relief):
+    """Route de a a b dans le profil, raccords traces ; None si detour ou long raccord.
+    Sans relief sur place, without_relief() decide avec Valhalla seul."""
+    if _access_window(a) is None or _access_window(b) is None:
+        return without_relief()
+    leg = replace(ctx, start=a, end=b, warnings=[])
+    try:
+        prof = _junction_plan(leg, _router(ctx))
+    except ValhallaError:
+        return None
+    vr = prof and prof["route"]
+    if not vr or _too_far_round(leg, vr):
+        return None
+    return {**vr, "warnings": leg.warnings}
+
+
 def _valhalla_plan(ctx, plan):
     """Route Valhalla dans le profil, controles fantome et snap, choix de la strategie."""
-    checks = _profile_checker(ctx.profile)
-
-    def route_between(a, b):
-        return route_with_profile(
-            a, b, ctx.profile,
-            lambda s, e, max_difficulty, exclude_locations=None: valhalla_route(
-                s, e, max_difficulty=max_difficulty, exclude_locations=exclude_locations),
-            checks)
-
+    route_between = _router(ctx)
     prof = _junction_plan(ctx, route_between)
     joined = prof is not None
     if not joined:
@@ -676,6 +705,7 @@ def _valhalla_plan(ctx, plan):
     if vr is not None:
         # detour -> raster, mais on garde vr pour tenter des ponts
         plan.valhalla_result = vr
+        plan.network = vr if joined else None
         plan.strategy = "network"
         why = _too_far_round(ctx, vr)
         if why:
@@ -756,6 +786,8 @@ def _gpx_attempt(ctx):
 
 
 def _gpx_done(ctx, approach, gpx_result, egress, trail=False):
+    for leg in (approach, egress):
+        ctx.warnings.extend((leg or {}).get("warnings") or [])
     feature = assemble_gpx_route(approach, gpx_result, egress)
     if trail:
         feature["properties"]["strategy"] = "gpx_trail_hybrid"
@@ -778,22 +810,36 @@ def _checked_leg(vr, a, b, label, check_start=False, check_end=False):
     return vr
 
 
+def _gpx_approach(ctx, portal, label):
+    """Du depart jusqu'a la trace."""
+    osm = portal["osm_coords"]
+    return _walked_route(ctx, ctx.start, portal["gpx_coords"], lambda: _checked_leg(
+        _route_or_none(ctx.start, osm, ctx.max_diff), ctx.start, osm, label, check_start=True))
+
+
+def _gpx_egress(ctx, portal):
+    """De la trace jusqu'a l'arrivee."""
+    osm = portal["osm_coords"]
+    return _walked_route(ctx, portal["gpx_coords"], ctx.end, lambda: _checked_leg(
+        _route_or_none(osm, ctx.end, ctx.max_diff), osm, ctx.end, "egress", check_end=True))
+
+
 def _gpx_full(ctx, plan):
     """GPX de bout en bout : approche Valhalla + GPX + sortie Valhalla (ou trail_graph).
     Peut degrader le resultat GPX en partiel (le raster prendra le relais)."""
     gpx = plan.gpx_result
     entry_p, exit_p = gpx["entry_portal"], gpx["exit_portal"]
-    approach = _route_or_none(ctx.start, entry_p["osm_coords"], ctx.max_diff)
-    egress = _route_or_none(exit_p["osm_coords"], ctx.end, ctx.max_diff)
-    egress = _checked_leg(egress, exit_p["osm_coords"], ctx.end, "full egress", check_end=True)
-    approach = _checked_leg(approach, ctx.start, entry_p["osm_coords"], "full approach",
-                            check_start=True)
+    approach = _gpx_approach(ctx, entry_p, "full approach")
+    egress = _gpx_egress(ctx, exit_p)
+    # avec le relief sur place on trace tout : un trou ne se saute plus
+    relief = _access_window(ctx.start) is not None and _access_window(ctx.end) is not None
+    max_gap = JUNCTION_TRACED_M if relief else SNAP_MAX_DISTANCE_M
 
     # sans approche viable, le GPX doit partir assez pres du depart
     if approach is None:
         c = entry_p["gpx_coords"]
         d_m = haversine_km(c[0], c[1], ctx.start[0], ctx.start[1]) * 1000
-        if d_m > SNAP_MAX_DISTANCE_M:
+        if d_m > max_gap:
             logger.warning("gpx full -> partial: entry a %.0fm du depart sans approach", d_m)
             ctx.fallback("gpx_full", "gpx_partial", "gpx_entry_far")
             plan.gpx_result = {**gpx, "coverage": "partial", "gpx_exit_wgs84": exit_p["gpx_coords"]}
@@ -803,11 +849,11 @@ def _gpx_full(ctx, plan):
     if egress is None:
         c = exit_p["gpx_coords"]
         d_m = haversine_km(c[0], c[1], ctx.end[0], ctx.end[1]) * 1000
-        if d_m > 50:
-            egress = _trail_egress(c, ctx.end)
+        if d_m > min(50, max_gap):
+            egress = None if relief else _trail_egress(c, ctx.end)
             if egress is not None:
                 logger.info("gpx full: trail_graph egress OK (%.2fkm)", egress["distance_km"])
-            elif d_m > SNAP_MAX_DISTANCE_M:
+            elif d_m > max_gap:
                 logger.warning("gpx full -> partial: exit a %.0fm de dest, trail_graph echec", d_m)
                 ctx.fallback("gpx_full", "gpx_partial", "gpx_exit_far")
                 plan.gpx_result = {**gpx, "coverage": "partial", "gpx_exit_wgs84": c}
@@ -825,20 +871,19 @@ def _gpx_partial_forward(ctx, plan):
     entry_p, gpx_exit = gpx["entry_portal"], gpx.get("gpx_exit_wgs84")
     if not (entry_p and gpx_exit):
         return None
-    approach = _route_or_none(ctx.start, entry_p["osm_coords"], ctx.max_diff)
-    approach = _checked_leg(approach, ctx.start, entry_p["osm_coords"], "fwd approach",
-                            check_start=True)
+    approach = _gpx_approach(ctx, entry_p, "fwd approach")
     if approach is None:
         return None
 
     # le reseau OSM reprend peut-etre de l'autre cote du gap
-    egress = _try_valhalla_egress(gpx_exit, ctx.end, max_difficulty=ctx.max_diff)
+    egress = _walked_route(ctx, gpx_exit, ctx.end,
+                           lambda: _try_valhalla_egress(gpx_exit, ctx.end, max_difficulty=ctx.max_diff))
     if egress is not None:
         logger.info("gpx fwd->full: egress OK (%.2fkm)", egress["distance_km"])
         return _gpx_done(ctx, approach, gpx, egress)
 
     logger.info("gpx fwd: pas d'egress Valhalla, tentative trail_graph")
-    egress = _trail_egress(gpx_exit, ctx.end)
+    egress = _trail_egress(gpx_exit, ctx.end) if _access_window(gpx_exit) is None else None
     if egress is not None:
         logger.info("gpx fwd->full via trail_graph: %.2fkm", egress["distance_km"])
         return _gpx_done(ctx, approach, gpx, egress, trail=True)
@@ -858,14 +903,13 @@ def _gpx_partial_reverse(ctx, plan):
     exit_p, gpx_entry = gpx["exit_portal"], gpx.get("gpx_entry_wgs84")
     if not (exit_p and gpx_entry):
         return None
-    egress = _try_valhalla_egress(exit_p["osm_coords"], ctx.end, max_difficulty=ctx.max_diff)
+    egress = _walked_route(ctx, exit_p["gpx_coords"], ctx.end, lambda: _try_valhalla_egress(
+        exit_p["osm_coords"], ctx.end, max_difficulty=ctx.max_diff))
     if egress is None:
         return None
 
-    approach = _route_or_none(ctx.start, gpx_entry, ctx.max_diff)
-    if approach is not None and (is_detour_excessive(approach, ctx.start, gpx_entry)
-                                 or not _snap_ok(approach, end=False)):
-        approach = None
+    approach = _walked_route(ctx, ctx.start, gpx_entry, lambda: _checked_leg(
+        _route_or_none(ctx.start, gpx_entry, ctx.max_diff), ctx.start, gpx_entry, "rev approach", check_start=True))
     if approach is not None:
         logger.info("gpx rev->full: approach %.2fkm + egress %.2fkm",
                     approach["distance_km"], egress["distance_km"])
@@ -877,6 +921,31 @@ def _gpx_partial_reverse(ctx, plan):
     plan.hybrid = HybridLeg("gpx_reverse", gpx_entry, egress, gpx)
     logger.info("gpx rev: raster start->(%.5f,%.5f) + GPX + egress", gpx_entry[0], gpx_entry[1])
     return None
+
+
+def _gpx_or_network(ctx, plan, done):
+    """La trace GPX n'est prise que si elle va plus vite que le reseau seul."""
+    h = plan.hybrid
+    if plan.network is None or (done is None and h is None):
+        return done
+    if done is not None:
+        line = done["route"]["geometry"]["coordinates"]
+    else:   # reste un bout de hors sentier a calculer : deja plus long sans lui, inutile d'aller plus loin
+        parts = (h.valhalla, None) if h.kind == "gpx_forward" else (None, h.valhalla)
+        line = assemble_gpx_route(parts[0], h.gpx, parts[1])["geometry"]["coordinates"]
+    gpx_h, net_h = moving_hours([line, _line(plan.network)])
+    logger.info("gpx: %.2f h, reseau seul %.2f h", gpx_h, net_h)
+    if gpx_h < net_h:
+        return done
+    _drop_gpx(ctx, plan)
+    return None
+
+
+def _drop_gpx(ctx, plan):
+    """Retour au reseau seul, a comparer au hors sentier."""
+    ctx.fallback("gpx_hybrid", "raster", "network_faster")
+    plan.strategy, plan.hybrid, plan.gpx_result = "raster", None, None
+    plan.valhalla_result = plan.network
 
 
 def _gpx_plan(ctx, plan):
@@ -917,7 +986,10 @@ def plan_network(ctx):
                 h.kind if h else None)
 
     if plan.strategy != "network":
-        plan.done = _gpx_plan(ctx, plan)
+        n = len(ctx.warnings)
+        plan.done = _gpx_or_network(ctx, plan, _gpx_plan(ctx, plan))
+        if plan.done is None:
+            del ctx.warnings[n:]    # avertissements d'un trace abandonne
         if plan.done is not None:
             return plan
     if plan.strategy == "network":
@@ -936,7 +1008,7 @@ def _raster_endpoints(ctx, plan):
     return rs, re_
 
 
-def _osm_layers(ctx, bbox_l93, transform, shape):
+def _osm_layers(ctx, bbox_l93, transform, shape, glacier_mask=None):
     """Sentiers, obstacles OSM et segments enregistres, toujours frais (hors cache)."""
     req = ctx.req
     ctx.progress("osm", 0)
@@ -949,11 +1021,15 @@ def _osm_layers(ctx, bbox_l93, transform, shape):
                                     bbox_l93, transform, shape)
     ctx.progress("osm", 0.8)
 
-    segments_loaded = False
+    segments_loaded, glacier_trail = False, None
     try:
         segments = load_segments_for_bbox(bbox_l93)
         if segments:
             seg_cost = rasterize_segments(segments, transform, shape, resolution=ctx.resolution)
+            if glacier_mask is not None:
+                glacier_trail = glacier_mask & (seg_cost < 1.0)
+                if trail_cost is not None:
+                    glacier_trail &= trail_cost >= 1.0
             trail_cost = merge_trail_layers(trail_cost, seg_cost)
             segments_loaded = True
             logger.info("segments terrain: %d segments merged", len(segments))
@@ -974,7 +1050,7 @@ def _osm_layers(ctx, bbox_l93, transform, shape):
             walls = walls & ~(trail_cost < 1.0)
         barrier_masks["barrier_mask"] = walls
     ctx.progress("osm", 1.0)
-    return trail_cost, barrier_masks, segments_loaded
+    return trail_cost, barrier_masks, segments_loaded, glacier_trail
 
 
 def _terrain_from_cache(ctx, cached, cache_key):
@@ -1043,7 +1119,7 @@ def _terrain_from_scratch(ctx, bbox_l93, bbox_wgs84, cache_key):
 
     glacier_mask = _glacier_layer(ctx, bbox_l93, transform, dem.shape)
 
-    osm = _osm_layers(ctx, bbox_l93, transform, dem.shape)
+    osm = _osm_layers(ctx, bbox_l93, transform, dem.shape, glacier_mask)
 
     ctx.progress("cost", 0)
     base, nodata_mask = build_terrain_base(slope, roughness, glacier_mask, landcover)
@@ -1070,7 +1146,7 @@ def build_terrain(ctx, bbox_l93, bbox_wgs84):
 
     if cached is not None:
         layers = _terrain_from_cache(ctx, cached, cache_key)
-        osm = _osm_layers(ctx, bbox_l93, layers["transform"], layers["dem"].shape)
+        osm = _osm_layers(ctx, bbox_l93, layers["transform"], layers["dem"].shape, layers["glacier_mask"])
         ctx.progress("cost", 0)
     else:
         layers, osm = _terrain_from_scratch(ctx, bbox_l93, bbox_wgs84, cache_key)
@@ -1085,10 +1161,10 @@ def build_terrain(ctx, bbox_l93, bbox_wgs84):
             "code": "dem_fallback",
             "message": "Pas de Lidar HD IGN sur cette zone : relief Copernicus 30 m, bien moins détaillé.",
         })
-    trail_cost, barrier_masks, segments_loaded = osm
+    trail_cost, barrier_masks, segments_loaded, glacier_trail = osm
     return TerrainBundle(bbox_l93=bbox_l93, bbox_wgs84=bbox_wgs84, dem_res=dem_res,
                          trail_cost=trail_cost, barrier_masks=barrier_masks,
-                         segments_loaded=segments_loaded, **layers)
+                         segments_loaded=segments_loaded, glacier_trail=glacier_trail, **layers)
 
 
 # ==== etage 3 : surface de cout ====
@@ -1122,7 +1198,8 @@ def _apply_zones(ctx, cost, transform):
 def build_cost(ctx, terrain):
     """Etage 3 : une seule composition du cout (hit et miss), obstacles, zones. -> grille, inf = mur"""
     req = ctx.req
-    cost = compose_cost(terrain.base, terrain.slope, terrain.nodata_mask, terrain.trail_cost)
+    cost = compose_cost(terrain.base, terrain.slope, terrain.nodata_mask, terrain.trail_cost,
+                        terrain.glacier_trail)
     if terrain.barrier_masks is not None:
         _apply_barriers(cost, terrain.barrier_masks)
     ctx.progress("cost", 1.0)
@@ -1250,6 +1327,10 @@ def _raster_bridges(ctx, plan):
         hybrid_coords = apply_bridges(vr, detours, bridges)
         if hybrid_coords is None:
             return None
+        line = hybrid_coords["coords"]
+        km = sum(haversine_km(*a, *b) for a, b in zip(line[:-1], line[1:]))
+        if is_detour_excessive(km, ctx.start, ctx.end):
+            return None     # un petit raccourci ne sauve pas un grand detour
     except Exception as e:
         logger.warning("ponts raster echec (fallback raster): %s", e)
         return None
@@ -1262,6 +1343,7 @@ def _raster_bridges(ctx, plan):
 def _bridge_done(ctx, terrain, feature):
     ctx.progress("pathfinding", 1.0)
     ctx.progress("result", 0)
+    _steep_warning(ctx, [feature])
     layers_used = ["dem", "terrain", "valhalla"]
     if terrain.trail_cost is not None:
         layers_used.append("osm_trails")
@@ -1482,7 +1564,8 @@ def _raster_route(ctx, plan, layers_out=None):
     except RouteNotFoundError:
         if ctx.profile is None:
             raise
-        if _joined(plan):
+        if plan.network is not None:
+            plan.valhalla_result, plan.gpx_result = plan.network, None
             return _back_to_network(ctx, plan, "no_raster")
         ctx.free = True
         ctx.fallback(plan.strategy, "out_of_profile", "no_route_in_profile")
@@ -1490,7 +1573,15 @@ def _raster_route(ctx, plan, layers_out=None):
     ctx.progress("pathfinding", 1.0)
     if not ctx.free and _joined(plan) and _network_holds(plan, p, paths[0][0]):
         return _back_to_network(ctx, plan, "faster_than_raster")
+    seen = len(ctx.warnings)
     result = assemble(ctx, plan, p.terrain, paths)
+    if plan.strategy == "hybrid" and plan.network is not None and not ctx.free:
+        # trace GPX prolongee hors sentier : meme comparaison qu'un detour
+        mixed, net = moving_hours([result["route"]["geometry"]["coordinates"], _line(plan.network)])
+        if net <= mixed * DETOUR_MAX_SLOWDOWN:
+            del ctx.warnings[seen:]
+            _drop_gpx(ctx, plan)
+            return _raster_route(ctx, plan, layers_out)
     return _raster_out_of_profile(ctx, result) if ctx.free else result
 
 

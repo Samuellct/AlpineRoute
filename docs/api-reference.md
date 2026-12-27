@@ -130,7 +130,8 @@ Chaque itinéraire porte aussi, quand le calcul le permet :
 `gpx_hybrid`, `gpx_trail_hybrid`, `out_of_profile`), `reason` (dernier repli, `direct` sans repli) et `fallbacks`,
 la liste des replis dans l'ordre (`from`, `to`, `reason`). Raisons : `valhalla_down`, `valhalla_error`,
 `out_of_coverage`, `detour`, `ghost`, `snap_far`, `no_route`, `no_route_in_profile`, `gpx_entry_far`, `gpx_exit_far`,
-`no_egress`, `no_approach`, `no_bridge`.
+`no_egress`, `no_approach`, `no_bridge`, `long_access` (raccord long, le hors sentier est essayé aussi),
+`faster_than_raster`, `no_raster` et `network_faster` (retour au réseau après comparaison des durées).
 
 ```json
 "decision": {"branch": "raster", "reason": "no_bridge", "fallbacks": [
@@ -138,7 +139,11 @@ la liste des replis dans l'ordre (`from`, `to`, `reason`). Raisons : `valhalla_d
   {"from": "hybrid_bridge", "to": "raster", "reason": "no_bridge"}]}
 ```
 
-Un itinéraire réseau est un détour quand il dépasse 3 fois la distance à vol d'oiseau (au-delà de 500 m).
+Un itinéraire réseau est comparé au hors sentier, en durée, quand il dépasse 2,5 fois la distance à vol d'oiseau
+(au-delà de 500 m). Sans relief sur place, il est écarté au-delà de 3 fois.
+
+Avertissements sur les raccords : `access_not_traced` (point à plus de 25 m du sentier, partie non tracée) et
+`access_beyond_profile` (raccord plus raide que le profil, sur la longueur indiquée).
 
 **Erreurs** :
 - 400 : coordonnées hors zone valide, résolution invalide, paramètres incohérents

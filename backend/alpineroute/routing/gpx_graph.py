@@ -2,7 +2,6 @@
 # connecte au reseau OSM via portails Valhalla
 # recherche par corridor (pas par rayon autour start/end)
 
-import itertools
 import math
 import logging
 import os
@@ -11,12 +10,20 @@ from dataclasses import dataclass, replace
 from typing import Optional
 
 import networkx as nx
+import numpy as np
+import shapely
+from shapely.geometry import LineString, Point
 
 from alpineroute.config import (
-    GPX_DIR, GPX_SUBSAMPLE_M, GPX_MERGE_TOLERANCE_M,
+    GPX_DIR, GPX_SIMPLIFY_M, GPX_MERGE_TOLERANCE_M,
     GPX_PORTAL_SNAP_M, GPX_CORRIDOR_RATIO, GPX_CORRIDOR_MIN_M,
-    GPX_ROUTE_TRAIL_COST,
+    GPX_ROUTE_TRAIL_COST, TRAIL_COST_RANGE, TRAIL_PREFERENCE,
 )
+from alpineroute.cost.surface import FLAT_S_PER_M, hillslope_factor
+from alpineroute.dem.edition import sample_line
+from alpineroute.routing.engine import pace
+from alpineroute.routing.summary import CHORD_M, STEP_M
+from alpineroute.utils import l93_to_wgs84, wgs84_to_l93
 from alpineroute.alpine.routes import load_gpx
 from alpineroute.alpine.index import load_index
 
@@ -28,7 +35,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class GpxNetwork:
-    graph: nx.Graph                     # jamais modifie apres construction
+    graph: nx.DiGraph                   # jamais modifie apres construction
     node_coords: dict                   # node_id -> (lat, lon, alt)
     portals: Optional[tuple] = None     # None = pas encore detectes (Valhalla requis)
 
@@ -59,40 +66,6 @@ def _haversine_m(lat1, lon1, lat2, lon2):
     return R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
-def _subsample_points(points, min_dist_m=None):
-    """Sous-echantillonne une trace GPX, garde premier+dernier."""
-    if min_dist_m is None:
-        min_dist_m = GPX_SUBSAMPLE_M
-    if len(points) <= 2:
-        return list(points)
-
-    result = [points[0]]
-    cumul = 0.0
-    for i in range(1, len(points) - 1):
-        lat1, lon1, _ = points[i - 1]
-        lat2, lon2, _ = points[i]
-        cumul += _haversine_m(lat1, lon1, lat2, lon2)
-        if cumul >= min_dist_m:
-            result.append(points[i])
-            cumul = 0.0
-    result.append(points[-1])
-    return result
-
-
-def _find_nearby_node(lat, lon, node_coords, tolerance_m=None):
-    """Scan lineaire: retourne node_id si un noeud est dans le rayon."""
-    if tolerance_m is None:
-        tolerance_m = GPX_MERGE_TOLERANCE_M
-    best_id = None
-    best_dist = tolerance_m
-    for nid, (nlat, nlon, _) in node_coords.items():
-        d = _haversine_m(lat, lon, nlat, nlon)
-        if d < best_dist:
-            best_dist = d
-            best_id = nid
-    return best_id
-
-
 def _point_to_segment_dist_m(plat, plon, lat1, lon1, lat2, lon2):
     """Distance perpendiculaire d'un point a un segment [A,B] en metres.
     Utilise une projection cartesienne locale (suffisant pour <100km)."""
@@ -119,68 +92,156 @@ def _point_to_segment_dist_m(plat, plon, lat1, lon1, lat2, lon2):
 
 # ---- construction du graphe ----
 
+@dataclass
+class _Trace:
+    entry: dict
+    line: LineString        # L93, simplifiee
+    gps_z: np.ndarray       # altitude GPS a chaque sommet de line, nan si absente
+    cuts: list              # [(m depuis le depart, cle du noeud)]
+
+
+def _key(x, y):
+    # deux croisements a moins d'un metre : le meme noeud
+    return round(float(x)), round(float(y))
+
+
+def _load_trace(entry, gpx_dir):
+    points = load_gpx(os.path.join(gpx_dir, entry["gpx_file"]))
+    if points is None or len(points) < 2:
+        return None
+    lat, lon, z = (np.array([np.nan if v is None else v for v in c], float) for c in zip(*points))
+    xy = np.c_[wgs84_to_l93(lon, lat)]
+    keep = np.r_[True, np.hypot(*np.diff(xy, axis=0).T) > 0.01]
+    xy, z = xy[keep], z[keep]
+    if len(xy) < 2:
+        return None
+    line = LineString(xy).simplify(GPX_SIMPLIFY_M)
+    at = np.r_[0, np.cumsum(np.hypot(*np.diff(xy, axis=0).T))]
+    # la ligne simplifiee est un peu plus courte : z relu par abscisse relative
+    v = shapely.line_locate_point(line, shapely.points(line.coords))
+    ok = np.isfinite(z)
+    gps_z = np.interp(v / line.length, at[ok] / at[-1], z[ok]) if ok.any() else np.full(len(v), np.nan)
+    return _Trace(entry, line, gps_z, [])
+
+
+def _cut(trace, point):
+    """Pose un noeud sur la trace, au plus pres de point. -> cle"""
+    at = trace.line.project(point)
+    p = trace.line.interpolate(at)
+    key = _key(p.x, p.y)
+    trace.cuts.append((at, key))
+    return key
+
+
+def _node_traces(traces):
+    """Noeuds aux croisements (entre traces et d'une trace avec elle-meme) et aux extremites
+    qui touchent une autre trace."""
+    segs, owner, rank = [], [], []
+    for i, t in enumerate(traces):
+        c = np.asarray(t.line.coords)
+        segs.append(shapely.linestrings(np.stack([c[:-1], c[1:]], axis=1)))
+        owner.append(np.full(len(c) - 1, i))
+        rank.append(np.arange(len(c) - 1))
+    segs, owner, rank = (np.concatenate(v) for v in (segs, owner, rank))
+    tree = shapely.STRtree(segs)
+
+    a, b = tree.query(segs, predicate="intersects")
+    pairs = (a < b) & ~((owner[a] == owner[b]) & (np.abs(rank[a] - rank[b]) <= 1))
+    a, b = a[pairs], b[pairs]
+    for i, j, hit in zip(a, b, shapely.intersection(segs[a], segs[b])):
+        # deux segments superposes se touchent sur une ligne : un noeud a chaque bout
+        for x, y in shapely.get_coordinates(hit):
+            p = Point(x, y)
+            key = _cut(traces[owner[i]], p)
+            traces[owner[j]].cuts.append((traces[owner[j]].line.project(p), key))
+
+    for i, t in enumerate(traces):
+        for at, seg_rank in ((0.0, 0), (t.line.length, len(t.line.coords) - 2)):
+            p = t.line.interpolate(at)
+            near = tree.query(p, predicate="dwithin", distance=GPX_MERGE_TOLERANCE_M)
+            # pas ses propres segments voisins, sauf l'autre bout d'une boucle
+            near = [k for k in near if owner[k] != i or abs(rank[k] - seg_rank) * t.line.length
+                    > 3 * GPX_MERGE_TOLERANCE_M * len(t.line.coords)]
+            if near:
+                k = min(near, key=lambda k: segs[k].distance(p))
+                t.cuts.append((at, _cut(traces[owner[k]], p)))
+
+
+def _smooth(z, n):
+    pad = np.pad(z, n // 2, mode="edge")
+    return np.convolve(pad, np.ones(n) / n, mode="valid")[:len(z)]
+
+
+def _walk_times(trace, trail_cost):
+    """Relief et durees cumulees (s) le long d'une trace, a l'aller et au retour.
+    -> (abscisses, altitudes, aller, retour)"""
+    line = trace.line
+    s = np.linspace(0, line.length, max(int(line.length / STEP_M), 1) + 1)
+    xy = shapely.get_coordinates(shapely.line_interpolate_point(line, s))
+    at = shapely.line_locate_point(line, shapely.points(line.coords))
+    z = np.interp(s, at, trace.gps_z)
+    relief = sample_line(xy)
+    slope = np.zeros(len(s))
+    if relief is not None:
+        z = np.where(np.isfinite(relief["dem"]), relief["dem"], z)
+        slope = np.nan_to_num(relief["slope"])
+    # pente de marche lue sur une cinquantaine de metres, comme pour la duree affichee
+    n = min(int(CHORD_M / STEP_M) | 1, len(s) - 1 + len(s) % 2)
+    grade = np.nan_to_num(np.diff(_smooth(z, n)) / np.diff(s))
+    flat = np.diff(s) * FLAT_S_PER_M * trail_cost * hillslope_factor((slope[1:] + slope[:-1]) / 2, on_trail=True)
+    go, back = (np.r_[0, np.cumsum(flat * [pace(k * g) for g in grade])] for k in (1, -1))
+    return s, z, go, back
+
+
+def _trail_cost(entry):
+    cost = GPX_ROUTE_TRAIL_COST if entry["type"] == "route" else entry.get("trail_cost") or TRAIL_PREFERENCE
+    return min(max(cost, TRAIL_COST_RANGE[0]), TRAIL_COST_RANGE[1])
+
+
 def build_gpx_graph(entries, gpx_dir=None):
-    """Construit le graphe GPX depuis les entries d'index.
-    Return (nx.Graph, node_coords_dict)."""
-    if gpx_dir is None:
-        gpx_dir = GPX_DIR
+    """Graphe oriente des traces : un noeud par sommet et par croisement, poids en secondes de marche
+    (vitesses du modele x trail_cost). -> (nx.DiGraph, {noeud: (lat, lon, alt)})"""
+    traces = [t for t in (_load_trace(e, gpx_dir or GPX_DIR) for e in entries) if t is not None]
+    G = nx.DiGraph()
+    node_coords, ids = {}, {}
+    if traces:
+        _node_traces(traces)
 
-    next_id = itertools.count()   # local : deux constructions ne partagent rien
-    G = nx.Graph()
-    node_coords = {}
-
-    for entry in entries:
-        gpx_file = entry["gpx_file"]
-        gpx_path = os.path.join(gpx_dir, gpx_file)
-        points = load_gpx(gpx_path)
-        if points is None:
-            continue
-
-        sub = _subsample_points(points)
-        if len(sub) < 2:
-            continue
-
-        # trail cost: fixe pour les routes, configurable pour les segments
-        if entry["type"] == "route":
-            tc = GPX_ROUTE_TRAIL_COST
-        else:
-            tc = entry.get("trail_cost", 0.30)
-
-        # creer les noeuds de cette trace
-        trace_nodes = []
-        for i, (lat, lon, alt) in enumerate(sub):
-            is_endpoint = (i == 0 or i == len(sub) - 1)
-            # fusion uniquement pour les extremites (inter-traces)
-            merged = None
-            if is_endpoint:
-                merged = _find_nearby_node(lat, lon, node_coords)
-
-            if merged is not None:
-                trace_nodes.append(merged)
-            else:
-                nid = next(next_id)
-                node_coords[nid] = (lat, lon, alt)
-                G.add_node(nid, lat=lat, lon=lon, alt=alt)
-                trace_nodes.append(nid)
-
-        # edges entre pts consecutifs
-        for i in range(len(trace_nodes) - 1):
-            n1, n2 = trace_nodes[i], trace_nodes[i + 1]
+    for trace in traces:
+        cost = _trail_cost(trace.entry)
+        s, z, go, back = _walk_times(trace, cost)
+        verts = np.asarray(trace.line.coords)
+        at = shapely.line_locate_point(trace.line, shapely.points(verts))
+        cuts = dict(trace.cuts)
+        # un croisement pose tout pres d'un sommet le remplace
+        stops = sorted([(v, None) for v in at if not any(abs(v - c) < 1 for c in cuts)] + list(cuts.items()))
+        path = []
+        for v, key in stops:
+            p = trace.line.interpolate(v)
+            key = key or _key(p.x, p.y)
+            if key not in ids:
+                nid = ids[key] = len(ids)
+                x, y = (p.x, p.y) if key == _key(p.x, p.y) else key
+                lon, lat = l93_to_wgs84(x, y)
+                alt = float(np.interp(v, s, z))
+                node_coords[nid] = (lat, lon, alt if np.isfinite(alt) else None)
+                G.add_node(nid)
+            path.append((v, ids[key]))
+        for (v1, n1), (v2, n2) in zip(path[:-1], path[1:]):
             if n1 == n2:
                 continue
-            c1 = node_coords[n1]
-            c2 = node_coords[n2]
-            dist_m = _haversine_m(c1[0], c1[1], c2[0], c2[1])
-            G.add_edge(n1, n2,
-                       weight=dist_m,
-                       trail_cost=tc,
-                       gpx_source=gpx_file,
-                       entry_type=entry["type"])
-
-        logger.debug("gpx trace %s: %d nodes, %d subsampled",
-                     gpx_file, len(points), len(sub))
-
+            for u, w, clock in ((n1, n2, go), (n2, n1, back)):
+                seconds = max(float(np.interp(v2, s, clock) - np.interp(v1, s, clock)), 0.01)
+                # deux traces entre les memes noeuds : la plus rapide reste
+                if not G.has_edge(u, w) or seconds < G[u][w]["weight"]:
+                    G.add_edge(u, w, weight=seconds, trail_cost=cost, gpx_source=trace.entry["gpx_file"],
+                               entry_type=trace.entry["type"])
     return G, node_coords
+
+
+def neighbors_count(graph, n):
+    """Branches qui partent d'un noeud (l'aller et le retour comptent pour une)."""
+    return len(set(graph.successors(n)) | set(graph.predecessors(n)))
 
 
 # ---- portails Valhalla (lazy) ----
@@ -214,7 +275,7 @@ def _ensure_portals(net):
 def _count_portal_candidates(graph):
     """Compte les noeuds candidats portail (pour le log)."""
     return sum(1 for n in graph.nodes()
-               if graph.degree(n) == 1 or graph.degree(n) >= 3)
+               if neighbors_count(graph, n) not in (0, 2))
 
 
 def _detect_portals(graph, node_coords):
@@ -224,8 +285,7 @@ def _detect_portals(graph, node_coords):
     portals = []
     candidates = set()
     for n in graph.nodes():
-        deg = graph.degree(n)
-        if deg == 1 or deg >= 3:
+        if neighbors_count(graph, n) not in (0, 2):
             candidates.add(n)
 
     for nid in candidates:
@@ -314,6 +374,7 @@ def route_via_gpx(start_wgs84, end_wgs84):
         logger.info("route_via_gpx: aucun portail detecte")
         return None
     G, coords = net.graph, net.node_coords
+    undirected = G.to_undirected(as_view=True)
 
     # chercher portails dans le corridor
     corridor = _portals_in_corridor(net.portals, start_wgs84, end_wgs84)
@@ -350,7 +411,7 @@ def route_via_gpx(start_wgs84, end_wgs84):
 
     for portal in corridor:
         pid = portal["node_id"]
-        component = nx.node_connected_component(G, pid)
+        component = nx.node_connected_component(undirected, pid)
         if len(component) < 2:
             continue
 
@@ -394,7 +455,7 @@ def route_via_gpx(start_wgs84, end_wgs84):
 
     for portal in corridor:
         pid = portal["node_id"]
-        component = nx.node_connected_component(G, pid)
+        component = nx.node_connected_component(undirected, pid)
         if len(component) < 2:
             continue
 
@@ -517,7 +578,7 @@ def rebuild_gpx_graph(entries=None, network=None):
     set_network(net)
     graph = net.graph
 
-    n_comp = nx.number_connected_components(graph) if len(graph) > 0 else 0
+    n_comp = nx.number_weakly_connected_components(graph) if len(graph) > 0 else 0
 
     # log les traces chargees
     trace_files = set()

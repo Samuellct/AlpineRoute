@@ -62,9 +62,10 @@ Le code backend est dans `backend/alpineroute/` :
 | `routing/engine` | `routing/engine.py` | Moteur A* compile (numba), cout par arete selon le sens de marche. |
 | `routing/pathfinding` | `routing/pathfinding.py` | Chemin, variantes par penalite, couloir autour d'un trace. |
 | `routing/valhalla_client` | `routing/valhalla_client.py` | Appels HTTP a Valhalla : reprise sur coupure (13 s), etat garde 30 s. |
-| `routing/network` | `routing/network.py` | Client Valhalla : route, locate, status. |
+| `routing/network` | `routing/network.py` | Client Valhalla : route, locate, matrice, status. |
+| `routing/junction` | `routing/junction.py` | Raccords à pied entre les points demandés et le réseau. |
 | `routing/hybrid` | `routing/hybrid.py` | Assemblage route hybride : segments Valhalla + raster. |
-| `routing/gpx_graph` | `routing/gpx_graph.py` | Graphe topologique des traces GPX, portails vers le reseau OSM. |
+| `routing/gpx_graph` | `routing/gpx_graph.py` | Réseau orienté des traces GPX (nœuds aux croisements, poids en temps), portails vers le reseau OSM. |
 | `alpine/index` | `alpine/index.py` | Indexation traces GPX depuis index.json, sync SQLite. |
 | `alpine/routes` | `alpine/routes.py` | Parsing GPX, conversion GeoJSON, cotations. |
 | `api/main` | `api/main.py` | App FastAPI : endpoints calcul, routes, zones, admin, glaciers. |
@@ -89,6 +90,12 @@ Le calcul de pente (méthode de Horn) utilise `scipy.ndimage.convolve`.
 ### Valhalla pour le réseau
 
 Valhalla tourne dans un conteneur Docker avec le PBF Alps (arc alpin complet). Le backend communique via HTTP. Si Valhalla est down, le pipeline bascule automatiquement en raster pur.
+
+### Raccords au réseau
+
+Quand le départ ou l'arrivée n'est pas sur un sentier, on ne saute pas au plus proche. Une recherche à 5 m donne la durée à pied jusqu'à 20 accroches dans un rayon de 1 km, la matrice de Valhalla donne les durées entre accroches, et les trois meilleures paires sont refaites en entier puis départagées avec les vitesses du modèle. Le raccord choisi est retracé à maille fine, avec les murs, glaciers et pentes du profil. S'il faut dépasser la pente du profil, c'est signalé jusqu'à 100 m, et l'itinéraire passe hors profil au-delà ou sur glacier. Hors de l'édition de données, le relief n'est pas sur place : le raccord n'est pas tracé et un avertissement le dit.
+
+Si le réseau dépasse 2,5 fois la distance à vol d'oiseau, ou si les raccords font plus de 500 m hors sentier, le hors sentier est calculé aussi. Il n'est retenu que si le réseau est plus de 10 % plus lent.
 
 ### SQLite
 

@@ -56,57 +56,6 @@ def mini_gpx_dir(tmp_path):
     return tmp_path, entries
 
 
-@pytest.fixture
-def long_trace_points():
-    """100 points espaces de ~10m chacun."""
-    base_lat = 45.93
-    pts = []
-    for i in range(100):
-        lat = base_lat + i * 0.0001  # ~11m par increment
-        pts.append((lat, 6.87, 3000 + i))
-    return pts
-
-
-# ---- tests subsample ----
-
-class TestSubsample:
-    def test_reduces_points(self, long_trace_points):
-        from alpineroute.routing.gpx_graph import _subsample_points
-        result = _subsample_points(long_trace_points, min_dist_m=50)
-        assert len(result) < len(long_trace_points)
-        assert len(result) >= 3
-
-    def test_keeps_first_last(self, long_trace_points):
-        from alpineroute.routing.gpx_graph import _subsample_points
-        result = _subsample_points(long_trace_points, min_dist_m=50)
-        assert result[0] == long_trace_points[0]
-        assert result[-1] == long_trace_points[-1]
-
-    def test_short_trace_untouched(self):
-        from alpineroute.routing.gpx_graph import _subsample_points
-        pts = [(45.93, 6.87, 3000), (45.931, 6.87, 3010)]
-        result = _subsample_points(pts, min_dist_m=50)
-        assert len(result) == 2
-
-
-# ---- tests find_nearby_node ----
-
-class TestFindNearbyNode:
-    def test_node_within_tolerance(self):
-        from alpineroute.routing.gpx_graph import _find_nearby_node
-        nc = {0: (45.93, 6.87, 3000)}
-        # ~20m au nord
-        result = _find_nearby_node(45.93018, 6.87, nc, tolerance_m=30)
-        assert result == 0
-
-    def test_node_outside_tolerance(self):
-        from alpineroute.routing.gpx_graph import _find_nearby_node
-        nc = {0: (45.93, 6.87, 3000)}
-        # ~60m au nord
-        result = _find_nearby_node(45.9306, 6.87, nc, tolerance_m=30)
-        assert result is None
-
-
 # ---- tests build_graph ----
 
 class TestBuildGraph:
@@ -123,34 +72,65 @@ class TestBuildGraph:
             assert "gpx_source" in data
             assert data["weight"] > 0
 
-    def test_trail_cost_route_vs_segment(self, mini_gpx_dir):
+    def test_trail_cost_in_range(self, mini_gpx_dir):
         from alpineroute.routing.gpx_graph import build_gpx_graph
-        from alpineroute.config import GPX_ROUTE_TRAIL_COST
+        gpx_dir, entries = mini_gpx_dir
+        entries[0]["trail_cost"] = 0.7
+        G, _ = build_gpx_graph(entries, gpx_dir=str(gpx_dir))
+        assert {d["trail_cost"] for *_, d in G.edges(data=True) if d["entry_type"] == "route"} == {0.5}
+        assert {d["trail_cost"] for *_, d in G.edges(data=True) if d["entry_type"] == "segment"} == {0.7}
+
+    def test_crossing_traces_share_a_node_of_degree_4(self, mini_gpx_dir):
+        import networkx as nx
+        from alpineroute.routing.gpx_graph import build_gpx_graph, neighbors_count
         gpx_dir, entries = mini_gpx_dir
         G, nc = build_gpx_graph(entries, gpx_dir=str(gpx_dir))
+        cross = [n for n in G if neighbors_count(G, n) == 4]
+        assert len(cross) == 1
+        assert nc[cross[0]][:2] == pytest.approx((45.93, 6.87), abs=2e-5)
+        assert nx.number_weakly_connected_components(G) == 1
 
-        route_edges = [d for _, _, d in G.edges(data=True)
-                       if d["entry_type"] == "route"]
-        seg_edges = [d for _, _, d in G.edges(data=True)
-                     if d["entry_type"] == "segment"]
-        assert all(d["trail_cost"] == GPX_ROUTE_TRAIL_COST for d in route_edges)
-        assert all(d["trail_cost"] == 0.25 for d in seg_edges)
-
-    def test_merge_endpoints(self, tmp_path):
-        """2 traces partageant un bout (~10m d'ecart) -> fusion."""
+    def test_uphill_takes_longer(self, mini_gpx_dir):
         from alpineroute.routing.gpx_graph import build_gpx_graph
+        gpx_dir, entries = mini_gpx_dir
+        G, nc = build_gpx_graph(entries[:1], gpx_dir=str(gpx_dir))      # 80 m de chute en 220 m
+        up = sum(d["weight"] for u, v, d in G.edges(data=True) if nc[v][2] > nc[u][2])
+        down = sum(d["weight"] for u, v, d in G.edges(data=True) if nc[v][2] < nc[u][2])
+        assert up > down * 1.1
 
-        t1 = [(45.93, 6.87, 3000), (45.931, 6.87, 3010), (45.932, 6.87, 3020)]
-        t2 = [(45.93009, 6.87, 3000), (45.93009, 6.871, 3010), (45.93009, 6.872, 3020)]
+    def test_endpoint_near_another_trace_joins_it(self, tmp_path):
+        """Une trace qui finit a 8 m du milieu d'une autre y est raccordee."""
+        import networkx as nx
+        from alpineroute.routing.gpx_graph import build_gpx_graph, neighbors_count
+        _make_gpx_file(str(tmp_path / "t1.gpx"), [(45.93, 6.87, 3000), (45.934, 6.87, 3000)])
+        _make_gpx_file(str(tmp_path / "t2.gpx"), [(45.932, 6.8701, 3000), (45.932, 6.875, 3000)])
+        entries = [{"type": "route", "gpx_file": f"t{i}.gpx"} for i in (1, 2)]
+        G, _ = build_gpx_graph(entries, gpx_dir=str(tmp_path))
+        assert nx.number_weakly_connected_components(G) == 1
+        assert max(neighbors_count(G, n) for n in G) == 3
 
-        _make_gpx_file(str(tmp_path / "t1.gpx"), t1)
-        _make_gpx_file(str(tmp_path / "t2.gpx"), t2)
-        entries = [
-            {"type": "segment", "gpx_file": "t1.gpx", "trail_cost": 0.3},
-            {"type": "segment", "gpx_file": "t2.gpx", "trail_cost": 0.3},
-        ]
-        G, nc = build_gpx_graph(entries, gpx_dir=str(tmp_path))
-        assert G.number_of_nodes() == 5
+    def test_faster_of_two_overlapping_traces_wins(self, tmp_path):
+        from alpineroute.routing.gpx_graph import build_gpx_graph
+        pts = [(45.93, 6.87, 3000), (45.934, 6.87, 3000)]
+        for n in ("slow", "fast"):
+            _make_gpx_file(str(tmp_path / f"{n}.gpx"), pts)
+        entries = [{"type": "segment", "gpx_file": f"{n}.gpx", "trail_cost": c} for n, c in (("fast", 0.5), ("slow", 0.9))]
+        G, _ = build_gpx_graph(entries, gpx_dir=str(tmp_path))
+        assert {d["gpx_source"] for *_, d in G.edges(data=True)} == {"fast.gpx"}
+
+    def test_bends_kept_within_a_metre(self, tmp_path):
+        import numpy as np
+        import shapely
+        from alpineroute.routing.gpx_graph import build_gpx_graph
+        from alpineroute.utils import wgs84_to_l93
+        # lacets serres, un point tous les 3 m environ
+        pts = [(45.93 + i * 2e-5, 6.87 + 1e-4 * math.sin(i / 3), 3000 + i) for i in range(200)]
+        _make_gpx_file(str(tmp_path / "t.gpx"), pts)
+        G, nc = build_gpx_graph([{"type": "route", "gpx_file": "t.gpx"}], gpx_dir=str(tmp_path))
+        lines = [shapely.LineString([wgs84_to_l93(nc[n][1], nc[n][0]) for n in e]) for e in G.edges]
+        far = [shapely.union_all(lines).distance(shapely.Point(wgs84_to_l93(lo, la))) for la, lo, _ in pts]
+        assert max(far) < 1.8       # 1 m de simplification, noeuds arrondis au metre
+        assert len(nc) < 150
 
 
 # ---- tests portals ----
@@ -243,7 +223,7 @@ class TestRouteViaGpx:
         gpx_dir, entries = mini_gpx_dir
         G, nc = mod.build_gpx_graph(entries, gpx_dir=str(gpx_dir))
 
-        endpoints = [n for n in G.nodes() if G.degree(n) == 1]
+        endpoints = [n for n in G.nodes() if mod.neighbors_count(G, n) == 1]
         portals = []
         for nid in endpoints:
             lat, lon, alt = nc[nid]

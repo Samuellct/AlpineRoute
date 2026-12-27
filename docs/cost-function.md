@@ -93,7 +93,7 @@ Sur un sentier connu, seules comptent la pente et la classe : ni rugosité, ni s
 | `TRAIL_BUFFER_M.trail` | 3 | m de part et d'autre, jusqu'à T3 | choix |
 | `TRAIL_BUFFER_M.alpine` | 5 | m de part et d'autre, T4 à T6 | choix |
 
-Les segments enregistrés suivent la même borne.
+Les segments enregistrés suivent la même borne, mais l'évitement du glacier y reste appliqué.
 
 ## Pentes fermées par le profil
 

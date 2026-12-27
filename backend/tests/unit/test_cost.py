@@ -79,3 +79,14 @@ def test_worldcover_never_blocks():
 def test_t4_trail_still_beats_open_ground():
     # plus lent, mais jamais au point de perdre son avantage
     assert TRAIL_COST_MULTIPLIERS["trail_t6"] == TRAIL_COST_RANGE[1] < 1.0
+
+
+def test_glacier_stays_avoided_under_a_recorded_segment():
+    slope, nodata = np.zeros((3, 3), np.float32), np.zeros((3, 3), bool)
+    glacier = np.zeros((3, 3), bool)
+    glacier[1] = True
+    base, _ = build_terrain_base(slope, np.zeros((3, 3), np.float32), glacier)
+    segment = np.full((3, 3), 0.6, np.float32)
+    cost = compose_cost(base, slope, nodata, segment, glacier)
+    assert cost[1, 1] == pytest.approx(GLACIER_AVOIDANCE * 0.6 * FLAT_S_PER_M)
+    assert cost[0, 0] == pytest.approx(0.6 * FLAT_S_PER_M)
