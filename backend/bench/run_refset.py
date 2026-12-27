@@ -71,6 +71,20 @@ def _library_without(ref_file):
     return len(entries)
 
 
+OFF_TRAIL_M = 30.0      # le GPS d'une trace reelle s'ecarte de 15 m d'un sentier sans l'avoir quitte
+
+
+def _off_trail_share(route, ref):
+    """Part hors sentier OSM du trace calcule et de la trace reelle."""
+    from alpineroute.routing import summary
+    a, b = geo.densify(route, 5.0), geo.densify(ref, 5.0)
+    trails = summary.nearby_trails(np.vstack([a, b]))
+    if trails is None:
+        return None
+    return dict(zip(("calcul", "reel"), (round(float((summary.trail_speed(v, trails, OFF_TRAIL_M) == 0).mean()), 3)
+                                         for v in (a, b))))
+
+
 def run_couple(c, inject_z0=False):
     from alpineroute.api.models import RouteRequest, HikerProfile
     from alpineroute.dem.download import get_dem
@@ -110,6 +124,7 @@ def run_couple(c, inject_z0=False):
     glacier = _glacier_fn(b93, mnt)
     ev = metrics.evaluate(xy, z, feat.get("properties", {}), c, ref, mnt, glacier,
                           no_glacier=not prof["glacier"])
+    row["hors_sentier"] = _off_trail_share(xy, ref)
     row.update({k: (round(v, 3) if isinstance(v, float) else v) for k, v in ev.items()})
     return row
 

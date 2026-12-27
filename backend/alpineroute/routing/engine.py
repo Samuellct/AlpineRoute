@@ -6,7 +6,9 @@ import math
 import numpy as np
 from numba import njit
 
-from alpineroute.config import FLAT_SPEED_KMH, STEEP_WALK_DEG, VERTICAL_SPEED_MH, WALK_SLOPE, WALK_SLOPE_SQ
+from alpineroute.config import (
+    FLAT_SPEED_KMH, STEEP_WALK_DEG, VERTICAL_SPEED_DOWN_MH, VERTICAL_SPEED_UP_MH, WALK_SLOPE, WALK_SLOPE_SQ,
+)
 
 
 def neighborhood(k):
@@ -22,8 +24,8 @@ def pace(g):
     t = math.degrees(math.atan(g))
     a = math.exp(WALK_SLOPE * t + WALK_SLOPE_SQ * t * t)
     if abs(t) > STEEP_WALK_DEG:
-        # le raide se gravit a vitesse verticale constante
-        a = min(a, abs(g) * FLAT_SPEED_KMH * 1000.0 / VERTICAL_SPEED_MH)
+        # le raide se gravit (ou se descend) a vitesse verticale constante
+        a = min(a, abs(g) * FLAT_SPEED_KMH * 1000.0 / (VERTICAL_SPEED_UP_MH if g > 0 else VERTICAL_SPEED_DOWN_MH))
     return a
 
 

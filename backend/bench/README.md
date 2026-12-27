@@ -7,6 +7,7 @@ Compare les itinéraires calculés par l'app à des traces humaines réelles, co
 | `refset/couples.json` | manifeste des couples : départ, arrivée, classe, source, licence ; aucune géométrie |
 | `run_refset.py` | calcule les couples du cœur avec l'app et écrit `results/latest.json` (chiffres seulement) |
 | `judge.py` | compare `latest.json` à `baseline.json`, publie le tableau ; lancé par la CI |
+| `calibrate.py` | cale les vitesses du modèle sur les traces horodatées, écrit `results/calibration.json` (valeurs et intervalles) |
 | `metrics.py` | Fréchet, précision et rappel à 60 m, invariants I1 à I7 |
 
 Les traces restent hors du dépôt (licences camptocamp CC BY-NC-ND, VisuGPX sans licence) :
@@ -33,6 +34,14 @@ dont l'empreinte est notée dans `meta.edition` des résultats. Sans édition, c
 
 Profil par classe : randonnée T4 sans glacier, alpinisme T6 avec glacier, sans escalade.
 Un couple passe si précision et rappel à 60 m valent au moins 0,8.
+
+## Calibration
+
+`python -m bench.calibrate` (30 s) découpe les traces listées dans `traces_horodatees.json` (dossier des
+traces, hors dépôt) en tronçons de 50 m et donne chaque réglage avec un intervalle à 95 %, tiré par trace. Un test vérifie que
+les valeurs en place dans `config.py` sont celles du fichier et qu'une valeur hors intervalle porte une note.
+
+`hors_sentier` dans les résultats du banc : part à plus de 30 m d'un sentier OSM, tracé calculé et trace réelle.
 
 ## Licences du jeu
 

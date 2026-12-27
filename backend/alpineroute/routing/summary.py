@@ -6,7 +6,7 @@ import logging
 import numpy as np
 import shapely
 
-from alpineroute.config import DPLUS_THRESHOLD_M, SUN_SEGMENT_M
+from alpineroute.config import DPLUS_THRESHOLD_M, SUN_SEGMENT_M, TRAIL_SPEED
 from alpineroute.cost import radiation
 from alpineroute.cost.surface import FLAT_S_PER_M, hillslope_factor, roughness_factor
 from alpineroute.cost.trails import get_trail_gdf
@@ -50,29 +50,30 @@ def _resample(xy, z):
     return s, np.c_[np.interp(s, d, xy[:, 0]), np.interp(s, d, xy[:, 1])], zs, at
 
 
-def _near_lines(xy, lines, dist):
-    out = np.zeros(len(xy), bool)
-    if len(lines):
-        tree = shapely.STRtree(lines)
-        out[np.unique(tree.query(shapely.points(xy), predicate="dwithin", distance=dist)[0])] = True
+def trail_speed(xy, trails, dist=TRAIL_SNAP_M):
+    """Vitesse relative du sentier OSM le plus proche de chaque point, 0 hors sentier."""
+    out = np.zeros(len(xy))
+    if len(trails):
+        i, j = shapely.STRtree(trails.geometry.values).query_nearest(
+            shapely.points(xy), max_distance=dist, all_matches=False)
+        out[i] = trails["trail_class"].map(TRAIL_SPEED).fillna(1.0).to_numpy()[j]
     return out
 
 
-def chord_seconds(length, grad, slope, roughness, on_trail):
+def chord_seconds(length, grad, slope, roughness, speed):
     """Duree de marche de troncons d'une cinquantaine de metres, sans pause ni preference.
-    grad : pente de marche signee (dz / distance), slope : versant (deg)."""
-    on = np.asarray(on_trail)
+    grad : pente de marche signee (dz / distance), slope : versant (deg), speed : du sentier, 0 hors sentier."""
+    on = speed > 0
     versant = np.where(on, hillslope_factor(slope, on_trail=True), hillslope_factor(slope))
-    ground = np.where(on, 1.0, roughness_factor(roughness))
+    ground = np.where(on, 1 / np.where(on, speed, 1), roughness_factor(roughness))
     return length * FLAT_S_PER_M * np.array([pace(g) for g in np.atleast_1d(grad)]) * versant * ground
 
 
-def _trail_lines(all_xy):
-    """Lignes OSM autour des traces, None si la couche manque (tout compte alors comme sentier)."""
+def nearby_trails(all_xy):
+    """Sentiers OSM autour des traces, None si la couche manque (tout compte alors comme sentier)."""
     b = {"xmin": float(all_xy[:, 0].min()) - 50, "ymin": float(all_xy[:, 1].min()) - 50,
          "xmax": float(all_xy[:, 0].max()) + 50, "ymax": float(all_xy[:, 1].max()) + 50}
-    trails = get_trail_gdf(b)
-    return None if trails is None else trails.geometry.values
+    return get_trail_gdf(b)
 
 
 def _blocks(s, size):
@@ -118,7 +119,7 @@ def _describe(feature, xy0, z0, trails, month):
     a, b = cuts[:-1], cuts[1:]
     length = s[b] - s[a]
     grad = np.nan_to_num((z[b] - z[a]) / length)
-    on_pt = np.ones(len(xy), bool) if trails is None else _near_lines(xy, trails, TRAIL_SNAP_M)
+    speed = np.ones(len(xy)) if trails is None else trail_speed(xy, trails)
 
     def mean(v):
         c = np.r_[0, np.cumsum(np.nan_to_num(v))]
@@ -127,8 +128,8 @@ def _describe(feature, xy0, z0, trails, month):
     # sans relief sous la trace, le versant est au moins aussi raide que la marche
     slope = np.degrees(np.arctan(np.abs(grad))) if terrain is None else mean(terrain["slope"])
     rough = np.zeros(len(a)) if terrain is None else mean(terrain["roughness"])
-    on = mean(on_pt.astype(float)) >= 0.5
-    t = chord_seconds(length, grad, slope, rough, on)
+    share = mean(speed > 0)
+    t = chord_seconds(length, grad, slope, rough, np.where(share >= 0.5, mean(speed) / np.maximum(share, 0.5), 0))
     elapsed = np.interp(s, s[cuts], np.r_[0, np.cumsum(t)])
 
     props = feature["properties"]
@@ -150,7 +151,7 @@ def summarize(features, month):
     if not features:
         return
     lines = [_prepare(f) for f in features]
-    trails = _trail_lines(np.vstack([xy for xy, _ in lines]))
+    trails = nearby_trails(np.vstack([xy for xy, _ in lines]))
     for f, (xy, z) in zip(features, lines):
         if len(np.unique(xy, axis=0)) > 1:
             _describe(f, xy, z, trails, month)

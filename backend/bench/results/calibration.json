@@ -1,0 +1,190 @@
+{
+ "meta": {
+  "date": "2026-12-27",
+  "edition": "04dd3de75d79",
+  "traces": 26,
+  "segments": 6196,
+  "draws": 400
+ },
+ "parameters": {
+  "VERTICAL_SPEED_UP_MH": {
+   "in_use": 600,
+   "unit": "m/h",
+   "n_traces": 21,
+   "n_segments": 187,
+   "value": 603.781,
+   "ci95": [
+    540.651,
+    694.776
+   ],
+   "in_ci95": true
+  },
+  "VERTICAL_SPEED_DOWN_MH": {
+   "in_use": 750,
+   "unit": "m/h",
+   "n_traces": 23,
+   "n_segments": 285,
+   "value": 752.954,
+   "ci95": [
+    671.291,
+    806.232
+   ],
+   "in_ci95": true
+  },
+  "ROUGHNESS_PER_M": {
+   "in_use": 1.5,
+   "unit": "1/m",
+   "n_traces": 22,
+   "n_segments": 650,
+   "value": 0.5,
+   "ci95": [
+    0.0,
+    3.188
+   ],
+   "in_ci95": true
+  },
+  "level.on_trail": {
+   "in_use": null,
+   "unit": "reel / modele",
+   "n_traces": 26,
+   "n_segments": 4321,
+   "value": 1.095,
+   "ci95": [
+    1.036,
+    1.155
+   ]
+  },
+  "level.off_trail": {
+   "in_use": null,
+   "unit": "reel / modele",
+   "n_traces": 22,
+   "n_segments": 650,
+   "value": 1.124,
+   "ci95": [
+    1.029,
+    1.267
+   ]
+  },
+  "level.glacier": {
+   "in_use": null,
+   "unit": "reel / modele",
+   "n_traces": 10,
+   "n_segments": 369,
+   "value": 1.083,
+   "ci95": [
+    0.91,
+    1.152
+   ]
+  },
+  "LANDCOVER_MULTIPLIERS.grass": {
+   "in_use": 1.0,
+   "unit": "facteur",
+   "n_traces": 18,
+   "n_segments": 232,
+   "value": 1.041,
+   "ci95": [
+    0.852,
+    1.114
+   ],
+   "in_ci95": true
+  },
+  "LANDCOVER_MULTIPLIERS.mineral": {
+   "in_use": 1.0,
+   "unit": "facteur",
+   "n_traces": 15,
+   "n_segments": 288,
+   "value": 1.145,
+   "ci95": [
+    1.024,
+    1.274
+   ],
+   "in_ci95": false,
+   "note": "garde a 1 : la rugosite compte deja le caillou, 1,1 eloigne les traces d'alpinisme"
+  },
+  "LANDCOVER_MULTIPLIERS.shrub": {
+   "in_use": 1.0,
+   "unit": "facteur",
+   "n_traces": 6,
+   "n_segments": 31,
+   "value": 0.815,
+   "ci95": [
+    0.642,
+    1.052
+   ],
+   "in_ci95": true
+  },
+  "LANDCOVER_MULTIPLIERS.open_forest": {
+   "in_use": 1.0,
+   "unit": "facteur",
+   "n_traces": 1,
+   "n_segments": 7,
+   "value": null,
+   "ci95": null,
+   "note": "aligne sur la foret, une seule trace"
+  },
+  "LANDCOVER_MULTIPLIERS.forest": {
+   "in_use": 1.0,
+   "unit": "facteur",
+   "n_traces": 6,
+   "n_segments": 89,
+   "value": 0.664,
+   "ci95": [
+    0.595,
+    0.961
+   ],
+   "in_ci95": false,
+   "note": "borne a 1 : plus vite que dans l'herbe, sans doute des sentiers absents d'OSM"
+  },
+  "TRAIL_SPEED.trail_default": {
+   "in_use": 1.0,
+   "unit": "vitesse relative",
+   "n_traces": 19,
+   "n_segments": 474,
+   "value": 0.958,
+   "ci95": [
+    0.918,
+    1.001
+   ],
+   "in_ci95": true
+  },
+  "TRAIL_SPEED.trail_t3": {
+   "in_use": 0.87,
+   "unit": "vitesse relative",
+   "n_traces": 15,
+   "n_segments": 546,
+   "value": 0.872,
+   "ci95": [
+    0.806,
+    0.896
+   ],
+   "in_ci95": true
+  },
+  "TRAIL_SPEED.trail_t4": {
+   "in_use": 0.75,
+   "unit": "vitesse relative",
+   "n_traces": 12,
+   "n_segments": 237,
+   "value": 0.743,
+   "ci95": [
+    0.64,
+    0.816
+   ],
+   "in_ci95": true
+  }
+ },
+ "traces": {
+  "n": 26,
+  "before": {
+   "level": 1.173,
+   "median_abs_error": 0.095
+  },
+  "adopted": {
+   "level": 1.126,
+   "median_abs_error": 0.079
+  },
+  "left_out": {
+   "level": 1.113,
+   "median_abs_error": 0.078
+  }
+ }
+}

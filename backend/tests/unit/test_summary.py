@@ -71,11 +71,12 @@ def test_terrain_wins_over_route_altitudes(no_layers, monkeypatch):
 
 
 def test_rough_ground_and_steep_side_are_slower():
-    def t(grad=0.0, slope=0.0, rough=0.0, on=False):
+    def t(grad=0.0, slope=0.0, rough=0.0, speed=0.0):
         one = np.ones(1)
-        return summary.chord_seconds(50 * one, grad * one, slope * one, rough * one, np.array([on]))[0]
+        return summary.chord_seconds(50 * one, grad * one, slope * one, rough * one, speed * one)[0]
     assert t(slope=30.0) > t() and t(rough=0.5) > t() and t(grad=0.3) > t()
-    assert t(rough=0.5, on=True) == pytest.approx(t())
+    assert t(rough=0.5, speed=1.0) == pytest.approx(t())
+    assert t(speed=0.8) == pytest.approx(t() / 0.8)
 
 
 def test_repeated_points(no_layers):

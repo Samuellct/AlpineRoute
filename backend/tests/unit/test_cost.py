@@ -74,3 +74,8 @@ def test_worldcover_never_blocks():
     cost = build_landcover_cost(classes_from_worldcover(codes))
     assert cost.min() >= 1.0 and cost.max() <= 2.0
     assert cost[0, 2] == 1.0 and cost[0, 11] == 1.0 and cost[0, 12] == 1.0
+
+
+def test_t4_trail_still_beats_open_ground():
+    # plus lent, mais jamais au point de perdre son avantage
+    assert TRAIL_COST_MULTIPLIERS["trail_t6"] == TRAIL_COST_RANGE[1] < 1.0

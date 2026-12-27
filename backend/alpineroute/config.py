@@ -14,7 +14,7 @@ COST_CACHE_DIR = os.path.join(CACHE_DIR, "cost")     # surfaces de cout serialis
 COST_CACHE_MAX_AGE_DAYS = 90    # TTL cache en jours
 # plafond disque du cache de cout (Mo), eviction LRU au-dela ; 171 a 437 Mo par grosse entree
 COST_CACHE_MAX_MB = int(os.environ.get("ALPINEROUTE_COST_CACHE_MAX_MB", "5000"))
-COST_CACHE_VERSION = "2.6.0"    # bump pour invalider les anciens caches
+COST_CACHE_VERSION = "2.7.0"    # bump pour invalider les anciens caches
 # donnees preparees sur le PC et datees (cf backend/scripts/build_*.py), lecture seule
 EDITION_DIR = os.environ.get("ALPINEROUTE_EDITION_DIR", os.path.join(DATA_DIR, "edition"))
 RGI_DIR = os.path.join(DATA_DIR, "rgi")         # shapefiles glaciers RGI 7.0
@@ -66,9 +66,10 @@ FLAT_SPEED_KMH = math.exp(1.58)      # 4,85 km/h
 WALK_SLOPE = 0.00965                 # -c
 WALK_SLOPE_SQ = 0.00187              # -d
 # au-dela, Wood s'effondre (5 fois trop lent a 40 deg) alors que la vitesse verticale reelle se
-# maintient : 600 a 830 m/h de mediane entre 20 et 50 deg, montee et descente, traces du massif
+# maintient : 604 m/h en montee (541 a 695), 753 en descente (671 a 806), cf bench/results/calibration.json
 STEEP_WALK_DEG = 20
-VERTICAL_SPEED_MH = 600
+VERTICAL_SPEED_UP_MH = 600
+VERTICAL_SPEED_DOWN_MH = 750
 
 # ---- pente ----
 SLOPE_SMOOTH_M = 2.0            # sigma du lissage du MNT avant la pente (m)
@@ -102,22 +103,22 @@ DPLUS_THRESHOLD_M = 5.0             # variation d'altitude plus petite : bruit d
 SUN_SEGMENT_M = 100                 # longueur des troncons d'ensoleillement
 
 # ---- cost function : occupation du sol ----
-# entre 1 et 2, rien ne fait mur (les lacs passent par les obstacles). Pas calibre
-# TODO: a caler sur des traces horodatees
+# entre 1 et 2, rien ne fait mur (les lacs passent par les obstacles). Foret et lande : les traces
+# reelles n'y sont pas plus lentes que dans l'herbe (6 traces chacune), pente et rugosite suffisent
 LANDCOVER_MULTIPLIERS = {
     "unknown": 1.0,
     "grass": 1.0,
     "mineral": 1.0,        # la rugosite du MNT le compte deja
-    "shrub": 1.6,
-    "open_forest": 1.6,
-    "forest": 2.0,
+    "shrub": 1.0,
+    "open_forest": 1.0,
+    "forest": 1.0,
     "building": 2.0,       # franchissable : un refuge peut etre l'arrivee
     "lake": 2.0,           # hors edition seulement, sinon obstacle
 }
 WORLDCOVER_URL_PATTERN = "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_{tile}_Map.tif"  # S3 public ESA
 
 # ---- OSM / sentiers & barrieres ----
-# vitesse relative au plat et preference, provisoires (choix d'auteur, pas de mesure par classe)
+# vitesse relative a un sentier T1 / T2, calee sur les traces horodatees ; T4 a T6 mesures ensemble
 TRAIL_SPEED = {
     "paved": 1.0,
     "gravel": 1.0,
@@ -125,14 +126,14 @@ TRAIL_SPEED = {
     "trail_t1t2": 1.0,
     "trail_default": 1.0,
     "track_soft": 1.0,
-    "trail_t3": 0.97,
-    "trail_t4": 0.95,
-    "trail_t5": 0.92,
-    "trail_t6": 0.9,
+    "trail_t3": 0.87,
+    "trail_t4": 0.75,
+    "trail_t5": 0.75,
+    "trail_t6": 0.75,
 }
 TRAIL_PREFERENCE = 0.85          # entre 0,5 et 1 : un sentier vaut un detour, pas des km
 TRAIL_COST_RANGE = (0.5, 0.95)   # bornes, y compris pour les segments enregistres
-TRAIL_COST_MULTIPLIERS = {k: TRAIL_PREFERENCE / v for k, v in TRAIL_SPEED.items()}
+TRAIL_COST_MULTIPLIERS = {k: min(TRAIL_PREFERENCE / v, TRAIL_COST_RANGE[1]) for k, v in TRAIL_SPEED.items()}
 
 TRAIL_BUFFER_M = {               # largeur rasterisation sentier (m)
     "road": 3.0,

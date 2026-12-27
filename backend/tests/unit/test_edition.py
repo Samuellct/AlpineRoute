@@ -341,7 +341,7 @@ def test_landcover_edition_and_lakes(edition_dir, fake_transform):
     from tests._synth import fake_req
     d = edition_dir / "v1" / "landcover"
     d.mkdir(parents=True)
-    a = np.full((500, 500), lc.FOREST, np.uint8)
+    a = np.full((500, 500), lc.BUILDING, np.uint8)
     a[:5, :5] = lc.LAKE         # 10 x 10 m au coin de la grille de test
     with rasterio.open(d / "landcover.tif", "w", driver="GTiff", width=500, height=500, count=1,
                        dtype="uint8", crs="EPSG:2154", transform=from_origin(1001000, 6542000, 2, 2)) as ds:
