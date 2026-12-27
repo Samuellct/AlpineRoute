@@ -95,23 +95,15 @@ class TestRasterizeTrailCost:
         assert np.any(result < 1.0)
         assert np.min(result[result < 1.0]) == pytest.approx(cost_val)
 
-    def test_proximity_penalty(self):
-        # grille 80x80 pour avoir de la place autour du sentier
-        transform = from_origin(1001000.0, 6542000.0, 1.0, 1.0)
+    def test_ground_next_to_a_trail_is_neutral(self):
+        # l'ancienne penalite x5 a 8 m du sentier empechait d'en sortir
         line = LineString([(1001035, 6541960), (1001045, 6541960)])
         gdf = gpd.GeoDataFrame(
             [{"geometry": line, "trail_class": "road", "trail_cost": TRAIL_COST_MULTIPLIERS["road"]}],
             crs=CRS_L93,
         )
-        from alpineroute.config import TRAIL_PROXIMITY_PENALTY
-        result = rasterize_trail_cost(gdf, transform, (80, 80))
-        on_trail = result < 1.0
-        near_penalty = np.isclose(result, TRAIL_PROXIMITY_PENALTY)
-        neutral = np.isclose(result, 1.0)
-        # les 3 zones doivent exister
-        assert np.any(on_trail), "pas de pixels sur sentier"
-        assert np.any(near_penalty), "pas de pixels avec penalite proximite"
-        assert np.any(neutral), "pas de pixels neutres loin du sentier"
+        result = rasterize_trail_cost(gdf, from_origin(1001000.0, 6542000.0, 1.0, 1.0), (80, 80))
+        assert set(np.unique(result)) == {np.float32(TRAIL_COST_MULTIPLIERS["road"]), 1.0}
 
     def test_off_trail_far_neutral(self, fake_transform):
         # sentier tout en bas, pixels du haut (loin) doivent etre 1.0

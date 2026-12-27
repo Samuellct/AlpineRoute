@@ -8,7 +8,7 @@ from rasterio.transform import Affine
 
 from alpineroute.config import (
     COARSE_RESOLUTIONS, FINE_RESOLUTIONS, BBOX_MARGINS_M, CALC_MAX_MB,
-    CALC_BASE_MB, CALC_MB_PER_MPX, CALC_MB_PER_MPX_HORIZON, RADIATION_DEM_RESOLUTION,
+    CALC_BASE_MB, CALC_MB_PER_MPX,
 )
 from alpineroute.utils import GridTooLargeError, l93_to_wgs84, wgs84_to_l93
 
@@ -16,12 +16,8 @@ logger = logging.getLogger(__name__)
 
 
 def predict_mb(area_m2, resolution):
-    """Pic memoire attendu du calcul (Mo). Les horizons vivent sur une grille a 5 m au plus fin :
-    ils ne pesent que si la grille du calcul est aussi grossiere qu'eux."""
-    per_mpx = CALC_MB_PER_MPX
-    if resolution >= RADIATION_DEM_RESOLUTION:
-        per_mpx += CALC_MB_PER_MPX_HORIZON
-    return CALC_BASE_MB + per_mpx * area_m2 / resolution ** 2 / 1e6
+    """Pic memoire attendu du calcul (Mo)."""
+    return CALC_BASE_MB + CALC_MB_PER_MPX * area_m2 / resolution ** 2 / 1e6
 
 
 def _area(b):
@@ -45,10 +41,10 @@ def fit_grid(bbox_at, resolution=None):
                             "rapprocher les deux points.")
 
 
-def fine_resolution(bbox_l93):
-    """Maille la plus fine qui tient sur cette emprise, None si aucune."""
+def fine_resolution(bbox_l93, held_mb=0):
+    """Maille la plus fine qui tient sur cette emprise en plus de held_mb deja occupes, None si aucune."""
     for res in FINE_RESOLUTIONS:
-        if predict_mb(_area(bbox_l93), res) <= CALC_MAX_MB:
+        if predict_mb(_area(bbox_l93), res) + held_mb <= CALC_MAX_MB:
             return res
     return None
 

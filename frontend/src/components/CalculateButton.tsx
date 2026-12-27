@@ -14,7 +14,6 @@ const STEP_LABELS: Record<string, string> = {
   terrain: 'Analyse terrain...',
   worldcover: 'Occupation du sol...',
   glacier: 'Détection glaciers...',
-  radiation: 'Radiation solaire...',
   osm: 'Sentiers OSM...',
   cost: 'Surface de coût...',
   zones: 'Zones utilisateur...',

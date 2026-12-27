@@ -27,8 +27,6 @@ flowchart LR
     C --> D[Mosaic + crop]
     D --> E[Terrain: pente, rugosite]
     E --> F[Surface de cout]
-    E --> RAD[Radiation solaire]
-    RAD --> F
     GL[Glaciers BD TOPO, RGI] --> F
     WC[Occupation du sol] --> F
     OSM[Sentiers + barrieres OSM] --> F
@@ -52,9 +50,9 @@ Le code backend est dans `backend/alpineroute/` :
 | `dem/download` | `dem/download.py` | Telechargement dalles IGN via WFS/WMS-R, fallback Copernicus GLO-30, mosaic rasterio. |
 | `dem/edition` | `dem/edition.py` | Lecture de l'edition de donnees locale : manifeste, tuiles MNT, couches vecteur. |
 | `dem/terrain` | `dem/terrain.py` | Pente et aspect sur MNT lisse a 2 m (Horn's method via scipy), rugosite sur 2 m de rayon, independante de la maille. |
-| `cost/surface` | `cost/surface.py` | Facteurs de cout individuels (Tobler, hypoxie, radiation, glacier, rugosite, hillslope) et assemblage multiplicatif. |
-| `cost/cache` | `cost/cache.py` | Cache surface de cout. Cle = sha256(bbox+res+mois), stockage npz + JSON sidecar, TTL 90j. |
-| `cost/radiation` | `cost/radiation.py` | Radiation solaire : position NOAA, horizons vectorises, ombres portees, irradiance directe. |
+| `cost/surface` | `cost/surface.py` | Allure a plat de chaque cellule (s/m) : versant, rugosite, sol, glacier, sentiers. |
+| `cost/cache` | `cost/cache.py` | Cache surface de cout. Cle = sha256(bbox+res+sources), stockage npz + JSON sidecar, TTL 90j. |
+| `cost/radiation` | `cost/radiation.py` | Radiation solaire : position NOAA, horizons vectorises, ombres portees, irradiance directe. Pas branche sur le cout. |
 | `cost/landcover` | `cost/landcover.py` | Classes de sol de l'edition (repli WorldCover ESA en ligne), multiplicateurs par classe, lacs. |
 | `cost/trails` | `cost/trails.py` | Sentiers OSM : lecture de l'edition, classification 12 niveaux, rasterisation sur grille lidar. |
 | `cost/barriers` | `cost/barriers.py` | Barrieres OSM : rivieres, voies rapides, falaises infranchissables, detection ponts. |

@@ -7,7 +7,7 @@ import numpy as np
 from shapely.geometry import LineString
 from rasterio.features import rasterize
 
-from alpineroute.config import GPX_DIR, DB_PATH
+from alpineroute.config import GPX_DIR, DB_PATH, TRAIL_COST_RANGE, TRAIL_PREFERENCE
 from alpineroute.db.schema import get_connection
 from alpineroute.alpine.routes import load_gpx
 from alpineroute.utils import wgs84_to_l93, l93_to_wgs84
@@ -75,8 +75,8 @@ def rasterize_segments(segments, transform, shape, resolution=1.0):
 
         cost = seg.get("trail_cost")
         if cost is None:
-            cost = 0.3  # default ~sentier classique
-        buffered.append((geom, float(cost)))
+            cost = TRAIL_PREFERENCE
+        buffered.append((geom, float(np.clip(cost, *TRAIL_COST_RANGE))))
 
     if not buffered:
         return np.ones(shape, dtype=np.float32)

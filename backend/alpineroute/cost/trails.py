@@ -4,11 +4,9 @@ import logging
 
 import numpy as np
 from rasterio.features import rasterize
-from scipy.ndimage import binary_dilation
 
 from alpineroute.config import (
     TRAIL_COST_MULTIPLIERS, TRAIL_BUFFER_M,
-    TRAIL_PROXIMITY_BUFFER_M, TRAIL_PROXIMITY_PENALTY,
 )
 from alpineroute.dem.edition import read_vector
 
@@ -125,9 +123,8 @@ def _get_buffer_width(trail_class):
         return TRAIL_BUFFER_M["trail"]
 
 
-def rasterize_trail_cost(gdf, transform, shape, resolution=1.0):
-    """Rasterise les sentiers classes en raster float32 (1.0 = hors sentier).
-    Ajoute une penalite de proximite: px proches d'un sentier mais hors = TRAIL_PROXIMITY_PENALTY."""
+def rasterize_trail_cost(gdf, transform, shape):
+    """Rasterise les sentiers classes en raster float32 (1.0 = hors sentier)."""
     if len(gdf) == 0:
         return np.ones(shape, dtype=np.float32)
 
@@ -154,30 +151,20 @@ def rasterize_trail_cost(gdf, transform, shape, resolution=1.0):
         all_touched=True,
     )
 
-    # penalite de proximite: hors-piste pres d'un sentier = cher
-    on_trail = result < 1.0
-    prox_px = max(1, int(TRAIL_PROXIMITY_BUFFER_M / resolution))
-    struct = np.ones((prox_px * 2 + 1, prox_px * 2 + 1), dtype=bool)
-    near_trail = binary_dilation(on_trail, structure=struct)
-    off_near = near_trail & ~on_trail
-    result[off_near] = TRAIL_PROXIMITY_PENALTY
-
-    n_trail = np.sum(on_trail)
-    n_prox = np.sum(off_near)
+    n_trail = np.sum(result < 1.0)
     pct = n_trail / result.size * 100
-    logger.info("trail raster: %d sentiers, %d trail px (%.1f%%), %d proximity px",
-                len(gdf), n_trail, pct, n_prox)
+    logger.info("trail raster: %d sentiers, %d trail px (%.1f%%)", len(gdf), n_trail, pct)
     return result
 
 
 # --- wrapper pipeline ---
 
-def get_trail_cost(bbox_l93, transform, shape, resolution=1.0):
+def get_trail_cost(bbox_l93, transform, shape):
     """Pipeline complet trails: lecture -> classify -> rasterize.
     Leve si echec (couche optionnelle, geree par le pipeline)."""
     gdf = load_trails(bbox_l93)
     gdf = classify_trails(gdf)
-    raster = rasterize_trail_cost(gdf, transform, shape, resolution=resolution)
+    raster = rasterize_trail_cost(gdf, transform, shape)
     logger.info("trail cost ready: %s", raster.shape)
     return raster
 

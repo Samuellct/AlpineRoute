@@ -57,7 +57,7 @@ class TestRasterizeSegments:
         # au moins quelques pixels < 1.0
         assert np.any(result < 1.0)
         seg_pixels = result[result < 1.0]
-        assert np.allclose(seg_pixels, 0.25)
+        assert np.allclose(seg_pixels, 0.5)     # ramene dans la borne
 
     def test_default_cost_if_none(self, seg_transform, tmp_path):
         gpx_content = """<?xml version="1.0"?>
@@ -77,7 +77,7 @@ class TestRasterizeSegments:
             result = rasterize_segments([seg], transform, (500, 500))
         seg_pixels = result[result < 1.0]
         assert len(seg_pixels) > 0
-        assert np.allclose(seg_pixels, 0.3)
+        assert np.allclose(seg_pixels, 0.85)
 
     def test_best_trail_cost_wins_on_overlap(self, tmp_path):
         gpx = """<?xml version="1.0"?>
@@ -89,12 +89,12 @@ class TestRasterizeSegments:
         gpx_dir.mkdir()
         (gpx_dir / "a.gpx").write_text(gpx)
         (gpx_dir / "b.gpx").write_text(gpx)
-        segs = [{"gpx_path": "a.gpx", "trail_cost": 0.2}, {"gpx_path": "b.gpx", "trail_cost": 0.6}]
+        segs = [{"gpx_path": "a.gpx", "trail_cost": 0.6}, {"gpx_path": "b.gpx", "trail_cost": 0.9}]
         transform = from_origin(999700.0, 6543500.0, 1.0, 1.0)
         with patch("alpineroute.alpine.segments.GPX_DIR", str(gpx_dir)):
             for order in (segs, segs[::-1]):
                 r = rasterize_segments(order, transform, (500, 500))
-                assert np.allclose(r[r < 1.0], 0.2)
+                assert np.allclose(r[r < 1.0], 0.6)
 
     def test_missing_or_single_point_gpx_skipped(self, tmp_path, seg_transform):
         gpx_dir = tmp_path / "gpx"

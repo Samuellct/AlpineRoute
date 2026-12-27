@@ -8,7 +8,7 @@ Calcul d'itinéraires optimaux pour l'alpinisme dans les Alpes. Générer des tr
 - Graphe de traces GPX alpinisme avec connexion au réseau OSM
 - Téléchargement automatique des données lidar MNT IGN (50 cm natif, échantillonnage 0.5 - 10 m)
 - Fallback Copernicus GLO-30 pour les zones hors France
-- Fonction de coût multi-critères : pente, altitude, radiation solaire, glacier, rugosité, couverture du sol, sentiers OSM, barrières
+- Coût en temps de marche : sens de la pente, versant, rugosité, couverture du sol, glacier, sentiers OSM, barrières
 - Intégration contours glaciaires et occupation du sol BD TOPO (RGI 7.0 et ESA WorldCover en complément), sentiers/barrières OSM
 - Recherche de lieux par nom (Nominatim)
 - Recherche de chemin compilée (numba) sur la grille, selon le sens de marche

@@ -8,6 +8,7 @@ import os
 
 import numpy as np
 import rasterio
+from numba import njit
 from rasterio.transform import from_origin
 from rasterio.windows import Window
 
@@ -78,6 +79,7 @@ def read_vector(name, rel, bbox_l93):
 # --- MNT, pente, exposition : tuiles de 1 km a 1 m, nommees par leur coin NW comme l'IGN ---
 
 MNT_RES = 1
+READ_MAX_PX = 10_000_000
 SLOPE_STEP = 0.5       # deg par unite, uint8
 ASPECT_STEP = 1.5
 ASPECT_FLAT = 254
@@ -145,20 +147,29 @@ def _read_layer(layer, b, keys, fill, dtype):
     return out
 
 
-def _block_mean(dem, k):
-    h, w = dem.shape[0] // k, dem.shape[1] // k
-    a = dem[:h * k, :w * k].reshape(h, k, w, k)
-    ok = a != NODATA_VALUE
-    n = ok.sum(axis=(1, 3))
-    total = np.where(ok, a, 0.0).sum(axis=(1, 3), dtype=np.float64)
-    return np.where(n > 0, total / np.maximum(n, 1), NODATA_VALUE).astype(np.float32)
+@njit(cache=True, nogil=True)
+def _block_mean(a, k):
+    """Moyenne par blocs de k x k, les cellules sans donnee ne comptent pas."""
+    h, w = a.shape[0] // k, a.shape[1] // k
+    out = np.empty((h, w), dtype=np.float32)
+    for r in range(h):
+        for c in range(w):
+            total, n = 0.0, 0
+            for i in range(r * k, r * k + k):
+                for j in range(c * k, c * k + k):
+                    if a[i, j] != NODATA_VALUE:
+                        total += a[i, j]
+                        n += 1
+            out[r, c] = total / n if n else NODATA_VALUE
+    return out
 
 
 def _read_reduced(b, keys, k):
-    """MNT et rugosite a k metres, lus par bandes d'1 km : la grille a 1 m n'est jamais entiere en
+    """MNT et rugosite a k metres, lus par bandes : la grille a 1 m n'est jamais entiere en
     memoire. La rugosite se calcule a 1 m puis se moyenne, sinon elle change avec la maille."""
     h = (b["ymax"] - b["ymin"]) // k * k
-    step = max(1000 // k, 1) * k
+    # bandes d'1 km de haut au plus, moins si la zone est large
+    step = max(min(1000, READ_MAX_PX // (b["xmax"] - b["xmin"])) // k, 1) * k
     halo = int(2 * ROUGHNESS_RADIUS_M / MNT_RES)
     dems, roughs = [], []
     for r in range(0, h, step):

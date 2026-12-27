@@ -108,25 +108,67 @@ def _slope_aspect(dem, res):
 
 # -- rugosite --
 
-@njit(cache=True, nogil=True)
-def _disk_mean(a, n):
-    """Moyenne sur un disque de n px de rayon ; nan = pas de donnee, ne compte pas et reste nan."""
+@njit(cache=True, nogil=True, fastmath=True)
+def _disk_mean(a, ok, n):
+    """Moyenne sur un disque de n px de rayon des cellules ou ok vaut 1 (a y vaut 0 ailleurs).
+    Une ligne entiere par decalage, pour que le compilateur vectorise."""
     H, W = a.shape
     out = np.empty((H, W), dtype=np.float32)
-    half = [int(math.sqrt(n * n - d * d)) for d in range(n + 1)]
+    total = np.empty(W, dtype=np.float32)
+    count = np.empty(W, dtype=np.float32)
+    holes = np.empty(H, dtype=np.bool_)
+    for r in range(H):
+        holes[r] = ok[r].sum() < W
+    counted = False         # sans trou, l'effectif est le meme d'une ligne a l'autre
+    for r in range(H):
+        r0, r1 = max(r - n, 0), min(r + n + 1, H)
+        whole = r1 - r0 == 2 * n + 1 and not holes[r0:r1].any()
+        todo = not (whole and counted)
+        total[:] = 0
+        if todo:
+            count[:] = 0
+        for r2 in range(r0, r1):
+            w = int(math.sqrt(n * n - (r2 - r) ** 2))
+            for dc in range(-w, w + 1):
+                lo, hi = max(0, -dc), min(W, W - dc)
+                src, t = a[r2, lo + dc:hi + dc], total[lo:hi]
+                for c in range(hi - lo):
+                    t[c] += src[c]
+                if todo:
+                    use, k = ok[r2, lo + dc:hi + dc], count[lo:hi]
+                    for c in range(hi - lo):
+                        k[c] += use[c]
+        counted = whole
+        for c in range(W):
+            out[r, c] = ok[r, c] * total[c] / max(count[c], np.float32(1))
+    return out
+
+
+@njit(cache=True, nogil=True)
+def _roughness(dem, n):
+    H, W = dem.shape
+    ok = np.empty((H, W), dtype=np.float32)
+    z = np.empty((H, W), dtype=np.float32)
+    ref = np.float32(0)     # altitudes relatives a une cellule, le float32 garde le millimetre
+    for v in dem.flat:
+        if not (v == NODATA_VALUE or np.isnan(v)):
+            ref = v
+            break
     for r in range(H):
         for c in range(W):
-            if np.isnan(a[r, c]):
-                out[r, c] = np.nan
-                continue
-            total, count = 0.0, 0
-            for r2 in range(max(r - n, 0), min(r + n + 1, H)):
-                w = half[abs(r2 - r)]
-                for c2 in range(max(c - w, 0), min(c + w + 1, W)):
-                    if not np.isnan(a[r2, c2]):
-                        total += a[r2, c2]
-                        count += 1
-            out[r, c] = total / count
+            v = dem[r, c]
+            good = not (v == NODATA_VALUE or np.isnan(v))
+            ok[r, c] = good
+            z[r, c] = v - ref if good else 0
+    mean = _disk_mean(z, ok, n)
+    for r in range(H):
+        for c in range(W):
+            z[r, c] = abs(z[r, c] - mean[r, c])
+    out = _disk_mean(z, ok, n)
+    for r in range(H):
+        for c in range(W):
+            if ok[r, c] == 0:
+                out[r, c] = NODATA_VALUE
     return out
 
 
@@ -134,12 +176,7 @@ def compute_roughness(dem, resolution):
     """Relief qui depasse de la surface moyenne (m) : moyenne de |z - moyenne focale|, rayon 2 m.
     Nulle sur un plan incline, contrairement a un ecart-type 3x3 qui recomptait la pente.
     A plus de 2 m de maille le rayon tient dans un pixel : zero, faute de mieux."""
-    nodata = (dem == NODATA_VALUE) | np.isnan(dem)
     n = int(ROUGHNESS_RADIUS_M / resolution)
     if n < 1:
-        return np.where(nodata, NODATA_VALUE, 0.0).astype(np.float32)
-    # altitudes centrees, le float32 garde le millimetre
-    z = np.where(nodata, np.nan, dem - (dem[~nodata].mean() if not nodata.all() else 0)).astype(np.float32)
-    rough = _disk_mean(np.abs(z - _disk_mean(z, n)), n)
-    rough[nodata] = NODATA_VALUE
-    return rough
+        return np.where((dem == NODATA_VALUE) | np.isnan(dem), NODATA_VALUE, 0.0).astype(np.float32)
+    return _roughness(np.ascontiguousarray(dem, dtype=np.float32), n)

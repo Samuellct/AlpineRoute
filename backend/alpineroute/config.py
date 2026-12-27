@@ -1,5 +1,6 @@
 # config centralisee -- tous les params du pipeline
 
+import math
 import os
 
 # ---- chemins de base ----
@@ -54,49 +55,33 @@ BBOX_MARGIN_M = 4000       # marge autour des pts depart/arrivee, si rien n'est 
 BBOX_MAX_SIZE_M = 30000    # max 30km x 30km
 BBOX_ALIGN_M = 1000        # aligner sur les dalles IGN (1km)
 
-# ---- cost function : Tobler ----
-TOBLER_BASE_SPEED_KMH = 6.0    # vitesse max de la fct Tobler (terrain plat)
-TOBLER_OPTIMAL_GRADIENT = 0.05  # pente optimale legere descente (~3 deg)
-GRADIENT_CLIP = 10.0  # |gradient| max avant Tobler
+# ---- duree affichee (Tobler 1993) ----
+TOBLER_BASE_SPEED_KMH = 6.0    # vitesse max, en legere descente
+TOBLER_OPTIMAL_GRADIENT = 0.05  # pente de cette vitesse max (~3 deg de descente)
+
+# ---- allure du calcul (Wood et al. 2023, PLOS ONE, tab. 2) ----
+# v = exp(1.58 + b * versant + c * marche + d * marche^2), pentes en deg, marche > 0 en montee
+# durees reelles / calculees sur les traces du massif : 0,99 sur sentier (Tobler 0,85)
+FLAT_SPEED_KMH = math.exp(1.58)      # 4,85 km/h
+WALK_SLOPE = 0.00965                 # -c
+WALK_SLOPE_SQ = 0.00187              # -d
 
 # ---- pente ----
 SLOPE_SMOOTH_M = 2.0            # sigma du lissage du MNT avant la pente (m)
 
-# ---- cost function : penalite progressive pour les pentes ----
-STEEP_ONSET_DEG = 35          # deg debut penalite
-STEEP_FULL_DEG = 55           # deg de penalite maximale
-STEEP_MAX_MULTIPLIER = 20.0   # x20 au-dela de STEEP_FULL_DEG
-
-# ---- cost function : altitude ----
-HYPOXIA_ALTITUDE_THRESHOLD = 1500       # debut effet altitude (m)
-HYPOXIA_MODERATE_THRESHOLD = 2500       # palier ou le taux augmente
-HYPOXIA_RATE_MODERATE = 0.01            # 1500-2500m
-HYPOXIA_RATE_ACCLIMATIZED = 0.03        # >2500m, personne acclimatee
-HYPOXIA_RATE_NOT_ACCLIMATIZED = 0.063   # >2500m, non acclimatee
-HYPOXIA_MIN_CAPACITY = 0.3             # plancher capacite (jamais sous 30%)
-
-# ---- cost function : aspect / saison ----
-ASPECT_SUMMER_MONTHS = [6, 7, 8, 9]   # juin-sept = ete pour l'aspect
-ASPECT_SOUTH_PENALTY_MAX = 0.5        # +50 % max sur face sud en ete
-ASPECT_SOUTH_SLOPE_THRESHOLD = 30     # deg min pour appliquer la penalite sud
-ASPECT_SOUTH_ALTITUDE_THRESHOLD = 2500  # altitude min pour penalite sud (m)
-ASPECT_NORTH_PENALTY_MAX = 0.3        # +30 % max sur face nord en hiver
-ASPECT_NORTH_SLOPE_THRESHOLD = 25     # deg min pour penalite nord
-
-# ---- cost function : glacier ----
-# couts eleves: crevasses, encordement, crampons obligatoires
-GLACIER_COST_FLAT = 3.0             # pente < 10 deg (plat mais crevasses)
-GLACIER_COST_MODERATE = 5.0         # 10-20 deg
-GLACIER_COST_STEEP = 10.0           # 20-30 deg (zone de seracs)
-GLACIER_COST_VERY_STEEP = 25.0      # > 30 deg (chutes de seracs, infranchissable)
+# ---- glacier ----
+# choix d'auteur : evite s'il existe un passage hors glacier au plus 2 fois plus long en temps
+GLACIER_AVOIDANCE = 2.0
 
 # ---- cost function : rugosite ----
 ROUGHNESS_RADIUS_M = 2.0            # voisinage de l'asperite (STRIDE, Campbell et al. 2024)
-ROUGHNESS_PER_M = 16.5              # allure x (1 + 16.5 * rugosite en m), meme source
+# allure x (1 + 1.5 * rugosite en m), cale sur 457 troncons reels hors sentier (0 a 9 a 80 %)
+# le 16.5 publie donne ici des durees deux fois trop longues
+ROUGHNESS_PER_M = 1.5
 
-# ---- cost function : hill slope (devers / pente laterale) ----
-HILLSLOPE_ONSET_DEG = 25            # debut penalite
-HILLSLOPE_SCALE = 0.8               # raideur de la penalite
+# ---- versant : ralentit meme en traversee (Wood, meme tableau, -b) ----
+HILLSLOPE_OFF_TRAIL = 0.00731       # allure x exp(k * pente du versant en deg)
+HILLSLOPE_ON_TRAIL = 0.00389
 
 # ---- radiation solaire ----
 RADIATION_CACHE_DIR = os.path.join(CACHE_DIR, "radiation")  # horizons + radiation mensuelle npz
@@ -115,11 +100,11 @@ RADIATION_ALTITUDE_THRESHOLD = 2000 # pas de penalite radiation sous cette altit
 
 # ---- cost function : occupation du sol ----
 # entre 1 et 2, rien ne fait mur (les lacs passent par les obstacles). Pas calibre
-# TODO: a remplacer par des vitesses par classe avec le nouveau cout
+# TODO: a caler sur des traces horodatees
 LANDCOVER_MULTIPLIERS = {
     "unknown": 1.0,
     "grass": 1.0,
-    "mineral": 1.3,        # l'eboulis paie deja par la rugosite du MNT
+    "mineral": 1.0,        # la rugosite du MNT le compte deja
     "shrub": 1.6,
     "open_forest": 1.6,
     "forest": 2.0,
@@ -129,28 +114,28 @@ LANDCOVER_MULTIPLIERS = {
 WORLDCOVER_URL_PATTERN = "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_{tile}_Map.tif"  # S3 public ESA
 
 # ---- OSM / sentiers & barrieres ----
-TRAIL_COST_MULTIPLIERS = {       # multiplicateur cout par type de sentier (<1 = bonus)
-    "paved": 0.15,
-    "gravel": 0.20,
-    "road": 0.18,
-    "trail_t1t2": 0.25,
-    "trail_default": 0.30,
-    "trail_t3": 0.40,
-    "track_soft": 0.45,
-    "trail_t4": 0.30,      # avant 0.55 trop faible vs terrain alpin
-    "trail_t5": 0.35,      # avant 0.70
-    "trail_t6": 0.45,      # avant 0.85
+# vitesse relative au plat et preference, provisoires (choix d'auteur, pas de mesure par classe)
+TRAIL_SPEED = {
+    "paved": 1.0,
+    "gravel": 1.0,
+    "road": 1.0,
+    "trail_t1t2": 1.0,
+    "trail_default": 1.0,
+    "track_soft": 1.0,
+    "trail_t3": 0.97,
+    "trail_t4": 0.95,
+    "trail_t5": 0.92,
+    "trail_t6": 0.9,
 }
+TRAIL_PREFERENCE = 0.85          # entre 0,5 et 1 : un sentier vaut un detour, pas des km
+TRAIL_COST_RANGE = (0.5, 0.95)   # bornes, y compris pour les segments enregistres
+TRAIL_COST_MULTIPLIERS = {k: TRAIL_PREFERENCE / v for k, v in TRAIL_SPEED.items()}
 
 TRAIL_BUFFER_M = {               # largeur rasterisation sentier (m)
     "road": 3.0,
     "trail": 3.0,            # avant 1.5, trop etroit a 1m (3px -> decrochages)
     "alpine": 5.0,           # avant 3.0, elargir pour garder le pathfinder colle
 }
-
-# penalite proximite sentier: px proches d'un sentier mais hors sentier
-TRAIL_PROXIMITY_BUFFER_M = 8.0
-TRAIL_PROXIMITY_PENALTY = 5.0       # avant 2.5, renforce pour empecher les decrochages
 
 # graphe local OSM (fallback quand Valhalla ne couvre pas la zone)
 TRAIL_GRAPH_SUBSAMPLE_M = 8         # sous-echantillonnage (dense pour garder les lacets)
@@ -215,10 +200,9 @@ CORRIDOR_BUFFERS_M = (100, 300)    # demi-largeur du couloir, elargie si rien ne
 BBOX_MARGINS_M = (4000, 3000, 2000, 1500, 1000)   # marge essayee, de la plus large a la plus courte
 # budget memoire d'un calcul (Mo) : un serveur de 2 a 4 Go doit en porter un sans tomber
 CALC_MAX_MB = int(os.environ.get("ALPINEROUTE_CALC_MAX_MB", "1400"))
-# pic mesure = base + Mpx x cout, sur des calculs a froid de 3 a 30 Mpx
-CALC_BASE_MB = 172
-CALC_MB_PER_MPX = 121
-CALC_MB_PER_MPX_HORIZON = 193       # 36 directions en float32 et leur calcul
+# pic mesure = base + Mpx x cout, au-dessus des 6 pics releves de 3 a 42 Mpx (a froid)
+CALC_BASE_MB = 370
+CALC_MB_PER_MPX = 45
 
 # ---- pathfinding ----
 MAX_ROUTE_POINTS_API = 5000  # sous-echantillonnage si plus

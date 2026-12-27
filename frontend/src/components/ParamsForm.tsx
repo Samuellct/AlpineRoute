@@ -100,7 +100,7 @@ export default function ParamsForm() {
       />
 
       {/* mois */}
-      <div title="Influence le calcul : ensoleillement, neige, conditions glaciaires.">
+      <div>
         <label className="text-gray-400 text-xs">Mois prévu pour la course</label>
         <select
           value={state.params.month}
@@ -154,7 +154,7 @@ export default function ParamsForm() {
           })}
           className="accent-green-500"
         />
-        <span title="Reduit la penalite d'altitude au-dessus de 2500m si vous etes acclimatise.">Acclimatation altitude</span>
+        <span>Acclimatation altitude</span>
       </label>
 
       {/* 3D toggle */}

@@ -1,6 +1,6 @@
 # cache surface de cout pre-calculee
 # evite de recalculer MNT + terrain + worldcover + glacier a chaque requete
-# cle = hash(bbox + resolution + mois + acclimatized + sources des couches)
+# cle = hash(bbox + resolution + sources des couches)
 
 import os
 import zipfile
@@ -29,11 +29,11 @@ def _sources_signature():
     return f"{edition_signature()}|{WFS_TYPENAME}|{COPERNICUS_S3_BASE}|{WORLDCOVER_URL_PATTERN}|{rgi}"
 
 
-def cost_cache_key(bbox_l93, resolution, month, acclimatized=True):
+def cost_cache_key(bbox_l93, resolution):
     """Hash sha256 de tout ce qui entre dans cached_base."""
     raw = (f"{bbox_l93['xmin']:.0f}_{bbox_l93['ymin']:.0f}_"
            f"{bbox_l93['xmax']:.0f}_{bbox_l93['ymax']:.0f}_"
-           f"{resolution}_{month}_acc{int(bool(acclimatized))}_"
+           f"{resolution}_"
            f"{_sources_signature()}")
     return hashlib.sha256(raw.encode()).hexdigest()[:16]
 
@@ -89,7 +89,7 @@ def get_cached_cost(cache_key):
 
 
 def save_cost_cache(cache_key, cached_base, slope_deg, dem, glacier_mask,
-                    nodata_mask, transform, bbox_l93, resolution, month,
+                    nodata_mask, transform, bbox_l93, resolution,
                     extra_meta=None):
     """Sauvegarde la base pre-calculee + metadata."""
     os.makedirs(COST_CACHE_DIR, exist_ok=True)
@@ -115,7 +115,6 @@ def save_cost_cache(cache_key, cached_base, slope_deg, dem, glacier_mask,
         meta = {
             "bbox_l93": bbox_l93,
             "resolution": resolution,
-            "month": month,
             "transform": [t.a, t.b, t.c, t.d, t.e, t.f],
             "shape": list(dem.shape),
             "created": time.time(),

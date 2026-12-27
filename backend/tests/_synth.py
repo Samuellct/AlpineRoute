@@ -61,7 +61,6 @@ def pipeline_patches(dem_path=None, **overrides):
         "get_trail_cost": {"return_value": None},
         "get_glacier_mask": {"return_value": None},
         "get_landcover_cost": {"return_value": None},
-        "get_radiation_cost": {"return_value": None},
         "list_zones": {"return_value": []},
         "compute_bbox": {"return_value": {"bbox_l93": BBOX_L93, "bbox_wgs84": BBOX_WGS84}},
         "wgs84_to_pixel": {"side_effect": fake_w2p()},

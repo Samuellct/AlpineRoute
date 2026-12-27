@@ -297,19 +297,6 @@ def test_glacier_merge_cuts_at_border():
     assert set(g["date"]) == {"2024-06-05", "2003-08-13"}
 
 
-def test_glacier_not_counted_twice():
-    from alpineroute.cost.surface import build_terrain_base
-    z = np.full((4, 4), 1000.0, np.float32)
-    flat = np.zeros_like(z)
-    gl = np.zeros((4, 4), bool)
-    gl[0] = True
-    snow = np.full((4, 4), 1.5, np.float32)
-    kw = dict(radiation_cost=np.ones_like(z))
-    with_lc, _ = build_terrain_base(z, flat, flat, flat, gl, landcover_cost=snow, **kw)
-    without, _ = build_terrain_base(z, flat, flat, flat, gl, **kw)
-    assert np.allclose(with_lc[0], without[0]) and np.allclose(with_lc[1:], without[1:] * 1.5)
-
-
 # ---- occupation du sol ----
 
 def test_landcover_compose_priorities():

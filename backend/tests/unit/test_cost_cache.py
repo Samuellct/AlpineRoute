@@ -37,31 +37,27 @@ def sample_data():
         "transform": Affine(1.0, 0, 950000, 0, -1.0, 6500000),
         "bbox_l93": {"xmin": 950000, "ymin": 6499880, "xmax": 950120, "ymax": 6500000},
         "resolution": 1.0,
-        "month": 7,
     }
 
 
 def _save(cache_dir, data, key=None):
     """Helper: save et retourne la cle."""
     if key is None:
-        key = cost_cache_key(data["bbox_l93"], data["resolution"], data["month"])
+        key = cost_cache_key(data["bbox_l93"], data["resolution"])
     save_cost_cache(
         key, data["cached_base"], data["slope_deg"], data["dem"],
         data["glacier_mask"], data["nodata_mask"], data["transform"],
-        data["bbox_l93"], data["resolution"], data["month"],
+        data["bbox_l93"], data["resolution"],
     )
     return key
 
 
 def test_cache_key_deterministic():
     bbox = {"xmin": 950000, "ymin": 6499000, "xmax": 951000, "ymax": 6500000}
-    k1 = cost_cache_key(bbox, 1.0, 7)
-    k2 = cost_cache_key(bbox, 1.0, 7)
-    assert k1 == k2
+    k1 = cost_cache_key(bbox, 1.0)
+    assert k1 == cost_cache_key(bbox, 1.0)
     assert len(k1) == 16
-    # mois different = cle differente
-    k3 = cost_cache_key(bbox, 1.0, 1)
-    assert k3 != k1
+    assert k1 != cost_cache_key(bbox, 2.0)
 
 
 def test_cache_miss(tmp_cache_dir):
@@ -98,7 +94,7 @@ def test_invalidate_by_bbox(tmp_cache_dir, sample_data):
     # entry 2 - zone differente (loin)
     data2 = dict(sample_data)
     data2["bbox_l93"] = {"xmin": 800000, "ymin": 6400000, "xmax": 800120, "ymax": 6400100}
-    key2 = cost_cache_key(data2["bbox_l93"], data2["resolution"], data2["month"])
+    key2 = cost_cache_key(data2["bbox_l93"], data2["resolution"])
     _save(tmp_cache_dir, data2, key=key2)
 
     # invalider seulement la zone 1
@@ -127,8 +123,8 @@ def test_cache_stats_populated(tmp_cache_dir, sample_data):
     _save(tmp_cache_dir, sample_data)
     # deuxieme entry
     data2 = dict(sample_data)
-    data2["month"] = 1
-    key2 = cost_cache_key(data2["bbox_l93"], data2["resolution"], data2["month"])
+    data2["resolution"] = 2.0
+    key2 = cost_cache_key(data2["bbox_l93"], data2["resolution"])
     _save(tmp_cache_dir, data2, key=key2)
 
     s = cache_stats()
@@ -136,68 +132,35 @@ def test_cache_stats_populated(tmp_cache_dir, sample_data):
     assert s["total_size_mb"] > 0
 
 
-# ---- cle complete (acclimatized + sources) ----
-
-def test_cache_key_acclimatized():
-    bbox = {"xmin": 950000, "ymin": 6499000, "xmax": 951000, "ymax": 6500000}
-    k_acc = cost_cache_key(bbox, 1.0, 7, acclimatized=True)
-    k_non = cost_cache_key(bbox, 1.0, 7, acclimatized=False)
-    assert k_acc != k_non
-
+# ---- cle complete ----
 
 def test_cache_key_change_with_sources():
     # une autre source de landcover = autre entree
     bbox = {"xmin": 950000, "ymin": 6499000, "xmax": 951000, "ymax": 6500000}
-    k1 = cost_cache_key(bbox, 1.0, 7, acclimatized=True)
+    k1 = cost_cache_key(bbox, 1.0)
     with patch("alpineroute.cost.cache.WORLDCOVER_URL_PATTERN", "https://ailleurs/{tile}.tif"):
-        k2 = cost_cache_key(bbox, 1.0, 7, acclimatized=True)
+        k2 = cost_cache_key(bbox, 1.0)
     assert k1 != k2
 
 
-# ---- exp A : le hit ne doit pas melanger acclimate / non acclimate ----
+# ---- un cache chaud redonne le meme cout ----
 
-def _run_cost(dem_path, acc, trail=None):
+@pytest.mark.real_cost_cache
+def test_hit_gives_the_same_cost(tmp_path, _no_cost_cache):
     from alpineroute import pipeline
-    from tests._synth import pipeline_patches, fake_req
-    over = {}
-    if trail is not None:
-        over["get_trail_cost"] = {"return_value": trail.copy()}
-    layers = {}
-    with pipeline_patches(dem_path, **over):
-        pipeline.run_pipeline(fake_req(acclimatized=acc), layers_out=layers)
-    return layers["cost"][0].copy()
-
-
-def _rel_err(a, b):
-    v = (b > 0) & (b != -9999)
-    return float(np.max(np.abs(a[v] - b[v]) / b[v]))
-
-
-@pytest.mark.real_cost_cache
-def test_hit_other_acclimatized_gives_truth(tmp_path, _no_cost_cache):
-    import shutil
-    from tests._synth import make_dem, write_tif
-    dem_path = write_tif(make_dem(), tmp_path / "dem.tif")
-
-    _run_cost(dem_path, True)                 # remplit le cache (acclimate)
-    got = _run_cost(dem_path, False)          # demande non acclimate
-    shutil.rmtree(_no_cost_cache)
-    truth = _run_cost(dem_path, False)        # verite, cache vide
-    assert _rel_err(got, truth) < 1e-6
-
-
-@pytest.mark.real_cost_cache
-def test_hit_trail_altitude_uses_acclimatized(tmp_path, _no_cost_cache):
-    # branche hit : l'altitude sur sentier doit suivre req.acclimatized
-    from tests._synth import make_dem, write_tif
+    from tests._synth import fake_req, make_dem, pipeline_patches, write_tif
     dem_path = write_tif(make_dem(), tmp_path / "dem.tif")
     trail = np.ones((50, 50), dtype=np.float32)
-    trail[:, 20:25] = 0.5
-
-    truth = _run_cost(dem_path, False, trail)     # miss
-    assert os.listdir(_no_cost_cache)             # cache ecrit
-    hit = _run_cost(dem_path, False, trail)       # hit
-    assert _rel_err(hit, truth) < 1e-6
+    trail[:, 20:25] = 0.85
+    got = []
+    # mois et acclimatation n'entrent plus dans le cout : meme entree
+    for kw in ({}, {"month": 1, "acclimatized": False}):
+        layers = {}
+        with pipeline_patches(dem_path, get_trail_cost={"return_value": trail.copy()}):
+            pipeline.run_pipeline(fake_req(**kw), layers_out=layers)
+        got.append(layers["cost"][0])
+    assert len([f for f in os.listdir(_no_cost_cache) if f.endswith(".npz")]) == 1
+    assert np.array_equal(*got)
 
 
 # ---- plafond en octets, eviction LRU ----
@@ -214,7 +177,6 @@ def _entry(seed, shape=(180, 180)):
         "transform": Affine(1.0, 0, 950000, 0, -1.0, 6500000),
         "bbox_l93": {"xmin": 950000 + seed * 1000, "ymin": 6499800, "xmax": 950200 + seed * 1000, "ymax": 6500000},
         "resolution": 1.0,
-        "month": 7,
     }
 
 

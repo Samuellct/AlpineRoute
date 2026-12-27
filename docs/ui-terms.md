@@ -143,7 +143,6 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | Analyse terrain | étape du calcul : pente, rugosité | oui |
 | Occupation du sol | étape du calcul : BD TOPO, ESA WorldCover | oui |
 | Détection glaciers | étape du calcul : BD TOPO, RGI 7.0 | oui |
-| Radiation solaire | étape du calcul : rayonnement direct du mois choisi | oui |
 | Sentiers OSM | étape du calcul : sentiers OpenStreetMap | oui |
 | Traces GPX | étape du calcul : traces GPX indexées | oui |
 | Zones utilisateur | étape du calcul : zones de danger tracées | oui |
@@ -151,7 +150,5 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | Réseau routier | étape du calcul : routage Valhalla | oui |
 | Terminé | étape du calcul | oui |
 | Taille du pixel MNT en metres. Plus petit = plus precis mais plus lent | infobulle d'aide, retrait prévu en V4 | oui |
-| Influence le calcul : ensoleillement, neige, conditions glaciaires | infobulle d'aide, retrait prévu en V4 | oui |
 | Nombre de variantes calculees par penalisation du chemin optimal | infobulle d'aide, retrait prévu en V4 | oui |
 | Prend en compte la direction de marche (montee/descente). Plus lent mais plus realiste | infobulle d'aide, retrait prévu en V4 | oui |
-| Reduit la penalite d'altitude au-dessus de 2500m si vous etes acclimatise | infobulle d'aide, retrait prévu en V4 | oui |

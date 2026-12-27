@@ -99,7 +99,7 @@ Calcul de route synchrone. Bloquant, renvoie le resultat directement.
   },
   "strategy": "hybrid",
   "valhalla_available": true,
-  "layers_used": ["dem", "worldcover", "glacier", "osm", "radiation"],
+  "layers_used": ["dem", "worldcover", "glacier", "osm"],
   "computation_time_s": 120.3,
   "saved_route_id": 42,
   "routes": [...],
@@ -170,7 +170,7 @@ curl -X POST http://localhost:8000/calculate-async \
 
 Stream SSE (Server-Sent Events) de la progression d'un calcul async.
 
-**Etapes** : `network` -> `gpx_graph` -> `bbox` -> `cache` -> `dem` -> `terrain` -> `worldcover` -> `glacier` -> `radiation` -> `osm` -> `cost` -> `zones` -> `pathfinding` -> `result`
+**Etapes** : `network` -> `gpx_graph` -> `bbox` -> `cache` -> `dem` -> `terrain` -> `worldcover` -> `glacier` -> `osm` -> `cost` -> `zones` -> `pathfinding` -> `result`
 
 En cas de cache hit, les etapes `dem` a `glacier` sont sautees (progression rapide).
 
@@ -562,8 +562,8 @@ Recharge l'index des traces GPX depuis `data/gpx/index.json` et synchronise la b
 | `end_lat` | float | requis | Latitude de l'arrivee |
 | `end_lon` | float | requis | Longitude de l'arrivee |
 | `resolution` | float | null | Maille du calcul en m (0.5, 1, 2, 5, 10). Vide : 5 m sur toute la zone puis 1 ou 2 m autour du tracé, selon la mémoire. Une valeur trop fine pour la zone renvoie `grid_too_large` |
-| `month` | int | 7 | Mois pour le facteur aspect/saison (1-12) |
-| `acclimatized` | bool | true | Si l'utilisateur est acclimaté |
+| `month` | int | 7 | Mois de la sortie (1-12), enregistré avec l'itinéraire, sans effet sur le tracé |
+| `acclimatized` | bool | true | Enregistré avec l'itinéraire, sans effet sur le tracé |
 | `n_alternatives` | int | 2 | Nombre de routes alternatives (0-5) |
 | `save` | bool | true | Sauvegarder automatiquement la route en DB |
 | `name` | string | null | Nom optionnel pour la route |

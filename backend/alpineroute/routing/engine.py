@@ -6,10 +6,7 @@ import math
 import numpy as np
 from numba import njit
 
-from alpineroute.config import (
-    GRADIENT_CLIP, STEEP_FULL_DEG, STEEP_MAX_MULTIPLIER, STEEP_ONSET_DEG,
-    TOBLER_OPTIMAL_GRADIENT,
-)
+from alpineroute.config import WALK_SLOPE, WALK_SLOPE_SQ
 
 
 def neighborhood(k):
@@ -22,18 +19,12 @@ def neighborhood(k):
 @njit(cache=True, nogil=True)
 def pace(g):
     """Allure relative (1 = plat) pour une pente de marche signee g = dz/dist."""
-    g = min(max(g, -GRADIENT_CLIP), GRADIENT_CLIP)
-    c = math.exp(3.5 * (abs(g + TOBLER_OPTIMAL_GRADIENT) - TOBLER_OPTIMAL_GRADIENT))
-    c = min(c, 600.0 * math.exp(-3.5 * TOBLER_OPTIMAL_GRADIENT))   # vitesse plancher 0,01 km/h
-    deg = math.degrees(math.atan(abs(g)))
-    if deg > STEEP_ONSET_DEG:
-        c *= 1.0 + (STEEP_MAX_MULTIPLIER - 1.0) * min(
-            (deg - STEEP_ONSET_DEG) / (STEEP_FULL_DEG - STEEP_ONSET_DEG), 1.0)
-    return c
+    t = math.degrees(math.atan(g))
+    return math.exp(WALK_SLOPE * t + WALK_SLOPE_SQ * t * t)
 
 
-# pas le moins cher possible, borne basse de A*
-MIN_PACE = math.exp(-3.5 * TOBLER_OPTIMAL_GRADIENT)
+# allure la plus rapide possible (legere descente), borne basse de A*
+MIN_PACE = math.exp(-WALK_SLOPE ** 2 / (4 * WALK_SLOPE_SQ))
 
 
 @njit(cache=True, nogil=True)
@@ -156,7 +147,7 @@ def _min_finite(a):
 
 
 def shortest_path(dem, mult, start_rc, end_rc, resolution, connectivity=8):
-    """A* de start a end. mult : cout par metre hors pente (inf = mur). -> (cout, chemin (n, 2)), chemin vide si murs."""
+    """A* de start a end. mult : s/m a plat (inf = mur). -> (secondes, chemin (n, 2)), chemin vide si murs."""
     z = np.ascontiguousarray(dem, dtype=np.float32)
     m = np.ascontiguousarray(mult, dtype=np.float32)
     for r, c in (start_rc, end_rc):    # le code compile ne verifie pas les indices

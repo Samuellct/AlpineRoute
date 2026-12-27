@@ -16,7 +16,6 @@ from alpineroute.config import (
     MAX_ROUTE_POINTS_API, NODATA_VALUE, DB_PATH, STREAM_CROSSING_PENALTY,
     SNAP_MAX_DISTANCE_M, GHOST_ROUTE_MIN_DISTANCE_KM, HYBRID_BBOX_MARGIN_M,
     VALHALLA_COVERAGE_BBOX,
-    GLACIER_COST_FLAT, GLACIER_COST_MODERATE, GLACIER_COST_STEEP, GLACIER_COST_VERY_STEEP,
 )
 from alpineroute.utils import (
     compute_bbox, load_dem, wgs84_to_pixel,
@@ -30,7 +29,6 @@ from alpineroute.dem.terrain import compute_slope_aspect, compute_roughness
 from alpineroute.cost.landcover import get_lake_mask, get_landcover_cost
 from alpineroute.cost.glacier import get_glacier_mask, load_glaciers
 from alpineroute.cost.surface import build_terrain_base, compose_cost
-from alpineroute.cost.radiation import get_radiation_cost
 from alpineroute.cost.trails import get_trail_cost
 from alpineroute.cost.barriers import get_barrier_masks
 from alpineroute.cost.zones import rasterize_user_zones
@@ -71,11 +69,10 @@ _STEP_WEIGHTS = {
     "terrain": 12,
     "worldcover": 5,
     "glacier": 5,
-    "radiation": 3,
     "osm": 5,
     "cost": 5,
     "zones": 2,
-    "pathfinding": 19,
+    "pathfinding": 22,
     "result": 6,
 }
 
@@ -183,7 +180,7 @@ class TerrainBundle:
     dem_info: dict
     dem_res: float
     slope: np.ndarray
-    base: np.ndarray        # facteurs hors pente et hors sentiers (= le cache)
+    base: np.ndarray        # s/m hors sentier (= le cache)
     nodata_mask: np.ndarray
     glacier_mask: Optional[np.ndarray]
     trail_cost: Optional[np.ndarray]
@@ -199,7 +196,7 @@ class TerrainBundle:
 class RasterPass:
     """Une grille prete pour le moteur."""
     terrain: TerrainBundle
-    cost: np.ndarray        # par metre, hors pente de marche ; inf = mur
+    cost: np.ndarray        # s/m a plat ; inf = mur
     start_rc: tuple
     end_rc: tuple
     resolution: float
@@ -329,7 +326,6 @@ def _reasons_text(reasons):
 _LAYER_LABELS = {
     "landcover": "occupation du sol",
     "glacier": "glaciers",
-    "radiation": "ensoleillement",
     "osm_trails": "sentiers OSM",
     "osm_barriers": "obstacles OSM",
     "segments": "segments enregistrés",
@@ -764,7 +760,7 @@ def _osm_layers(ctx, bbox_l93, transform, shape):
     req = ctx.req
     ctx.progress("osm", 0)
     trail_cost = _optional_layer("osm_trails", ctx.degraded, get_trail_cost,
-                                 bbox_l93, transform, shape, resolution=ctx.resolution)
+                                 bbox_l93, transform, shape)
     if trail_cost is None:
         logger.warning("ATTENTION: trail_cost=None, aucun sentier OSM ne sera utilise pour le pathfinding")
     ctx.progress("osm", 0.5)
@@ -802,10 +798,10 @@ def _osm_layers(ctx, bbox_l93, transform, shape):
 
 def _terrain_from_cache(ctx, cached, cache_key):
     meta = cached["metadata"]
-    logger.info("cost cache hit: key=%s, shape=%s, res=%.0fm, month=%d",
-                cache_key, meta.get("shape"), meta.get("resolution", 0), meta.get("month", 0))
+    logger.info("cost cache hit: key=%s, shape=%s, res=%.0fm",
+                cache_key, meta.get("shape"), meta.get("resolution", 0))
     # sauter les etapes deja dans le cache
-    for skip_step in ("dem", "terrain", "worldcover", "glacier", "radiation"):
+    for skip_step in ("dem", "terrain", "worldcover", "glacier"):
         ctx.progress(skip_step, 1.0)
     dem_info = {"source": meta.get("dem_source", "unknown"),
                 "native_res_m": meta.get("dem_native_res_m")}
@@ -836,16 +832,13 @@ def _glacier_layer(ctx, bbox_l93, transform, shape):
     mask = _optional_layer("glacier", ctx.degraded, get_glacier_mask, bbox_l93, transform, shape)
     if mask is not None:
         n_gl = int(mask.sum())
-        logger.info("glacier mask: %d px (%.1f%%), costs: flat=%.1f mod=%.1f "
-                    "steep=%.1f vsteep=%.1f", n_gl, 100 * n_gl / mask.size,
-                    GLACIER_COST_FLAT, GLACIER_COST_MODERATE,
-                    GLACIER_COST_STEEP, GLACIER_COST_VERY_STEEP)
+        logger.info("glacier mask: %d px (%.1f%%)", n_gl, 100 * n_gl / mask.size)
     ctx.progress("glacier", 1.0)
     return mask
 
 
 def _terrain_from_scratch(ctx, bbox_l93, bbox_wgs84, cache_key):
-    """Cache miss : MNT, derivees, landcover, glacier, radiation. Les couches OSM
+    """Cache miss : MNT, derivees, landcover, glacier. Les couches OSM
     sont chargees ici aussi car une couche en panne interdit l'ecriture du cache."""
     req = ctx.req
     logger.info("cost cache miss: key=%s, calcul complet", cache_key)
@@ -853,9 +846,9 @@ def _terrain_from_scratch(ctx, bbox_l93, bbox_wgs84, cache_key):
     dem, transform = relief["dem"], relief["transform"]
 
     ctx.progress("terrain", 0)
-    slope, aspect = relief["slope"], relief["aspect"]
+    slope = relief["slope"]
     if slope is None:
-        slope, aspect = compute_slope_aspect(dem, ctx.resolution)
+        slope, _ = compute_slope_aspect(dem, ctx.resolution)
     ctx.progress("terrain", 0.7)
     roughness = relief["roughness"]
     if roughness is None:
@@ -869,29 +862,17 @@ def _terrain_from_scratch(ctx, bbox_l93, bbox_wgs84, cache_key):
 
     glacier_mask = _glacier_layer(ctx, bbox_l93, transform, dem.shape)
 
-    # radiation solaire (remplace f_aspect si dispo)
-    ctx.progress("radiation", 0)
-    radiation_cost = _optional_layer("radiation", ctx.degraded, get_radiation_cost,
-                                     dem, slope, aspect, ctx.resolution,
-                                     bbox_l93, bbox_wgs84, req.month)
-    logger.info("radiation: %s", "modele physique actif" if radiation_cost is not None
-                else "fallback sur f_aspect cosinus")
-    ctx.progress("radiation", 1.0)
-
     osm = _osm_layers(ctx, bbox_l93, transform, dem.shape)
 
     ctx.progress("cost", 0)
-    base, nodata_mask = build_terrain_base(dem, slope, aspect, roughness, glacier_mask,
-                                           month=req.month, acclimatized=req.acclimatized,
-                                           landcover_cost=landcover, radiation_cost=radiation_cost)
+    base, nodata_mask = build_terrain_base(slope, roughness, glacier_mask, landcover)
     # pas de cache si une couche manque (sinon la panne reste figee 90 j)
     if ctx.degraded:
         logger.warning("cost cache non ecrit, couches degradees: %s", ctx.degraded)
     else:
         save_cost_cache(cache_key, base, slope, dem, glacier_mask,
-                        nodata_mask, transform, bbox_l93, ctx.resolution, req.month,
-                        extra_meta={"acclimatized": bool(req.acclimatized),
-                                    "dem_source": dem_info["source"],
+                        nodata_mask, transform, bbox_l93, ctx.resolution,
+                        extra_meta={"dem_source": dem_info["source"],
                                     "dem_native_res_m": dem_info["native_res_m"]})
     layers = dict(dem=dem, transform=transform, dem_info=dem_info, slope=slope, base=base,
                   nodata_mask=nodata_mask, glacier_mask=glacier_mask)
@@ -902,7 +883,7 @@ def build_terrain(ctx, bbox_l93, bbox_wgs84):
     """Etage 2 : MNT et couches, depuis le cache de cout si possible. -> TerrainBundle"""
     req = ctx.req
     ctx.progress("cache", 0)
-    cache_key = cost_cache_key(bbox_l93, ctx.resolution, req.month, req.acclimatized)
+    cache_key = cost_cache_key(bbox_l93, ctx.resolution)
     cached = get_cached_cost(cache_key)
     ctx.progress("cache", 1.0)
 
@@ -960,9 +941,7 @@ def _apply_zones(ctx, cost, transform):
 def build_cost(ctx, terrain):
     """Etage 3 : une seule composition du cout (hit et miss), obstacles, zones. -> grille, inf = mur"""
     req = ctx.req
-    _, cost = compose_cost(terrain.base, terrain.slope, terrain.dem, terrain.nodata_mask,
-                           acclimatized=req.acclimatized, trail_cost=terrain.trail_cost,
-                           anisotropic=True)
+    cost = compose_cost(terrain.base, terrain.slope, terrain.nodata_mask, terrain.trail_cost)
     if terrain.barrier_masks is not None:
         _apply_barriers(cost, terrain.barrier_masks)
     ctx.progress("cost", 1.0)
@@ -1016,6 +995,10 @@ def _finer(window, origin, size, ratio):
     return slice(a, b), np.clip(idx, 0, window.stop - window.start - 1)
 
 
+# la grille grossiere reste en memoire pendant la passe fine : MNT, sentiers, masques
+COARSE_BYTES_PER_PX = 12
+
+
 def _refine(ctx, coarse, paths, start, end):
     """Refait chaque trace a maille fine dans un couloir autour du trace grossier.
     -> (RasterPass, chemins), None si rien ne passe ou ne tient en memoire."""
@@ -1030,7 +1013,7 @@ def _refine(ctx, coarse, paths, start, end):
         r0, c0 = r0 // 2 * 2, c0 // 2 * 2
         r1, c1 = min(-(-r1 // 2) * 2, shape[0]), min(-(-c1 // 2) * 2, shape[1])
         bboxes = window_bboxes(np.s_[r0:r1, c0:c1], coarse.terrain.transform)
-        res = fine_resolution(bboxes["bbox_l93"])
+        res = fine_resolution(bboxes["bbox_l93"], held_mb=COARSE_BYTES_PER_PX * shape[0] * shape[1] / 1e6)
         if res is None:
             return None
         fine = raster_pass(ctx, bboxes, res, start, end)

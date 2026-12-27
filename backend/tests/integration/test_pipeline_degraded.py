@@ -85,16 +85,6 @@ def test_barriers_down_warns(dem_path, _no_cost_cache):
 
 
 @pytest.mark.real_cost_cache
-def test_radiation_down_warns(dem_path, _no_cost_cache):
-    with pipeline_patches(dem_path, get_radiation_cost=None), \
-         patch("alpineroute.cost.radiation.load_horizon_cache",
-               side_effect=OSError("disque plein")):
-        r = pipeline.run_pipeline(fake_req())
-    assert "radiation" in r["degraded_layers"]
-    assert _cache_files(_no_cost_cache) == []
-
-
-@pytest.mark.real_cost_cache
 def test_glacier_data_missing_is_degraded(dem_path, _no_cost_cache):
     with pipeline_patches(dem_path, get_glacier_mask=None), \
          patch("alpineroute.cost.glacier.find_rgi_shapefiles", return_value=[]):

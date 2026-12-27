@@ -18,7 +18,7 @@ import numpy as np
 sys.path.insert(0, ".")
 
 from alpineroute.dem.terrain import compute_slope_aspect, compute_roughness
-from alpineroute.cost.surface import build_base_cost
+from alpineroute.cost.surface import build_terrain_base, compose_cost
 from alpineroute.routing.engine import warm_up
 from alpineroute.routing.pathfinding import run_pathfinding
 
@@ -53,19 +53,20 @@ def make_chamonix_dem(size, seed=123):
 
 def bench_terrain(dem, resolution=1.0):
     t0 = time.time()
-    slope, aspect = compute_slope_aspect(dem, resolution)
+    slope, _ = compute_slope_aspect(dem, resolution)
     dt_slope = time.time() - t0
 
     t0 = time.time()
     roughness = compute_roughness(dem, resolution)
     dt_rough = time.time() - t0
 
-    return slope, aspect, roughness, dt_slope + dt_rough
+    return slope, roughness, dt_slope + dt_rough
 
 
-def bench_cost(dem, slope, aspect, roughness):
+def bench_cost(slope, roughness):
     t0 = time.time()
-    cost, _ = build_base_cost(dem, slope, aspect, roughness, glacier_mask=None)
+    base, nodata = build_terrain_base(slope, roughness)
+    cost = compose_cost(base, slope, nodata)
     return cost, time.time() - t0
 
 
@@ -78,8 +79,8 @@ def bench_pathfinding(dem, cost, resolution=1.0):
 def run_bench(size, dem_func=make_synthetic_dem):
     tracemalloc.start()
     dem = dem_func(size)
-    slope, aspect, roughness, dt_terrain = bench_terrain(dem)
-    cost, dt_cost = bench_cost(dem, slope, aspect, roughness)
+    slope, roughness, dt_terrain = bench_terrain(dem)
+    cost, dt_cost = bench_cost(slope, roughness)
     n_pts, dt_path = bench_pathfinding(dem, cost)
     _, peak = tracemalloc.get_traced_memory()
     tracemalloc.stop()
