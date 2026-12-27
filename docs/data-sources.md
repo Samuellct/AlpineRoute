@@ -13,12 +13,14 @@ edition/
     ├── osm/             # trails.fgb, barriers.fgb, via_ferrata_ids.json
     ├── mnt/             # 1001-6544_dem.tif, _slope.tif, _aspect.tif (tuiles de 1 km, 1 m)
     ├── glaciers/        # glaciers.fgb
-    └── landcover/       # landcover.tif (2 m)
+    ├── landcover/       # landcover.tif (2 m)
+    └── horizon/         # horizon.tif (10 m, 36 directions)
 ```
 
 | bloc | emprise | si on en sort |
 |---|---|---|
 | `mnt`, `landcover` | Mont-Blanc français, rectangle Lambert-93 de 31 x 34 km (728 dalles Lidar) | MNT de l'IGN à la requête, WorldCover en ligne |
+| `horizon` | même rectangle ; relief jusqu'à 20 km autour, Copernicus 30 m au-delà du Lidar | pas de bande d'ensoleillement |
 | `osm` | Alpes françaises et bordure (5,3 à 8,0 E, 43,6 à 46,6 N) | calcul sans sentiers ni obstacles, avec avertissement |
 | `glaciers` | arc alpin | shapefiles RGI de `data/rgi/` |
 

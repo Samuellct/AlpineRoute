@@ -1,5 +1,11 @@
 # Fonction de coût
 
+Chaque valeur citée ici est relue dans `config.py` par `backend/scripts/check_cost_doc.py`, lancé par la CI. La colonne « origine » dit d'où elle vient :
+
+- **publié** : repris tel quel d'une source, voir les références ;
+- **mesuré** : calé sur des traces réelles horodatées du massif, intervalles dans `backend/bench/results/calibration.json` ;
+- **choix** : décision d'auteur, sans source ni mesure qui la fixe.
+
 ## Modèle
 
 Le coût d'un pas est un temps de marche, en secondes :
@@ -10,95 +16,158 @@ $$t = d \cdot a(\theta) \cdot c$$
 - $a(\theta)$ : allure relative pour la pente de marche $\theta$, signée dans le sens du déplacement (1 à plat)
 - $c$ : allure à plat des cellules traversées (s/m), la surface de coût
 
-Monter, descendre et traverser un même versant n'ont donc pas le même coût, et les lacets apparaissent d'eux-mêmes. Un obstacle a un coût infini.
+Monter, descendre et traverser un même versant n'ont donc pas le même coût. Un obstacle a un coût infini. Le mois, l'ensoleillement et l'altitude n'entrent pas dans ce coût.
 
 Source : `backend/alpineroute/cost/surface.py` (surface), `backend/alpineroute/routing/engine.py` (pente de marche)
 
 ## Allure
 
-Modèle de Wood et al. (2023), pentes en degrés :
+Modèle de Wood et al. (2023), tableau 2, pentes en degrés :
 
 $$v = \exp(1{,}58 - k\varphi - 0{,}00965\,\theta - 0{,}00187\,\theta^2) \quad \text{(km/h)}$$
 
-$\varphi$ est la pente du versant, qui ralentit même en traversée : $k$ = 0,00731 hors sentier, 0,00389 sur sentier. Elle se calcule sur le MNT lissé à 2 m (`SLOPE_SMOOTH_M`) : à 1 m brut, chaque bloc devient une paroi.
+$\varphi$ est la pente du versant, qui ralentit même en traversée. Elle se calcule sur le MNT lissé : à 1 m brut, chaque bloc devient une paroi.
 
-Au-delà de 20° de pente de marche, l'allure est plafonnée à 600 m/h de vitesse verticale : le modèle s'effondre (cinq fois trop lent à 40°) alors que les traces du massif gardent 600 à 830 m/h, en montée comme en descente. Peu de tronçons (une dizaine par classe au-delà de 30°).
+L'article donne d'autres coefficients de $\theta$ sur chemin et sur route. Ceux du hors-chemin servent partout ici (choix) : le reste du modèle est calé avec eux.
 
-Sur les traces horodatées du massif, le rapport médian entre durée réelle et durée du modèle est de 0,99 sur sentier (0,85 avec Tobler).
+Au-delà d'une certaine pente de marche, la formule s'effondre (cinq fois trop lente à 40°) alors que la vitesse verticale réelle se maintient. Elle est donc plafonnée à une vitesse verticale constante, plus rapide en descente.
 
-La durée affichée d'un itinéraire reste calculée avec Tobler (1993).
+| paramètre | valeur | unité | origine |
+|---|---|---|---|
+| `FLAT_SPEED_KMH` | 4,85 | km/h à plat, exp(1,58) | publié |
+| `WALK_SLOPE` | 0,00965 | par degré | publié |
+| `WALK_SLOPE_SQ` | 0,00187 | par degré² | publié |
+| `HILLSLOPE_OFF_TRAIL` | 0,00731 | par degré de versant, hors sentier | publié |
+| `HILLSLOPE_ON_TRAIL` | 0,00389 | par degré de versant, sur sentier | publié |
+| `SLOPE_SMOOTH_M` | 2 | m, lissage du MNT avant la pente | choix |
+| `STEEP_WALK_DEG` | 20 | degrés, début du plafond | choix |
+| `VERTICAL_SPEED_UP_MH` | 600 | m/h en montée raide | mesuré, 542 à 701 |
+| `VERTICAL_SPEED_DOWN_MH` | 750 | m/h en descente raide | mesuré, 671 à 795 |
 
 ## Rugosité
 
 $$f = 1 + 1{,}5 \cdot r$$
 
-$r$ est la moyenne de $|z - \bar{z}|$ sur un disque de 2 m de rayon ($\bar{z}$ étant la moyenne du même disque), en mètres. Elle est nulle sur un versant lisse, quelle que soit sa pente. Elle se calcule à 1 m puis se moyenne à la maille du calcul.
+$r$ est la moyenne de $|z - \bar{z}|$ sur un disque ($\bar{z}$ étant la moyenne du même disque), en mètres. Elle est nulle sur un versant lisse, quelle que soit sa pente. Elle se calcule à 1 m puis se moyenne à la maille du calcul.
 
-La forme vient de STRIDE (Campbell et al. 2024), dont le coefficient publié est 16,5. Sur 457 tronçons réels hors sentier du massif, l'ajustement donne 1,5 (0 à 9 selon les traces retenues) et 16,5 double l'erreur.
+La forme vient de STRIDE (Campbell et al. 2024), dont le coefficient publié est 16,5. Les traces réelles hors sentier n'en montrent pas autant : leur intervalle va de 0 à 3,2.
 
-## Préférences bornées
+| paramètre | valeur | unité | origine |
+|---|---|---|---|
+| `ROUGHNESS_RADIUS_M` | 2 | m, rayon du disque | publié |
+| `ROUGHNESS_PER_M` | 1,5 | par mètre de rugosité | mesuré, 0 à 3,2 |
 
-Choix d'auteur, pas des mesures. Aucune ne dépasse un facteur 2.
+## Sol, glacier, ruisseaux
 
-| Terrain | Facteur |
-|---------|---------|
-| Herbe, minéral | 1 |
-| Lande, forêt ouverte | 1,6 |
-| Forêt fermée, bâti | 2 |
-| Glacier (profil qui l'autorise) | 2, sans effet du sol |
-| Ruisseau hors pont | 2 |
+Facteurs appliqués hors sentier. Aucun ne dépasse 2.
 
-Source : `LANDCOVER_MULTIPLIERS`, `GLACIER_AVOIDANCE`, `STREAM_CROSSING_PENALTY` dans `config.py`
+| paramètre | valeur | unité | origine |
+|---|---|---|---|
+| `LANDCOVER_MULTIPLIERS.grass` | 1 | facteur | mesuré, 0,85 à 1,12 |
+| `LANDCOVER_MULTIPLIERS.mineral` | 1 | facteur | choix : la rugosité compte déjà le caillou |
+| `LANDCOVER_MULTIPLIERS.shrub` | 1 | facteur | mesuré, 0,64 à 1,05 |
+| `LANDCOVER_MULTIPLIERS.open_forest` | 1 | facteur | choix, une seule trace |
+| `LANDCOVER_MULTIPLIERS.forest` | 1 | facteur | choix, la mesure donne moins de 1 |
+| `LANDCOVER_MULTIPLIERS.building` | 2 | facteur | choix |
+| `GLACIER_AVOIDANCE` | 2 | facteur, sans effet du sol | choix |
+| `STREAM_CROSSING_PENALTY` | 2 | facteur, ruisseau hors pont | choix |
+
+En forêt, les traces hors sentier vont plus vite que dans l'herbe : elles suivent sans doute des sentiers absents d'OSM. Un sous-bois dense peut donc être plus lent que prévu.
+
+Sur glacier, les traces avancent à l'allure normale du modèle. Le facteur 2 est une préférence de sécurité : un passage hors glacier est pris tant qu'il n'est pas deux fois plus long en temps.
 
 ## Sentiers OSM
 
-Sur un sentier connu, seules comptent la pente et la classe : ni rugosité, ni sol, ni glacier. Le facteur est `TRAIL_PREFERENCE` (0,85) divisé par la vitesse relative de la classe.
+Sur un sentier connu, seules comptent la pente et la classe : ni rugosité, ni sol, ni glacier. Le facteur est la préférence divisée par la vitesse de la classe, borné pour qu'un sentier garde toujours un avantage.
 
-| Classe | Vitesse relative | Largeur |
-|--------|------------------|---------|
-| Route, piste, sentier jusqu'à T2 ou sans cotation | 1 | 3 m de part et d'autre |
-| T3 | 0,97 | 3 m |
-| T4 | 0,95 | 5 m |
-| T5 | 0,92 | 5 m |
-| T6 | 0,9 | 5 m |
+| paramètre | valeur | unité | origine |
+|---|---|---|---|
+| `TRAIL_PREFERENCE` | 0,85 | facteur | choix, vérifié au banc |
+| `TRAIL_COST_RANGE` | 0,5 ; 0,95 | bornes du facteur | choix |
+| `TRAIL_SPEED.trail_t1t2` | 1 | vitesse relative, référence | choix |
+| `TRAIL_SPEED.trail_default` | 0,96 | sans cotation | mesuré, 0,92 à 0,99 |
+| `TRAIL_SPEED.trail_t3` | 0,87 | vitesse relative | mesuré, 0,81 à 0,90 |
+| `TRAIL_SPEED.trail_t4` | 0,75 | vitesse relative | mesuré, 0,61 à 0,82 |
+| `TRAIL_SPEED.trail_t5` | 0,75 | vitesse relative | mesuré avec T4 |
+| `TRAIL_SPEED.trail_t6` | 0,75 | vitesse relative | mesuré avec T4 |
+| `TRAIL_BUFFER_M.trail` | 3 | m de part et d'autre, jusqu'à T3 | choix |
+| `TRAIL_BUFFER_M.alpine` | 5 | m de part et d'autre, T4 à T6 | choix |
 
-Les vitesses par classe sont provisoires. Les segments enregistrés suivent la même borne (`TRAIL_COST_RANGE`).
+Les segments enregistrés suivent la même borne.
 
 ## Pentes fermées par le profil
 
-Hors sentier, une pente au-delà de la limite du profil est un mur. Un sentier connu reste ouvert, ainsi que 30 m autour du départ et de l'arrivée. Ces valeurs sont des choix d'auteur.
+Hors sentier, une pente au-delà de la limite du profil est un mur. Un sentier connu reste ouvert, ainsi que les abords du départ et de l'arrivée.
 
-| Profil | Libre jusqu'à | Passages courts jusqu'à |
-|--------|---------------|-------------------------|
-| Randonnée, T1 à T3 | 30° | aucun |
-| Randonnée, T4 | 40° | aucun |
-| Randonnée, T5 et T6 | 45° | aucun |
-| Randonnée avec escalade | 45° | 60° |
-| Alpinisme | 55° | 75° |
+| paramètre | valeur | unité | origine |
+|---|---|---|---|
+| `SLOPE_LIMIT_DEG.3` | 30 | degrés, randonnée T1 à T3 | choix |
+| `SLOPE_LIMIT_DEG.4` | 40 | degrés, randonnée T4 | choix |
+| `SLOPE_LIMIT_DEG.6` | 45 | degrés, randonnée T5 et T6 | choix |
+| `STEEP_DEG` | 45 | degrés, passage signalé, et limite libre avec escalade | choix |
+| `CLIMB_LIMIT_DEG` | 60 | degrés, ressauts en randonnée avec escalade | choix |
+| `ALPINE_FREE_DEG` | 55 | degrés, libre en alpinisme | choix |
+| `ALPINE_LIMIT_DEG` | 75 | degrés, ressauts en alpinisme | choix |
+| `CLIMB_STEP_M` | 40 | m, épaisseur maximale d'un ressaut | choix |
+| `ENDPOINT_CLEAR_M` | 30 | m ouverts autour du départ et de l'arrivée | choix |
 
-Un passage est court si la zone raide fait au plus 40 m d'épaisseur ; le tracé peut y rester plus longtemps s'il la longe. Au-delà de 45°, chaque passage est listé dans `steep_passages` (position, longueur, pente maximale, sur sentier ou non) et signalé.
+Le tracé peut rester plus de 40 m dans un ressaut s'il le longe. Chaque passage signalé est listé dans `steep_passages` (position, longueur, pente maximale, sur sentier ou non).
 
-Si rien ne passe dans le profil, la réponse a le statut `out_of_profile` : pas d'itinéraire principal, les tracés calculés avec les limites de l'alpinisme et glacier ouvert sont rendus en alternatives, avec `out_of_profile`.
+Si rien ne passe dans le profil, la réponse a le statut `out_of_profile` : pas d'itinéraire principal, les tracés calculés avec les limites de l'alpinisme et glacier ouvert sont rendus en alternatives.
 
 Source : `backend/alpineroute/cost/steep.py`
 
-## Barrières OSM
+## Barrières
 
-Les barrières sont des zones infranchissables ou pénalisées, lues dans l'édition de données (OSM, et BD TOPO pour les lacs).
+Lues dans l'édition de données (OSM, et BD TOPO pour les lacs). Rivières, autoroutes, falaises et lacs sont infranchissables, sauf là où passe un sentier connu ou un pont.
 
-- **Rivières** : buffer 5 m, infranchissables. Les ponts et les sentiers qui les traversent creent des ouvertures.
-- **Ruisseaux** : buffer 2 m, penalite x2
-- **Autoroutes et voies rapides** : infranchissables.
-- **Falaises** (`natural=cliff`) et **lacs** : infranchissables, sauf là où passe un sentier connu.
+| paramètre | valeur | unité | origine |
+|---|---|---|---|
+| `RIVER_BUFFER_M` | 5 | m de part et d'autre | choix |
+| `STREAM_BUFFER_M` | 2 | m de part et d'autre | choix |
+| `CLIFF_BUFFER_M` | 2 | m de part et d'autre | choix |
+| `MOTORWAY_BUFFER_M` | 5 | m de part et d'autre | choix |
+
+## Ce qui est affiché sans entrer dans le coût
+
+### Dénivelé
+
+Le D+ se lit sur le MNT Lidar le long du tracé, avec un seuil : une variation plus petite est du bruit de relief, qui gonflerait la somme de moitié.
+
+### Durée
+
+La durée de marche reprend les vitesses ci-dessus, sans aucune préférence (ni `TRAIL_PREFERENCE`, ni `GLACIER_AVOIDANCE`), par tronçons de 50 m. La durée affichée est la durée écoulée, pauses comprises : la durée de marche multipliée par ce que montrent les traces horodatées, selon l'activité.
+
+| paramètre | valeur | unité | origine |
+|---|---|---|---|
+| `DPLUS_THRESHOLD_M` | 5 | m, seuil du dénivelé | mesuré |
+| `DURATION_FACTORS.hiking` | 1,05 ; 1,2 ; 1,6 ; 2 | P25, médiane, P75, P90 | mesuré |
+| `DURATION_FACTORS.alpinism` | 1,45 ; 1,8 ; 2,2 ; 3,5 | P25, médiane, P75, P90 | mesuré |
+| `HYPOXIA_PER_KM` | 0,063 | par 1 000 m, sans acclimatation | publié pour l'effort maximal, choix pour la durée |
+| `HYPOXIA_ABOVE_M` | 2500 | m, altitude de départ | choix |
+
+La fourchette va de P25 à P75. P90 donne la durée prudente et l'heure limite de départ (coucher du soleil moins P90) ; il est arrondi au-dessus.
+
+Sur les 26 couples horodatés du jeu de référence, 50 % des durées réelles tombent dans la fourchette et 92 % sous P90. Pour une trace laissée hors du calage : 46 % et 88 %.
+
+### Ensoleillement
+
+Pour chaque tronçon de 100 m, l'heure de passage (médiane) et la part du rayonnement direct reçue par le versant le 15 du mois choisi, ombre du relief comprise. L'horizon est préparé dans l'édition de données, dans 36 directions et jusqu'à 20 km.
+
+Le rayonnement diffus et le rayonnement réfléchi sont écartés : ils dépendent des nuages et de la neige du jour. Une zone « à l'ombre » n'est donc pas noire en réalité.
+
+Source : `backend/alpineroute/routing/summary.py`, `backend/alpineroute/cost/radiation.py`
 
 ## Limites
 
 - **Pas de détection de crevasses** : le masque donne les contours glaciaires mais pas la structure interne.
-- **Ensoleillement et altitude** : ils n'entrent pas dans le choix du tracé.
-- **Calibration** : peu de traces hors sentier (19), aucune sur névé.
+- **Calage** : 26 traces, 22 avec du hors sentier, aucune sur névé. Il en faudrait 25 à 48 par type de terrain pour un réglage à 10 % près.
+- **Marcheurs** : les traces viennent de gens qui publient leurs sorties, sans doute plus rapides que la moyenne.
+- **Alpinisme** : le tracé calculé passe moins souvent hors sentier que les vraies courses.
 
 ## Références
 
-- Wood A. et al. (2023), PLOS ONE 18:e0295848
-- Campbell M.J. et al. (2024), Scientific Reports 14:21393
-- Tobler W. (1993), NCGIA Technical Report 93-1
+- Wood A., Mackaness W., Simpson T.I., Armstrong J.D. (2023), Improved prediction of hiking speeds using a data driven approach, PLOS ONE 18(12):e0295848, [doi:10.1371/journal.pone.0295848](https://doi.org/10.1371/journal.pone.0295848)
+- Campbell M.J., Cutler S.L., Dennison P.E. (2024), A singular, broadly-applicable model for estimating on- and off-path walking travel rates using airborne lidar data, Scientific Reports 14:21393, [doi:10.1038/s41598-024-71359-6](https://doi.org/10.1038/s41598-024-71359-6)
+- Wehrlin J.P., Hallén J. (2006), Linear decrease in VO2max and performance with increasing altitude in endurance athletes, European Journal of Applied Physiology 96:404-412, [doi:10.1007/s00421-005-0081-9](https://doi.org/10.1007/s00421-005-0081-9)
+- Tobler W. (1993), Three presentations on geographical analysis and modeling, NCGIA Technical Report 93-1 (ancienne durée `time_tobler_h`, gardée dans l'API)

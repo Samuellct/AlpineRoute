@@ -26,6 +26,9 @@ jobs:
           environment-file: environment.yml
           cache-environment: true
 
+      - name: Doc du cout contre config.py
+        run: python backend/scripts/check_cost_doc.py
+
       - name: Run tests
         run: |
           cd backend

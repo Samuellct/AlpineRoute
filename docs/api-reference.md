@@ -109,6 +109,23 @@ Calcul de route synchrone. Bloquant, renvoie le resultat directement.
 
 Les champs `routes`, `n_routes` ne sont présents que si `n_alternatives > 0`.
 
+Chaque itinéraire porte aussi, quand le calcul le permet :
+
+```json
+"duration": {"activity": "hiking", "moving_h": 4.0, "p25_h": 4.2, "p50_h": 4.8, "p75_h": 6.4, "p90_h": 8.0},
+"daylight": {"month": 7, "sunrise_h": 5.95, "sunset_h": 21.35},
+"sun": {"slot_h": 0.5, "segments": [{"from_km": 0.0, "to_km": 0.1, "at": 0.012, "sun": [0.0, "..."]}]}
+```
+
+- `duration` : heures écoulées, pauses comprises (`moving_h` : marche seule). L'activité vient de `profile.activity`,
+  et `acclimatized: false` allonge `p75_h` et `p90_h` en altitude.
+- `daylight` : lever et coucher en heure locale, horizon dégagé, le 15 du mois demandé.
+- `sun` : par tronçon de 100 m, `at` est la part de la durée écoulée à mi-tronçon, et `sun` l'ensoleillement direct
+  (0 à 1) par demi-heure locale depuis minuit, 48 valeurs. `null` hors de l'édition de données.
+
+`time_tobler_h` reste pour les anciens clients : durée de marche seule, sans pause, à ne pas afficher comme durée de sortie.
+`dplus_m` et `dminus_m` ignorent les variations de moins de 5 m.
+
 `decision` dit quelle branche a été prise et pourquoi : `branch` (`network`, `raster`, `hybrid`, `hybrid_bridge`,
 `gpx_hybrid`, `gpx_trail_hybrid`, `out_of_profile`), `reason` (dernier repli, `direct` sans repli) et `fallbacks`,
 la liste des replis dans l'ordre (`from`, `to`, `reason`). Raisons : `valhalla_down`, `valhalla_error`,
@@ -562,8 +579,8 @@ Recharge l'index des traces GPX depuis `data/gpx/index.json` et synchronise la b
 | `end_lat` | float | requis | Latitude de l'arrivee |
 | `end_lon` | float | requis | Longitude de l'arrivee |
 | `resolution` | float | null | Maille du calcul en m (0.5, 1, 2, 5, 10). Vide : 5 m sur toute la zone puis 1 ou 2 m autour du tracé, selon la mémoire. Une valeur trop fine pour la zone renvoie `grid_too_large` |
-| `month` | int | 7 | Mois de la sortie (1-12), enregistré avec l'itinéraire, sans effet sur le tracé |
-| `acclimatized` | bool | true | Enregistré avec l'itinéraire, sans effet sur le tracé |
+| `month` | int | 7 | Mois de la sortie (1-12), fixe la course du soleil, sans effet sur le tracé |
+| `acclimatized` | bool | true | Faux : `p75_h` et `p90_h` allongés au-dessus de 2 500 m ; sans effet sur le tracé |
 | `n_alternatives` | int | 2 | Nombre de routes alternatives (0-5) |
 | `save` | bool | true | Sauvegarder automatiquement la route en DB |
 | `name` | string | null | Nom optionnel pour la route |

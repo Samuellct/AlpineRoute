@@ -101,7 +101,7 @@ Structure du dossier data apres un premier calcul :
 data/
 ├── cache/
 │   ├── dem/          # tuiles lidar MNT IGN (.tif)
-│   ├── cost/         # surfaces de coût pré-calculées (.npz)
+│   └── cost/         # surfaces de coût pré-calculées (.npz)
 ├── derived/          # grilles calculées (pente, rugosite...)
 ├── gpx/              # traces alpinisme (index.json + fichiers GPX)
 ├── rgi/              # contours glaciaires

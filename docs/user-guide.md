@@ -66,9 +66,10 @@ L'onglet "Historique" dans le panneau lateral liste les routes calculées préc�
 | Paramètre | Valeurs | Effet |
 |-----------|---------|-------|
 | Randonnée / Alpinisme | - | Fixe les pentes acceptées hors sentier et garde un profil par activité. En alpinisme, le calcul passe jusqu'à 55°, et par des passages courts jusqu'à 75°. |
-| Mois | Janvier - Décembre | Enregistré avec l'itinéraire, sans effet sur le tracé pour l'instant. |
+| Mois | Janvier - Décembre | Fixe la course du soleil : ensoleillement et heure limite de départ. Sans effet sur le tracé. |
+| Heure de départ | 8 h en randonnée, 5 h en alpinisme par défaut | Décale les heures de passage et l'ensoleillement, sans relancer le calcul. |
 | Routes alternatives | 0-5 (2 par défaut) | Nombre de traces supplémentaires calculées via la méthode de pénalité. |
-| Acclimatation altitude | oui/non | Enregistré avec l'itinéraire, sans effet sur le tracé pour l'instant. |
+| Acclimatation altitude | oui/non | Sans acclimatation, les durées hautes s'allongent au-dessus de 2 500 m. Sans effet sur le tracé. |
 | Terrain 3D | on/off | Active la vue en relief sur la carte. |
 
 ## Calques
@@ -80,6 +81,12 @@ Les calques sont accessibles depuis le sélecteur en bas à droite de la carte :
 - **Cout** : heatmap de la surface de cout du chemin (vert = facile, rouge = difficile). Disponible uniquement après un calcul de trace.
 - **Traces alpinisme** : courses indexées depuis les fichiers GPX, colorées par cotation. Tooltip au survol.
 - **Segments terrain** : connexions locales (échelles, passages glaciers, etc.) en pointillé jaune.
+
+## Durée et ensoleillement
+
+La durée compte les pauses. C'est une fourchette : la moitié des sorties réelles tombe dedans. La durée prudente est celle que neuf sorties sur dix ne dépassent pas ; elle sert à calculer l'heure de départ au plus tard, pour arriver avant le coucher du soleil. Cette heure passe en orange quand le départ choisi est plus tardif. Les bornes viennent de 26 traces du massif du Mont-Blanc, avec leurs habitudes.
+
+Sous le profil altimétrique, une bande montre le soleil direct à l'heure de passage : jaune vif de face, sourd en lumière rasante, gris à l'ombre du relief, presque noir la nuit. Elle n'existe que dans le Mont-Blanc français.
 
 ## Passages raides
 
