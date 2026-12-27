@@ -39,7 +39,7 @@ export default function RouteStats() {
         {nRoutes > 1 && (
           <span className="ml-2 normal-case text-gray-500">
             Route {state.selectedRouteIndex + 1}/{nRoutes}
-            {state.selectedRouteIndex === 0 ? ' (optimale)' : ''}
+            {p.is_optimal && !p.out_of_profile?.length ? ' (optimale)' : ''}
           </span>
         )}
       </h3>

@@ -131,7 +131,7 @@ class TestPipelineIntegration:
 
         assert result["status"] == "ok"
         assert result["route"] is not None
-        assert "warnings" not in result or len(result.get("warnings", [])) == 0
+        assert "isotropic_mode" not in [w["code"] for w in result.get("warnings", [])]
 
     @patch("alpineroute.pipeline.valhalla_available", return_value=False)
     @patch("alpineroute.pipeline.get_barrier_masks")

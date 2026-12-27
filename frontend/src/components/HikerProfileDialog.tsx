@@ -1,7 +1,7 @@
 // profil du marcheur, demande avant le 1er calcul puis modifiable
 import { useState } from 'react'
 import { useApp, saveHikerProfile } from '../context'
-import { DEFAULT_HIKER_PROFILE } from '../types'
+import { DEFAULT_PROFILES } from '../types'
 import type { HikerProfile } from '../types'
 
 const GRADES = [1, 2, 3, 4, 5, 6]
@@ -10,7 +10,7 @@ export default function HikerProfileDialog() {
   const { state, dispatch } = useApp()
   if (!state.hikerDialogOpen) return null
   // remonte a chaque ouverture -> repart du profil enregistre
-  return <DialogBody initial={state.hikerProfile ?? DEFAULT_HIKER_PROFILE}
+  return <DialogBody initial={state.hikerProfile ?? DEFAULT_PROFILES.hiking}
     onCancel={() => dispatch({ type: 'CLOSE_HIKER_DIALOG' })}
     onSave={p => {
       saveHikerProfile(p)

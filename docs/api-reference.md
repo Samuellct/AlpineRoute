@@ -567,6 +567,7 @@ Recharge l'index des traces GPX depuis `data/gpx/index.json` et synchronise la b
 | `n_alternatives` | int | 2 | Nombre de routes alternatives (0-5) |
 | `save` | bool | true | Sauvegarder automatiquement la route en DB |
 | `name` | string | null | Nom optionnel pour la route |
+| `profile` | object | T4, sans glacier ni escalade | `max_grade` (1-6), `glacier`, `climbing`, `activity` : `hiking` (défaut) ou `alpinism`. Fixe les pentes acceptées hors sentier, voir `cost-function.md` |
 | `anisotropic` | bool | null | Ignoré : le sens de marche compte toujours. Accepté pour les anciens clients |
 
 ### ZoneCreate

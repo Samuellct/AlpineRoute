@@ -22,6 +22,8 @@ $$v = \exp(1{,}58 - k\varphi - 0{,}00965\,\theta - 0{,}00187\,\theta^2) \quad \t
 
 $\varphi$ est la pente du versant, qui ralentit même en traversée : $k$ = 0,00731 hors sentier, 0,00389 sur sentier. Elle se calcule sur le MNT lissé à 2 m (`SLOPE_SMOOTH_M`) : à 1 m brut, chaque bloc devient une paroi.
 
+Au-delà de 20° de pente de marche, l'allure est plafonnée à 600 m/h de vitesse verticale : le modèle s'effondre (cinq fois trop lent à 40°) alors que les traces du massif gardent 600 à 830 m/h, en montée comme en descente. Peu de tronçons (une dizaine par classe au-delà de 30°).
+
 Sur les traces horodatées du massif, le rapport médian entre durée réelle et durée du modèle est de 0,99 sur sentier (0,85 avec Tobler).
 
 La durée affichée d'un itinéraire reste calculée avec Tobler (1993).
@@ -61,6 +63,24 @@ Sur un sentier connu, seules comptent la pente et la classe : ni rugosité, ni s
 | T6 | 0,9 | 5 m |
 
 Les vitesses par classe sont provisoires. Les segments enregistrés suivent la même borne (`TRAIL_COST_RANGE`).
+
+## Pentes fermées par le profil
+
+Hors sentier, une pente au-delà de la limite du profil est un mur. Un sentier connu reste ouvert, ainsi que 30 m autour du départ et de l'arrivée. Ces valeurs sont des choix d'auteur.
+
+| Profil | Libre jusqu'à | Passages courts jusqu'à |
+|--------|---------------|-------------------------|
+| Randonnée, T1 à T3 | 30° | aucun |
+| Randonnée, T4 | 40° | aucun |
+| Randonnée, T5 et T6 | 45° | aucun |
+| Randonnée avec escalade | 45° | 60° |
+| Alpinisme | 55° | 75° |
+
+Un passage est court si la zone raide fait au plus 40 m d'épaisseur ; le tracé peut y rester plus longtemps s'il la longe. Au-delà de 45°, chaque passage est listé dans `steep_passages` (position, longueur, pente maximale, sur sentier ou non) et signalé.
+
+Si rien ne passe dans le profil, la réponse a le statut `out_of_profile` : pas d'itinéraire principal, les tracés calculés avec les limites de l'alpinisme et glacier ouvert sont rendus en alternatives, avec `out_of_profile`.
+
+Source : `backend/alpineroute/cost/steep.py`
 
 ## Barrières OSM
 

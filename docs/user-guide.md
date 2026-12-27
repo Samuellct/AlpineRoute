@@ -65,6 +65,7 @@ L'onglet "Historique" dans le panneau lateral liste les routes calculées préc�
 
 | Paramètre | Valeurs | Effet |
 |-----------|---------|-------|
+| Randonnée / Alpinisme | - | Fixe les pentes acceptées hors sentier et garde un profil par activité. En alpinisme, le calcul passe jusqu'à 55°, et par des passages courts jusqu'à 75°. |
 | Mois | Janvier - Décembre | Enregistré avec l'itinéraire, sans effet sur le tracé pour l'instant. |
 | Routes alternatives | 0-5 (2 par défaut) | Nombre de traces supplémentaires calculées via la méthode de pénalité. |
 | Acclimatation altitude | oui/non | Enregistré avec l'itinéraire, sans effet sur le tracé pour l'instant. |
@@ -79,6 +80,12 @@ Les calques sont accessibles depuis le sélecteur en bas à droite de la carte :
 - **Cout** : heatmap de la surface de cout du chemin (vert = facile, rouge = difficile). Disponible uniquement après un calcul de trace.
 - **Traces alpinisme** : courses indexées depuis les fichiers GPX, colorées par cotation. Tooltip au survol.
 - **Segments terrain** : connexions locales (échelles, passages glaciers, etc.) en pointillé jaune.
+
+## Passages raides
+
+Les parties de la trace à plus de 45° sont surlignées : orange de 45 à 55°, rouge au-delà. Leur longueur est indiquée sous les résultats. Un itinéraire calculé seulement sur des sentiers OSM par Valhalla n'est pas concerné.
+
+Pour écarter un passage, dessiner dessus une zone « Interdit » puis recalculer.
 
 ## Limites connues
 

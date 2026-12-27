@@ -25,7 +25,7 @@ RESULTS = os.path.join(HERE, "results")
 
 # profil par classe : rando = defaut de l'app, alpi = glacier autorise
 PROFILES = {"rando": dict(max_grade=4, glacier=False, climbing=False),
-            "alpinisme": dict(max_grade=6, glacier=True, climbing=False),
+            "alpinisme": dict(max_grade=6, glacier=True, climbing=False, activity="alpinism"),
             "autre": dict(max_grade=4, glacier=False, climbing=False)}
 MARGIN_M = 150.0
 
@@ -91,6 +91,11 @@ def run_couple(c, inject_z0=False):
     row["warnings"] = [w.get("code") for w in res.get("warnings", [])]
     feat = res.get("route") or (res.get("routes") or [None])[0]
     row["hors_profil"] = res.get("route") is None
+    # passages raides annonces par l'app, a part du pire cas mesure sur le relief
+    raides = [p for p in feat["properties"].get("steep_passages", []) if not p["on_trail"]]
+    row["passages_raides"] = dict(n=len(raides), total_m=sum(p["length_m"] for p in raides),
+                                  max_m=max((p["length_m"] for p in raides), default=0),
+                                  max_deg=max((p["max_deg"] for p in raides), default=0))
     coords = np.array([[p[0], p[1], np.nan if len(p) < 3 or p[2] is None else p[2]]
                        for p in feat["geometry"]["coordinates"]], float)
     xy = geo.to93(coords[:, 0], coords[:, 1])

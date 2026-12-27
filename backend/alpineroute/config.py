@@ -65,9 +65,23 @@ TOBLER_OPTIMAL_GRADIENT = 0.05  # pente de cette vitesse max (~3 deg de descente
 FLAT_SPEED_KMH = math.exp(1.58)      # 4,85 km/h
 WALK_SLOPE = 0.00965                 # -c
 WALK_SLOPE_SQ = 0.00187              # -d
+# au-dela, Wood s'effondre (5 fois trop lent a 40 deg) alors que la vitesse verticale reelle se
+# maintient : 600 a 830 m/h de mediane entre 20 et 50 deg, montee et descente, traces du massif
+STEEP_WALK_DEG = 20
+VERTICAL_SPEED_MH = 600
 
 # ---- pente ----
 SLOPE_SMOOTH_M = 2.0            # sigma du lissage du MNT avant la pente (m)
+
+# ---- pente et profil, hors sentier (choix d'auteur, aucune source ne fixe ces seuils) ----
+SLOPE_LIMIT_DEG = {1: 30, 2: 30, 3: 30, 4: 40, 5: 45, 6: 45}   # par cotation max du profil
+STEEP_DEG = 45                  # passage signale, et limite de la marche sans escalade (STRIDE)
+CLIMB_LIMIT_DEG = 60            # randonnee avec escalade : ressauts entre STEEP_DEG et ici
+ALPINE_FREE_DEG = 55            # alpinisme (crampons, piolets, corde) : libre jusque la
+ALPINE_LIMIT_DEG = 75           # alpinisme : ressauts jusque la, mur au-dela
+CLIMB_STEP_M = 40               # epaisseur max d'un ressaut
+STEEP_GAP_M = 5                 # passages plus proches que ca : un seul
+ENDPOINT_CLEAR_M = 30           # rien n'est ferme si pres du depart et de l'arrivee
 
 # ---- glacier ----
 # choix d'auteur : evite s'il existe un passage hors glacier au plus 2 fois plus long en temps

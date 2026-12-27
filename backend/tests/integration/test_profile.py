@@ -241,7 +241,7 @@ def test_raster_glacier_blocked_by_profile(profile, start, blocked):
     gl = np.zeros((20, 20), bool)
     gl[8:12] = True
     cost = np.ones((20, 20))
-    ctx = SimpleNamespace(profile=SimpleNamespace(**profile) if profile else None)
+    ctx = SimpleNamespace(free=False, profile=SimpleNamespace(**profile) if profile else None)
     pipeline._block_glaciers(ctx, cost, gl, start, (19, 19))
     assert np.isinf(cost[10, 0]) == blocked
     assert cost[0, 0] == 1

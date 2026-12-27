@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { useApp } from '../context'
+import { useApp, profileFor, saveHikerProfile } from '../context'
 import { useGeocode } from '../hooks/useGeocode'
-import type { MarkerPoint } from '../types'
+import type { Activity, MarkerPoint } from '../types'
 
 const MONTHS = [
   'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
@@ -31,6 +31,11 @@ function ClimbIcon({ on }: { on: boolean }) {
     </svg>
   )
 }
+
+const ACTIVITIES: { id: Activity; label: string }[] = [
+  { id: 'hiking', label: 'Randonnée' },
+  { id: 'alpinism', label: 'Alpinisme' },
+]
 
 // champ de recherche de lieu (requete a Entree) + affichage coords
 function SearchField({ label, point, onSelect }: {
@@ -98,6 +103,25 @@ export default function ParamsForm() {
         point={state.endPoint}
         onSelect={pt => dispatch({ type: 'SET_END_POINT', point: pt })}
       />
+
+      {/* randonnee ou alpinisme : change le profil, donc les pentes acceptees */}
+      <div role="radiogroup" aria-label="Activité" className="grid grid-cols-2 rounded border border-gray-700 overflow-hidden">
+        {ACTIVITIES.map(({ id, label }) => {
+          const on = (state.hikerProfile?.activity ?? 'hiking') === id
+          return (
+            <button key={id} role="radio" aria-checked={on}
+              onClick={() => {
+                const profile = profileFor(id)
+                saveHikerProfile(profile)
+                dispatch({ type: 'SET_HIKER_PROFILE', profile })
+              }}
+              className={`py-1.5 cursor-pointer ${on ? 'bg-green-700 text-white font-medium' : 'bg-gray-800 text-gray-300 hover:bg-gray-700'}`}
+            >
+              {label}
+            </button>
+          )
+        })}
+      </div>
 
       {/* mois */}
       <div>

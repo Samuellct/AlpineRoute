@@ -1,5 +1,7 @@
 // legende des calques overlays actifs
 import { useApp } from '../context'
+import { STEEP_COLORS } from '../steep'
+import { getSelectedRoute } from '../types'
 import type { OverlayId } from '../types'
 
 // gradient css vert -> jaune -> rouge
@@ -108,10 +110,27 @@ export default function Legend() {
   const dev: string[] = state.routeResult?.dev_layers ?? []
   const active = state.activeOverlays.filter(id => (id !== 'cost' && id !== 'altitude') || dev.includes(id))
 
-  if (active.length === 0) return null
+  const steep = getSelectedRoute(state.routeResult, state.selectedRouteIndex)?.properties.steep_passages ?? []
+
+  if (active.length === 0 && steep.length === 0) return null
 
   return (
-    <div className="absolute bottom-6 left-3 z-10 flex flex-col gap-2 bg-gray-900/90 backdrop-blur-sm rounded-lg px-3 py-2 max-w-[180px] shadow-lg">
+    // a cote du panneau et au-dessus du profil altimetrique, sinon cachee dessous
+    <div className={`absolute left-3 z-10 ${state.sidebarOpen ? 'sm:left-[332px]' : ''}
+      ${state.routeResult && state.profileVisible ? 'bottom-[204px]' : 'bottom-6'} flex flex-col gap-2 bg-gray-900/90 backdrop-blur-sm rounded-lg px-3 py-2 max-w-[180px] shadow-lg`}>
+      {steep.length > 0 && (
+        <LegendBlock title="Passages raides">
+          {[
+            { label: '45 à 55°', color: STEEP_COLORS.steep },
+            { label: 'Plus de 55°', color: STEEP_COLORS.very },
+          ].map(l => (
+            <div key={l.label} className="flex items-center gap-1.5">
+              <div className="w-4 h-1.5 rounded-full border border-white box-content" style={{ backgroundColor: l.color }} />
+              <span className="text-[10px] text-gray-300">{l.label}</span>
+            </div>
+          ))}
+        </LegendBlock>
+      )}
       {active.map(id => (
         <OverlayLegend key={id} id={id} />
       ))}

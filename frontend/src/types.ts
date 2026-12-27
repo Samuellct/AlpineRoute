@@ -16,7 +16,18 @@ export interface RouteProperties {
   strategy?: string
   elevation_source?: string | null
   sac_scale_segments?: { from_km: number; to_km: number; sac_scale: number }[]
-  out_of_profile?: { reason: 'grade' | 'via_ferrata' | 'glacier'; km: number }[]
+  out_of_profile?: { reason: 'grade' | 'via_ferrata' | 'glacier' | 'slope'; km: number }[]
+  steep_passages?: SteepPassage[]
+}
+
+// troncon a plus de 45 deg ; very_steep = parties a plus de 55 deg
+export interface SteepPassage {
+  from_km: number
+  to_km: number
+  length_m: number
+  max_deg: number
+  on_trail: boolean
+  very_steep: [number, number][]
 }
 
 export interface RouteFeature {
@@ -67,14 +78,20 @@ export interface SSEMessage {
   result?: RouteResult
 }
 
-// profil du marcheur : cotation max T1-T6, glacier, escalade (via ferrata)
+export type Activity = 'hiking' | 'alpinism'
+
+// profil du marcheur : activite, cotation max T1-T6, glacier, escalade (via ferrata)
 export interface HikerProfile {
+  activity: Activity
   max_grade: number
   glacier: boolean
   climbing: boolean
 }
 
-export const DEFAULT_HIKER_PROFILE: HikerProfile = { max_grade: 4, glacier: false, climbing: false }
+export const DEFAULT_PROFILES: Record<Activity, HikerProfile> = {
+  hiking: { activity: 'hiking', max_grade: 4, glacier: false, climbing: false },
+  alpinism: { activity: 'alpinism', max_grade: 6, glacier: true, climbing: true },
+}
 
 export interface RouteParams {
   month: number

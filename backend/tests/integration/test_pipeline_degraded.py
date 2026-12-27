@@ -186,3 +186,54 @@ def test_unexpected_error_is_generic(api):
         last = _sse_last(api, jid)
     assert last["code"] == "internal_error"
     assert "secret" not in last["message"]
+
+
+# ---- profil trop juste pour le terrain ----
+
+def _ridge(tmp_path, deg):
+    """Versant plat coupe d'une bande raide de 60 m qui barre toute la grille, 200 x 200 m."""
+    from rasterio.transform import from_origin
+    rise = np.zeros(200)
+    rise[70:130] = np.tan(np.radians(deg))
+    dem = np.broadcast_to((2000 + np.cumsum(rise)).reshape(-1, 1), (200, 200)).astype(np.float32).copy()
+    return write_tif(dem, tmp_path / "ridge.tif", transform=from_origin(1001000.0, 6542000.0, 1.0, 1.0))
+
+
+def _run_ridge(tmp_path, deg, **profile):
+    from tests._synth import fake_w2p
+    b = {"xmin": 1001000, "ymin": 6541800, "xmax": 1001200, "ymax": 6542000}
+    w2p = fake_w2p((10, 100), (190, 100))
+    calls = [0]
+
+    def endpoints(*a):      # le calcul recommence hors profil : depart, arrivee, depart, arrivee
+        calls[0] += 1
+        return ((10, 100) if calls[0] % 2 else (190, 100)) + w2p(*a)[2:]
+    with pipeline_patches(_ridge(tmp_path, deg), wgs84_to_pixel={"side_effect": endpoints},
+                          compute_bbox={"return_value": {"bbox_l93": b, "bbox_wgs84": {}}}):
+        return pipeline.run_pipeline(fake_req(profile=profile, save=True))
+
+
+def test_no_route_in_profile_shows_flagged_alternative(tmp_path):
+    r = _run_ridge(tmp_path, 50, max_grade=3)
+    assert r["status"] == "out_of_profile" and r["route"] is None
+    assert "saved_route_id" not in r
+    p = r["routes"][0]["properties"]
+    assert not p["is_optimal"]
+    assert p["out_of_profile"][0]["reason"] == "slope" and p["out_of_profile"][0]["km"] == pytest.approx(0.06, abs=0.02)
+    assert {"no_route_in_profile", "steep_passages"} <= set(_codes(r))
+    assert r["decision"]["branch"] == "out_of_profile"
+
+
+def test_alpinism_goes_through_and_says_so(tmp_path):
+    r = _run_ridge(tmp_path, 50, max_grade=6, glacier=True, climbing=True, activity="alpinism")
+    assert r["status"] == "ok"
+    p = r["route"]["properties"]
+    assert "out_of_profile" not in p
+    assert len(p["steep_passages"]) == 1 and p["steep_passages"][0]["length_m"] == pytest.approx(60, abs=8)
+    assert "steep_passages" in _codes(r)
+
+
+def test_vertical_wall_is_no_route_for_anyone(tmp_path):
+    from alpineroute.utils import RouteNotFoundError
+    with pytest.raises(RouteNotFoundError):
+        _run_ridge(tmp_path, 80, max_grade=6, climbing=True, activity="alpinism")

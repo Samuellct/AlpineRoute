@@ -2,7 +2,7 @@
 # source: T09 + extensions
 
 from pydantic import BaseModel, field_validator
-from typing import Optional
+from typing import Literal, Optional
 
 from alpineroute.config import (
     VALID_LAT_RANGE, VALID_LON_RANGE, VALID_RESOLUTIONS,
@@ -15,6 +15,7 @@ class HikerProfile(BaseModel):
     max_grade: int = 4
     glacier: bool = False
     climbing: bool = False
+    activity: Literal["hiking", "alpinism"] = "hiking"     # l'alpinisme ouvre les pentes raides
 
     @field_validator("max_grade")
     @classmethod

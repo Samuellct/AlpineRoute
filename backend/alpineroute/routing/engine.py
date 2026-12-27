@@ -6,7 +6,7 @@ import math
 import numpy as np
 from numba import njit
 
-from alpineroute.config import WALK_SLOPE, WALK_SLOPE_SQ
+from alpineroute.config import FLAT_SPEED_KMH, STEEP_WALK_DEG, VERTICAL_SPEED_MH, WALK_SLOPE, WALK_SLOPE_SQ
 
 
 def neighborhood(k):
@@ -20,7 +20,11 @@ def neighborhood(k):
 def pace(g):
     """Allure relative (1 = plat) pour une pente de marche signee g = dz/dist."""
     t = math.degrees(math.atan(g))
-    return math.exp(WALK_SLOPE * t + WALK_SLOPE_SQ * t * t)
+    a = math.exp(WALK_SLOPE * t + WALK_SLOPE_SQ * t * t)
+    if abs(t) > STEEP_WALK_DEG:
+        # le raide se gravit a vitesse verticale constante
+        a = min(a, abs(g) * FLAT_SPEED_KMH * 1000.0 / VERTICAL_SPEED_MH)
+    return a
 
 
 # allure la plus rapide possible (legere descente), borne basse de A*

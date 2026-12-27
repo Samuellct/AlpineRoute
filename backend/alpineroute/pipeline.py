@@ -13,7 +13,7 @@ import numpy as np
 
 from alpineroute.config import (
     FINE_RESOLUTIONS, CORRIDOR_BUFFERS_M, BRIDGE_BBOX_MARGIN_M,
-    MAX_ROUTE_POINTS_API, NODATA_VALUE, DB_PATH, STREAM_CROSSING_PENALTY,
+    MAX_ROUTE_POINTS_API, NODATA_VALUE, DB_PATH, STEEP_DEG, STREAM_CROSSING_PENALTY,
     SNAP_MAX_DISTANCE_M, GHOST_ROUTE_MIN_DISTANCE_KM, HYBRID_BBOX_MARGIN_M,
     VALHALLA_COVERAGE_BBOX,
 )
@@ -31,6 +31,7 @@ from alpineroute.cost.glacier import get_glacier_mask, load_glaciers
 from alpineroute.cost.surface import build_terrain_base, compose_cost
 from alpineroute.cost.trails import get_trail_cost
 from alpineroute.cost.barriers import get_barrier_masks
+from alpineroute.cost.steep import slope_limits, steep_passages, steep_walls
 from alpineroute.cost.zones import rasterize_user_zones
 from alpineroute.cost.cache import cost_cache_key, get_cached_cost, save_cost_cache
 from alpineroute.routing.pathfinding import corridor, run_alternatives, run_pathfinding
@@ -132,6 +133,7 @@ class Ctx:
     degraded: list = field(default_factory=list)
     fallbacks: list = field(default_factory=list)   # replis pris, dans l'ordre
     resolution: Optional[float] = None   # maille du calcul : demandee, sinon choisie par fit_grid
+    free: bool = False          # vrai : le profil ne ferme plus rien, tout est signale
 
     def __post_init__(self):
         if self.resolution is None:
@@ -189,7 +191,11 @@ class TerrainBundle:
 
     def drop_cost_inputs(self):
         # plus utiles une fois le cout compose, on libere avant le pathfinding
-        self.slope = self.base = self.nodata_mask = None
+        self.base = self.nodata_mask = None
+
+    @property
+    def on_trail(self):
+        return None if self.trail_cost is None else self.trail_cost < 1.0
 
 
 @dataclass
@@ -303,6 +309,7 @@ _PROFILE_REASON_TEXT = {
     "grade": "cotation au-dessus du profil",
     "via_ferrata": "via ferrata",
     "glacier": "glacier",
+    "slope": "pente trop raide",
 }
 
 
@@ -951,12 +958,22 @@ def build_cost(ctx, terrain):
 
 def _block_glaciers(ctx, cost, glacier_mask, start_rc, end_rc):
     """Profil sans glacier : le glacier devient un mur, sauf si on en part ou si on y va."""
-    if glacier_mask is None or ctx.profile is None or getattr(ctx.profile, "glacier", False):
+    if glacier_mask is None or ctx.profile is None or ctx.free or getattr(ctx.profile, "glacier", False):
         return
     if glacier_mask[start_rc] or glacier_mask[end_rc]:
         logger.info("profil sans glacier mais depart ou arrivee dessus, pas de blocage")
         return
     cost[glacier_mask] = np.inf
+
+
+def _block_steep(ctx, cost, terrain, start_rc, end_rc):
+    """Hors sentier, la pente au-dela du profil devient un mur. Hors profil, restent les limites de l'alpinisme."""
+    if ctx.profile is None:
+        return
+    walls = steep_walls(terrain.slope, None if ctx.free else ctx.profile, ctx.resolution,
+                        terrain.on_trail, (start_rc, end_rc))
+    logger.info("pente hors profil: %.1f%% de la zone", 100 * walls.mean())
+    cost[walls] = np.inf
 
 
 def _keep_layers(layers_out, p):
@@ -977,6 +994,7 @@ def raster_pass(ctx, bboxes, resolution, start, end):
     s_rc = wgs84_to_pixel(start[0], start[1], terrain.transform, cost.shape)[:2]
     e_rc = wgs84_to_pixel(end[0], end[1], terrain.transform, cost.shape)[:2]
     _block_glaciers(ctx, cost, terrain.glacier_mask, s_rc, e_rc)
+    _block_steep(ctx, cost, terrain, s_rc, e_rc)
     terrain.drop_cost_inputs()
     return RasterPass(terrain, cost, s_rc, e_rc, resolution)
 
@@ -1001,7 +1019,8 @@ COARSE_BYTES_PER_PX = 12
 
 def _refine(ctx, coarse, paths, start, end):
     """Refait chaque trace a maille fine dans un couloir autour du trace grossier.
-    -> (RasterPass, chemins), None si rien ne passe ou ne tient en memoire."""
+    -> (RasterPass, chemins), None si la maille fine ne tient pas ou n'apporte rien.
+    Leve RouteNotFoundError si les murs vus de pres ferment tous les couloirs."""
     if coarse.terrain.dem_res > coarse.resolution:
         return None     # relief source plus grossier que la grille, rien a gagner
     shape = coarse.terrain.dem.shape
@@ -1034,7 +1053,7 @@ def _refine(ctx, coarse, paths, start, end):
         if len(out) == len(paths) or (out and buffer_m == CORRIDOR_BUFFERS_M[-1]):
             return fine, sorted(out, key=lambda x: x[1])
         logger.info("couloir de %d m: %d traces sur %d", buffer_m, len(out), len(paths))
-    return None
+    raise RouteNotFoundError("couloirs fermes a maille fine")
 
 
 def _raster_bridges(ctx, plan):
@@ -1134,6 +1153,31 @@ def _layers_used(plan, terrain):
     return layers
 
 
+def _describe_steep(ctx, feature, path, terrain):
+    """Passages raides du trace et, hors profil, longueurs par motif."""
+    props, res = feature["properties"], ctx.resolution
+    props["steep_passages"] = steep_passages(path, terrain.slope, STEEP_DEG, res, terrain.on_trail)
+    if not ctx.free:
+        return
+    beyond = [x for x in steep_passages(path, terrain.slope, slope_limits(ctx.profile)[0], res, terrain.on_trail)
+              if not x["on_trail"]]
+    found = {"slope": sum(x["length_m"] for x in beyond) / 1000}
+    if terrain.glacier_mask is not None and not getattr(ctx.profile, "glacier", False):
+        found["glacier"] = props["distance_km"] * props["glacier_pct"] / 100
+    props["out_of_profile"] = [{"reason": k, "km": round(v, 2)} for k, v in sorted(found.items()) if v >= 0.005]
+
+
+def _steep_warning(ctx, routes):
+    found = routes[0]["properties"]["steep_passages"] if routes else []
+    if found:
+        lengths = [x["length_m"] for x in found]
+        ctx.warnings.append({
+            "code": "steep_passages",
+            "message": f"Pente de plus de {STEEP_DEG}° : {sum(lengths)} m au total, {max(lengths)} m d'affilée, "
+                       f"{max(x['max_deg'] for x in found)}° au plus raide.",
+        })
+
+
 def assemble(ctx, plan, terrain, paths):
     """Etage 5 : features, raccord hybride, stats, avertissements. -> resultat"""
     ctx.progress("result", 0)
@@ -1148,8 +1192,21 @@ def assemble(ctx, plan, terrain, paths):
         routes.append(feature)
         total_dt += dt
 
+        _describe_steep(ctx, feature, path_coords, terrain)
+
     if plan.strategy == "hybrid" and plan.hybrid is not None and routes:
+        raster = routes[0]["properties"]
         routes[0] = _assemble_hybrid(plan.hybrid, routes[0])
+        props = routes[0]["properties"]
+        # km depuis le depart de l'itineraire complet
+        shift = props["distance_km"] - raster["distance_km"] if plan.hybrid.raster_starts_here else 0
+        props["steep_passages"] = [
+            {**x, "from_km": round(x["from_km"] + shift, 4), "to_km": round(x["to_km"] + shift, 4),
+             "very_steep": [[round(v + shift, 4) for v in y] for y in x["very_steep"]]}
+            for x in raster["steep_passages"]]
+        if ctx.free:
+            props["out_of_profile"] = raster["out_of_profile"]
+    _steep_warning(ctx, routes)
     ctx.progress("result", 0.5)
 
     if ctx.degraded:
@@ -1237,20 +1294,57 @@ def _raster_route(ctx, plan, layers_out=None):
     bboxes, res = fit_grid(
         lambda margin, r: clamp_bbox(compute_bbox(start, end, margin_m=margin), start, end, r),
         req.resolution)
-    p = raster_pass(ctx, bboxes, res, start, end)
-    _keep_layers(layers_out, p)
-    ctx.progress("pathfinding", 0)
-    paths = find_path(p, req.n_alternatives)
-    if req.resolution is None:
-        fine = _refine(ctx, p, paths, start, end)
-        if fine is not None:
-            p, paths = fine
-        else:
-            ctx.resolution = p.resolution
-            logger.info("pas de passe fine, trace garde a %g m", p.resolution)
-    p.cost = None
+    try:
+        p, paths = _solve(ctx, bboxes, res, start, end, layers_out)
+    except RouteNotFoundError:
+        if ctx.profile is None:
+            raise
+        ctx.free = True
+        ctx.fallback(plan.strategy, "out_of_profile", "no_route_in_profile")
+        p, paths = _solve(ctx, bboxes, res, start, end, layers_out)
     ctx.progress("pathfinding", 1.0)
-    return assemble(ctx, plan, p.terrain, paths)
+    result = assemble(ctx, plan, p.terrain, paths)
+    return _raster_out_of_profile(ctx, result) if ctx.free else result
+
+
+def _solve(ctx, bboxes, resolution, start, end, layers_out=None):
+    """Passe grossiere puis fine. -> (RasterPass, chemins)"""
+    n_alt = ctx.req.n_alternatives
+    two_passes = ctx.req.resolution is None
+    try:
+        p = raster_pass(ctx, bboxes, resolution, start, end)
+        _keep_layers(layers_out, p)
+        ctx.progress("pathfinding", 0)
+        paths = find_path(p, n_alt)
+        fine = _refine(ctx, p, paths, start, end) if two_passes else None
+        if fine is not None:
+            return fine
+        ctx.resolution = p.resolution
+        return p, paths
+    except RouteNotFoundError:
+        # un passage etroit se perd a 5 m : derniere chance, toute la zone a maille fine
+        res = fine_resolution(bboxes["bbox_l93"]) if two_passes else None
+        if res is None:
+            raise
+        logger.info("rien a %g m, zone entiere a %g m", resolution, res)
+        p = raster_pass(ctx, bboxes, res, start, end)
+        return p, find_path(p, n_alt)
+
+
+def _raster_out_of_profile(ctx, result):
+    """Rien dans le profil : pas d'itineraire principal, les traces libres restent en alternatives signalees."""
+    routes = result.pop("routes", None) or [result["route"]]
+    for f in routes:
+        f["properties"]["is_optimal"] = False
+    reasons = [x["reason"] for x in routes[0]["properties"]["out_of_profile"]]
+    ctx.warnings.append({
+        "code": "no_route_in_profile",
+        "message": "Aucun itinéraire hors sentier dans votre profil. Itinéraire hors profil : "
+                   + _reasons_text(reasons) + ".",
+        "reasons": reasons,
+    })
+    result.update(status="out_of_profile", route=None, routes=routes, n_routes=len(routes))
+    return result
 
 
 def _run_pipeline(req, progress_callback=None, layers_out=None):

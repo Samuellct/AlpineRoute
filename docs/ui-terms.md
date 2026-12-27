@@ -116,6 +116,12 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | Segments | calque des tronçons de terrain tirés des GPX | oui |
 | Segments terrain | tronçons de terrain tirés des GPX, légende | oui |
 | Segment | tronçon de terrain, légende | oui |
+| Passages raides | parties de la trace à plus de 45°, légende | oui |
+| 45 à 55° | pente du terrain, légende des passages raides | oui |
+| Plus de 55° | pente du terrain, légende des passages raides | oui |
+| Activité | randonnée ou alpinisme, texte d'accessibilité | oui |
+| Randonnée | marche en montagne, activité du calcul | oui |
+| Alpinisme | course avec crampons, piolets, corde ; activité du calcul | oui |
 | Raster | mode de calcul hors sentier sur la grille du MNT, jargon du moteur, à revoir | oui |
 | Réseau OSM | mode de calcul sur les sentiers OpenStreetMap | oui |
 | Hybride | mode de calcul raster plus réseau, jargon du moteur, à revoir | oui |

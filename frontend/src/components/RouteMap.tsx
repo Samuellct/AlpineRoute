@@ -8,6 +8,7 @@ import { TerraDraw, TerraDrawPolygonMode } from 'terra-draw'
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter'
 import { useApp } from '../context'
 import { getSelectedRoute } from '../types'
+import { steepLines } from '../steep'
 import type { BasemapId, Coord3D, RouteFeature, ZoneType } from '../types'
 import { useSlopesOverlay, useGlaciersOverlay, useCostOverlay, useAlpineRoutesOverlay, useSegmentsOverlay, useAltitudeOverlay } from '../hooks/useOverlays'
 import BasemapSelector from './BasemapSelector'
@@ -253,6 +254,26 @@ export default function RouteMap() {
         },
       })
 
+      // -- passages raides : plus larges et lisere blanc, la trace a deja de l'orange et du rouge (altitude) --
+      map.addSource('steep', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      })
+      map.addLayer({
+        id: 'steep-halo',
+        type: 'line',
+        source: 'steep',
+        layout: { 'line-cap': 'round' },
+        paint: { 'line-color': '#fff', 'line-width': 11 },
+      })
+      map.addLayer({
+        id: 'steep-line',
+        type: 'line',
+        source: 'steep',
+        layout: { 'line-cap': 'round' },
+        paint: { 'line-color': ['get', 'color'], 'line-width': 7 },
+      })
+
       // -- zones utilisateur --
       map.addSource('user-zones', {
         type: 'geojson',
@@ -394,9 +415,11 @@ export default function RouteMap() {
     const routeSrc = map.getSource('route') as maplibregl.GeoJSONSource | undefined
     const altSrc = map.getSource('alt-routes') as maplibregl.GeoJSONSource | undefined
     const oopSrc = map.getSource('oop-routes') as maplibregl.GeoJSONSource | undefined
-    if (!routeSrc || !altSrc || !oopSrc) return
+    const steepSrc = map.getSource('steep') as maplibregl.GeoJSONSource | undefined
+    if (!routeSrc || !altSrc || !oopSrc || !steepSrc) return
 
     const selected = getSelectedRoute(state.routeResult, state.selectedRouteIndex)
+    steepSrc.setData(steepLines(selected))
     if (!state.routeResult || !selected) {
       routeSrc.setData({ type: 'FeatureCollection', features: [] })
       altSrc.setData({ type: 'FeatureCollection', features: [] })

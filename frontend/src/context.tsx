@@ -1,28 +1,48 @@
 // state global - context + useReducer
 import { createContext, useContext, useReducer, type ReactNode } from 'react'
+import { DEFAULT_PROFILES } from './types'
 import type {
-  MarkerPoint, RouteParams, RouteResult, HikerProfile,
+  Activity, MarkerPoint, RouteParams, RouteResult, HikerProfile,
   BasemapId, OverlayId, SidebarTab, RouteSummary, RouteDetail, UserZone,
 } from './types'
 
 const PROFILE_KEY = 'alpineroute.hikerProfile'
 
-// profil garde dans le navigateur ; null = jamais choisi -> demande avant le 1er calcul
-function loadHikerProfile(): HikerProfile | null {
+function parseProfile(p: Partial<HikerProfile> | null | undefined): HikerProfile | null {
+  if (!p || typeof p.max_grade !== 'number' || p.max_grade < 1 || p.max_grade > 6) return null
+  return {
+    activity: p.activity === 'alpinism' ? 'alpinism' : 'hiking',
+    max_grade: p.max_grade, glacier: !!p.glacier, climbing: !!p.climbing,
+  }
+}
+
+function readStore() {
   try {
-    const raw = localStorage.getItem(PROFILE_KEY)
-    if (!raw) return null
-    const p = JSON.parse(raw)
-    if (typeof p.max_grade !== 'number' || p.max_grade < 1 || p.max_grade > 6) return null
-    return { max_grade: p.max_grade, glacier: !!p.glacier, climbing: !!p.climbing }
+    return JSON.parse(localStorage.getItem(PROFILE_KEY) ?? 'null')
   } catch {
     return null
   }
 }
 
+// profil garde dans le navigateur ; null = jamais choisi -> demande avant le 1er calcul
+function loadHikerProfile(): HikerProfile | null {
+  return parseProfile(readStore())
+}
+
+// dernier profil regle pour cette activite, sinon celui par defaut
+// eslint-disable-next-line react-refresh/only-export-components
+export function profileFor(activity: Activity): HikerProfile {
+  const store = readStore()
+  const saved = parseProfile(store?.by_activity?.[activity])
+    ?? (store && (store.activity ?? 'hiking') === activity ? parseProfile(store) : null)
+  return saved ?? DEFAULT_PROFILES[activity]
+}
+
+// le profil courant a la racine, et un par activite a cote
 // eslint-disable-next-line react-refresh/only-export-components
 export function saveHikerProfile(p: HikerProfile) {
-  localStorage.setItem(PROFILE_KEY, JSON.stringify(p))
+  const others = { hiking: profileFor('hiking'), alpinism: profileFor('alpinism') }
+  localStorage.setItem(PROFILE_KEY, JSON.stringify({ ...p, by_activity: { ...others, [p.activity]: p } }))
 }
 
 // -- state --
