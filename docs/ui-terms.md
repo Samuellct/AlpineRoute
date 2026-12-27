@@ -68,7 +68,11 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | D+ | dénivelé positif, usage montagne courant | oui |
 | D- | dénivelé négatif, usage montagne courant | oui |
 | Altitude | grandeur géographique, calque et infobulle du profil | oui |
-| Temps Tobler | durée de marche par la fonction de Tobler (1993) | oui |
+| Durée | durée écoulée, pauses comprises : la moitié des sorties tombe dans la fourchette | oui |
+| à | borne haute d'une fourchette | oui |
+| Durée prudente | durée que neuf sorties sur dix ne dépassent pas | oui |
+| Départ au plus tard | heure de départ pour arriver avant le coucher du soleil avec la durée prudente | oui |
+| plus d'un jour | la durée prudente dépasse la journée | oui |
 | Glacier | surface glaciaire, ligne de résultat et option du profil | oui |
 | Glaciers | calque et légende des contours glaciaires (BD TOPO, RGI 7.0) | oui |
 | Glacier autorisé | option du profil : itinéraire sur glacier admis | oui |
@@ -85,7 +89,7 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | D | cotation alpine française, difficile | oui |
 | TD | cotation alpine française, très difficile | oui |
 | ED | cotation alpine française, extrêmement difficile | oui |
-| Acclimatation altitude | acclimatation à l'altitude, réduit la pénalité au-dessus de 2 500 m | oui |
+| Acclimatation altitude | acclimatation à l'altitude ; sans elle, les durées hautes s'allongent au-dessus de 2 500 m | oui |
 | Mois prévu pour la course | course : sortie d'alpinisme, vocabulaire montagne | oui |
 | Heure de départ | heure du départ, pour les heures de passage | oui |
 | Ensoleillement | soleil direct reçu par le versant à l'heure de passage, texte d'accessibilité de la bande | oui |

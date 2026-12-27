@@ -322,10 +322,10 @@ async def api_route_gpx(route_id: int):
     gpx.creator = "AlpineRoute Optimizer"
 
     dist_km = (row.get("distance_m") or 0) / 1000
-    gpx.description = (
-        f"Route {dist_km:.1f}km D+{row.get('dplus_m', 0):.0f}m "
-        f"~{row.get('time_tobler_h', 0):.1f}h"
-    )
+    # les itineraires d'avant la fourchette n'ont que la duree de Tobler
+    dur = geojson_data.get("properties", {}).get("duration")
+    span = f"{dur['p25_h']:.1f}-{dur['p75_h']:.1f}h" if dur else f"~{row.get('time_tobler_h', 0):.1f}h"
+    gpx.description = f"Route {dist_km:.1f}km D+{row.get('dplus_m', 0):.0f}m {span}"
 
     track = gpxpy.gpx.GPXTrack()
     track.name = route_name

@@ -50,3 +50,10 @@ def test_versioned_values_are_the_ones_in_use():
         assert (value[key] if key else value) == p["in_use"], name
         # hors de l'intervalle mesure : il faut dire pourquoi
         assert p.get("in_ci95", True) or p.get("note"), name
+
+
+def test_clock_keeps_the_whole_line():
+    xy = np.c_[np.arange(6) * 10.0, np.zeros(6)]
+    t = np.array([np.nan, 0, 0, 20, 15, 40])
+    line, clock = cal.clean_clock(xy, t)
+    assert len(line) == 5 and np.allclose(clock, [0, 10, 20, 30, 40])

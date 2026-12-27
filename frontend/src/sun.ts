@@ -20,6 +20,19 @@ export function fromTimeInput(v: string): number | null {
   return Number.isFinite(h) && Number.isFinite(m) ? h + m / 60 : null
 }
 
+// 5.17 -> "5 h 10", arrondi a 5 min sous 2 h, a 10 min au-dela
+export function formatDuration(hours: number): string {
+  const step = hours < 2 ? 5 : 10
+  const min = Math.round((hours * 60) / step) * step
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`
+}
+
+// depart le plus tardif pour arriver avant la nuit meme si la sortie s'allonge ; negatif = la veille
+export function latestDeparture(p: RouteProperties): number | null {
+  if (!p.duration || !p.daylight) return null
+  return Math.floor((p.daylight.sunset_h - p.duration.p90_h) * 6) / 6     // 10 min pres, au plus tot
+}
+
 export interface SunPassage {
   segment: SunSegment
   hour: number          // heure locale a mi-troncon, au-dela de 24 = le lendemain
@@ -27,13 +40,13 @@ export interface SunPassage {
 }
 
 export function sunPassages(p: RouteProperties, departure: number): SunPassage[] {
-  const sun = p.sun
-  if (!sun) return []
-  const total = p.moving_h ?? p.time_tobler_h
+  const { sun, daylight, duration } = p
+  if (!sun || !daylight || !duration) return []
+  const total = duration.p50_h
   return sun.segments.map(segment => {
     const hour = departure + segment.at * total
     const h = hour % 24
-    const night = h < sun.sunrise_h || h > sun.sunset_h
+    const night = h < daylight.sunrise_h || h > daylight.sunset_h
     // la demi-heure la plus proche
     const slot = Math.round(h / sun.slot_h) % segment.sun.length
     return { segment, hour, value: night ? null : segment.sun[slot] }

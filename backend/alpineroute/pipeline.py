@@ -1252,7 +1252,7 @@ def _summarize(ctx, result):
     """Denivele, duree et soleil de chaque itineraire, meme calcul quelle que soit la branche."""
     routes = result.get("routes") or [result.get("route")]
     try:
-        summarize(routes, ctx.req.month)
+        summarize(routes, ctx.req.month, getattr(ctx.profile, "activity", "hiking"), ctx.req.acclimatized)
     except Exception as e:
         logger.warning("resume de l'itineraire incomplet: %s", e, exc_info=True)
 

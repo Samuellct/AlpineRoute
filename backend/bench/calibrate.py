@@ -42,10 +42,19 @@ def load_traces():
 def read_timed(name):
     with open(os.path.join(geo.REFSET_DIR, name), encoding="utf-8") as f:
         g = gpxpy.parse(f)
-    a = np.array([(p.longitude, p.latitude, p.time.timestamp()) for t in g.tracks for s in t.segments
-                  for p in s.points if p.time], float)
-    a = a[np.r_[True, np.diff(a[:, 2]) > 0]]
-    return geo.to93(a[:, 0], a[:, 1]), a[:, 2]
+    a = np.array([(p.longitude, p.latitude, p.time.timestamp() if p.time else np.nan)
+                  for t in g.tracks for s in t.segments for p in s.points], float)
+    return clean_clock(geo.to93(a[:, 0], a[:, 1]), a[:, 2])
+
+
+def clean_clock(xy, t):
+    """Garde tous les points de la ligne ; une heure absente, repetee ou qui recule est interpolee."""
+    seen = np.fmax.accumulate(np.where(np.isfinite(t), t, -np.inf))
+    good = np.isfinite(t) & (t > np.r_[-np.inf, seen[:-1]])
+    a, b = np.flatnonzero(good)[[0, -1]]
+    xy, t, good = xy[a:b + 1], t[a:b + 1], good[a:b + 1]
+    d = geo.cum(xy)
+    return xy, np.interp(d, d[good], t[good])
 
 
 def segments(name):

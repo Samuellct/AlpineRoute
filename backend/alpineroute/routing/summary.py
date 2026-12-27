@@ -6,7 +6,9 @@ import logging
 import numpy as np
 import shapely
 
-from alpineroute.config import DPLUS_THRESHOLD_M, SUN_SEGMENT_M, TRAIL_SPEED
+from alpineroute.config import (
+    DPLUS_THRESHOLD_M, DURATION_FACTORS, HYPOXIA_ABOVE_M, HYPOXIA_PER_KM, SUN_SEGMENT_M, TRAIL_SPEED,
+)
 from alpineroute.cost import radiation
 from alpineroute.cost.surface import FLAT_S_PER_M, hillslope_factor, roughness_factor
 from alpineroute.cost.trails import get_trail_gdf
@@ -82,6 +84,16 @@ def _blocks(s, size):
     return np.unique(np.searchsorted(s, np.linspace(0, s[-1], n + 1) - 1e-6))
 
 
+def duration_range(moving_h, activity="hiking", hypoxia=0.0):
+    """Fourchette de la duree ecoulee, pauses comprises (heures).
+    hypoxia : part ajoutee aux bornes hautes pour un marcheur non acclimate."""
+    p25, p50, p75, p90 = DURATION_FACTORS[activity]
+    high = 1 + hypoxia
+    return {"activity": activity, "moving_h": round(moving_h, 2), "p25_h": round(moving_h * p25, 2),
+            "p50_h": round(moving_h * p50, 2), "p75_h": round(moving_h * p75 * high, 2),
+            "p90_h": round(moving_h * p90 * high, 2)}
+
+
 def _sun(s, xy, elapsed, terrain, month, lat, lon):
     """Ensoleillement par troncon. from_km / to_km et part de la duree ecoulee a mi-troncon."""
     horizons = radiation.read_horizons(xy)
@@ -91,10 +103,9 @@ def _sun(s, xy, elapsed, terrain, month, lat, lon):
     aspect = np.nan_to_num(terrain["aspect"])       # plat : l'exposition ne compte pas
     table = radiation.sun_table(month, lat, lon, slope, aspect, horizons)
     cuts = _blocks(s, SUN_SEGMENT_M)
-    sunrise, sunset = radiation.daylight(month, lat, lon)
     total = max(elapsed[-1], 1e-9)
     return {
-        "month": month, "slot_h": radiation.SLOT_H, "sunrise_h": round(sunrise, 2), "sunset_h": round(sunset, 2),
+        "slot_h": radiation.SLOT_H,
         "segments": [{
             "from_km": round(s[a] / 1000, 3), "to_km": round(s[b] / 1000, 3),
             "at": round(float(elapsed[a] + elapsed[b]) / 2 / total, 4),
@@ -110,7 +121,7 @@ def _prepare(feature):
     return np.c_[wgs84_to_l93(lonlat[:, 0], lonlat[:, 1])], z
 
 
-def _describe(feature, xy0, z0, trails, month):
+def _describe(feature, xy0, z0, trails, month, activity, acclimatized):
     s, xy, z, at = _resample(xy0, z0)
     terrain = sample_line(xy)
     if terrain is not None:
@@ -140,13 +151,19 @@ def _describe(feature, xy0, z0, trails, month):
         for c, v in zip(feature["geometry"]["coordinates"], np.interp(at, s, z)):
             if np.isfinite(v):
                 c[2:] = [round(float(v), 1)]
-    props["moving_h"] = round(float(t.sum()) / 3600, 2)
+    lack = 0.0
+    if not acclimatized:
+        above = np.maximum(np.nan_to_num((z[a] + z[b]) / 2) - HYPOXIA_ABOVE_M, 0) / 1000
+        lack = HYPOXIA_PER_KM * float(np.average(above, weights=t))
+    props["duration"] = duration_range(float(t.sum()) / 3600, activity, lack)
     lon, lat = np.mean([c[:2] for c in feature["geometry"]["coordinates"]], axis=0)
+    sunrise, sunset = radiation.daylight(month, lat, lon)
+    props["daylight"] = {"month": month, "sunrise_h": round(sunrise, 2), "sunset_h": round(sunset, 2)}
     props["sun"] = _sun(s, xy, elapsed, terrain, month, lat, lon)
 
 
-def summarize(features, month):
-    """Complete les proprietes de chaque itineraire. Un echec laisse l'itineraire tel quel."""
+def summarize(features, month, activity="hiking", acclimatized=True):
+    """Complete les proprietes de chaque itineraire : dplus_m, dminus_m, duration, daylight, sun."""
     features = [f for f in features if f and len(f["geometry"]["coordinates"]) > 1]
     if not features:
         return
@@ -154,4 +171,4 @@ def summarize(features, month):
     trails = nearby_trails(np.vstack([xy for xy, _ in lines]))
     for f, (xy, z) in zip(features, lines):
         if len(np.unique(xy, axis=0)) > 1:
-            _describe(f, xy, z, trails, month)
+            _describe(f, xy, z, trails, month, activity, acclimatized)

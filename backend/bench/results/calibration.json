@@ -3,7 +3,7 @@
   "date": "2026-12-27",
   "edition": "04dd3de75d79",
   "traces": 26,
-  "segments": 6196,
+  "segments": 6198,
   "draws": 400
  },
  "parameters": {
@@ -11,11 +11,11 @@
    "in_use": 600,
    "unit": "m/h",
    "n_traces": 21,
-   "n_segments": 187,
-   "value": 603.781,
+   "n_segments": 191,
+   "value": 609.664,
    "ci95": [
-    540.651,
-    694.776
+    542.417,
+    701.047
    ],
    "in_ci95": true
   },
@@ -23,11 +23,11 @@
    "in_use": 750,
    "unit": "m/h",
    "n_traces": 23,
-   "n_segments": 285,
-   "value": 752.954,
+   "n_segments": 289,
+   "value": 746.698,
    "ci95": [
     671.291,
-    806.232
+    795.101
    ],
    "in_ci95": true
   },
@@ -35,8 +35,8 @@
    "in_use": 1.5,
    "unit": "1/m",
    "n_traces": 22,
-   "n_segments": 650,
-   "value": 0.5,
+   "n_segments": 652,
+   "value": 0.0,
    "ci95": [
     0.0,
     3.188
@@ -47,7 +47,7 @@
    "in_use": null,
    "unit": "reel / modele",
    "n_traces": 26,
-   "n_segments": 4321,
+   "n_segments": 4318,
    "value": 1.095,
    "ci95": [
     1.036,
@@ -58,11 +58,11 @@
    "in_use": null,
    "unit": "reel / modele",
    "n_traces": 22,
-   "n_segments": 650,
+   "n_segments": 652,
    "value": 1.124,
    "ci95": [
     1.029,
-    1.267
+    1.276
    ]
   },
   "level.glacier": {
@@ -81,10 +81,10 @@
    "unit": "facteur",
    "n_traces": 18,
    "n_segments": 232,
-   "value": 1.041,
+   "value": 1.042,
    "ci95": [
-    0.852,
-    1.114
+    0.853,
+    1.116
    ],
    "in_ci95": true
   },
@@ -92,11 +92,11 @@
    "in_use": 1.0,
    "unit": "facteur",
    "n_traces": 15,
-   "n_segments": 288,
-   "value": 1.145,
+   "n_segments": 291,
+   "value": 1.152,
    "ci95": [
-    1.024,
-    1.274
+    1.025,
+    1.29
    ],
    "in_ci95": false,
    "note": "garde a 1 : la rugosite compte deja le caillou, 1,1 eloigne les traces d'alpinisme"
@@ -106,10 +106,10 @@
    "unit": "facteur",
    "n_traces": 6,
    "n_segments": 31,
-   "value": 0.815,
+   "value": 0.816,
    "ci95": [
     0.642,
-    1.052
+    1.053
    ],
    "in_ci95": true
   },
@@ -126,24 +126,24 @@
    "in_use": 1.0,
    "unit": "facteur",
    "n_traces": 6,
-   "n_segments": 89,
-   "value": 0.664,
+   "n_segments": 88,
+   "value": 0.662,
    "ci95": [
-    0.595,
-    0.961
+    0.569,
+    0.962
    ],
    "in_ci95": false,
    "note": "borne a 1 : plus vite que dans l'herbe, sans doute des sentiers absents d'OSM"
   },
   "TRAIL_SPEED.trail_default": {
-   "in_use": 1.0,
+   "in_use": 0.96,
    "unit": "vitesse relative",
    "n_traces": 19,
    "n_segments": 474,
-   "value": 0.958,
+   "value": 0.957,
    "ci95": [
-    0.918,
-    1.001
+    0.917,
+    0.99
    ],
    "in_ci95": true
   },
@@ -151,11 +151,11 @@
    "in_use": 0.87,
    "unit": "vitesse relative",
    "n_traces": 15,
-   "n_segments": 546,
-   "value": 0.872,
+   "n_segments": 545,
+   "value": 0.871,
    "ci95": [
-    0.806,
-    0.896
+    0.808,
+    0.895
    ],
    "in_ci95": true
   },
@@ -163,11 +163,11 @@
    "in_use": 0.75,
    "unit": "vitesse relative",
    "n_traces": 12,
-   "n_segments": 237,
-   "value": 0.743,
+   "n_segments": 236,
+   "value": 0.741,
    "ci95": [
-    0.64,
-    0.816
+    0.613,
+    0.815
    ],
    "in_ci95": true
   }
@@ -175,12 +175,12 @@
  "traces": {
   "n": 26,
   "before": {
-   "level": 1.173,
-   "median_abs_error": 0.095
+   "level": 1.159,
+   "median_abs_error": 0.103
   },
   "adopted": {
-   "level": 1.126,
-   "median_abs_error": 0.079
+   "level": 1.111,
+   "median_abs_error": 0.08
   },
   "left_out": {
    "level": 1.113,

@@ -42,14 +42,14 @@ def test_without_edition_uses_route_altitudes(no_layers):
     summary.summarize([f, None], 7)
     p = f["properties"]
     assert p["dplus_m"] == pytest.approx(200, abs=5) and p["dminus_m"] == 0
-    assert 0.4 < p["moving_h"] < 1 and p["sun"] is None
+    assert 0.4 < p["duration"]["moving_h"] < 1 and p["sun"] is None
 
 
 def test_unknown_altitudes_keep_dplus(no_layers):
     f = _feature(_line())
     summary.summarize([f], 7)
     assert f["properties"]["dplus_m"] == 999
-    assert f["properties"]["moving_h"] == pytest.approx(2 / 4.85, abs=0.02)   # a plat, faute de mieux
+    assert f["properties"]["duration"]["moving_h"] == pytest.approx(2 / 4.85, abs=0.02)   # a plat, faute de mieux
 
 
 def test_terrain_wins_over_route_altitudes(no_layers, monkeypatch):
@@ -83,4 +83,29 @@ def test_repeated_points(no_layers):
     xy = np.repeat(_line(10), 3, axis=0)
     f, still = _feature(xy, [1000.0] * 30), _feature(np.repeat(_line(1), 4, axis=0))
     summary.summarize([f, still], 1)
-    assert f["properties"]["moving_h"] > 0 and "moving_h" not in still["properties"]
+    assert f["properties"]["duration"]["moving_h"] > 0 and "duration" not in still["properties"]
+
+
+def test_range_by_activity():
+    r = summary.duration_range(4.0, "hiking")
+    assert r["moving_h"] < r["p25_h"] < r["p50_h"] < r["p75_h"] < r["p90_h"]
+    alp = summary.duration_range(4.0, "alpinism")
+    assert alp["p25_h"] > r["p50_h"] and alp["p90_h"] == 14
+    high = summary.duration_range(4.0, "alpinism", hypoxia=0.1)
+    assert high["p25_h"] == alp["p25_h"] and high["p50_h"] == alp["p50_h"] and high["p90_h"] > alp["p90_h"]
+
+
+def test_altitude_only_counts_without_acclimatization(no_layers):
+    def p90(z, ok):
+        f = _feature(_line(), [z] * 101)
+        summary.summarize([f], 7, "alpinism", ok)
+        return f["properties"]["duration"]["p90_h"]
+    assert p90(2000.0, False) == p90(2000.0, True) == p90(4000.0, True)
+    assert p90(4500.0, False) / p90(4500.0, True) == pytest.approx(1.126, abs=0.01)
+
+
+def test_daylight_without_edition(no_layers):
+    f = _feature(_line())
+    summary.summarize([f], 12)
+    d = f["properties"]["daylight"]
+    assert d["month"] == 12 and 7.5 < d["sunrise_h"] < 8.5 and 16.5 < d["sunset_h"] < 17.2

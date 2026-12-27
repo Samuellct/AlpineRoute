@@ -9,9 +9,11 @@ const detail = {
   geojson: {
     ...routeDetail.geojson,
     properties: {
-      ...routeDetail.geojson.properties, distance_km: 3.72, moving_h: 2,
+      ...routeDetail.geojson.properties, distance_km: 3.72,
+      duration: { activity: 'alpinism', moving_h: 1.1, p25_h: 1.6, p50_h: 2, p75_h: 2.42, p90_h: 3.85 },
+      daylight: { month: 7, sunrise_h: 6, sunset_h: 21 },
       sun: {
-        month: 7, slot_h: 0.5, sunrise_h: 6, sunset_h: 21,
+        slot_h: 0.5,
         segments: [
           { from_km: 0, to_km: 1.86, at: 0.25, sun: day },
           { from_km: 1.86, to_km: 3.72, at: 0.75, sun: day },
@@ -41,4 +43,11 @@ test('la bande de soleil suit l\'heure de depart, sans nouveau calcul', async ({
   await page.getByLabel('Heure de départ').fill('08:45') // 9 h 15 puis 10 h 15
   await expect.poll(colors).toEqual([SHADE, SUN])
   expect(posts).toBe(0)
+
+  await expect(page.getByText('1 h 35 à 2 h 30')).toBeVisible()
+  await expect(page.getByText('3 h 50', { exact: true })).toBeVisible()
+  const limit = page.getByText('17 h 00')
+  await expect(limit).not.toHaveClass(/amber/)
+  await page.getByLabel('Heure de départ').fill('17:30')
+  await expect(limit).toHaveClass(/amber/)       // trop tard pour rentrer de jour
 })

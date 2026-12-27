@@ -1,4 +1,5 @@
-import { useApp } from '../context'
+import { useApp, departureOf } from '../context'
+import { formatDuration, formatHour, latestDeparture } from '../sun'
 import { getSelectedRoute } from '../types'
 
 const STRATEGY_LABELS: Record<string, { label: string; color: string }> = {
@@ -19,15 +20,28 @@ export default function RouteStats() {
   const ct = state.routeResult.computation_time_s
   const nRoutes = state.routeResult.routes?.length || 1
 
-  const stats = [
+  const d = p.duration
+  const latest = latestDeparture(p)
+
+  const stats: { label: string; value: string; late?: boolean }[] = [
     { label: 'Distance', value: `${p.distance_km} km` },
     { label: 'D+', value: `${p.dplus_m} m` },
     { label: 'D-', value: `${p.dminus_m} m` },
-    { label: 'Temps Tobler', value: `${p.time_tobler_h} h` },
     { label: 'Glacier', value: `${p.glacier_pct}%` },
     { label: 'Résolution', value: `${p.resolution_m} m` },
     { label: 'Calcul', value: `${ct} s` },
   ]
+
+  // sur une ligne entiere, la fourchette ne tient pas dans une demi-colonne
+  const timing: typeof stats = d ? [
+    { label: 'Durée', value: `${formatDuration(d.p25_h)} à ${formatDuration(d.p75_h)}` },
+    { label: 'Durée prudente', value: formatDuration(d.p90_h) },
+    ...(latest === null ? [] : [{
+      label: 'Départ au plus tard',
+      value: latest < 0 ? 'plus d\'un jour' : formatHour(latest),
+      late: departureOf(state) > latest,
+    }]),
+  ] : [{ label: 'Durée', value: formatDuration(p.time_tobler_h) }]
 
   const strategyKey = state.routeResult.strategy
   const strategyInfo = strategyKey ? STRATEGY_LABELS[strategyKey] : null
@@ -71,6 +85,14 @@ export default function RouteStats() {
         </div>
       )}
 
+      <div className="flex flex-col gap-y-1 text-sm mb-1">
+        {timing.map(s => (
+          <div key={s.label} className="flex justify-between">
+            <span className="text-gray-400">{s.label}</span>
+            <span className={`font-medium ${s.late ? 'text-amber-400' : ''}`}>{s.value}</span>
+          </div>
+        ))}
+      </div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
         {stats.map(s => (
           <div key={s.label} className="flex justify-between">
