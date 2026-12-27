@@ -1,5 +1,14 @@
 # Changelog
 
+# [2.7.0](https://github.com/Samuellct/AlpineRoute/compare/v2.6.0...v2.7.0) (2026-12-27)
+
+
+### Features
+
+* **cost:** vitesses calees sur les traces reelles ([ad40b8f](https://github.com/Samuellct/AlpineRoute/commit/ad40b8f105db90f54b3cd19c11da069cdf9395ac))
+* **route:** duree en fourchette, pauses comprises ([e4c57b1](https://github.com/Samuellct/AlpineRoute/commit/e4c57b17e8b0bbbe11831afd0bb08610074cb978))
+* **route:** soleil le long de l'itineraire, a l'heure de passage ([b2f7abc](https://github.com/Samuellct/AlpineRoute/commit/b2f7abc12c9a3ae3f0fdde8a0b455bf7a1d3b4ae))
+
 # [2.6.0](https://github.com/Samuellct/AlpineRoute/compare/v2.5.0...v2.6.0) (2026-12-27)
 
 
