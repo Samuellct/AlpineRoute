@@ -1,5 +1,23 @@
 # Changelog
 
+# [2.6.0](https://github.com/Samuellct/AlpineRoute/compare/v2.5.0...v2.6.0) (2026-12-27)
+
+
+### Bug Fixes
+
+* **cost:** rugosite qui ne recompte plus la pente ([f21694d](https://github.com/Samuellct/AlpineRoute/commit/f21694d68e025ff9da75d602aeaa03e4e7b4adef))
+
+
+### Features
+
+* **cost:** cout en temps de marche, dans le sens de la pente ([c2ee593](https://github.com/Samuellct/AlpineRoute/commit/c2ee593d42278b0f400ac03094b04c48a37c9a83))
+* **routing:** pentes selon le profil, mode alpinisme ([6cff7c0](https://github.com/Samuellct/AlpineRoute/commit/6cff7c00897cce6301d77c8862b58780b0674354))
+
+
+### Performance Improvements
+
+* **routing:** moteur compile, sens de marche toujours compte ([116d119](https://github.com/Samuellct/AlpineRoute/commit/116d11942afd6dfe2fcff9f334c5e954621d09cb))
+
 # [2.5.0](https://github.com/Samuellct/AlpineRoute/compare/v2.4.0...v2.5.0) (2026-12-24)
 
 
