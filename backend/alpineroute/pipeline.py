@@ -1,18 +1,19 @@
 # pipeline integre -- chaine bout-en-bout de la requete au GeoJSON
 # six etages : plan reseau -> terrain -> cout -> chemin -> assemblage -> sauvegarde
-# (find_path = le point ou brancher le futur moteur)
+# terrain, cout et chemin passent deux fois : zone entiere a 5 m, puis couloir a 1 ou 2 m
 
 import json
-import sqlite3
 import logging
+import math
+import sqlite3
 from dataclasses import dataclass, field
 from typing import Optional
 
 import numpy as np
 
 from alpineroute.config import (
-    AUTO_RESOLUTIONS, MAX_ROUTE_POINTS_API, NODATA_VALUE, DB_PATH,
-    ISOTROPIC_WARNING_DPLUS_M, STREAM_CROSSING_PENALTY,
+    FINE_RESOLUTIONS, CORRIDOR_BUFFERS_M, BRIDGE_BBOX_MARGIN_M,
+    MAX_ROUTE_POINTS_API, NODATA_VALUE, DB_PATH, STREAM_CROSSING_PENALTY,
     SNAP_MAX_DISTANCE_M, GHOST_ROUTE_MIN_DISTANCE_KM, HYBRID_BBOX_MARGIN_M,
     VALHALLA_COVERAGE_BBOX,
     GLACIER_COST_FLAT, GLACIER_COST_MODERATE, GLACIER_COST_STEEP, GLACIER_COST_VERY_STEEP,
@@ -24,7 +25,7 @@ from alpineroute.utils import (
 )
 from alpineroute.dem.download import get_dem, read_dem_source
 from alpineroute.dem.edition import clamp_bbox, read_terrain
-from alpineroute.dem.grid import fit_grid
+from alpineroute.dem.grid import fine_resolution, fit_grid, window_around, window_bboxes
 from alpineroute.dem.terrain import compute_slope_aspect, compute_roughness
 from alpineroute.cost.landcover import get_lake_mask, get_landcover_cost
 from alpineroute.cost.glacier import get_glacier_mask, load_glaciers
@@ -34,10 +35,7 @@ from alpineroute.cost.trails import get_trail_cost
 from alpineroute.cost.barriers import get_barrier_masks
 from alpineroute.cost.zones import rasterize_user_zones
 from alpineroute.cost.cache import cost_cache_key, get_cached_cost, save_cost_cache
-from alpineroute.routing.pathfinding import (
-    prepare_cost_grid, run_pathfinding, run_pathfinding_alternatives,
-    dijkstra_anisotropic, run_aniso_alternatives,
-)
+from alpineroute.routing.pathfinding import corridor, run_alternatives, run_pathfinding
 from alpineroute.routing.network import (
     valhalla_available, valhalla_route, is_detour_excessive, haversine_km,
 )
@@ -109,12 +107,18 @@ def _wrap_dem_progress(callback):
 class ProgressReporter:
     def __init__(self, callback=None):
         self.callback = callback
+        self.last = 0
+
+    def _emit(self, pct, step):
+        # la passe fine refait les memes etapes : la barre ne recule jamais
+        self.last = max(self.last, pct)
+        self.callback(self.last, step)
 
     def __call__(self, step, pct=1.0):
-        _progress(self.callback, step, pct)
+        _progress(self.callback and self._emit, step, pct)
 
     def dem_callback(self):
-        return _wrap_dem_progress(self.callback)
+        return _wrap_dem_progress(self.callback and self._emit)
 
 
 # ---- objets qui circulent entre les etages ----
@@ -139,6 +143,10 @@ class Ctx:
     def fallback(self, frm, to, reason):
         logger.info("repli %s -> %s : %s", frm, to, reason)
         self.fallbacks.append({"from": frm, "to": to, "reason": reason})
+
+    def degrade(self, layer):
+        if layer not in self.degraded:
+            self.degraded.append(layer)
 
 
 @dataclass
@@ -188,20 +196,13 @@ class TerrainBundle:
 
 
 @dataclass
-class CostSurface:
-    display: np.ndarray             # cout complet (isotrope, calque, ponts)
-    base: Optional[np.ndarray]      # sans Tobler, pour l'anisotrope
-
-    def release(self):
-        self.display = None
-        self.base = None
-
-
-@dataclass
-class PathOptions:
+class RasterPass:
+    """Une grille prete pour le moteur."""
+    terrain: TerrainBundle
+    cost: np.ndarray        # par metre, hors pente de marche ; inf = mur
+    start_rc: tuple
+    end_rc: tuple
     resolution: float
-    n_alternatives: int
-    anisotropic: bool
 
 
 # ---- petits outils ----
@@ -781,7 +782,7 @@ def _osm_layers(ctx, bbox_l93, transform, shape):
             logger.info("segments terrain: %d segments merged", len(segments))
     except Exception as e:
         logger.warning("segments terrain echec (non bloquant): %s", e)
-        ctx.degraded.append("segments")
+        ctx.degrade("segments")
 
     lakes = _optional_layer("landcover", ctx.degraded, get_lake_mask, bbox_l93, shape, transform)
     if barrier_masks is None and lakes is not None:
@@ -915,7 +916,7 @@ def build_terrain(ctx, bbox_l93, bbox_wgs84):
     dem_info = layers["dem_info"]
     native_res = dem_info.get("native_res_m")
     dem_res = max(ctx.resolution, native_res) if native_res else ctx.resolution
-    if dem_info["source"] == "copernicus_30m":
+    if dem_info["source"] == "copernicus_30m" and not any(w["code"] == "dem_fallback" for w in ctx.warnings):
         ctx.warnings.append({
             "code": "dem_fallback",
             "message": "Pas de Lidar HD IGN sur cette zone : relief Copernicus 30 m, bien moins détaillé.",
@@ -932,14 +933,8 @@ def _apply_barriers(cost, barrier_masks):
     bmask = barrier_masks["barrier_mask"]
     smask = barrier_masks["stream_mask"]
     # barrieres -> infranchissable, ruisseaux -> penalite
-    cost.display[bmask] = NODATA_VALUE
-    if cost.base is not None:
-        cost.base[bmask] = np.inf
-    valid_stream = smask & (cost.display != NODATA_VALUE)
-    cost.display[valid_stream] *= STREAM_CROSSING_PENALTY
-    if cost.base is not None:
-        valid_stream_base = smask & np.isfinite(cost.base)
-        cost.base[valid_stream_base] *= STREAM_CROSSING_PENALTY
+    cost[bmask] = np.inf
+    cost[smask] *= STREAM_CROSSING_PENALTY
     logger.info("barriers: %d blocked, %d stream px", bmask.sum(), smask.sum())
 
 
@@ -949,28 +944,23 @@ def _apply_zones(ctx, cost, transform):
         user_zones = list_zones(DB_PATH, active_only=True)
     except (sqlite3.Error, OSError) as e:
         logger.warning("zones utilisateur echec (non bloquant): %s", e)
-        ctx.degraded.append("user_zones")
+        ctx.degrade("user_zones")
         user_zones = []
 
     if user_zones:
-        zone_grid = rasterize_user_zones(user_zones, transform, cost.display.shape)
+        zone_grid = rasterize_user_zones(user_zones, transform, cost.shape)
         if zone_grid is not None:
-            valid = cost.display != NODATA_VALUE
-            cost.display[valid] *= zone_grid[valid]
-            if cost.base is not None:
-                valid_base = np.isfinite(cost.base)
-                cost.base[valid_base] *= zone_grid[valid_base]
+            cost *= zone_grid
             logger.info("zones appliquees: %d zones actives", len(user_zones))
     ctx.progress("zones", 1.0)
 
 
 def build_cost(ctx, terrain):
-    """Etage 3 : une seule composition du cout (hit et miss), obstacles, zones. -> CostSurface"""
+    """Etage 3 : une seule composition du cout (hit et miss), obstacles, zones. -> grille, inf = mur"""
     req = ctx.req
-    display, base = compose_cost(terrain.base, terrain.slope, terrain.dem, terrain.nodata_mask,
-                                 acclimatized=req.acclimatized, trail_cost=terrain.trail_cost,
-                                 anisotropic=getattr(req, "anisotropic", False))
-    cost = CostSurface(display=display, base=base)
+    _, cost = compose_cost(terrain.base, terrain.slope, terrain.dem, terrain.nodata_mask,
+                           acclimatized=req.acclimatized, trail_cost=terrain.trail_cost,
+                           anisotropic=True)
     if terrain.barrier_masks is not None:
         _apply_barriers(cost, terrain.barrier_masks)
     ctx.progress("cost", 1.0)
@@ -985,52 +975,95 @@ def _block_glaciers(ctx, cost, glacier_mask, start_rc, end_rc):
     if glacier_mask[start_rc] or glacier_mask[end_rc]:
         logger.info("profil sans glacier mais depart ou arrivee dessus, pas de blocage")
         return
-    cost.display[glacier_mask] = NODATA_VALUE
-    if cost.base is not None:
-        cost.base[glacier_mask] = np.inf
+    cost[glacier_mask] = np.inf
 
 
-def _keep_layers(layers_out, terrain, cost):
+def _keep_layers(layers_out, p):
     # calques dev du calcul : rattaches a l'appelant (le job), jamais en global
     if layers_out is not None:
-        layers_out["cost"] = (cost.display, terrain.bbox_wgs84)
-        layers_out["altitude"] = (terrain.dem, terrain.bbox_wgs84)
+        layers_out["cost"] = (np.where(np.isfinite(p.cost), p.cost, NODATA_VALUE), p.terrain.bbox_wgs84)
+        layers_out["altitude"] = (p.terrain.dem, p.terrain.bbox_wgs84)
 
 
 # ==== etage 4 : chemin ====
 
-def find_path(cost, dem, start_rc, end_rc, opts):
-    """Etage 4 : moteur de plus court chemin. -> [(coords, cout, dt), ...]"""
-    if opts.anisotropic:
-        if opts.n_alternatives > 0:
-            results = run_aniso_alternatives(dem, cost.base, start_rc, end_rc,
-                                             opts.resolution, n_alt=opts.n_alternatives)
-        else:
-            results = [dijkstra_anisotropic(dem, cost.base, start_rc, end_rc, opts.resolution)]
-    else:
-        grid = prepare_cost_grid(cost.display)
-        if opts.n_alternatives > 0:
-            results = run_pathfinding_alternatives(grid, start_rc, end_rc,
-                                                   n_alt=opts.n_alternatives,
-                                                   resolution=opts.resolution)
-        else:
-            results = [run_pathfinding(grid, start_rc, end_rc)]
-        del grid
-    if len(results) == 0 or len(results[0][0]) == 0:
-        raise RouteNotFoundError("pathfinding a retourne un chemin vide")
-    return results
+def raster_pass(ctx, bboxes, resolution, start, end):
+    """Etages 2 et 3 sur une emprise, prets pour le moteur. -> RasterPass"""
+    ctx.resolution = resolution
+    logger.info("bbox L93: %s a %g m", bboxes["bbox_l93"], resolution)
+    terrain = build_terrain(ctx, bboxes["bbox_l93"], bboxes["bbox_wgs84"])
+    cost = build_cost(ctx, terrain)
+    s_rc = wgs84_to_pixel(start[0], start[1], terrain.transform, cost.shape)[:2]
+    e_rc = wgs84_to_pixel(end[0], end[1], terrain.transform, cost.shape)[:2]
+    _block_glaciers(ctx, cost, terrain.glacier_mask, s_rc, e_rc)
+    terrain.drop_cost_inputs()
+    return RasterPass(terrain, cost, s_rc, e_rc, resolution)
 
 
-def _raster_bridges(ctx, plan, terrain, cost):
-    """Detour Valhalla : remplace les seuls troncons en detour par du raster. Feature ou None."""
+def find_path(p, n_alternatives):
+    """Etage 4 : chemin et variantes sur une grille. Consomme le cout. -> [(coords, cout, dt), ...]"""
+    cost, p.cost = p.cost, None
+    return run_alternatives(p.terrain.dem, cost, p.start_rc, p.end_rc, p.resolution, n_alternatives)
+
+
+def _finer(window, origin, size, ratio):
+    """Fenetre d'une grille grossiere -> (fenetre fine, indice grossier de chaque cellule fine)."""
+    a = int((window.start - origin) * ratio)
+    b = min(math.ceil((window.stop - origin) * ratio), size)
+    idx = ((np.arange(a, b) + 0.5) / ratio).astype(int) + origin - window.start
+    return slice(a, b), np.clip(idx, 0, window.stop - window.start - 1)
+
+
+def _refine(ctx, coarse, paths, start, end):
+    """Refait chaque trace a maille fine dans un couloir autour du trace grossier.
+    -> (RasterPass, chemins), None si rien ne passe ou ne tient en memoire."""
+    if coarse.terrain.dem_res > coarse.resolution:
+        return None     # relief source plus grossier que la grille, rien a gagner
+    shape = coarse.terrain.dem.shape
+    for buffer_m in CORRIDOR_BUFFERS_M:
+        lanes = [corridor(c, shape, int(buffer_m / coarse.resolution)) for c, _, _ in paths]
+        r0, c0 = (min(w[i].start for w, _ in lanes) for i in (0, 1))
+        r1, c1 = (max(w[i].stop for w, _ in lanes) for i in (0, 1))
+        # cale sur 10 m : 5 m n'est pas un multiple de 2 m
+        r0, c0 = r0 // 2 * 2, c0 // 2 * 2
+        r1, c1 = min(-(-r1 // 2) * 2, shape[0]), min(-(-c1 // 2) * 2, shape[1])
+        bboxes = window_bboxes(np.s_[r0:r1, c0:c1], coarse.terrain.transform)
+        res = fine_resolution(bboxes["bbox_l93"])
+        if res is None:
+            return None
+        fine = raster_pass(ctx, bboxes, res, start, end)
+        out = []
+        for (rows, cols), near in lanes:
+            # cellules fines de la fenetre du couloir, et la cellule grossiere de chacune
+            (fr, ir), (fc, ic) = (_finer(w, o, n, coarse.resolution / res) for w, o, n in
+                                  ((rows, r0, fine.cost.shape[0]), (cols, c0, fine.cost.shape[1])))
+            lane = np.where(near[np.ix_(ir, ic)], fine.cost[fr, fc], np.inf)
+            off = np.array([fr.start, fc.start])
+            try:
+                c, cost, dt = run_pathfinding(fine.terrain.dem[fr, fc], lane, tuple(fine.start_rc - off),
+                                              tuple(fine.end_rc - off), res)
+            except RouteNotFoundError:
+                continue
+            out.append((c + off, cost, dt))
+        # tout le monde passe, ou dernier essai : on garde ce qui passe
+        if len(out) == len(paths) or (out and buffer_m == CORRIDOR_BUFFERS_M[-1]):
+            return fine, sorted(out, key=lambda x: x[1])
+        logger.info("couloir de %d m: %d traces sur %d", buffer_m, len(out), len(paths))
+    return None
+
+
+def _raster_bridges(ctx, plan):
+    """Detour Valhalla : remplace les seuls troncons en detour par du raster. -> (feature, terrain) ou None"""
     vr = plan.valhalla_result
     try:
         detours = detect_detour_segments(vr)
-        if not detours:
-            return None
-        bridges = [compute_raster_bridge(d["start"], d["end"], cost.display, terrain.transform,
-                                         terrain.dem, terrain.glacier_mask, ctx.resolution)
-                   for d in detours]
+        bridges = []
+        for d in detours:
+            # petite grille fine autour du pont, pas toute la zone
+            bboxes = window_around(d["start"], d["end"], BRIDGE_BBOX_MARGIN_M)
+            p = raster_pass(ctx, bboxes, FINE_RESOLUTIONS[0], d["start"], d["end"])
+            bridges.append(compute_raster_bridge(d["start"], d["end"], p.cost, p.terrain.transform,
+                                                 p.terrain.dem, p.resolution))
         if not any(br is not None for br in bridges):
             return None
         hybrid_coords = apply_bridges(vr, detours, bridges)
@@ -1042,7 +1075,7 @@ def _raster_bridges(ctx, plan, terrain, cost):
     feature = valhalla_to_geojson_feature(hybrid_coords)
     feature["properties"]["strategy"] = "hybrid_bridge"
     feature["properties"]["n_bridges"] = hybrid_coords.get("n_bridges", 0)
-    return feature
+    return feature, p.terrain
 
 
 def _bridge_done(ctx, terrain, feature):
@@ -1134,16 +1167,6 @@ def assemble(ctx, plan, terrain, paths):
         routes[0] = _assemble_hybrid(plan.hybrid, routes[0])
     ctx.progress("result", 0.5)
 
-    if not getattr(ctx.req, "anisotropic", False) and routes:
-        dplus = routes[0]["properties"]["dplus_m"]
-        dminus = routes[0]["properties"]["dminus_m"]
-        if max(dplus, dminus) > ISOTROPIC_WARNING_DPLUS_M:
-            ctx.warnings.append({
-                "code": "isotropic_mode",
-                "message": (f"Mode isotrope avec D+={dplus:.0f}m / D-={dminus:.0f}m : "
-                            "le mode precis (anisotrope) donnerait un meilleur resultat "
-                            "car il distingue montee et descente."),
-            })
     if ctx.degraded:
         ctx.warnings.append(_layers_warning(ctx.degraded))
 
@@ -1195,7 +1218,7 @@ def persist(ctx, result):
         "name": req.name,
         "start_lat": req.start_lat, "start_lon": req.start_lon,
         "end_lat": req.end_lat, "end_lon": req.end_lon,
-        "resolution": ctx.resolution or AUTO_RESOLUTIONS[0], "month": req.month,
+        "resolution": ctx.resolution or FINE_RESOLUTIONS[0], "month": req.month,
         "acclimatized": req.acclimatized,
         "distance_m": props["distance_km"] * 1000,
         "dplus_m": props["dplus_m"], "dminus_m": props["dminus_m"],
@@ -1219,33 +1242,30 @@ def persist(ctx, result):
 def _raster_route(ctx, plan, layers_out=None):
     req = ctx.req
     ctx.progress("bbox")
-    raster_start, raster_end = _raster_endpoints(ctx, plan)
-    bboxes, ctx.resolution = fit_grid(
-        lambda margin, res: clamp_bbox(compute_bbox(raster_start, raster_end, margin_m=margin),
-                                       raster_start, raster_end, res),
-        req.resolution, getattr(req, "anisotropic", False))
-    logger.info("bbox L93: %s", bboxes["bbox_l93"])
-    terrain = build_terrain(ctx, bboxes["bbox_l93"], bboxes["bbox_wgs84"])
-    cost = build_cost(ctx, terrain)
-    shape = cost.display.shape
-    sr, sc, _, _ = wgs84_to_pixel(raster_start[0], raster_start[1], terrain.transform, shape)
-    er, ec, _, _ = wgs84_to_pixel(raster_end[0], raster_end[1], terrain.transform, shape)
-    _block_glaciers(ctx, cost, terrain.glacier_mask, (sr, sc), (er, ec))
-    terrain.drop_cost_inputs()
-    _keep_layers(layers_out, terrain, cost)
-
     if plan.valhalla_result is not None and plan.strategy == "raster":
-        bridge = _raster_bridges(ctx, plan, terrain, cost)
+        bridge = _raster_bridges(ctx, plan)
         if bridge is not None:
-            return _bridge_done(ctx, terrain, bridge)
+            return _bridge_done(ctx, *reversed(bridge))
         ctx.fallback("hybrid_bridge", "raster", "no_bridge")
 
+    start, end = _raster_endpoints(ctx, plan)
+    bboxes, res = fit_grid(
+        lambda margin, r: clamp_bbox(compute_bbox(start, end, margin_m=margin), start, end, r),
+        req.resolution)
+    p = raster_pass(ctx, bboxes, res, start, end)
+    _keep_layers(layers_out, p)
     ctx.progress("pathfinding", 0)
-    opts = PathOptions(ctx.resolution, req.n_alternatives, getattr(req, "anisotropic", False))
-    paths = find_path(cost, terrain.dem, (sr, sc), (er, ec), opts)
-    cost.release()
+    paths = find_path(p, req.n_alternatives)
+    if req.resolution is None:
+        fine = _refine(ctx, p, paths, start, end)
+        if fine is not None:
+            p, paths = fine
+        else:
+            ctx.resolution = p.resolution
+            logger.info("pas de passe fine, trace garde a %g m", p.resolution)
+    p.cost = None
     ctx.progress("pathfinding", 1.0)
-    return assemble(ctx, plan, terrain, paths)
+    return assemble(ctx, plan, p.terrain, paths)
 
 
 def _run_pipeline(req, progress_callback=None, layers_out=None):

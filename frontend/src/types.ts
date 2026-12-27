@@ -80,7 +80,6 @@ export interface RouteParams {
   month: number
   acclimatized: boolean
   n_alternatives: number
-  anisotropic: boolean
 }
 
 export interface MarkerPoint {

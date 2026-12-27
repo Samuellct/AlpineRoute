@@ -341,7 +341,6 @@ class TestComputeRasterBridge:
         shape = (50, 50)
         cost = np.ones(shape, dtype=np.float32) * 10.0
         dem = np.full(shape, 3000.0, dtype=np.float32)
-        glacier_mask = np.zeros(shape, dtype=bool)
         # transform L93 centree
         transform = from_origin(1001000.0, 6542000.0, 1.0, 1.0)
 
@@ -351,7 +350,7 @@ class TestComputeRasterBridge:
         end = (45.9237, 6.8701)
 
         result = compute_raster_bridge(
-            start, end, cost, transform, dem, glacier_mask, 1.0)
+            start, end, cost, transform, dem, 1.0)
         # le resultat peut etre None si les points sont hors grille
         # vu la petite taille, c'est possible
         if result is not None:
@@ -363,9 +362,8 @@ class TestComputeRasterBridge:
         shape = (50, 50)
         cost = np.ones(shape, dtype=np.float32)
         # mur vertical au milieu
-        cost[:, 24:26] = 1e6
+        cost[:, 24:26] = np.inf
         dem = np.full(shape, 3000.0, dtype=np.float32)
-        glacier_mask = np.zeros(shape, dtype=bool)
         transform = from_origin(1001000.0, 6542000.0, 1.0, 1.0)
 
         # points de part et d'autre du mur
@@ -373,7 +371,7 @@ class TestComputeRasterBridge:
         end = (45.9237, 6.8710)
 
         result = compute_raster_bridge(
-            start, end, cost, transform, dem, glacier_mask, 1.0)
+            start, end, cost, transform, dem, 1.0)
         # soit None soit un chemin contournant
         # dans tous les cas pas de crash
 

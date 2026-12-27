@@ -57,7 +57,7 @@ Les libs géospatiales (GDAL, rasterio, pyogrio) doivent être installées via c
 # créer l'env conda
 conda create -n alpineroute python=3.11
 conda activate alpineroute
-conda install -c conda-forge gdal rasterio numpy scipy scikit-image geopandas shapely pyproj pyogrio networkx
+conda install -c conda-forge gdal rasterio numpy scipy numba geopandas shapely pyproj pyogrio networkx
 
 # deps API
 pip install fastapi "uvicorn[standard]" httpx gpxpy pydantic
@@ -123,7 +123,6 @@ Optionnelles, valeurs par défaut adaptées au dev local.
 | `ALPINEROUTE_EDITION_DIR` | `<data>/edition` | Édition de données préparée sur le PC, lue sans réseau |
 | `ALPINEROUTE_RADIATION_CACHE_MAX_MB` | `5000` | Plafond du cache de radiation, éviction LRU au-delà |
 | `ALPINEROUTE_CALC_MAX_MB` | `1400` | Mémoire prévue pour un calcul ; fixe la maille et la marge |
-| `ALPINEROUTE_CALC_ANISO_MAX_MB` | `4000` | La même chose en mode précis |
 | `ALPINEROUTE_CORS_ORIGINS` | `*` | Origins CORS (séparés par des virgules) |
 | `ALPINEROUTE_VALHALLA_URL` | `http://localhost:8002` | URL du service Valhalla |
 | `ALPINEROUTE_LOG_LEVEL` | `INFO` | Niveau de log backend (DEBUG, INFO, WARNING) |

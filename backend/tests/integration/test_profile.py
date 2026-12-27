@@ -240,9 +240,8 @@ def test_raster_glacier_blocked_by_profile(profile, start, blocked):
     from alpineroute import pipeline
     gl = np.zeros((20, 20), bool)
     gl[8:12] = True
-    cost = pipeline.CostSurface(display=np.ones((20, 20)), base=np.ones((20, 20)))
+    cost = np.ones((20, 20))
     ctx = SimpleNamespace(profile=SimpleNamespace(**profile) if profile else None)
     pipeline._block_glaciers(ctx, cost, gl, start, (19, 19))
-    assert (cost.display[10, 0] == -9999) == blocked
-    assert np.isinf(cost.base[10, 0]) == blocked
-    assert cost.display[0, 0] == 1
+    assert np.isinf(cost[10, 0]) == blocked
+    assert cost[0, 0] == 1

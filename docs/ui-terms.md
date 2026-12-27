@@ -101,8 +101,6 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | Décembre | calendrier | oui |
 | Résolution | taille du pixel du MNT, vocabulaire SIG | oui |
 | Altitude MNT | calque du MNT IGN en couleurs | oui |
-| Mode précis | option du calcul qui tient compte du sens de marche | oui |
-| Dijkstra anisotrope | algorithme du mode précis, jargon du moteur, à revoir | oui |
 | Relief 3D | relief de la carte en trois dimensions, cartographie | oui |
 | Calques | couches superposées à la carte, cartographie web | oui |
 | Fond | fond de carte, cartographie | oui |

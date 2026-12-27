@@ -209,22 +209,18 @@ VALID_LON_RANGE = (-2.0, 18.0)    # Atlantique -> Alpes orientales
 VALID_RESOLUTIONS = (0.5, 1.0, 2.0, 5.0, 10.0)  # resolutions acceptees par l'API (m)
 
 # ---- grille du calcul raster (cf dem/grid.py) ----
-AUTO_RESOLUTIONS = (2.0, 5.0, 10.0)   # maille sans demande explicite : la plus fine qui tient
+COARSE_RESOLUTIONS = (5.0, 10.0)   # premiere passe sur toute la zone : la plus fine qui tient
+FINE_RESOLUTIONS = (1.0, 2.0)      # deuxieme passe, dans un couloir autour des traces grossiers
+CORRIDOR_BUFFERS_M = (100, 300)    # demi-largeur du couloir, elargie si rien ne passe
 BBOX_MARGINS_M = (4000, 3000, 2000, 1500, 1000)   # marge essayee, de la plus large a la plus courte
 # budget memoire d'un calcul (Mo) : un serveur de 2 a 4 Go doit en porter un sans tomber
 CALC_MAX_MB = int(os.environ.get("ALPINEROUTE_CALC_MAX_MB", "1400"))
-CALC_ANISO_MAX_MB = int(os.environ.get("ALPINEROUTE_CALC_ANISO_MAX_MB", "4000"))  # mode precis, gourmand
 # pic mesure = base + Mpx x cout, sur des calculs a froid de 3 a 30 Mpx
 CALC_BASE_MB = 172
 CALC_MB_PER_MPX = 121
-CALC_MB_PER_MPX_ANISO = 530
 CALC_MB_PER_MPX_HORIZON = 193       # 36 directions en float32 et leur calcul
 
-# ---- warnings ----
-ISOTROPIC_WARNING_DPLUS_M = 500  # seuil D+ pour warning isotrope
-
 # ---- pathfinding ----
-COST_NODATA_VALUE = 1e6     # cap pour eviter overflow
 MAX_ROUTE_POINTS_API = 5000  # sous-echantillonnage si plus
 
 # ---- routes alternatives (penalty method) ----

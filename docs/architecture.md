@@ -33,7 +33,7 @@ flowchart LR
     WC[Occupation du sol] --> F
     OSM[Sentiers + barrieres OSM] --> F
     F --> F2
-    F2 --> I[Dijkstra skimage]
+    F2 --> I[A* compile, 5 m puis 1 ou 2 m]
     R --> I
     I --> J[Export GPX / GeoJSON]
     V --> J
@@ -58,7 +58,9 @@ Le code backend est dans `backend/alpineroute/` :
 | `cost/landcover` | `cost/landcover.py` | Classes de sol de l'edition (repli WorldCover ESA en ligne), multiplicateurs par classe, lacs. |
 | `cost/trails` | `cost/trails.py` | Sentiers OSM : lecture de l'edition, classification 12 niveaux, rasterisation sur grille lidar. |
 | `cost/barriers` | `cost/barriers.py` | Barrieres OSM : rivieres, voies rapides, falaises infranchissables, detection ponts. |
-| `routing/pathfinding` | `routing/pathfinding.py` | Preparation grille et `skimage.graph.route_through_array`. |
+| `dem/grid` | `dem/grid.py` | Marge et mailles des deux passes, sous le budget memoire. |
+| `routing/engine` | `routing/engine.py` | Moteur A* compile (numba), cout par arete selon le sens de marche. |
+| `routing/pathfinding` | `routing/pathfinding.py` | Chemin, variantes par penalite, couloir autour d'un trace. |
 | `routing/valhalla_client` | `routing/valhalla_client.py` | Appels HTTP a Valhalla : reprise sur coupure (13 s), etat garde 30 s. |
 | `routing/network` | `routing/network.py` | Client Valhalla : route, locate, status. |
 | `routing/hybrid` | `routing/hybrid.py` | Assemblage route hybride : segments Valhalla + raster. |
@@ -74,7 +76,11 @@ Le code backend est dans `backend/alpineroute/` :
 
 ### Grille implicite, pas de graphe explicite
 
-Le lidar MNT est directement utilisé comme grille de coût 8-connectée. Un MNT de 5000x5000 pixels contient 25 millions de noeuds. Construire un graphe explicite (NetworkX) prendrait des dizaines de Go de RAM. `skimage.graph.route_through_array` utilise un Dijkstra en Cython qui opère directement sur le tableau NumPy.
+Le lidar MNT est directement utilisé comme grille de coût 8-connectée. Un MNT de 5000x5000 pixels contient 25 millions de noeuds. Construire un graphe explicite (NetworkX) prendrait des dizaines de Go de RAM. Le moteur (`routing/engine.py`) est un A* compilé par numba qui lit directement les tableaux NumPy et calcule chaque arête à la volée : monter, descendre ou traverser n'ont pas le même coût. Il relâche le verrou de Python, plusieurs calculs avancent en parallèle.
+
+### Deux passes
+
+Un premier calcul à 5 m couvre toute la zone (10 m si elle est trop grande). Chaque tracé est ensuite refait à 1 m, ou 2 m si la mémoire manque, dans un couloir de 100 m de part et d'autre, élargi à 300 m si rien ne passe. Une `resolution` demandée explicitement fait un seul calcul à cette maille.
 
 ### scipy.ndimage pour le terrain
 

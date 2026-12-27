@@ -46,7 +46,7 @@ def fake_req(**kw):
     from alpineroute.api.models import RouteRequest
     d = dict(start_lat=45.865, start_lon=6.865, end_lat=45.868, end_lon=6.868,
              resolution=1.0, month=7, acclimatized=True, n_alternatives=0,
-             anisotropic=False, save=False)
+             save=False)
     d.update(kw)
     return RouteRequest(**d)
 

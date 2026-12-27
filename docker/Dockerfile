@@ -3,7 +3,8 @@
 FROM python:3.11-slim
 
 ENV PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1
+    PYTHONDONTWRITEBYTECODE=1 \
+    NUMBA_CPU_NAME=generic
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libexpat1 libsqlite3-0 curl \
@@ -25,6 +26,9 @@ HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
     CMD curl -f http://localhost:8000/health || exit 1
 
 WORKDIR /app/backend
+
+# moteur compile ici, sinon le premier calcul attend ; generic : l'image tourne sur un autre processeur
+RUN python -c "from alpineroute.routing.engine import warm_up; warm_up()"
 
 CMD ["uvicorn", "alpineroute.api.main:app", \
      "--host", "0.0.0.0", "--port", "8000", \

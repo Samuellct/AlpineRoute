@@ -173,6 +173,30 @@ def test_pipeline_no_ign_call(mnt_edition):
     assert info["source"] == "lidar_hd"
 
 
+def test_two_passes_reach_1m(mnt_edition, monkeypatch):
+    # sans maille demandee : zone a 5 m, puis couloir a 1 m, sur des emprises qui restent dans l'edition
+    from alpineroute import pipeline
+    from alpineroute.utils import l93_to_wgs84
+    from tests._synth import fake_req, pipeline_patches
+    (a_lon, a_lat), (b_lon, b_lat) = l93_to_wgs84(1001300, 6541500), l93_to_wgs84(1001900, 6541420)
+    seen, real = [], pipeline.raster_pass
+    monkeypatch.setattr(pipeline, "raster_pass",
+                        lambda ctx, b, res, *k: seen.append((res, b["bbox_l93"])) or real(ctx, b, res, *k))
+    monkeypatch.setattr(pipeline, "save_cost_cache", lambda *x, **k: None)
+    monkeypatch.setattr(pipeline, "get_cached_cost", lambda key: None)
+    pct = []
+    with pipeline_patches(None, compute_bbox=None, wgs84_to_pixel=None,
+                          get_dem={"side_effect": AssertionError("appel IGN")}):
+        r = pipeline.run_pipeline(fake_req(start_lat=a_lat, start_lon=a_lon, end_lat=b_lat, end_lon=b_lon,
+                                           resolution=None, n_alternatives=1), lambda p, step: pct.append(p))
+    assert [res for res, _ in seen] == [5.0, 1.0]
+    assert r["dem_resolution_m"] == 1.0 and r["n_routes"] == 2
+    lon, lat, z = r["route"]["geometry"]["coordinates"][0]
+    assert (lon, lat) == pytest.approx((a_lon, a_lat), abs=2e-5)
+    assert z == pytest.approx(2150, abs=1)
+    assert pct == sorted(pct)       # la barre ne recule pas entre les deux passes
+
+
 # ---- construction (scripts) ----
 
 def _script(name):

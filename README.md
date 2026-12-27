@@ -11,13 +11,13 @@ Calcul d'itinéraires optimaux pour l'alpinisme dans les Alpes. Générer des tr
 - Fonction de coût multi-critères : pente, altitude, radiation solaire, glacier, rugosité, couverture du sol, sentiers OSM, barrières
 - Intégration contours glaciaires et occupation du sol BD TOPO (RGI 7.0 et ESA WorldCover en complément), sentiers/barrières OSM
 - Recherche de lieux par nom (Nominatim)
-- Pathfinding Dijkstra sur grille (skimage)
+- Recherche de chemin compilée (numba) sur la grille, selon le sens de marche
 - Export GPX
 - API REST, calcul asynchrone, suivi de progression SSE
 
 ## Stack technique
 
-**Backend** : Python 3.11 (Miniforge), FastAPI, NumPy, SciPy, Rasterio, GDAL, scikit-image, GeoPandas, Shapely
+**Backend** : Python 3.11 (Miniforge), FastAPI, NumPy, SciPy, Rasterio, GDAL, numba, GeoPandas, Shapely
 
 **Frontend** : Vite, React, MapLibreGL, TailwindCSS
 

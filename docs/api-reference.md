@@ -561,13 +561,13 @@ Recharge l'index des traces GPX depuis `data/gpx/index.json` et synchronise la b
 | `start_lon` | float | requis | Longitude du depart (WGS84, range 4-9) |
 | `end_lat` | float | requis | Latitude de l'arrivee |
 | `end_lon` | float | requis | Longitude de l'arrivee |
-| `resolution` | float | null | Maille du calcul en m (0.5, 1, 2, 5, 10). Vide : 2 m, puis 5 ou 10 m si la zone ne tient pas en mémoire. Une valeur trop fine pour la zone renvoie `grid_too_large` |
+| `resolution` | float | null | Maille du calcul en m (0.5, 1, 2, 5, 10). Vide : 5 m sur toute la zone puis 1 ou 2 m autour du tracé, selon la mémoire. Une valeur trop fine pour la zone renvoie `grid_too_large` |
 | `month` | int | 7 | Mois pour le facteur aspect/saison (1-12) |
 | `acclimatized` | bool | true | Si l'utilisateur est acclimaté |
 | `n_alternatives` | int | 2 | Nombre de routes alternatives (0-5) |
 | `save` | bool | true | Sauvegarder automatiquement la route en DB |
 | `name` | string | null | Nom optionnel pour la route |
-| `anisotropic` | bool | false | Pathfinding anisotrope (cout directionnel pente) |
+| `anisotropic` | bool | null | Ignoré : le sens de marche compte toujours. Accepté pour les anciens clients |
 
 ### ZoneCreate
 

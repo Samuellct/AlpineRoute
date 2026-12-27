@@ -16,13 +16,6 @@ def _make_mini_dem(size=50, alt_range=(2800, 3200)):
     return dem
 
 
-def _make_steep_dem(size=50):
-    """DEM avec forte denivelee pour trigger le warning isotrope."""
-    gradient = np.linspace(2000, 3500, size).reshape(-1, 1)
-    dem = np.broadcast_to(gradient, (size, size)).copy().astype(np.float32)
-    return dem
-
-
 # transform: ~1m resolution pres de Chamonix
 _TRANSFORM = from_origin(1001000.0, 6542000.0, 1.0, 1.0)
 
@@ -45,7 +38,7 @@ def _fake_req(**kwargs):
         "end_lat": 45.868, "end_lon": 6.868,
         "resolution": 1.0, "month": 7,
         "acclimatized": True, "n_alternatives": 0,
-        "anisotropic": False, "save": False,
+        "save": False,
     }
     # routing_mode supprime, plus besoin de le passer
     defaults.update(kwargs)
@@ -87,11 +80,6 @@ class TestPipelineIntegration:
         dem = _make_mini_dem()
         return _mock_pipeline_deps(dem)
 
-    @pytest.fixture
-    def steep_dem_path(self):
-        dem = _make_steep_dem()
-        return _mock_pipeline_deps(dem)
-
     @patch("alpineroute.pipeline.valhalla_available", return_value=False)
     @patch("alpineroute.pipeline.get_barrier_masks", return_value=None)
     @patch("alpineroute.pipeline.get_trail_cost", return_value=None)
@@ -129,13 +117,11 @@ class TestPipelineIntegration:
     @patch("alpineroute.pipeline.list_zones", return_value=[])
     @patch("alpineroute.pipeline.compute_bbox")
     @patch("alpineroute.pipeline.wgs84_to_pixel")
-    def test_isotropic_warning_high_dplus(self, mock_w2p, mock_bbox,
-                                          mock_zones, mock_get_dem,
-                                          mock_lc, mock_gl,
-                                          mock_trail, mock_barrier,
-                                          mock_vavail, steep_dem_path):
-        """Forte denivelee en mode isotrope -> warning present."""
-        mock_get_dem.return_value = steep_dem_path
+    def test_old_anisotropic_field_is_ignored(self, mock_w2p, mock_bbox, mock_zones,
+                               mock_get_dem, mock_lc, mock_gl,
+                               mock_trail, mock_barrier, mock_vavail, mini_dem_path):
+        """Un ancien client envoie encore le champ : accepte, sans effet."""
+        mock_get_dem.return_value = mini_dem_path
         mock_bbox.return_value = {"bbox_l93": _BBOX_L93, "bbox_wgs84": _BBOX_WGS84}
         mock_w2p.side_effect = _fake_wgs84_to_pixel_start_end((5, 5), (45, 45))
 
@@ -144,39 +130,7 @@ class TestPipelineIntegration:
         result = run_pipeline(req)
 
         assert result["status"] == "ok"
-        route = result["route"]
-        dplus = route["properties"]["dplus_m"]
-        dminus = route["properties"]["dminus_m"]
-        # 2000 -> 3500m sur 50px, D+ > 500 garanti
-        if max(dplus, dminus) > 500:
-            assert "warnings" in result
-            assert len(result["warnings"]) > 0
-            assert "isotrope" in result["warnings"][0]["message"].lower()
-
-    @patch("alpineroute.pipeline.valhalla_available", return_value=False)
-    @patch("alpineroute.pipeline.get_barrier_masks", return_value=None)
-    @patch("alpineroute.pipeline.get_trail_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_glacier_mask", return_value=None)
-    @patch("alpineroute.pipeline.get_landcover_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_dem")
-    @patch("alpineroute.pipeline.list_zones", return_value=[])
-    @patch("alpineroute.pipeline.compute_bbox")
-    @patch("alpineroute.pipeline.wgs84_to_pixel")
-    def test_anisotropic_mode(self, mock_w2p, mock_bbox, mock_zones,
-                               mock_get_dem, mock_lc, mock_gl,
-                               mock_trail, mock_barrier, mock_vavail, mini_dem_path):
-        """Mode anisotrope fonctionne aussi."""
-        mock_get_dem.return_value = mini_dem_path
-        mock_bbox.return_value = {"bbox_l93": _BBOX_L93, "bbox_wgs84": _BBOX_WGS84}
-        mock_w2p.side_effect = _fake_wgs84_to_pixel_start_end((5, 5), (45, 45))
-
-        from alpineroute.pipeline import run_pipeline
-        req = _fake_req(anisotropic=True)
-        result = run_pipeline(req)
-
-        assert result["status"] == "ok"
         assert result["route"] is not None
-        # pas de warning en mode aniso
         assert "warnings" not in result or len(result.get("warnings", [])) == 0
 
     @patch("alpineroute.pipeline.valhalla_available", return_value=False)

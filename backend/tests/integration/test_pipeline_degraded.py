@@ -115,16 +115,13 @@ def test_no_glacier_in_bbox_is_not_degraded(dem_path, _no_cost_cache):
     assert len(_cache_files(_no_cost_cache)) > 0
 
 
-def test_warnings_are_objects(tmp_path):
-    # mode isotrope sur forte pente -> warning {code, message}
-    steep = np.broadcast_to(np.linspace(2000, 3500, 50).reshape(-1, 1), (50, 50)).astype(np.float32).copy()
-    p = write_tif(steep, tmp_path / "steep.tif")
-    with pipeline_patches(p):
+def test_warnings_are_objects(dem_path):
+    with pipeline_patches(dem_path, get_landcover_cost={"side_effect": RuntimeError("panne")}):
         r = pipeline.run_pipeline(fake_req())
-    if r.get("warnings"):
-        for w in r["warnings"]:
-            assert set(w) >= {"code", "message"}
-            assert isinstance(w["message"], str) and w["message"]
+    assert r["warnings"]
+    for w in r["warnings"]:
+        assert set(w) >= {"code", "message"}
+        assert isinstance(w["message"], str) and w["message"]
 
 
 # ---- exp C cas 1 : WFS en 400 -> erreur typee, pas d'URL interne ----

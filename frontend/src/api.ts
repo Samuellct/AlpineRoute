@@ -13,7 +13,6 @@ function buildBody(start: MarkerPoint, end: MarkerPoint, params: RouteParams, pr
     month: params.month,
     acclimatized: params.acclimatized,
     n_alternatives: params.n_alternatives,
-    anisotropic: params.anisotropic,
     profile,
   }
 }

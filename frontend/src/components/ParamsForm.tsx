@@ -144,22 +144,6 @@ export default function ParamsForm() {
         </select>
       </div>
 
-      {/* mode precis (anisotrope) */}
-      <label className="flex items-center gap-2 cursor-pointer">
-        <input
-          type="checkbox"
-          checked={state.params.anisotropic}
-          onChange={e => dispatch({
-            type: 'SET_PARAMS', params: { anisotropic: e.target.checked },
-          })}
-          className="accent-green-500"
-        />
-        <span className="flex flex-col">
-          <span title="Prend en compte la direction de marche (montee/descente). Plus lent mais plus realiste.">Mode précis</span>
-          <span className="text-[10px] text-gray-500">Dijkstra anisotrope</span>
-        </span>
-      </label>
-
       {/* acclimatation */}
       <label className="flex items-center gap-2 cursor-pointer">
         <input

@@ -8,7 +8,7 @@ from alpineroute.config import (
     BRIDGE_MAX_DISTANCE_M, BRIDGE_DETOUR_RATIO, BRIDGE_BBOX_MARGIN_M,
 )
 from alpineroute.utils import (
-    wgs84_to_l93, l93_to_wgs84, wgs84_to_pixel, ValhallaError, PointOutOfBoundsError,
+    wgs84_to_l93, l93_to_wgs84, wgs84_to_pixel, ValhallaError, PointOutOfBoundsError, RouteNotFoundError,
 )
 from alpineroute.routing.network import haversine_km
 from alpineroute.routing.profile import sac_scale_segments
@@ -356,10 +356,10 @@ def _dem_values(dem, rows, cols):
 
 
 def compute_raster_bridge(start_wgs84, end_wgs84, cost_surface,
-                          transform, dem, glacier_mask, resolution):
-    """Pathfinding local entre 2 points proches sur la cost surface existante.
+                          transform, dem, resolution):
+    """Pathfinding local entre 2 points proches sur une grille de cout (inf = mur).
     Crop la zone pour eviter de recalculer. Retourne dict ou None."""
-    from alpineroute.routing.pathfinding import prepare_cost_grid, run_pathfinding
+    from alpineroute.routing.pathfinding import run_pathfinding
 
     try:
         s_row, s_col, _, _ = wgs84_to_pixel(
@@ -376,7 +376,7 @@ def compute_raster_bridge(start_wgs84, end_wgs84, cost_surface,
     c_min = max(0, min(s_col, e_col) - pad)
     c_max = min(cost_surface.shape[1], max(s_col, e_col) + pad + 1)
 
-    crop = cost_surface[r_min:r_max, c_min:c_max].copy()
+    crop = cost_surface[r_min:r_max, c_min:c_max]
     if crop.size == 0:
         return None
 
@@ -385,12 +385,9 @@ def compute_raster_bridge(start_wgs84, end_wgs84, cost_surface,
     local_end = (e_row - r_min, e_col - c_min)
 
     try:
-        grid = prepare_cost_grid(crop)
-        path_coords, path_cost, dt = run_pathfinding(grid, local_start, local_end)
-    except Exception:
-        return None
-
-    if len(path_coords) == 0:
+        path_coords, path_cost, _ = run_pathfinding(dem[r_min:r_max, c_min:c_max], crop,
+                                                    local_start, local_end, resolution)
+    except RouteNotFoundError:
         return None
 
     # reconvertir coords locales -> globales -> WGS84

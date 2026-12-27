@@ -60,7 +60,6 @@ const defaultParams: RouteParams = {
   month: 7,
   acclimatized: true,
   n_alternatives: 2,
-  anisotropic: false,
 }
 
 const initialState: AppState = {

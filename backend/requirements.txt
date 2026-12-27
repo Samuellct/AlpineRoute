@@ -3,7 +3,7 @@
 numpy>=1.26
 scipy>=1.12
 rasterio>=1.3
-scikit-image>=0.22
+numba>=0.63      # moteur de chemin compile
 geopandas>=0.14
 shapely>=2.0
 pyproj>=3.6
