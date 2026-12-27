@@ -3,7 +3,8 @@ import { defineConfig, devices } from '@playwright/test'
 // serveur de dev (window.__map expose), api et tuiles simulees dans e2e/mocks.ts
 export default defineConfig({
   testDir: './e2e',
-  timeout: 60_000,
+  // webgl logiciel sur les runners : le test des bascules y depasse la minute
+  timeout: process.env.CI ? 120_000 : 60_000,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
