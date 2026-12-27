@@ -208,3 +208,32 @@ def read_terrain(bbox_l93, resolution):
     return {"dem": dem, "transform": transform, "roughness": compute_roughness(dem, MNT_RES),
             "slope": _decode(_read_layer("slope", b, keys, U8_NODATA, np.uint8), SLOPE_STEP),
             "aspect": _decode(_read_layer("aspect", b, keys, U8_NODATA, np.uint8), ASPECT_STEP)}
+
+
+def sample_line(xy):
+    """Relief sous une suite de points L93, tuile par tuile. NaN la ou il n'y a pas de Lidar HD.
+    -> dict dem, slope, aspect, roughness (n,), None si l'edition ne couvre aucun point."""
+    c = component("mnt")
+    if c is None:
+        return None
+    tiles = np.c_[np.floor(xy[:, 0] / 1000), np.ceil(xy[:, 1] / 1000)].astype(int)
+    halo = int(2 * ROUGHNESS_RADIUS_M / MNT_RES)
+    out = {n: np.full(len(xy), np.nan) for n in ("dem", "slope", "aspect", "roughness")}
+    for tx, ty in np.unique(tiles, axis=0):
+        if f"{tx:04d}-{ty:04d}" not in c["tiles"]:
+            continue
+        here = np.flatnonzero((tiles == (tx, ty)).all(axis=1))
+        x, y = xy[here, 0], xy[here, 1]
+        b = {"xmin": int(x.min()) - halo, "xmax": int(x.max()) + halo + 1,
+             "ymin": int(y.min()) - halo, "ymax": int(y.max()) + halo + 1}
+        keys = [k for k in (f"{i:04d}-{j:04d}" for i in (tx - 1, tx, tx + 1) for j in (ty - 1, ty, ty + 1))
+                if k in c["tiles"]]
+        rc = np.ceil(b["ymax"] - y).astype(int) - 1, np.floor(x).astype(int) - b["xmin"]
+        dem = _read_layer("dem", b, keys, NODATA_VALUE, np.float32)
+        layers = {"dem": dem, "roughness": compute_roughness(dem, MNT_RES),
+                  "slope": _decode(_read_layer("slope", b, keys, U8_NODATA, np.uint8), SLOPE_STEP),
+                  "aspect": _decode(_read_layer("aspect", b, keys, U8_NODATA, np.uint8), ASPECT_STEP)}
+        for name, grid in layers.items():
+            v = grid[rc]
+            out[name][here] = np.where(v == NODATA_VALUE, np.nan, v)
+    return out if np.isfinite(out["dem"]).any() else None

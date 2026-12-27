@@ -53,7 +53,8 @@ Le code backend est dans `backend/alpineroute/` :
 | `cost/surface` | `cost/surface.py` | Allure a plat de chaque cellule (s/m) : versant, rugosite, sol, glacier, sentiers. |
 | `cost/cache` | `cost/cache.py` | Cache surface de cout. Cle = sha256(bbox+res+sources), stockage npz + JSON sidecar, TTL 90j. |
 | `cost/steep` | `cost/steep.py` | Pentes fermees par le profil (randonnee, alpinisme), releve des passages raides. |
-| `cost/radiation` | `cost/radiation.py` | Radiation solaire : position NOAA, horizons vectorises, ombres portees, irradiance directe. Pas branche sur le cout. |
+| `cost/radiation` | `cost/radiation.py` | Soleil le long d'un itinéraire : position (NOAA), ombre du relief, incidence sur le versant. Affichage seulement, hors du coût. |
+| `routing/summary` | `routing/summary.py` | Résumé commun à tous les itinéraires : altitudes, dénivelé, durée, soleil par tronçon. |
 | `cost/landcover` | `cost/landcover.py` | Classes de sol de l'edition (repli WorldCover ESA en ligne), multiplicateurs par classe, lacs. |
 | `cost/trails` | `cost/trails.py` | Sentiers OSM : lecture de l'edition, classification 12 niveaux, rasterisation sur grille lidar. |
 | `cost/barriers` | `cost/barriers.py` | Barrieres OSM : rivieres, voies rapides, falaises infranchissables, detection ponts. |

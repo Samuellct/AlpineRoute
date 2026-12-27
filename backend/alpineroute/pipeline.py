@@ -46,6 +46,7 @@ from alpineroute.routing.hybrid import (
     assemble_gpx_route,
 )
 from alpineroute.routing.gpx_graph import route_via_gpx
+from alpineroute.routing.summary import summarize
 from alpineroute.routing.trail_graph import route_via_trail_graph
 from alpineroute.routing.profile import (
     route_with_profile, max_difficulty as profile_max_difficulty,
@@ -1247,6 +1248,15 @@ def assemble(ctx, plan, terrain, paths):
     return result
 
 
+def _summarize(ctx, result):
+    """Denivele, duree et soleil de chaque itineraire, meme calcul quelle que soit la branche."""
+    routes = result.get("routes") or [result.get("route")]
+    try:
+        summarize(routes, ctx.req.month)
+    except Exception as e:
+        logger.warning("resume de l'itineraire incomplet: %s", e, exc_info=True)
+
+
 # ==== etage 6 : sauvegarde ====
 
 def persist(ctx, result):
@@ -1354,6 +1364,7 @@ def _run_pipeline(req, progress_callback=None, layers_out=None):
               progress=ProgressReporter(progress_callback))
     plan = plan_network(ctx)
     result = plan.done if plan.done is not None else _raster_route(ctx, plan, layers_out)
+    _summarize(ctx, result)
     persist(ctx, result)
     ctx.progress("result", 1.0)
     if ctx.warnings:

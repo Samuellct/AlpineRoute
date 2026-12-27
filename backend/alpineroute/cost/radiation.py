@@ -1,38 +1,18 @@
-# radiation solaire avec ombres portees
-# remplace le f_aspect cosinus par un modele physique:
-# position solaire NOAA -> horizons -> ombres -> irradiance directe -> cout
+# soleil sur un itineraire : position (NOAA), ombre du relief, angle d'incidence sur le versant
+# rien ici n'entre dans le cout, c'est de l'affichage
+# direct seulement : le diffus et le reflechi demanderaient la nebulosite et l'albedo du jour
 
-import os
-import zipfile
-import hashlib
-import logging
 import math
-from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
-from scipy.ndimage import zoom
+import rasterio
 
-from alpineroute.config import (
-    RADIATION_CACHE_DIR,
-    RADIATION_CACHE_MAX_MB,
-    RADIATION_N_AZIMUTHS,
-    RADIATION_THREADS,
-    RADIATION_DEM_RESOLUTION,
-    RADIATION_TIME_STEP_H,
-    RADIATION_HORIZON_MAX_DIST_M,
-    RADIATION_SUMMER_PENALTY,
-    RADIATION_WINTER_PENALTY,
-    RADIATION_SUMMER_MONTHS,
-    RADIATION_SLOPE_THRESHOLD,
-    RADIATION_ALTITUDE_THRESHOLD,
-)
+from alpineroute.dem.edition import component, file_path
 
-logger = logging.getLogger(__name__)
+HORIZON_FILE = "horizon/horizon.tif"     # ecrit par scripts/build_horizons.py
+HORIZON_STEP_DEG = 0.5
+SLOT_H = 0.5                             # une valeur par demi-heure
 
-
-# ============================================================
-# 1. position solaire (algo NOAA simplifie)
-# ============================================================
 
 def solar_position(day_of_year, hour_utc, lat_deg, lon_deg):
     """Position du soleil. Retourne (elevation_deg, azimuth_deg).
@@ -76,325 +56,67 @@ def solar_position(day_of_year, hour_utc, lat_deg, lon_deg):
     return elev, az
 
 
-# ============================================================
-# 2. angles d'horizon (balayage radial vectorise)
-# ============================================================
-
-def compute_horizon_angles(dem, resolution, n_azimuths=36):
-    """Angle d'horizon par pixel dans N directions.
-    Retourne array (n_azimuths, H, W) en degres."""
-    H, W = dem.shape
-    horizons = np.zeros((n_azimuths, H, W), dtype=np.float32)
-
-    # distances en pixels (espacement logarithmique)
-    max_px = int(RADIATION_HORIZON_MAX_DIST_M / resolution)
-    distances = [1, 2, 3, 5, 8, 13, 20, 32, 50, 80, 130, 200, 320, 500, 800]
-    distances = [d for d in distances if d <= max_px] or [1]
-
-    def one(ai):
-        az = math.radians(ai * 360.0 / n_azimuths)
-        # direction: dx=sin(az), dy=-cos(az) car y pointe vers le sud en raster
-        dx, dy = math.sin(az), -math.cos(az)
-        # on garde la plus grande tangente, une seule arctangente a la fin (elle est monotone)
-        best = np.zeros((H, W), dtype=np.float32)
-        for d in distances:
-            sx, sy = int(round(dx * d)), int(round(dy * d))
-            if (sx == 0 and sy == 0) or abs(sx) >= W or abs(sy) >= H:
-                continue
-            dist_m = math.sqrt(sx * sx + sy * sy) * resolution
-            here = np.s_[max(0, -sy):H - max(0, sy), max(0, -sx):W - max(0, sx)]
-            there = np.s_[max(0, sy):H - max(0, -sy), max(0, sx):W - max(0, -sx)]
-            t = (dem[there] - dem[here]) / np.float32(dist_m)
-            np.fmax(best[here], t, out=best[here])   # fmax : un NaN ne gagne jamais
-        horizons[ai] = np.degrees(np.arctan(best))
-
-    # numpy relache le GIL, chaque azimut ecrit dans sa tranche
-    with ThreadPoolExecutor(max_workers=RADIATION_THREADS) as ex:
-        list(ex.map(one, range(n_azimuths)))
-    return horizons
+def mid_month_doy(month):
+    """Le 15 du mois, annee non bissextile."""
+    return [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334][month - 1] + 15
 
 
-# ============================================================
-# 3. ombre portee
-# ============================================================
-
-def is_shadowed(horizon_angles, sun_elevation, sun_azimuth, azimuths=None):
-    """True si pixel a l'ombre. Interpole l'horizon entre 2 azimuths."""
-    n_az = horizon_angles.shape[0]
-    if azimuths is None:
-        azimuths = np.linspace(0, 360, n_az, endpoint=False)
-
-    step = 360.0 / n_az
-    # index bas
-    idx = ((sun_azimuth % 360.0) / step)
-    i0 = int(idx) % n_az
-    i1 = (i0 + 1) % n_az
-    frac = idx - int(idx)
-
-    # interpolation lineaire
-    horizon_at_sun = horizon_angles[i0] * (1 - frac) + horizon_angles[i1] * frac
-    return sun_elevation < horizon_at_sun
+def utc_offset(month):
+    """Heure de Paris le 15 du mois : heure d'ete d'avril a octobre."""
+    return 2 if 4 <= month <= 10 else 1
 
 
-# ============================================================
-# 4. irradiance directe sur surface inclinee
-# ============================================================
-
-def direct_irradiance(sun_elev, sun_az, slope_deg, aspect_deg, shadow_mask=None):
-    """Irradiance directe normalisee. 0 si a l'ombre ou soleil sous l'horizon."""
-    if sun_elev <= 0:
-        return np.zeros_like(slope_deg)
-
-    sun_zen = 90.0 - sun_elev
-    sun_zen_r = np.radians(sun_zen)
-    slope_r = np.radians(slope_deg)
-    # diff azimut soleil - aspect terrain
-    daz_r = np.radians(sun_az - aspect_deg)
-
-    cos_inc = (np.cos(sun_zen_r) * np.cos(slope_r)
-               + np.sin(sun_zen_r) * np.sin(slope_r) * np.cos(daz_r))
-    irr = np.maximum(cos_inc, 0.0)
-
-    if shadow_mask is not None:
-        irr[shadow_mask] = 0.0
-
-    return irr.astype(np.float32)
+def daylight(month, lat, lon):
+    """(lever, coucher) en heure locale, horizon degage, soleil a -0,83 deg (refraction, rayon du disque)."""
+    doy, off = mid_month_doy(month), utc_offset(month)
+    up = [h / 60 + off for h in range(0, 24 * 60) if solar_position(doy, h / 60, lat, lon)[0] > -0.83]
+    return up[0], up[-1]
 
 
-# ============================================================
-# 5. integration journaliere
-# ============================================================
-
-def daily_radiation(dem, slope_deg, aspect_deg, resolution, lat, lon,
-                    day_of_year, horizon_angles=None):
-    """Cumul irradiance sur une journee (pas 30 min, 4h-22h UTC).
-    Retourne array (H, W) en unites arbitraires normalisees."""
-    dt = RADIATION_TIME_STEP_H
-    total = np.zeros(dem.shape, dtype=np.float64)
-    n_steps = 0
-
-    for h_idx in range(int(4.0 / dt), int(22.0 / dt) + 1):
-        hour = h_idx * dt
-        elev, az = solar_position(day_of_year, hour, lat, lon)
-        if elev <= 0:
-            continue
-
-        shadow = None
-        if horizon_angles is not None:
-            shadow = is_shadowed(horizon_angles, elev, az)
-
-        irr = direct_irradiance(elev, az, slope_deg, aspect_deg, shadow)
-        total += irr * dt
-        n_steps += 1
-
-    if n_steps == 0:
-        return np.ones(dem.shape, dtype=np.float32) * 0.5
-
-    return total.astype(np.float32)
-
-
-# ============================================================
-# 6. radiation -> facteur de cout
-# ============================================================
-
-def compute_radiation_cost(daily_rad, slope_deg, elevation, month):
-    """Transforme la radiation journaliere en facteur de cout.
-    Ete: forte radiation = penalite (neige molle, faces chaudes)
-    Hiver: faible radiation = penalite (verglas, neige dure)"""
-    cost = np.ones_like(daily_rad, dtype=np.float32)
-
-    # normaliser 0-1 (robuste aux outliers)
-    p5 = np.percentile(daily_rad[daily_rad > 0], 5) if np.any(daily_rad > 0) else 0
-    p95 = np.percentile(daily_rad[daily_rad > 0], 95) if np.any(daily_rad > 0) else 1
-    spread = max(p95 - p5, 0.01)
-    norm = np.clip((daily_rad - p5) / spread, 0.0, 1.0)
-
-    # zone ou la radiation compte (haute montagne, pentes significatives)
-    active = (slope_deg > RADIATION_SLOPE_THRESHOLD) & (elevation > RADIATION_ALTITUDE_THRESHOLD)
-
-    if month in RADIATION_SUMMER_MONTHS:
-        # ete: penaliser les faces tres exposees
-        penalty = 1.0 + RADIATION_SUMMER_PENALTY * norm
-        cost = np.where(active, penalty, cost)
-    else:
-        # hiver: penaliser les faces ombrees (faible radiation)
-        penalty = 1.0 + RADIATION_WINTER_PENALTY * (1.0 - norm)
-        cost = np.where(active, penalty, cost)
-
-    return cost.astype(np.float32)
-
-
-# ============================================================
-# 7. cache horizons + radiation mensuelle
-# ============================================================
-
-def _cache_key(bbox_l93, resolution, suffix=""):
-    """Hash pour le cache radiation."""
-    raw = (f"{bbox_l93['xmin']:.0f}_{bbox_l93['ymin']:.0f}_"
-           f"{bbox_l93['xmax']:.0f}_{bbox_l93['ymax']:.0f}_"
-           f"{resolution}{suffix}")
-    return hashlib.sha256(raw.encode()).hexdigest()[:16]
-
-
-def _load_npz(path, key):
-    """Charge un array depuis un npz. None si absent."""
-    if not os.path.exists(path):
+def read_horizons(xy):
+    """Horizon (n points, n directions) en degres. None hors de l'edition."""
+    c = component("horizon")
+    if c is None or len(xy) == 0:
         return None
-    try:
-        with np.load(path) as data:
-            arr = data[key]
-    except (OSError, ValueError, KeyError, zipfile.BadZipFile):
+    x0, y0, x1, y1 = c["bbox_l93"]
+    if not (np.all(xy[:, 0] >= x0) and np.all(xy[:, 0] < x1) and np.all(xy[:, 1] > y0) and np.all(xy[:, 1] <= y1)):
         return None
-    try:
-        os.utime(path)  # date d'acces pr l'eviction LRU
-    except OSError:
-        pass
-    return arr
+    res = c["resolution_m"]
+    rc = np.c_[np.ceil((y1 - xy[:, 1]) / res) - 1, (xy[:, 0] - x0) // res].astype(int).clip(0)
+    out = np.empty((len(xy), c["azimuths"]), dtype=np.float32)
+    with rasterio.open(file_path(HORIZON_FILE)) as ds:
+        blocks = rc // ds.block_shapes[0]       # une lecture par bloc du fichier, pas par point
+        for block in np.unique(blocks, axis=0):
+            here = np.flatnonzero((blocks == block).all(axis=1))
+            r, k = rc[here, 0], rc[here, 1]
+            part = ds.read(window=((r.min(), r.max() + 1), (k.min(), k.max() + 1)))
+            out[here] = part[:, r - r.min(), k - k.min()].T
+    return out * c["step_deg"]
 
 
-def _save_npz(path, key, arr):
-    """Sauvegarde un array en npz, sans compression (15 s d'ecriture pour un horizon sinon)."""
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    np.savez(path, **{key: arr})
-    _evict_lru(keep=path)
+def horizon_at(horizons, azimuth):
+    """Horizon dans la direction du soleil, interpole entre deux azimuts."""
+    n = horizons.shape[1]
+    i = (azimuth % 360.0) * n / 360.0
+    a, f = int(i) % n, i - int(i)
+    return horizons[:, a] * (1 - f) + horizons[:, (a + 1) % n] * f
 
 
-def _evict_lru(keep=None):
-    """Retire les fichiers les moins recemment utilises tant qu'on depasse RADIATION_CACHE_MAX_MB.
-    keep : le fichier qu'on vient d'ecrire, jamais retire."""
-    cap = RADIATION_CACHE_MAX_MB * 1_000_000
-    files = []
-    for fname in os.listdir(RADIATION_CACHE_DIR):
-        if not fname.endswith(".npz"):
-            continue
-        fpath = os.path.join(RADIATION_CACHE_DIR, fname)
-        try:
-            files.append((fpath, os.path.getsize(fpath), os.path.getmtime(fpath)))
-        except OSError:
-            continue  # supprime entre-temps
-    total = sum(f[1] for f in files)
-    removed = 0
-    for fpath, size, _ in sorted(files, key=lambda f: f[2]):
-        if total <= cap:
-            break
-        if keep is not None and os.path.samefile(fpath, keep):
-            continue
-        try:
-            os.remove(fpath)
-        except FileNotFoundError:
-            pass
-        total -= size
-        removed += 1
-        logger.info("radiation cache evict (LRU): %s (%.0f MB)", os.path.basename(fpath), size / 1e6)
-    return removed
+def incidence(sun_elev, sun_az, slope_deg, aspect_deg):
+    """Part du rayonnement direct recue par le versant : 1 de face, 0 en lumiere rasante ou a contre-jour."""
+    zen, slope = math.radians(90.0 - sun_elev), np.radians(slope_deg)
+    cos_inc = (math.cos(zen) * np.cos(slope)
+               + math.sin(zen) * np.sin(slope) * np.cos(np.radians(sun_az - aspect_deg)))
+    return np.maximum(cos_inc, 0.0)
 
 
-def load_horizon_cache(bbox_l93, resolution):
-    """Charge horizons du cache. None si absent."""
-    key = _cache_key(bbox_l93, resolution, "_horizon")
-    path = os.path.join(RADIATION_CACHE_DIR, f"horizon_{key}.npz")
-    return _load_npz(path, "horizons")
-
-
-def save_horizon_cache(bbox_l93, resolution, horizons):
-    """Sauvegarde horizons (permanent, pas de TTL)."""
-    key = _cache_key(bbox_l93, resolution, "_horizon")
-    path = os.path.join(RADIATION_CACHE_DIR, f"horizon_{key}.npz")
-    _save_npz(path, "horizons", horizons)
-    logger.info("horizon cache saved: %s", path)
-
-
-def load_radiation_cache(bbox_l93, resolution, month):
-    """Charge radiation mensuelle. None si absent."""
-    key = _cache_key(bbox_l93, resolution, f"_rad_m{month:02d}")
-    path = os.path.join(RADIATION_CACHE_DIR, f"rad_{key}.npz")
-    return _load_npz(path, "daily_rad")
-
-
-def save_radiation_cache(bbox_l93, resolution, month, daily_rad):
-    """Sauvegarde radiation mensuelle."""
-    key = _cache_key(bbox_l93, resolution, f"_rad_m{month:02d}")
-    path = os.path.join(RADIATION_CACHE_DIR, f"rad_{key}.npz")
-    _save_npz(path, "daily_rad", daily_rad)
-    logger.info("radiation cache saved: %s (month=%d)", path, month)
-
-
-# ============================================================
-# 8. wrapper pipeline
-# ============================================================
-
-def get_radiation_cost(dem, slope_deg, aspect_deg, resolution, bbox_l93, bbox_wgs84, month):
-    """Pipeline complet radiation. Retourne le facteur de cout, leve si echec
-    (le pipeline retombe alors sur f_aspect et le signale)."""
-    # centre bbox en WGS84 pour la position solaire
-    lat = (bbox_wgs84["lat_min"] + bbox_wgs84["lat_max"]) / 2.0
-    lon = (bbox_wgs84["lon_min"] + bbox_wgs84["lon_max"]) / 2.0
-
-    # resolution de travail pour les horizons
-    work_res = max(resolution, RADIATION_DEM_RESOLUTION)
-    scale = resolution / work_res
-
-    if scale < 1.0:
-        # downsampler le MNT pour les horizons
-        dem_low = zoom(dem, scale, order=1)
-        slope_low = zoom(slope_deg, scale, order=1)
-        aspect_low = zoom(aspect_deg, scale, order=0)  # nearest pour aspect
-    else:
-        dem_low = dem
-        slope_low = slope_deg
-        aspect_low = aspect_deg
-        work_res = resolution
-
-    # horizons (cache permanent)
-    horizons = load_horizon_cache(bbox_l93, work_res)
-    if horizons is not None:
-        # verif taille compatible
-        if horizons.shape[1:] != dem_low.shape:
-            logger.info("horizon cache shape mismatch, recalcul")
-            horizons = None
-
-    if horizons is None:
-        logger.info("computing horizon angles (%dx%d, res=%.1fm, %d azimuths)",
-                    dem_low.shape[0], dem_low.shape[1], work_res, RADIATION_N_AZIMUTHS)
-        horizons = compute_horizon_angles(dem_low, work_res, RADIATION_N_AZIMUTHS)
-        save_horizon_cache(bbox_l93, work_res, horizons)
-    else:
-        logger.info("horizon cache hit (%dx%d)", dem_low.shape[0], dem_low.shape[1])
-
-    # radiation journaliere (cache mensuel)
-    daily_rad = load_radiation_cache(bbox_l93, work_res, month)
-    if daily_rad is not None and daily_rad.shape != dem_low.shape:
-        daily_rad = None
-
-    if daily_rad is None:
-        # jour representatif = 15 du mois
-        doy = _month_to_doy(month)
-        logger.info("computing daily radiation (doy=%d, lat=%.2f, lon=%.2f)", doy, lat, lon)
-        daily_rad = daily_radiation(dem_low, slope_low, aspect_low, work_res,
-                                    lat, lon, doy, horizon_angles=horizons)
-        save_radiation_cache(bbox_l93, work_res, month, daily_rad)
-    else:
-        logger.info("radiation cache hit (month=%d)", month)
-
-    # upsampler si necessaire
-    if daily_rad.shape != dem.shape:
-        up_scale = (dem.shape[0] / daily_rad.shape[0],
-                    dem.shape[1] / daily_rad.shape[1])
-        daily_rad = zoom(daily_rad, up_scale, order=1)
-
-    # masque nodata sur slope original
-    from alpineroute.config import NODATA_VALUE
-    nodata = (slope_deg == NODATA_VALUE) | np.isnan(slope_deg)
-    slope_clean = np.where(nodata, 0, slope_deg)
-    dem_clean = np.where(nodata, 0, dem)
-
-    cost = compute_radiation_cost(daily_rad, slope_clean, dem_clean, month)
-    logger.info("radiation cost computed: range [%.2f, %.2f]", cost.min(), cost.max())
-    return cost
-
-
-def _month_to_doy(month):
-    """Jour representatif du mois (le 15)."""
-    # cumul jours par mois (non-bissextile)
-    days = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
-    return sum(days[:month]) + 15
+def sun_table(month, lat, lon, slope_deg, aspect_deg, horizons):
+    """Ensoleillement direct (0 a 1) de chaque point, une colonne par demi-heure locale de la journee."""
+    doy, off = mid_month_doy(month), utc_offset(month)
+    slots = int(24 / SLOT_H)
+    out = np.zeros((len(slope_deg), slots), dtype=np.float32)
+    for k in range(slots):
+        elev, az = solar_position(doy, k * SLOT_H - off, lat, lon)
+        if elev > 0:
+            out[:, k] = incidence(elev, az, slope_deg, aspect_deg) * (elev > horizon_at(horizons, az))
+    return out

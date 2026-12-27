@@ -33,6 +33,7 @@ conda run -n alpineroute python scripts/build_osm.py <alps-AAMMJJ.osm.pbf> --ver
 conda run -n alpineroute python scripts/build_edition.py --version 2026-12-24     # ~15 min, 11 Go lus à l'IGN
 conda run -n alpineroute python scripts/build_glaciers.py --version 2026-12-24    # RGI requis dans data/rgi/
 conda run -n alpineroute python scripts/build_landcover.py --version 2026-12-24
+conda run -n alpineroute python scripts/build_horizons.py --version 2026-12-24    # ~2 min, 150 Mo
 conda run -n alpineroute python scripts/_edition.py activate 2026-12-24           # vérifie les empreintes, puis bascule
 ```
 

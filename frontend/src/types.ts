@@ -18,6 +18,24 @@ export interface RouteProperties {
   sac_scale_segments?: { from_km: number; to_km: number; sac_scale: number }[]
   out_of_profile?: { reason: 'grade' | 'via_ferrata' | 'glacier' | 'slope'; km: number }[]
   steep_passages?: SteepPassage[]
+  moving_h?: number          // marche sans pause
+  sun?: SunTable | null      // null hors de l'edition de donnees
+}
+
+// ensoleillement direct (0 a 1) par troncon, une valeur par demi-heure locale depuis minuit
+export interface SunSegment {
+  from_km: number
+  to_km: number
+  at: number                 // part de la duree ecoulee a mi-troncon
+  sun: number[]
+}
+
+export interface SunTable {
+  month: number
+  slot_h: number
+  sunrise_h: number
+  sunset_h: number
+  segments: SunSegment[]
 }
 
 // troncon a plus de 45 deg ; very_steep = parties a plus de 55 deg

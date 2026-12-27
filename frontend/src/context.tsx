@@ -1,6 +1,7 @@
 // state global - context + useReducer
 import { createContext, useContext, useReducer, type ReactNode } from 'react'
 import { DEFAULT_PROFILES } from './types'
+import { DEFAULT_DEPARTURE_H } from './sun'
 import type {
   Activity, MarkerPoint, RouteParams, RouteResult, HikerProfile,
   BasemapId, OverlayId, SidebarTab, RouteSummary, RouteDetail, UserZone,
@@ -50,6 +51,7 @@ export interface AppState {
   startPoint: MarkerPoint | null
   endPoint: MarkerPoint | null
   params: RouteParams
+  departureHour: number | null // null = heure par defaut de l'activite
   calcStatus: 'idle' | 'running' | 'done' | 'error'
   progress: number
   progressStep: string
@@ -86,6 +88,7 @@ const initialState: AppState = {
   startPoint: null,
   endPoint: null,
   params: defaultParams,
+  departureHour: null,
   calcStatus: 'idle',
   progress: 0,
   progressStep: '',
@@ -112,11 +115,17 @@ const initialState: AppState = {
   calcRequest: 0,
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
+export function departureOf(state: AppState): number {
+  return state.departureHour ?? DEFAULT_DEPARTURE_H[state.hikerProfile?.activity ?? 'hiking']
+}
+
 // -- actions --
 type Action =
   | { type: 'SET_START_POINT'; point: MarkerPoint | null }
   | { type: 'SET_END_POINT'; point: MarkerPoint | null }
   | { type: 'SET_PARAMS'; params: Partial<RouteParams> }
+  | { type: 'SET_DEPARTURE'; hour: number }
   | { type: 'CALC_START' }
   | { type: 'CALC_PROGRESS'; progress: number; step: string }
   | { type: 'CALC_DONE'; result: RouteResult }
@@ -152,6 +161,8 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, endPoint: action.point }
     case 'SET_PARAMS':
       return { ...state, params: { ...state.params, ...action.params } }
+    case 'SET_DEPARTURE':
+      return { ...state, departureHour: action.hour }
     case 'CALC_START':
       return {
         ...state, calcStatus: 'running', progress: 0,

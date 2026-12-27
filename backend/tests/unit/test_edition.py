@@ -131,6 +131,20 @@ def test_terrain_across_tiles(mnt_edition):
     assert np.all(r["slope"] == 26.5) and np.all(r["aspect"] == 270)
 
 
+def test_line_across_tiles(mnt_edition):
+    # une ligne qui passe la couture puis sort du lidar
+    x = np.arange(1001990.5, 1003010, 10.0)
+    r = edition.sample_line(np.c_[x, np.full(len(x), 6541500.3)])
+    inside = x < 1003000
+    assert np.allclose(r["dem"][inside], 2000 + 0.5 * np.floor(x[inside] - 1001000))
+    assert np.isnan(r["dem"][~inside]).all() and np.isnan(r["slope"][~inside]).all()
+    assert np.all(r["slope"][inside] == 26.5) and np.all(r["aspect"][inside] == 270)
+    # comme la grille du calcul, au meme endroit
+    g = edition.read_terrain(_b(1001900, 6541400, 1002100, 6541600), 1.0)
+    assert r["dem"][1] == g["dem"][99, 100]
+    assert edition.sample_line(np.array([[1003500.0, 6541500.0]])) is None
+
+
 def test_terrain_coarser_is_mean(mnt_edition):
     r = edition.read_terrain(_b(1001000, 6541000, 1002000, 6542000), 5.0)
     assert r["dem"].shape == (200, 200) and r["slope"] is None

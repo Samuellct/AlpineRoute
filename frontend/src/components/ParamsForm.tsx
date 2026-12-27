@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { useApp, profileFor, saveHikerProfile } from '../context'
+import { useApp, departureOf, profileFor, saveHikerProfile } from '../context'
+import { fromTimeInput, toTimeInput } from '../sun'
 import { useGeocode } from '../hooks/useGeocode'
 import type { Activity, MarkerPoint } from '../types'
 
@@ -137,6 +138,21 @@ export default function ParamsForm() {
             <option key={i + 1} value={i + 1}>{m}</option>
           ))}
         </select>
+      </div>
+
+      {/* heure de depart : ne sert qu'a l'affichage, pas de nouveau calcul */}
+      <div>
+        <label htmlFor="departure" className="text-gray-400 text-xs">Heure de départ</label>
+        <input
+          id="departure"
+          type="time"
+          value={toTimeInput(departureOf(state))}
+          onChange={e => {
+            const hour = fromTimeInput(e.target.value)
+            if (hour !== null) dispatch({ type: 'SET_DEPARTURE', hour })
+          }}
+          className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white scheme-dark"
+        />
       </div>
 
       {/* profil marcheur */}

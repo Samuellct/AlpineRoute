@@ -7,7 +7,7 @@ import os
 # en dev: relatif au repo. En prod/docker: surcharge via env vars
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA_DIR = os.environ.get("ALPINEROUTE_DATA_DIR", os.path.join(BASE_DIR, "data"))  # base sqlite, gpx, osm, rgi
-# caches lourds (MNT, cout, radiation, osm) : a part pr pouvoir les mettre sur un autre disque
+# caches lourds (MNT, cout, osm) : a part pr pouvoir les mettre sur un autre disque
 CACHE_DIR = os.environ.get("ALPINEROUTE_CACHE_DIR", os.path.join(DATA_DIR, "cache"))
 DEM_CACHE_DIR = os.path.join(CACHE_DIR, "dem")       # dalles MNT telecharges
 COST_CACHE_DIR = os.path.join(CACHE_DIR, "cost")     # surfaces de cout serialisees npz
@@ -97,20 +97,9 @@ ROUGHNESS_PER_M = 1.5
 HILLSLOPE_OFF_TRAIL = 0.00731       # allure x exp(k * pente du versant en deg)
 HILLSLOPE_ON_TRAIL = 0.00389
 
-# ---- radiation solaire ----
-RADIATION_CACHE_DIR = os.path.join(CACHE_DIR, "radiation")  # horizons + radiation mensuelle npz
-# plafond disque (Mo), eviction LRU au-dela ; un horizon pese 0,4 a 0,6 Go a 5 m
-RADIATION_CACHE_MAX_MB = int(os.environ.get("ALPINEROUTE_RADIATION_CACHE_MAX_MB", "5000"))
-RADIATION_N_AZIMUTHS = 36           # 36 directions = 10 deg par pas
-RADIATION_THREADS = 2               # fils pour les horizons, par calcul
-RADIATION_DEM_RESOLUTION = 5.0      # resolution reduite pour les horizons
-RADIATION_TIME_STEP_H = 0.5         # pas de temps integration journaliere (30 min)
-RADIATION_HORIZON_MAX_DIST_M = 5000  # portee max calcul ombres (m)
-RADIATION_SUMMER_PENALTY = 0.5      # penalite max face exposee en ete
-RADIATION_WINTER_PENALTY = 0.3      # penalite max face ombree en hiver
-RADIATION_SUMMER_MONTHS = [6, 7, 8, 9]  # mois ou le soleil penalise (sinon c'est l'ombre)
-RADIATION_SLOPE_THRESHOLD = 15      # pas de penalite radiation sous ce seuil (deg)
-RADIATION_ALTITUDE_THRESHOLD = 2000 # pas de penalite radiation sous cette altitude (m)
+# ---- resume de l'itineraire (affichage) ----
+DPLUS_THRESHOLD_M = 5.0             # variation d'altitude plus petite : bruit du relief
+SUN_SEGMENT_M = 100                 # longueur des troncons d'ensoleillement
 
 # ---- cost function : occupation du sol ----
 # entre 1 et 2, rien ne fait mur (les lacs passent par les obstacles). Pas calibre

@@ -87,6 +87,8 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | ED | cotation alpine française, extrêmement difficile | oui |
 | Acclimatation altitude | acclimatation à l'altitude, réduit la pénalité au-dessus de 2 500 m | oui |
 | Mois prévu pour la course | course : sortie d'alpinisme, vocabulaire montagne | oui |
+| Heure de départ | heure du départ, pour les heures de passage | oui |
+| Ensoleillement | soleil direct reçu par le versant à l'heure de passage, texte d'accessibilité de la bande | oui |
 | Janvier | calendrier | oui |
 | Février | calendrier | oui |
 | Mars | calendrier | oui |

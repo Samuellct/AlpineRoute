@@ -1,15 +1,17 @@
-# tests radiation solaire
+# soleil sur un itineraire : position, horizons, ombre, tableau par demi-heure
+import json
+import math
+import os
+import sys
+
 import numpy as np
 import pytest
 
-from alpineroute.cost.radiation import (
-    solar_position,
-    compute_horizon_angles,
-    is_shadowed,
-    direct_irradiance,
-    daily_radiation,
-    compute_radiation_cost,
-)
+from alpineroute.cost import radiation as rad
+from alpineroute.cost.radiation import solar_position
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "scripts"))
+import build_horizons as bh  # noqa: E402
 
 
 # ---- position solaire ----
@@ -42,156 +44,80 @@ class TestSolarPosition:
 
 # ---- horizons ----
 
-class TestHorizonAngles:
-    def test_flat_terrain(self):
-        # DEM plat -> horizons ~0 partout
-        dem = np.full((50, 50), 3000.0, dtype=np.float32)
-        horizons = compute_horizon_angles(dem, 5.0, n_azimuths=8)
-        assert horizons.shape == (8, 50, 50)
-        # au centre, loin des bords
-        center = horizons[:, 20:30, 20:30]
-        assert np.all(center < 2.0), f"max horizon on flat={center.max()}"
-
-    def test_wall_south(self):
-        # mur de 500m au sud du centre
-        dem = np.full((100, 100), 3000.0, dtype=np.float32)
-        dem[70:, :] = 3500.0  # elevation +500m au sud (lignes hautes = sud en raster)
-        horizons = compute_horizon_angles(dem, 5.0, n_azimuths=8)
-        # azimut 180 (sud) = index 4 pour 8 azimuths
-        # les pixels centraux doivent voir un horizon eleve vers le sud
-        south_horizon = horizons[4, 40, 50]
-        assert south_horizon > 5.0, f"south horizon={south_horizon}"
+def _horizons(z, pad, h, w):
+    dist = np.array([d for d in bh.distances() if d <= pad - 2])
+    return bh.horizons(z.astype(np.float32), pad, h, w, dist, bh.N_AZIMUTHS, rad.HORIZON_STEP_DEG)
 
 
-# ---- ombre ----
-
-class TestShadow:
-    def test_shadowed_low_sun(self):
-        # horizon a 20 deg, soleil a 10 deg -> ombre
-        horizons = np.full((4, 10, 10), 20.0, dtype=np.float32)
-        shadow = is_shadowed(horizons, 10.0, 90.0)
-        assert shadow[5, 5]
-
-    def test_not_shadowed_high_sun(self):
-        # horizon a 5 deg, soleil a 45 deg -> pas d'ombre
-        horizons = np.full((4, 10, 10), 5.0, dtype=np.float32)
-        shadow = is_shadowed(horizons, 45.0, 90.0)
-        assert not shadow[5, 5]
+def test_horizon_flat_and_wall():
+    z = np.full((120, 120), 2000.0)
+    assert _horizons(z, 50, 20, 20).max() == 0
+    # mur de 500 m, 25 cellules au sud de la derniere ligne : 63 deg vu de la
+    z[94:] = 2500
+    out = _horizons(z, 50, 20, 20) * rad.HORIZON_STEP_DEG
+    assert out[19, 10, 18] == pytest.approx(math.degrees(math.atan(500 / 250)), abs=0.5)
+    assert out[19, 10, 0] == 0
 
 
-# ---- irradiance ----
-
-class TestIrradiance:
-    def test_flat_uniform(self):
-        # terrain plat face au soleil
-        slope = np.zeros((10, 10), dtype=np.float32)
-        aspect = np.zeros((10, 10), dtype=np.float32)
-        irr = direct_irradiance(45.0, 180.0, slope, aspect)
-        # terrain plat: irr = cos(zenith) = cos(45) ~0.707
-        assert np.allclose(irr, np.cos(np.radians(45.0)), atol=0.01)
-
-    def test_shadowed_zero(self):
-        slope = np.full((5, 5), 30.0, dtype=np.float32)
-        aspect = np.full((5, 5), 180.0, dtype=np.float32)
-        shadow = np.ones((5, 5), dtype=bool)
-        irr = direct_irradiance(45.0, 180.0, slope, aspect, shadow)
-        assert np.all(irr == 0)
+def test_no_crest_is_skipped():
+    # une crete d'une cellule, ou qu'elle soit a moins de 300 m, masque toujours le soleil
+    for d in range(1, 30):
+        z = np.full((80, 80), 2000.0)
+        z[:, 40 + d] = 2300
+        assert _horizons(z, 40, 1, 1)[0, 0, 9] > 0
 
 
-# ---- radiation journaliere ----
-
-class TestDailyRadiation:
-    def test_flat_uniform(self):
-        dem = np.full((20, 20), 3000.0, dtype=np.float32)
-        slope = np.zeros((20, 20), dtype=np.float32)
-        aspect = np.zeros((20, 20), dtype=np.float32)
-        rad = daily_radiation(dem, slope, aspect, 5.0, 45.92, 6.87, 172)
-        assert rad.shape == (20, 20)
-        # terrain plat: radiation quasi-uniforme
-        center = rad[5:15, 5:15]
-        assert center.std() < center.mean() * 0.01
+def test_horizon_interpolated_between_directions():
+    h = np.zeros((1, 36), np.float32)
+    h[0, 9], h[0, 10] = 10, 20
+    assert rad.horizon_at(h, 95.0)[0] == pytest.approx(15)
+    h[0, 35], h[0, 0] = 8, 4
+    assert rad.horizon_at(h, 355.0)[0] == pytest.approx(6)
 
 
-# ---- cout radiation ----
+# ---- tableau de la journee ----
 
-class TestRadiationCost:
-    def test_summer_high_rad_penalty(self):
-        # forte radiation en ete -> penalite
-        rad = np.full((10, 10), 10.0, dtype=np.float32)
-        slope = np.full((10, 10), 30.0, dtype=np.float32)
-        elev = np.full((10, 10), 3000.0, dtype=np.float32)
-        cost = compute_radiation_cost(rad, slope, elev, month=7)
-        assert np.all(cost >= 1.0)
-
-    def test_winter_low_rad_penalty(self):
-        # faible radiation en hiver -> penalite
-        rad = np.full((10, 10), 0.5, dtype=np.float32)
-        slope = np.full((10, 10), 30.0, dtype=np.float32)
-        elev = np.full((10, 10), 3000.0, dtype=np.float32)
-        cost = compute_radiation_cost(rad, slope, elev, month=1)
-        assert np.all(cost >= 1.0)
-
-    def test_low_slope_no_penalty(self):
-        # pente < seuil -> pas de penalite
-        rad = np.full((10, 10), 10.0, dtype=np.float32)
-        slope = np.full((10, 10), 5.0, dtype=np.float32)
-        elev = np.full((10, 10), 3000.0, dtype=np.float32)
-        cost = compute_radiation_cost(rad, slope, elev, month=7)
-        assert np.allclose(cost, 1.0)
-
-    def test_low_altitude_no_penalty(self):
-        # altitude < seuil -> pas de penalite
-        rad = np.full((10, 10), 10.0, dtype=np.float32)
-        slope = np.full((10, 10), 30.0, dtype=np.float32)
-        elev = np.full((10, 10), 1000.0, dtype=np.float32)
-        cost = compute_radiation_cost(rad, slope, elev, month=7)
-        assert np.allclose(cost, 1.0)
+def test_north_and_south_faces():
+    slope, aspect = np.array([45.0, 45.0]), np.array([0.0, 180.0])
+    t = rad.sun_table(12, 45.9, 6.9, slope, aspect, np.zeros((2, 36), np.float32))
+    assert t.shape == (2, 48)
+    assert t[0].max() == 0            # face nord en decembre : jamais
+    assert t[1, 26] > 0.8             # face sud a 13 h : presque de face
+    assert t[1, 4] == 0               # nuit
 
 
-class TestRadiationCacheCap:
-    def test_lru_evicts_oldest_keeps_new(self, tmp_path, monkeypatch):
-        import os
-        from alpineroute.cost import radiation as rad
-        tmp_path = tmp_path / "rad"   # la fixture db pose deja pipeline.db a la racine
-        monkeypatch.setattr(rad, "RADIATION_CACHE_DIR", str(tmp_path))
-        monkeypatch.setattr(rad, "RADIATION_CACHE_MAX_MB", 1)   # 1 Mo
-        arr = np.random.default_rng(0).random((300, 300))       # ~0,7 Mo compresse
-        bbox = {"xmin": 0, "ymin": 0, "xmax": 10, "ymax": 10}
-        rad.save_horizon_cache(bbox, 5.0, arr)
-        old = os.path.join(tmp_path, os.listdir(tmp_path)[0])
-        os.utime(old, (1, 1))                                   # vieux
-        rad.save_radiation_cache(bbox, 5.0, 7, arr)
-        names = os.listdir(tmp_path)
-        assert len(names) == 1 and names[0].startswith("rad_")
-
-    def test_hit_refreshes_access(self, tmp_path, monkeypatch):
-        import os
-        from alpineroute.cost import radiation as rad
-        tmp_path = tmp_path / "rad"
-        monkeypatch.setattr(rad, "RADIATION_CACHE_DIR", str(tmp_path))
-        bbox = {"xmin": 0, "ymin": 0, "xmax": 10, "ymax": 10}
-        rad.save_horizon_cache(bbox, 5.0, np.ones((4, 4)))
-        path = os.path.join(tmp_path, os.listdir(tmp_path)[0])
-        os.utime(path, (1, 1))
-        assert rad.load_horizon_cache(bbox, 5.0) is not None
-        assert os.path.getmtime(path) > 1000
+def test_east_face_in_the_morning_and_shadow():
+    slope, aspect = np.array([40.0, 40.0]), np.array([90.0, 90.0])
+    horizons = np.zeros((2, 36), np.float32)
+    horizons[1] = 80                  # au fond d'un trou
+    t = rad.sun_table(7, 45.9, 6.9, slope, aspect, horizons)
+    assert t[0, 18] > t[0, 34]        # 9 h contre 17 h
+    assert t[1].max() == 0
 
 
-def test_horizons_match_direct_arctan():
-    # ancienne version : une arctangente par distance. TODO: virer qd la radiation sort du cout
-    import math
-    rng = np.random.default_rng(3)
-    dem = (np.cumsum(rng.normal(0, 4, (90, 110)), axis=0) + 2500).astype(np.float32)
-    dem[40:44, 50:55] = np.nan
-    got = compute_horizon_angles(dem, 5.0, n_azimuths=12)
-    H, W = dem.shape
-    for ai in range(12):
-        az = math.radians(ai * 30.0)
-        ref = np.zeros((H, W))
-        for d in (1, 2, 3, 5, 8, 13, 20, 32, 50, 80, 130, 200, 320, 500, 800):
-            sx, sy = int(round(math.sin(az) * d)), int(round(-math.cos(az) * d))
-            rr, cc = np.mgrid[0:H, 0:W]
-            ok = (rr + sy >= 0) & (rr + sy < H) & (cc + sx >= 0) & (cc + sx < W)
-            dz = dem[(rr + sy)[ok], (cc + sx)[ok]] - dem[ok]
-            ref[ok] = np.fmax(ref[ok], np.degrees(np.arctan2(dz, math.hypot(sx, sy) * 5.0)))
-        assert np.abs(got[ai] - ref).max() < 1e-4
+@pytest.mark.parametrize("month, rise, down", [(6, 5.7, 21.4), (12, 8.1, 16.8)])
+def test_daylight_chamonix(month, rise, down):
+    # ephemeride de Chamonix le 15 : 5 h 42 et 21 h 28, 8 h 08 et 16 h 48, a quelques minutes
+    up, end = rad.daylight(month, 45.92, 6.87)
+    assert up == pytest.approx(rise, abs=0.15) and end == pytest.approx(down, abs=0.15)
+
+
+# ---- lecture de l'edition ----
+
+def test_read_horizons(edition_dir):
+    import rasterio
+    from rasterio.transform import from_origin
+    assert rad.read_horizons(np.array([[5.0, 5.0]])) is None
+    (edition_dir / "v1" / "horizon").mkdir(parents=True)
+    arr = np.arange(36 * 200 * 200, dtype=np.uint32).reshape(36, 200, 200).astype(np.uint8)
+    with rasterio.open(edition_dir / "v1" / rad.HORIZON_FILE, "w", driver="GTiff", width=200, height=200, count=36,
+                       dtype="uint8", tiled=True, blockxsize=128, blockysize=128,
+                       transform=from_origin(0, 2000, 10, 10), crs="EPSG:2154") as ds:
+        ds.write(arr)
+    (edition_dir / "v1" / "manifest.json").write_text(json.dumps(
+        {"horizon": {"bbox_l93": [0, 0, 2000, 2000], "resolution_m": 10, "azimuths": 36, "step_deg": 0.5}}))
+    (edition_dir / "current.txt").write_text("v1")
+    xy = np.array([[5.0, 1995.0], [1500.0, 3.0], [1284.9, 700.1], [0.0, 2000.0]])
+    want = [arr[:, 0, 0], arr[:, 199, 150], arr[:, 129, 128], arr[:, 0, 0]]
+    assert np.array_equal(rad.read_horizons(xy), np.array(want) * 0.5)
+    assert rad.read_horizons(np.array([[5.0, 1995.0], [2500.0, 5.0]])) is None

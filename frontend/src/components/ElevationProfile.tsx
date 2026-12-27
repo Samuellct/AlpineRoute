@@ -1,7 +1,8 @@
 // profil alti + synchro hover avec la carte
 import { useMemo } from 'react'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ReferenceLine, ResponsiveContainer } from 'recharts'
-import { useApp } from '../context'
+import { useApp, departureOf } from '../context'
+import { formatHour, sunColor, sunPassages, type SunPassage } from '../sun'
 import { getSelectedRoute } from '../types'
 
 // haversine simplifiee (m) entre deux points WGS84
@@ -35,6 +36,25 @@ function ChevronDown() {
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2">
       <path d="M4 6L8 10L12 6" />
     </svg>
+  )
+}
+
+// bande de soleil, calee sur l'axe des km du graphique (memes marges)
+function SunBand({ passages }: { passages: SunPassage[] }) {
+  return (
+    <div className="flex items-center h-4 pr-5">
+      <svg width="60" height="14" viewBox="0 0 60 14" className="shrink-0 text-yellow-300"
+        fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+        <circle cx="48" cy="7" r="2.6" fill="currentColor" />
+        <path d="M48 1v1.6M48 11.4V13M42 7h1.6M52.4 7H54M43.8 2.8l1.1 1.1M51.1 10.1l1.1 1.1M43.8 11.2l1.1-1.1M51.1 3.9l1.1-1.1" />
+      </svg>
+      <div role="img" aria-label="Ensoleillement" data-testid="sun-band" className="flex flex-1 h-2.5 rounded-sm overflow-hidden">
+        {passages.map(({ segment, value }) => (
+          <div key={segment.from_km}
+            style={{ flexGrow: segment.to_km - segment.from_km, flexBasis: 0, background: sunColor(value) }} />
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -74,13 +94,21 @@ export default function ElevationProfile() {
     )
   }
 
+  const passages = sunPassages(route.properties, departureOf(state))
+  // longueur dessinee -> km du backend
+  const scale = route.properties.distance_km > 0 ? data[data.length - 1].dist / route.properties.distance_km : 1
+  const passageLabel = (dist: number) => {
+    const p = passages.find(x => dist <= x.segment.to_km * scale) ?? passages[passages.length - 1]
+    return `${dist.toFixed(2)} km${p ? ` · ${formatHour(p.hour)}` : ''}`
+  }
+
   // trouver la distance du hover venant de la carte
   const hoverDist = state.hoveredIndex != null && data[state.hoveredIndex]
     ? data[state.hoveredIndex].dist
     : null
 
   return (
-    <div className="absolute bottom-0 left-0 right-0 h-48 z-10
+    <div className="absolute bottom-0 left-0 right-0 h-48 z-10 flex flex-col
       bg-gray-900/90 backdrop-blur-sm border-t border-gray-700">
       {/* bouton fermer */}
       <button
@@ -91,6 +119,7 @@ export default function ElevationProfile() {
       >
         <ChevronDown />
       </button>
+      <div className="flex-1 min-h-0">
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart
           data={data}
@@ -132,7 +161,7 @@ export default function ElevationProfile() {
               borderRadius: 6, fontSize: 12, color: '#fff',
             }}
             formatter={(value) => [`${Math.round(Number(value))} m`, 'Altitude']}
-            labelFormatter={(v) => `${Number(v).toFixed(2)} km`}
+            labelFormatter={(v) => passageLabel(Number(v))}
           />
           {hoverDist != null && (
             <ReferenceLine x={hoverDist} stroke="#facc15" strokeDasharray="3 3" />
@@ -148,6 +177,8 @@ export default function ElevationProfile() {
           />
         </AreaChart>
       </ResponsiveContainer>
+      </div>
+      {passages.length > 0 && <SunBand passages={passages} />}
     </div>
   )
 }
