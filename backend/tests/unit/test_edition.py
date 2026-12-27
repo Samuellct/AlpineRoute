@@ -135,6 +135,20 @@ def test_terrain_coarser_is_mean(mnt_edition):
     r = edition.read_terrain(_b(1001000, 6541000, 1002000, 6542000), 5.0)
     assert r["dem"].shape == (200, 200) and r["slope"] is None
     assert r["dem"][0, 0] == pytest.approx(2001.0)
+    assert np.abs(r["roughness"][2:-2, 2:-2]).max() < 1e-3     # plan lisse
+
+
+def test_roughness_same_at_every_mesh(mnt_edition):
+    # calculee a 1 m puis moyennee, et sans couture entre les bandes d'1 km
+    import rasterio
+    rng = np.random.default_rng(3)
+    with rasterio.open(mnt_edition / "v1" / "mnt" / "1001-6542_dem.tif", "r+") as ds:
+        ds.write(ds.read(1) + rng.normal(0, 0.2, (1000, 1000)).astype(np.float32), 1)
+    b = _b(1001000, 6541000, 1002000, 6542000)
+    fine = edition.read_terrain(b, 1.0)["roughness"]
+    for k in (2, 5):
+        got = edition.read_terrain(b, float(k))["roughness"]
+        assert np.allclose(got, edition._block_mean(fine, k), atol=1e-5)
 
 
 def test_terrain_tile_without_lidar_is_nodata(mnt_edition):

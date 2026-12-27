@@ -13,7 +13,7 @@ COST_CACHE_DIR = os.path.join(CACHE_DIR, "cost")     # surfaces de cout serialis
 COST_CACHE_MAX_AGE_DAYS = 90    # TTL cache en jours
 # plafond disque du cache de cout (Mo), eviction LRU au-dela ; 171 a 437 Mo par grosse entree
 COST_CACHE_MAX_MB = int(os.environ.get("ALPINEROUTE_COST_CACHE_MAX_MB", "5000"))
-COST_CACHE_VERSION = "2.4.0"    # bump pour invalider les anciens caches
+COST_CACHE_VERSION = "2.6.0"    # bump pour invalider les anciens caches
 # donnees preparees sur le PC et datees (cf backend/scripts/build_*.py), lecture seule
 EDITION_DIR = os.environ.get("ALPINEROUTE_EDITION_DIR", os.path.join(DATA_DIR, "edition"))
 RGI_DIR = os.path.join(DATA_DIR, "rgi")         # shapefiles glaciers RGI 7.0
@@ -91,8 +91,8 @@ GLACIER_COST_STEEP = 10.0           # 20-30 deg (zone de seracs)
 GLACIER_COST_VERY_STEEP = 25.0      # > 30 deg (chutes de seracs, infranchissable)
 
 # ---- cost function : rugosite ----
-ROUGHNESS_CUT = 5.0               # max TRI en metres
-ROUGHNESS_SCALE = 0.8               # cost = 1 + scale * TRI
+ROUGHNESS_RADIUS_M = 2.0            # voisinage de l'asperite (STRIDE, Campbell et al. 2024)
+ROUGHNESS_PER_M = 16.5              # allure x (1 + 16.5 * rugosite en m), meme source
 
 # ---- cost function : hill slope (devers / pente laterale) ----
 HILLSLOPE_ONSET_DEG = 25            # debut penalite

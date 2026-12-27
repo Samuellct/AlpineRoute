@@ -11,7 +11,8 @@ import rasterio
 from rasterio.transform import from_origin
 from rasterio.windows import Window
 
-from alpineroute.config import EDITION_DIR, NODATA_VALUE
+from alpineroute.config import EDITION_DIR, NODATA_VALUE, ROUGHNESS_RADIUS_M
+from alpineroute.dem.terrain import compute_roughness
 from alpineroute.utils import DataNotFoundError, l93_to_wgs84, wgs84_to_l93
 
 _cache = {"key": None, "dir": None, "manifest": None, "sig": None}
@@ -153,20 +154,27 @@ def _block_mean(dem, k):
     return np.where(n > 0, total / np.maximum(n, 1), NODATA_VALUE).astype(np.float32)
 
 
-def _read_dem_reduced(b, keys, k):
-    """MNT a k metres, lu par bandes d'1 km : la grille a 1 m n'est jamais entiere en memoire."""
+def _read_reduced(b, keys, k):
+    """MNT et rugosite a k metres, lus par bandes d'1 km : la grille a 1 m n'est jamais entiere en
+    memoire. La rugosite se calcule a 1 m puis se moyenne, sinon elle change avec la maille."""
     h = (b["ymax"] - b["ymin"]) // k * k
     step = max(1000 // k, 1) * k
-    parts = []
+    halo = int(2 * ROUGHNESS_RADIUS_M / MNT_RES)
+    dems, roughs = [], []
     for r in range(0, h, step):
-        band = {**b, "ymax": b["ymax"] - r, "ymin": b["ymax"] - min(r + step, h)}
-        parts.append(_block_mean(_read_layer("dem", band, keys, NODATA_VALUE, np.float32), k))
-    return np.concatenate(parts)
+        r1 = min(r + step, h)
+        a, z = max(r - halo, 0), min(r1 + halo, h)
+        band = {**b, "ymax": b["ymax"] - a, "ymin": b["ymax"] - z}
+        dem = _read_layer("dem", band, keys, NODATA_VALUE, np.float32)
+        inner = slice(r - a, r1 - a)
+        dems.append(_block_mean(dem[inner], k))
+        roughs.append(_block_mean(compute_roughness(dem, MNT_RES)[inner], k))
+    return np.concatenate(dems), np.concatenate(roughs)
 
 
 def read_terrain(bbox_l93, resolution):
     """MNT de l'edition sur la bbox, sans reseau. None si pas couvert (la voie IGN prend le relais).
-    -> dict dem, transform, slope, aspect (les deux derniers None si resolution > 1 m)."""
+    -> dict dem, transform, roughness, slope, aspect (les deux derniers None si resolution > 1 m)."""
     k = int(resolution)
     if k < MNT_RES or k != resolution or not _inside_mnt(bbox_l93):
         return None
@@ -182,9 +190,10 @@ def read_terrain(bbox_l93, resolution):
         return None
     transform = from_origin(b["xmin"], b["ymax"], resolution, resolution)
     if k > 1:
-        return {"dem": _read_dem_reduced(b, keys, k), "transform": transform,
+        dem, rough = _read_reduced(b, keys, k)
+        return {"dem": dem, "transform": transform, "roughness": rough,
                 "slope": None, "aspect": None}
     dem = _read_layer("dem", b, keys, NODATA_VALUE, np.float32)
-    return {"dem": dem, "transform": transform,
+    return {"dem": dem, "transform": transform, "roughness": compute_roughness(dem, MNT_RES),
             "slope": _decode(_read_layer("slope", b, keys, U8_NODATA, np.uint8), SLOPE_STEP),
             "aspect": _decode(_read_layer("aspect", b, keys, U8_NODATA, np.uint8), ASPECT_STEP)}

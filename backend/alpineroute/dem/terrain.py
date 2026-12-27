@@ -1,10 +1,13 @@
 # analyse terrain : pente, aspect, rugosite
 
+import math
+
 import numpy as np
+from numba import njit
 from scipy.ndimage import convolve, gaussian_filter
 import logging
 
-from alpineroute.config import NODATA_VALUE, SLOPE_SMOOTH_M
+from alpineroute.config import NODATA_VALUE, ROUGHNESS_RADIUS_M, SLOPE_SMOOTH_M
 from alpineroute.utils import make_nodata_mask
 
 logger = logging.getLogger(__name__)
@@ -103,32 +106,40 @@ def _slope_aspect(dem, res):
     return slope_deg, aspect_deg
 
 
-# -- rugosite TRI --
+# -- rugosite --
 
-def compute_roughness(dem):
-    """TRI via ecart-type 3x3, NaN-aware."""
-    roughness, = _by_bands(lambda z: (_roughness(z),), dem, 2, 1)
-    logger.info("roughness TRI 3x3 done")
-    return roughness
+@njit(cache=True, nogil=True)
+def _disk_mean(a, n):
+    """Moyenne sur un disque de n px de rayon ; nan = pas de donnee, ne compte pas et reste nan."""
+    H, W = a.shape
+    out = np.empty((H, W), dtype=np.float32)
+    half = [int(math.sqrt(n * n - d * d)) for d in range(n + 1)]
+    for r in range(H):
+        for c in range(W):
+            if np.isnan(a[r, c]):
+                out[r, c] = np.nan
+                continue
+            total, count = 0.0, 0
+            for r2 in range(max(r - n, 0), min(r + n + 1, H)):
+                w = half[abs(r2 - r)]
+                for c2 in range(max(c - w, 0), min(c + w + 1, W)):
+                    if not np.isnan(a[r2, c2]):
+                        total += a[r2, c2]
+                        count += 1
+            out[r, c] = total / count
+    return out
 
 
-def _roughness(dem):
-    nodata_base = (dem == NODATA_VALUE) | np.isnan(dem)
-    valid_px = (~nodata_base).astype(np.float64)
-    work = np.where(nodata_base, 0.0, dem.astype(np.float64))
-
-    kernel = np.ones((3, 3), dtype=np.float64)
-
-    count = convolve(valid_px, kernel, mode='reflect')
-    count = np.maximum(count, 1.0)
-
-    sum_z = convolve(work, kernel, mode='reflect')
-    sum_z2 = convolve(work ** 2, kernel, mode='reflect')
-
-    mean_z = sum_z / count
-    variance = np.maximum(sum_z2 / count - mean_z ** 2, 0.0)
-    roughness = np.sqrt(variance).astype(np.float32)
-
-    mask = make_nodata_mask(dem, dilate=True)
-    roughness[mask] = NODATA_VALUE
-    return roughness
+def compute_roughness(dem, resolution):
+    """Relief qui depasse de la surface moyenne (m) : moyenne de |z - moyenne focale|, rayon 2 m.
+    Nulle sur un plan incline, contrairement a un ecart-type 3x3 qui recomptait la pente.
+    A plus de 2 m de maille le rayon tient dans un pixel : zero, faute de mieux."""
+    nodata = (dem == NODATA_VALUE) | np.isnan(dem)
+    n = int(ROUGHNESS_RADIUS_M / resolution)
+    if n < 1:
+        return np.where(nodata, NODATA_VALUE, 0.0).astype(np.float32)
+    # altitudes centrees, le float32 garde le millimetre
+    z = np.where(nodata, np.nan, dem - (dem[~nodata].mean() if not nodata.all() else 0)).astype(np.float32)
+    rough = _disk_mean(np.abs(z - _disk_mean(z, n)), n)
+    rough[nodata] = NODATA_VALUE
+    return rough

@@ -57,7 +57,7 @@ def bench_terrain(dem, resolution=1.0):
     dt_slope = time.time() - t0
 
     t0 = time.time()
-    roughness = compute_roughness(dem)
+    roughness = compute_roughness(dem, resolution)
     dt_rough = time.time() - t0
 
     return slope, aspect, roughness, dt_slope + dt_rough

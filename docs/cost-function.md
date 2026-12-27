@@ -125,29 +125,11 @@ Le modèle ne détecte pas les crevasses individuelles. Le surcoût est uniforme
 
 ## Facteur rugosité
 
-Pénalité basée sur l'irrégularité locale du terrain.
+$$f_{rugosite} = 1 + 16{,}5 \cdot r$$
 
-### Formule
+$r$ est la moyenne de $|z - \bar{z}|$ sur un disque de 2 m de rayon ($\bar{z}$ étant la moyenne du même disque), en mètres. Elle est nulle sur un versant lisse, quelle que soit sa pente. Elle se calcule toujours à 1 m puis se moyenne à la maille du calcul.
 
-$$f_{rugosite} = 1 + s \cdot \min(TRI, TRI_{max})$$
-
-Ou :
-- $TRI$ = Terrain Ruggedness Index, calculé comme l'écart-type des altitudes dans une fenetre 3x3
-- $s$ = 0.8 (facteur d'echelle)
-- $TRI_{max}$ = 5.0 m (cut pour éviter des couts infinis sur les falaises)
-
-### Interprétation
-
-| TRI (m) | Type de terrain | Cout |
-|---------|----------------|------|
-| 0 | Plat (glacier, alpage) | 1.0 |
-| 1 | Irregulier léger (pierrier) | 1.8 |
-| 3 | Chaotique (gros blocs, moraine) | 3.4 |
-| 5+ | Max (éboulis, paroi verticale) | 5.0 |
-
-### Reference
-
-Riley S.J. et al. (1999). *A terrain ruggedness index that quantifies topographic heterogeneity.* Intermountain Journal of Sciences.
+**Référence** : Campbell M.J. et al. (2024), STRIDE, Scientific Reports 14:21393.
 
 ## Couverture du sol
 
@@ -221,8 +203,8 @@ Tous les paramètres sont centralisés dans `backend/alpineroute/config.py` :
 | `GLACIER_COST_MODERATE` | 5.0 | Cout glacier 10-20 deg |
 | `GLACIER_COST_STEEP` | 10.0 | Cout glacier 20-30 deg |
 | `GLACIER_COST_VERY_STEEP` | 25.0 | Cout glacier > 30 deg |
-| `ROUGHNESS_SCALE` | 0.8 | Echelle cout rugosite |
-| `ROUGHNESS_CUT` | 5.0 | TRI max (m) |
+| `ROUGHNESS_RADIUS_M` | 2.0 | Rayon du voisinage (m) |
+| `ROUGHNESS_PER_M` | 16.5 | Ralentissement par metre de rugosite |
 
 ## Limites
 

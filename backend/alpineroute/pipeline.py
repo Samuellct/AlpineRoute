@@ -828,7 +828,7 @@ def _load_dem(ctx, bbox_l93, bbox_wgs84):
     dem, _, transform = load_dem(dem_path)
     dem_info = read_dem_source(dem_path)
     logger.info("MNT chargé: %s (%.1f MP), source %s", dem.shape, dem.size / 1e6, dem_info["source"])
-    return {"dem": dem, "transform": transform, "slope": None, "aspect": None}, dem_info
+    return {"dem": dem, "transform": transform, "roughness": None, "slope": None, "aspect": None}, dem_info
 
 
 def _glacier_layer(ctx, bbox_l93, transform, shape):
@@ -857,7 +857,9 @@ def _terrain_from_scratch(ctx, bbox_l93, bbox_wgs84, cache_key):
     if slope is None:
         slope, aspect = compute_slope_aspect(dem, ctx.resolution)
     ctx.progress("terrain", 0.7)
-    roughness = compute_roughness(dem)
+    roughness = relief["roughness"]
+    if roughness is None:
+        roughness = compute_roughness(dem, ctx.resolution)
     ctx.progress("terrain", 1.0)
 
     ctx.progress("worldcover", 0)

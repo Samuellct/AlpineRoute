@@ -37,21 +37,32 @@ class TestSlopeAspect:
         assert slope[10, 10] == NODATA_VALUE
 
 
-class TestRoughness:
-    def test_flat_dem_low_roughness(self, flat_dem):
-        rough = compute_roughness(flat_dem)
-        center = rough[5:15, 5:15]
-        valid = center != NODATA_VALUE
-        assert np.all(center[valid] < 0.01)
+def _plane(gx, gy, res, n=60):
+    y, x = np.mgrid[:n, :n] * res
+    return (2000 + gx * x + gy * y).astype(np.float32)
 
-    def test_variable_dem_has_roughness(self):
-        """DEM avec variance locale connue => TRI > 0."""
-        rng = np.random.default_rng(99)
-        dem = 3000.0 + rng.normal(0, 10, (30, 30)).astype(np.float32)
-        rough = compute_roughness(dem)
-        center = rough[5:25, 5:25]
-        valid = center != NODATA_VALUE
-        assert np.mean(center[valid]) > 1.0
+
+def test_roughness_ignores_the_slope():
+    # l'ancien ecart-type 3x3 donnait 0,8 m sur ce plan lisse a 45 deg
+    for g in (0.0, 0.5, 1.0):
+        r = compute_roughness(_plane(g, g / 2, 1.0), 1.0)
+        assert np.abs(r[5:-5, 5:-5]).max() < 1e-3
+
+
+def test_roughness_sees_blocks():
+    rng = np.random.default_rng(99)
+    r = compute_roughness(_plane(0.6, 0, 1.0) + rng.normal(0, 0.3, (60, 60)).astype(np.float32), 1.0)
+    # 13 cellules dans le disque : moyenne de |bruit| = 0,3 x 0,8 x racine(12/13)
+    assert np.median(r[5:-5, 5:-5]) == pytest.approx(0.23, abs=0.03)
+
+
+def test_roughness_nodata_and_coarse_grid():
+    dem = _plane(0.5, 0, 1.0)
+    dem[20:30, 20:30] = NODATA_VALUE
+    r = compute_roughness(dem, 1.0)
+    assert np.all(r[20:30, 20:30] == NODATA_VALUE)
+    assert r[dem != NODATA_VALUE].min() >= 0 and r[dem != NODATA_VALUE].max() < 0.6   # pas de faux ressaut de 2000 m
+    assert np.all(compute_roughness(dem, 5.0)[dem != NODATA_VALUE] == 0)
 
 
 def test_smoothing_ignores_nodata_and_calms_noise():
@@ -75,9 +86,9 @@ def test_bands_change_nothing(res, monkeypatch):
     dem[120:135, 20:40] = NODATA_VALUE    # trou a cheval sur une couture
     dem[250, 5] = np.nan
     monkeypatch.setattr(terrain, "BAND_ROWS", 10_000)
-    whole = [*compute_slope_aspect(dem, res), compute_roughness(dem)]
+    whole = [*compute_slope_aspect(dem, res), compute_roughness(dem, res)]
     monkeypatch.setattr(terrain, "BAND_ROWS", 64)
-    bands = [*compute_slope_aspect(dem, res), compute_roughness(dem)]
+    bands = [*compute_slope_aspect(dem, res), compute_roughness(dem, res)]
     assert all(b.dtype == np.float32 for b in bands)
     assert np.abs(whole[0] - bands[0]).max() < 1e-9    # bruit d'arrondi la ou la pente est nulle
     sloped = whole[0] > 1e-6

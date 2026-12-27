@@ -6,7 +6,6 @@ from alpineroute.config import (
     NODATA_VALUE,
     STEEP_ONSET_DEG, STEEP_FULL_DEG, STEEP_MAX_MULTIPLIER,
     GLACIER_COST_FLAT, GLACIER_COST_STEEP, GLACIER_COST_VERY_STEEP,
-    ROUGHNESS_SCALE, ROUGHNESS_CUT,
 )
 from alpineroute.cost.surface import (
     compute_slope_cost,
@@ -182,20 +181,10 @@ class TestGlacierCost:
 
 # ---- roughness cost ----
 
-class TestRoughnessCost:
-    def test_zero_tri(self):
-        cost = compute_roughness_cost(np.array([0.0]))
-        assert abs(cost[0] - 1.0) < 1e-5
-
-    def test_moderate_tri(self):
-        cost = compute_roughness_cost(np.array([3.0]))
-        expected = 1.0 + ROUGHNESS_SCALE * 3.0
-        assert abs(cost[0] - expected) < 0.01
-
-    def test_clamp_high_tri(self):
-        cost = compute_roughness_cost(np.array([10.0]))
-        expected = 1.0 + ROUGHNESS_SCALE * ROUGHNESS_CUT
-        assert abs(cost[0] - expected) < 0.01
+def test_roughness_slows_down():
+    cost = compute_roughness_cost(np.array([0.0, 0.1, 0.5]))
+    assert cost[0] == 1.0
+    assert cost[2] - 1 == pytest.approx(5 * (cost[1] - 1), rel=1e-5)
 
 
 # ---- assemblage complet ----
@@ -204,7 +193,7 @@ class TestBuildCostSurface:
     def test_shape_preserved(self, tiny_dem, glacier_mask):
         slope = np.random.uniform(0, 30, (20, 20)).astype(np.float32)
         aspect = np.random.uniform(0, 360, (20, 20)).astype(np.float32)
-        roughness = np.random.uniform(0, 2, (20, 20)).astype(np.float32)
+        roughness = np.random.uniform(0, 0.3, (20, 20)).astype(np.float32)
 
         cost, factors, nodata_mask = build_cost_surface(
             tiny_dem, slope, aspect, roughness, glacier_mask)

@@ -51,7 +51,7 @@ Le code backend est dans `backend/alpineroute/` :
 | `pipeline` | `pipeline.py` | Orchestration du calcul : selection strategie, enchainement etapes, progression SSE. |
 | `dem/download` | `dem/download.py` | Telechargement dalles IGN via WFS/WMS-R, fallback Copernicus GLO-30, mosaic rasterio. |
 | `dem/edition` | `dem/edition.py` | Lecture de l'edition de donnees locale : manifeste, tuiles MNT, couches vecteur. |
-| `dem/terrain` | `dem/terrain.py` | Pente et aspect sur MNT lisse a 2 m (Horn's method via scipy), rugosite TRI 3x3. |
+| `dem/terrain` | `dem/terrain.py` | Pente et aspect sur MNT lisse a 2 m (Horn's method via scipy), rugosite sur 2 m de rayon, independante de la maille. |
 | `cost/surface` | `cost/surface.py` | Facteurs de cout individuels (Tobler, hypoxie, radiation, glacier, rugosite, hillslope) et assemblage multiplicatif. |
 | `cost/cache` | `cost/cache.py` | Cache surface de cout. Cle = sha256(bbox+res+mois), stockage npz + JSON sidecar, TTL 90j. |
 | `cost/radiation` | `cost/radiation.py` | Radiation solaire : position NOAA, horizons vectorises, ombres portees, irradiance directe. |
@@ -84,7 +84,7 @@ Un premier calcul à 5 m couvre toute la zone (10 m si elle est trop grande). Ch
 
 ### scipy.ndimage pour le terrain
 
-Les calculs de pente (Horn's méthode) et de rugosité (TRI) utilisent `scipy.ndimage.convolve`.
+Le calcul de pente (méthode de Horn) utilise `scipy.ndimage.convolve`.
 
 ### Valhalla pour le réseau
 
