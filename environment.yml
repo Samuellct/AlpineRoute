@@ -7,21 +7,21 @@ platforms:
 # versions figees dans conda-lock.yml, a refaire apres un changement ici (docs/installation.md)
 dependencies:
   # geospatial, tout depuis conda-forge : un seul gdal
-  - python=3.11
-  - rasterio>=1.4
-  - numpy>=2.4
-  - scipy>=1.17
-  - geopandas>=1.1
-  - shapely>=2.1
-  - pyproj>=3.7
-  - pyogrio>=0.12      # lecture vecteur de geopandas
-  - networkx>=3.6      # graphe GPX et sentiers
-  - numba>=0.68        # moteur de chemin compile
+  - python=3.15.3
+  - rasterio>=1.5.2
+  - numpy>=2.5.5
+  - scipy>=1.18.1
+  - geopandas>=1.2.1
+  - shapely>=2.2.0
+  - pyproj>=3.8.0
+  - pyogrio>=0.13.0      # lecture vecteur de geopandas
+  - networkx>=3.7      # graphe GPX et sentiers
+  - numba>=0.68.1        # moteur de chemin compile
   # api
-  - fastapi>=0.128
-  - uvicorn-standard>=0.40
-  - httpx>=0.28
-  - pydantic>=2.12
+  - fastapi>=0.170.2
+  - uvicorn-standard>=0.58.0
+  - httpx>=0.29.0
+  - pydantic>=2.14.4
   # export
-  - gpxpy>=1.6
-  - pillow>=12
+  - gpxpy>=1.6.2
+  - pillow>=13.0.0
