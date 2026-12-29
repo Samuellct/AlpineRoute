@@ -98,7 +98,7 @@ Quand le départ ou l'arrivée n'est pas sur un sentier, on ne saute pas au plus
 
 Si le réseau dépasse 2,5 fois la distance à vol d'oiseau, ou si les raccords font plus de 500 m hors sentier, le hors sentier est calculé aussi. Le réseau est gardé s'il est au plus 10 % plus lent. Au-delà, un randonneur reste sur les sentiers tant qu'ils ne doublent pas la durée, et un alpiniste ne les quitte que si le tracé s'en éloigne de plus de 200 m : couper des lacets ne compte pas.
 
-Ces deux règles, raccords tracés et comparaison en durée, demandent le relief sur place : elles ne valent que dans l'édition de données, donc autour du Mont-Blanc. Ailleurs, le point est accroché au sentier le plus proche et un détour se juge encore sur les distances (3 fois le vol d'oiseau). Au banc, REF-062 finit hors de l'édition et surveille ce cas.
+Ces deux règles, raccords tracés et comparaison en durée, demandent le relief sur place : elles ne valent que dans l'édition de données, donc autour du Mont-Blanc. Ailleurs, le point est accroché au sentier le plus proche et un détour se juge encore sur les distances (3 fois le vol d'oiseau). Au banc, REF-062, REF-066 et REF-067 surveillent ce cas.
 
 ### Relief à 30 m et espaces protégés
 

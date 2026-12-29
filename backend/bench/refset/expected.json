@@ -2,18 +2,6 @@
  "P03": {
   "temoin": "9,6 km par le nord au lieu des lacets (choix entre candidats du reseau, phase 06)"
  },
- "REF-010": {
-  "I1": "route ou piste OSM absente de la couche des sentiers (sentiers complets, phase 04)"
- },
- "REF-011": {
-  "I1": "route ou piste OSM absente de la couche des sentiers (sentiers complets, phase 04)"
- },
- "REF-023": {
-  "I1": "route ou piste OSM absente de la couche des sentiers (sentiers complets, phase 04)"
- },
- "REF-025": {
-  "I1": "route ou piste OSM absente de la couche des sentiers (sentiers complets, phase 04)"
- },
  "REF-032": {
   "I5": "24 m a plus de 40 deg entre deux sentiers, 4 m au-dela du seuil",
   "I7": "detour par le reseau (choix d'itineraire, phase 06)"
@@ -21,56 +9,20 @@
  "REF-035": {
   "I7": "detour par le reseau (choix d'itineraire, phase 06)"
  },
- "REF-039": {
-  "I1": "route ou piste OSM absente de la couche des sentiers (sentiers complets, phase 04)"
- },
  "REF-041": {
   "I5": "raccord hors sentier de 1,6 km en face raide, trace humaine au meme endroit"
  },
  "REF-042": {
-  "I1": "trace GPX dessinee a gros traits",
   "I7": "detour (choix d'itineraire, phase 06)"
  },
  "REF-044": {
   "I1": "trace GPX dessinee a gros traits"
  },
- "REF-052": {
-  "I1": "route ou piste OSM absente de la couche des sentiers (sentiers complets, phase 04)"
- },
- "REF-059": {
-  "I1": "route ou piste OSM absente de la couche des sentiers (sentiers complets, phase 04)"
- },
- "REF-061": {
-  "I1": "route ou piste OSM absente de la couche des sentiers (sentiers complets, phase 04)"
- },
- "REF-062": {
-  "I1": "route ou piste OSM absente de la couche des sentiers (sentiers complets, phase 04)"
- },
- "REF-064": {
-  "I1": "route ou piste OSM absente de la couche des sentiers (sentiers complets, phase 04)"
- },
- "REF-065": {
-  "I1": "route ou piste OSM absente de la couche des sentiers (sentiers complets, phase 04)"
- },
  "REF-066": {
-  "I1": "route ou piste OSM absente de la couche des sentiers (sentiers complets, phase 04)",
-  "I3": "hors du relief a 1 m, altitudes de Valhalla"
+  "I3": "hors de l'edition de donnees, altitudes de Valhalla"
  },
  "REF-067": {
-  "I1": "route ou piste OSM absente de la couche des sentiers (sentiers complets, phase 04)",
-  "I3": "hors du relief a 1 m, altitudes de Valhalla",
-  "I4": "hors du relief a 1 m, altitudes de Valhalla"
- },
- "REF-069": {
-  "I1": "route ou piste OSM absente de la couche des sentiers (sentiers complets, phase 04)"
- },
- "REF-070": {
-  "I1": "route ou piste OSM absente de la couche des sentiers (sentiers complets, phase 04)"
- },
- "REF-074": {
-  "I1": "route ou piste OSM absente de la couche des sentiers (sentiers complets, phase 04)"
- },
- "REF-076": {
-  "I1": "route ou piste OSM absente de la couche des sentiers (sentiers complets, phase 04)"
+  "I3": "hors de l'edition de donnees, altitudes de Valhalla",
+  "I4": "hors de l'edition de donnees, altitudes de Valhalla"
  }
 }
