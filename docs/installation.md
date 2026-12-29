@@ -51,17 +51,25 @@ docker compose down          # garde les data
 
 ### Backend
 
-Les libs géospatiales (GDAL, rasterio, pyogrio) doivent être installées via conda-forge, surtout sur Windows.
+Tout vient de conda-forge, aux versions figées dans `conda-lock.yml` (les mêmes que l'image Docker et la CI). `mamba` est fourni avec Miniforge.
 
 ```bash
-# créer l'env conda
-conda create -n alpineroute python=3.11
-conda activate alpineroute
-conda install -c conda-forge gdal rasterio numpy scipy numba geopandas shapely pyproj pyogrio networkx
-
-# deps API
-pip install fastapi "uvicorn[standard]" httpx gpxpy pydantic
+mamba create -n alpineroute --category main --category dev -f conda-lock.yml
 ```
+
+Pour changer une version : modifier `environment.yml` (l'application) ou `environment-dev.yml` (tests et préparation des données), puis refaire le verrou. Avec Docker, environ deux minutes :
+
+```bash
+docker run --rm -u root -v "${PWD}:/w" -w /w mambaorg/micromamba:2 bash -c "micromamba create -y -q -n l -c conda-forge conda-lock && micromamba run -n l conda-lock lock --micromamba -f environment.yml -f environment-dev.yml --lockfile conda-lock.yml"
+```
+
+Sous Windows, des paquets installés par `pip install --user` passent devant ceux de l'environnement. Pour l'isoler :
+
+```bash
+conda env config vars set -n alpineroute PYTHONNOUSERSITE=1
+```
+
+`fitdecode` est le seul paquet pris sur PyPI, il n'existe pas sur conda-forge.
 
 Lancer le backend :
 
@@ -87,7 +95,7 @@ Le frontend tourne sur http://localhost:5173 en dev (avec proxy automatique vers
 
 **Windows** : conda-forge obligatoire pour GDAL/rasterio. Ne pas mixer pip et conda pour les deps geospatiales, ca casse les DLL. Si `import rasterio` échoue avec une erreur DLL, réinstaller proprement via conda.
 
-**Linux** : les wheels pip pour rasterio fonctionnent en général. Alternative : `apt install gdal-bin libgdal-dev` puis `pip install rasterio`.
+**Linux** : même commande. Les wheels pip de rasterio et de pyogrio embarquent chacune leur GDAL, à éviter.
 
 ---
 
@@ -144,4 +152,4 @@ conda env remove -n alpineroute
 
 **Timeout au téléchargement lidar** : l'API IGN peut être lente ou down temporairement. Relancer le calcul, le cache reprendra là où il en était. Si ça persiste, vérifier la connexion ou tester avec une bbox plus petite.
 
-**Docker build lent** : le premier build telecharge les images Docker + pip install toutes les deps geospatiales (~700 MB). Les builds suivants utilisent le cache Docker et sont quasi-instantanes tant que requirements.txt ne change pas.
+**Docker build lent** : le premier build télécharge les images et tous les paquets conda-forge du verrou. Les builds suivants utilisent le cache Docker et sont quasi instantanés tant que `conda-lock.yml` ne change pas.

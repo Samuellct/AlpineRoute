@@ -1,0 +1,53 @@
+name: Audit
+
+# failles connues dans les versions figees : a chaque push (appele par ci.yml) et le lundi sans push
+on:
+  workflow_call:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash -el {0}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup micromamba
+        uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3.2.1
+        with:
+          environment-file: conda-lock.yml
+          environment-name: alpineroute
+          create-args: --category main --category dev
+          cache-environment: true
+
+      # pillow : faille ImageMath sans correctif publie (<= 13.0.0), on n'utilise que PIL.Image
+      # a la date limite l'audit echoue : retirer l'exception si pillow a corrige, sinon repousser
+      - name: pip-audit
+        env:
+          PILLOW_UNTIL: "2027-03-01"
+        run: |
+          if [[ "$(date +%F)" > "$PILLOW_UNTIL" ]]; then
+            echo "::error::exception pillow a revoir (GHSA-rr9w-vmjp-9cg9, CVE-2026-137940)"
+            exit 1
+          fi
+          site=$(python -c "import site; print(site.getsitepackages()[0])")
+          pipx run pip-audit==2.10.1 --path "$site" \
+            --ignore-vuln GHSA-rr9w-vmjp-9cg9 --ignore-vuln CVE-2026-137940
+
+  npm:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: npm audit
+        run: npm audit --audit-level=critical
+        working-directory: frontend

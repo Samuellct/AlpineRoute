@@ -14,6 +14,8 @@
 !/LICENSE
 !/README.md
 !/environment.yml
+!/environment-dev.yml
+!/conda-lock.yml
 !/docker-compose.yml
 
 # ========== dev interne (au cas ou, meme hors racine) ==========

@@ -1,7 +1,8 @@
 version: 2
 updates:
-  - package-ecosystem: pip
-    directory: /backend
+  # environment.yml seulement : le verrou se refait a la main (docs/installation.md)
+  - package-ecosystem: conda
+    directory: /
     schedule:
       interval: weekly
     commit-message:
@@ -21,6 +22,16 @@ updates:
     groups:
       npm-deps:
         patterns: ["*"]
+    ignore:
+      # typescript-eslint refuse typescript 6.1 et plus, @types/node suit le Node de la CI
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@eslint/js"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /

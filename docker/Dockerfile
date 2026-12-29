@@ -1,29 +1,39 @@
-# backend AlpineRoute -- python:3.11-slim + pip wheels
+# backend AlpineRoute -- env conda-forge fige par conda-lock.yml, copie dans une debian nue
 
-FROM python:3.11-slim
+FROM mambaorg/micromamba:2-debian12-slim@sha256:bd7f1077166c1c71e9375a0e54835f151d5f216b96301b75f888c53c46d8e78b AS env
+USER root
+COPY conda-lock.yml /tmp/conda-lock.yml
+RUN micromamba create -y -p /opt/env --category main -f /tmp/conda-lock.yml \
+    && find /opt/env -name '*.a' -delete \
+    && rm -rf /opt/env/include /opt/env/conda-meta/*.pyc
 
-ENV PYTHONUNBUFFERED=1 \
+FROM debian:12-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
+
+COPY --from=env /opt/env /opt/env
+
+# ce que "activate" poserait
+ENV PATH=/opt/env/bin:$PATH \
+    GDAL_DATA=/opt/env/share/gdal \
+    PROJ_DATA=/opt/env/share/proj \
+    SSL_CERT_FILE=/opt/env/ssl/cacert.pem \
+    PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     NUMBA_CPU_NAME=generic
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libexpat1 libsqlite3-0 curl \
-    && rm -rf /var/lib/apt/lists/*
+COPY backend/ /app/backend/
 
-WORKDIR /app
+# compte sans droits ; /app/data et /app/cache sont montes par compose
+RUN useradd --uid 1000 --create-home app \
+    && mkdir -p /app/data /app/cache && chown -R app:app /app/data /app/cache /app/backend
+USER app
 
-COPY backend/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
-COPY backend/ ./backend/
-
-# volume pour le cache DEM + base SQLite
+# base SQLite et traces GPX
 VOLUME /app/data
 
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
-    CMD curl -f http://localhost:8000/health || exit 1
+    CMD python -c "import urllib.request as u; u.urlopen('http://localhost:8000/health', timeout=4)" || exit 1
 
 WORKDIR /app/backend
 

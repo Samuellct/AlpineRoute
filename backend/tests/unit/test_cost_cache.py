@@ -187,11 +187,12 @@ def _dir_bytes(d):
 def test_lru_eviction_under_1mb(tmp_cache_dir):
     with patch("alpineroute.cost.cache.COST_CACHE_MAX_MB", 1):
         ka = _save(tmp_cache_dir, _entry(1))
-        time.sleep(0.05)
         kb = _save(tmp_cache_dir, _entry(2))
-        time.sleep(0.05)
+        # dates posees a la main : l'horloge d'un runner peut reculer entre deux ecritures
+        for key, age in ((ka, 120), (kb, 60)):
+            t = time.time() - age
+            os.utime(os.path.join(tmp_cache_dir, f"{key}.json"), (t, t))
         assert get_cached_cost(ka) is not None   # A redevient la plus recente
-        time.sleep(0.05)
         kc = _save(tmp_cache_dir, _entry(3))
 
         assert _dir_bytes(tmp_cache_dir) <= 1_000_000

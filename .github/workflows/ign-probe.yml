@@ -19,17 +19,21 @@ jobs:
           fail=0
 
           # $1 nom, $2 url, $3 debut du content-type attendu
+          # une couche repond parfois 404 une seule fois : un second essai, pas plus
           check() {
-            out=$(curl -s -o /tmp/body -w "%{http_code} %{content_type}" --max-time 60 "$2")
-            code=${out%% *}
-            ctype=${out#* }
-            if [ "$code" = "200" ] && [[ "$ctype" == $3* ]]; then
-              echo "OK   $1 ($code $ctype)"
-            else
-              echo "FAIL $1 ($code $ctype)"
+            for try in 1 2; do
+              out=$(curl -s -o /tmp/body -w "%{http_code} %{content_type}" --max-time 60 "$2")
+              code=${out%% *}
+              ctype=${out#* }
+              if [ "$code" = "200" ] && [[ "$ctype" == $3* ]]; then
+                echo "OK   $1 ($code $ctype, essai $try)"
+                return
+              fi
+              echo "KO   $1 ($code $ctype, essai $try)"
               head -c 400 /tmp/body; echo
-              fail=1
-            fi
+              [ "$try" = 1 ] && sleep "${PROBE_WAIT:-30}"
+            done
+            fail=1
           }
 
           # dalle 1 km sur Chamonix
@@ -67,12 +71,14 @@ jobs:
       run:
         shell: bash -el {0}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup micromamba
-        uses: mamba-org/setup-micromamba@v2
+        uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3.2.1
         with:
-          environment-file: environment.yml
+          environment-file: conda-lock.yml
+          environment-name: alpineroute
+          create-args: --category main --category dev
           cache-environment: true
 
       - name: Contract tests

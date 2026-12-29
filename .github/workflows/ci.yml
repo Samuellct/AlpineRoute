@@ -18,12 +18,14 @@ jobs:
         shell: bash -el {0}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup micromamba
-        uses: mamba-org/setup-micromamba@v2
+        uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3.2.1
         with:
-          environment-file: environment.yml
+          environment-file: conda-lock.yml
+          environment-name: alpineroute
+          create-args: --category main --category dev
           cache-environment: true
 
       - name: Doc du cout contre config.py
@@ -37,7 +39,7 @@ jobs:
       # rapport html par module, telechargeable depuis l'onglet Actions
       - name: Upload coverage
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-backend
           path: backend/htmlcov
@@ -46,17 +48,23 @@ jobs:
   # banc de reference lance sur le PC (traces hors depot) ; ici on juge le resultat versionne
   bench:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash -el {0}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-python@v5
+      - name: Setup micromamba
+        uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3.2.1
         with:
-          python-version: "3.11"
+          environment-file: conda-lock.yml
+          environment-name: alpineroute
+          create-args: --category main --category dev
+          cache-environment: true
 
       - name: Juge du banc
         run: |
-          pip install "scipy>=1.12"
           cd backend
           python -m bench.judge
 
@@ -64,10 +72,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -95,10 +103,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -118,7 +126,7 @@ jobs:
 
       - name: Upload report
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-results
           path: frontend/test-results
@@ -126,25 +134,7 @@ jobs:
 
   # bloquant : une faille connue dans les deps fait echouer la CI
   audit:
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: pip-audit
-        run: |
-          pip install pip-audit
-          # pillow : faille ImageMath sans correctif publie (<= 13.0.0), on n'utilise que PIL.Image
-          # TODO: retirer l'ignore des que pillow sort la version corrigee
-          pip-audit -r backend/requirements.txt --ignore-vuln GHSA-rr9w-vmjp-9cg9 --ignore-vuln CVE-2026-137940
-
-      - name: npm audit
-        run: npm audit --audit-level=critical
-        working-directory: frontend
+    uses: ./.github/workflows/audit.yml
 
   # version auto depuis les commits (feat/fix/perf), seulement sur push
   release:
@@ -157,12 +147,12 @@ jobs:
       pull-requests: write
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 

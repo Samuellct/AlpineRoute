@@ -118,7 +118,7 @@ export default function RouteMap() {
 
   // ref stable pour lire le state dans les callbacks map
   const stateRef = useRef(state)
-  stateRef.current = state
+  useEffect(() => { stateRef.current = state })
 
   // -- init map --
   useEffect(() => {
