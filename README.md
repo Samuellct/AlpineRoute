@@ -35,6 +35,7 @@ AlpineRoute/
 │   └── alpineroute/
 │       ├── config.py          # constantes et paramètres
 │       ├── pipeline.py        # orchestration du calcul
+│       ├── stages/            # les étages du calcul, un par module
 │       ├── utils.py           # fonctions partagées
 │       ├── dem/               # téléchargement lidar MNT, analyse terrain
 │       ├── cost/              # surface de cout, radiation, sentiers, barrières

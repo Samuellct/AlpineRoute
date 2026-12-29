@@ -1,11 +1,9 @@
 # tests segments terrain -- rasterize, merge, load_for_bbox
 
 import os
-import json
-import tempfile
 import pytest
 import numpy as np
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 from rasterio.transform import from_origin
 
 from alpineroute.alpine.segments import (

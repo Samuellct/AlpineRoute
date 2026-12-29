@@ -8,9 +8,8 @@ from alpineroute.config import (
     BRIDGE_MAX_DISTANCE_M, BRIDGE_DETOUR_RATIO, BRIDGE_BBOX_MARGIN_M,
 )
 from alpineroute.utils import (
-    wgs84_to_l93, l93_to_wgs84, wgs84_to_pixel, ValhallaError, PointOutOfBoundsError, RouteNotFoundError,
+    wgs84_to_l93, l93_to_wgs84, wgs84_to_pixel, haversine_km, ValhallaError, PointOutOfBoundsError, RouteNotFoundError,
 )
-from alpineroute.routing.network import haversine_km
 from alpineroute.routing.profile import sac_scale_segments, via_ferrata_way_ids
 
 log = logging.getLogger(__name__)
@@ -263,7 +262,7 @@ def find_network_exit(start, end, max_snap_m=None, max_difficulty=None):
     Retourne dict {exit_point, approach, snap_m} ou None."""
     from alpineroute.routing.network import (
         valhalla_locate, valhalla_route, parse_locate_snap,
-        haversine_km as _hav, is_detour_excessive,
+        is_detour_excessive,
     )
     from alpineroute.config import SNAP_MAX_DISTANCE_M
 
@@ -276,7 +275,7 @@ def find_network_exit(start, end, max_snap_m=None, max_difficulty=None):
         return None
 
     # verif distance snap /locate -> dest
-    snap_m = _hav(end[0], end[1], snap_pt[0], snap_pt[1]) * 1000
+    snap_m = haversine_km(end[0], end[1], snap_pt[0], snap_pt[1]) * 1000
     if snap_m > max_snap_m:
         log.info("find_network_exit: snap trop loin (%.0fm > %.0fm)", snap_m, max_snap_m)
         return None
@@ -290,7 +289,7 @@ def find_network_exit(start, end, max_snap_m=None, max_difficulty=None):
         return None
 
     actual_exit = vr["coords"][-1] if vr["coords"] else snap_pt
-    actual_snap_m = _hav(end[0], end[1], actual_exit[0], actual_exit[1]) * 1000
+    actual_snap_m = haversine_km(end[0], end[1], actual_exit[0], actual_exit[1]) * 1000
 
     # verif: l'approche ne doit pas faire un detour excessif
     # (ex: contourner le massif via tunnel Mont-Blanc pour rejoindre un snap)
@@ -298,14 +297,14 @@ def find_network_exit(start, end, max_snap_m=None, max_difficulty=None):
         log.info("find_network_exit: approach detour excessif (%.1fkm pour "
                  "%.1fkm direct), skip",
                  vr["distance_km"],
-                 _hav(start[0], start[1], actual_exit[0], actual_exit[1]))
+                 haversine_km(start[0], start[1], actual_exit[0], actual_exit[1]))
         return None
 
     # verif: l'approche doit rapprocher de la destination
     # sinon c'est un detour inutile (ex: start deja pres du reseau glaciaire,
     # l'approche monte au Montenvers puis redescend)
-    direct_km = _hav(start[0], start[1], end[0], end[1])
-    exit_to_end_km = _hav(actual_exit[0], actual_exit[1], end[0], end[1])
+    direct_km = haversine_km(start[0], start[1], end[0], end[1])
+    exit_to_end_km = haversine_km(actual_exit[0], actual_exit[1], end[0], end[1])
     if exit_to_end_km >= direct_km * 0.85:
         log.info("find_network_exit: approche inutile (exit %.1fkm vs direct %.1fkm), skip",
                  exit_to_end_km, direct_km)
@@ -325,7 +324,7 @@ def find_network_entry(start, end, max_snap_m=None, max_difficulty=None):
     puis calcule la continuation Valhalla de ce point vers end.
     Retourne dict {entry_point, continuation, snap_m} ou None."""
     from alpineroute.routing.network import (
-        valhalla_locate, valhalla_route, parse_locate_snap, haversine_km as _hav,
+        valhalla_locate, valhalla_route, parse_locate_snap,
     )
     from alpineroute.config import SNAP_MAX_DISTANCE_M
 
@@ -337,7 +336,7 @@ def find_network_entry(start, end, max_snap_m=None, max_difficulty=None):
     if snap_pt is None:
         return None
 
-    snap_m = _hav(start[0], start[1], snap_pt[0], snap_pt[1]) * 1000
+    snap_m = haversine_km(start[0], start[1], snap_pt[0], snap_pt[1]) * 1000
     if snap_m > max_snap_m:
         log.info("find_network_entry: snap trop loin (%.0fm > %.0fm)", snap_m, max_snap_m)
         return None
@@ -352,12 +351,12 @@ def find_network_entry(start, end, max_snap_m=None, max_difficulty=None):
 
     # premier point reel de la route (Valhalla re-snappe en interne)
     actual_entry = vr["coords"][0] if vr["coords"] else snap_pt
-    actual_snap_m = _hav(start[0], start[1], actual_entry[0], actual_entry[1]) * 1000
+    actual_snap_m = haversine_km(start[0], start[1], actual_entry[0], actual_entry[1]) * 1000
 
     # verif: le dernier point doit etre proche de la destination
     # sinon la continuation ne sert a rien (dest off-network)
     actual_end = vr["coords"][-1] if vr["coords"] else snap_pt
-    end_snap_m = _hav(end[0], end[1], actual_end[0], actual_end[1]) * 1000
+    end_snap_m = haversine_km(end[0], end[1], actual_end[0], actual_end[1]) * 1000
     if end_snap_m > max_snap_m:
         log.info("find_network_entry: continuation n'atteint pas la dest "
                  "(%.0fm > %.0fm), skip", end_snap_m, max_snap_m)

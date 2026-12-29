@@ -6,7 +6,6 @@ import os
 import httpx
 import numpy as np
 import pytest
-import rasterio
 from unittest.mock import patch
 from pytest_socket import SocketConnectBlockedError
 from rasterio.transform import from_origin

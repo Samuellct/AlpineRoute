@@ -1,7 +1,6 @@
 # tests barrieres OSM (rivieres, ruisseaux, ponts, autoroutes)
 import numpy as np
 import geopandas as gpd
-import pytest
 from shapely.geometry import LineString
 
 from alpineroute.config import CRS_L93

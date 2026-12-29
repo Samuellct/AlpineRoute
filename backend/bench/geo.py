@@ -7,7 +7,6 @@ import os
 
 import gpxpy
 import numpy as np
-import rasterio
 from pyproj import Transformer
 
 TO93 = Transformer.from_crs(4326, 2154, always_xy=True)
@@ -80,11 +79,6 @@ class Mnt:
         self.tr = transform
         self.inv = ~transform
         self.nodata = nodata
-
-    @classmethod
-    def from_path(cls, path):
-        with rasterio.open(path) as ds:
-            return cls(ds.read(1), ds.transform, ds.nodata)
 
     def z(self, xy):
         xy = np.asarray(xy, float).reshape(-1, 2)

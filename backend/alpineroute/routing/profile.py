@@ -1,6 +1,6 @@
 # profil du marcheur -> routage reseau qui reste dans ses capacites
 # cotation max (T1-T6 = sac_scale osm), glacier oui/non, escalade oui/non (via ferrata)
-# hors sentier : glacier (pipeline._block_glaciers) et pente (cost/steep.py)
+# hors sentier : glacier (stages/surface.py) et pente (cost/steep.py)
 
 import os
 import json
@@ -16,7 +16,7 @@ from alpineroute.config import (
 )
 from alpineroute.dem.edition import file_path
 from alpineroute.routing import valhalla_client
-from alpineroute.utils import DataNotFoundError
+from alpineroute.utils import DataNotFoundError, haversine_km
 
 log = logging.getLogger(__name__)
 
@@ -121,7 +121,6 @@ def trace_edges(coords):
 
 
 def _cum_km(coords):
-    from alpineroute.routing.network import haversine_km
     cum = [0.0]
     for (la1, lo1), (la2, lo2) in zip(coords[:-1], coords[1:]):
         cum.append(cum[-1] + haversine_km(la1, lo1, la2, lo2))

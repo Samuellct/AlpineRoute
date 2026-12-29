@@ -48,26 +48,6 @@ CREATE TABLE IF NOT EXISTS user_zones (
     active INTEGER NOT NULL DEFAULT 1
 );
 
--- cache MNT
-CREATE TABLE IF NOT EXISTS dem_cache (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    source TEXT NOT NULL,
-    tile_name TEXT NOT NULL,
-    xmin REAL, ymin REAL, xmax REAL, ymax REAL,
-    resolution REAL NOT NULL,
-    file_path TEXT NOT NULL,
-    file_size_bytes INTEGER,
-    downloaded_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
-    UNIQUE(source, tile_name, resolution)
-);
-
--- preferences
-CREATE TABLE IF NOT EXISTS preferences (
-    key TEXT PRIMARY KEY,
-    value TEXT NOT NULL,
-    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
-);
-
 -- traces alpine indexees depuis index.json
 CREATE TABLE IF NOT EXISTS alpine_routes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -106,7 +86,6 @@ CREATE TABLE IF NOT EXISTS terrain_segments (
 );
 
 CREATE INDEX IF NOT EXISTS idx_routes_created ON routes(created_at);
-CREATE INDEX IF NOT EXISTS idx_dem_cache_source ON dem_cache(source, tile_name);
 CREATE INDEX IF NOT EXISTS idx_user_zones_type ON user_zones(zone_type, active);
 CREATE INDEX IF NOT EXISTS idx_alpine_routes_massif ON alpine_routes(massif);
 CREATE INDEX IF NOT EXISTS idx_alpine_routes_summit ON alpine_routes(summit);

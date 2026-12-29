@@ -2,7 +2,7 @@
 # utilise pour le mode hybride (sentiers OSM + hors-piste raster)
 
 import json
-import math
+import logging
 import httpx
 import numpy as np
 
@@ -14,11 +14,11 @@ from alpineroute.config import (
     VALHALLA_MIN_DIRECT_M,
 )
 from alpineroute.dem.edition import component, file_path
-from alpineroute.utils import ValhallaError, setup_logging
+from alpineroute.utils import ValhallaError, haversine_km
 from alpineroute.routing import valhalla_client
 from alpineroute.routing.profile import trace_edges
 
-log = setup_logging(__name__)
+log = logging.getLogger(__name__)
 
 
 def decode_valhalla_shape(encoded):
@@ -285,16 +285,6 @@ def parse_locate_snap(locate_result):
     if snap_lat is not None and snap_lon is not None:
         return (snap_lat, snap_lon)
     return None
-
-
-def haversine_km(lat1, lon1, lat2, lon2):
-    """Distance en km entre deux points WGS84 (formule haversine)."""
-    R = 6371.0
-    rlat1, rlat2 = math.radians(lat1), math.radians(lat2)
-    dlat = math.radians(lat2 - lat1)
-    dlon = math.radians(lon2 - lon1)
-    a = math.sin(dlat / 2) ** 2 + math.cos(rlat1) * math.cos(rlat2) * math.sin(dlon / 2) ** 2
-    return R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
 def is_detour_excessive(vr, start_wgs84, end_wgs84, threshold=VALHALLA_DETOUR_THRESHOLD):

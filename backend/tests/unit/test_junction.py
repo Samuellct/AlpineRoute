@@ -9,10 +9,11 @@ from rasterio.transform import from_origin
 from shapely.geometry import LineString
 
 from alpineroute import pipeline
+from alpineroute.stages import context, network_plan
 from alpineroute.api.models import HikerProfile, RouteRequest
 from alpineroute.routing import engine, junction, summary
 from alpineroute.routing.hybrid import with_access
-from alpineroute.routing.network import haversine_km
+from alpineroute.utils import haversine_km
 from alpineroute.utils import l93_to_wgs84, wgs84_to_l93, wgs84_to_pixel
 
 RES = 5.0
@@ -35,7 +36,7 @@ def _grid(point, walls=None, slope=0.0, n=401):
     terrain = SimpleNamespace(dem=np.full((n, n), 2000, np.float32), transform=tr, dem_res=RES,
                               on_trail=None, segment_cells=None, ferrata=None,
                               slope=np.full((n, n), slope, np.float32), glacier_mask=None)
-    return pipeline.RasterPass(terrain, cost, rc, rc, RES)
+    return context.RasterPass(terrain, cost, rc, rc, RES)
 
 
 def test_flood_matches_shortest_path_both_ways():
@@ -120,7 +121,7 @@ def _net(a, b):
 def _run(grid, profile=None):
     req = RouteRequest(start_lat=A[0], start_lon=A[1], end_lat=B[0], end_lon=B[1], save=False,
                        profile=profile or HikerProfile())
-    with patch.multiple(pipeline, has_terrain=lambda b: True, clamp_bbox=lambda b, *a: b, _refine=lambda *a: None,
+    with patch.multiple(network_plan, has_terrain=lambda b: True, clamp_bbox=lambda b, *a: b, _refine=lambda *a: None,
                         raster_pass=lambda ctx, b, res, s, e: grid(ctx, s), valhalla_available=lambda: True,
                         valhalla_route=lambda a, b, **k: _net(a, b), _profile_checker=lambda p: lambda c: (set(), []),
                         ), \
@@ -168,7 +169,7 @@ def test_access_beyond_the_profile_makes_the_route_out_of_profile():
 
 
 def test_short_steep_access_is_only_signalled():
-    with patch.object(pipeline, "JUNCTION_STEEP_MAX_M", 400):
+    with patch.object(network_plan, "JUNCTION_STEEP_MAX_M", 400):
         r = _run(_closed_in_profile)
     assert r["status"] == "ok"
     assert "access_beyond_profile" in [w["code"] for w in r["warnings"]]
@@ -177,7 +178,7 @@ def test_short_steep_access_is_only_signalled():
 def test_without_local_terrain_the_gap_is_said():
     req = RouteRequest(start_lat=A[0], start_lon=A[1], end_lat=B[0], end_lon=B[1], save=False)
     vr = {**_net(HOOK_A, HOOK_B), "snap_start_m": 300.0}
-    with patch.multiple(pipeline, valhalla_available=lambda: True, valhalla_route=lambda a, b, **k: vr,
+    with patch.multiple(network_plan, valhalla_available=lambda: True, valhalla_route=lambda a, b, **k: vr,
                         _profile_checker=lambda p: lambda c: (set(), [])):
         r = pipeline.run_pipeline(req)
     w = [w for w in r["warnings"] if w["code"] == "access_not_traced"]
@@ -190,12 +191,12 @@ def _holds(net_km, activity, trails_at=None):
     r, c = g.start_rc
     path = np.c_[np.full(200, r), np.arange(c, c + 200)]
     req = RouteRequest(start_lat=A[0], start_lon=A[1], end_lat=B[0], end_lon=B[1], save=False)
-    ctx = pipeline.Ctx(req=req, start=A, end=B, profile=HikerProfile(activity=activity), max_diff=4,
-                       progress=pipeline.ProgressReporter())
+    ctx = context.Ctx(req=req, start=A, end=B, profile=HikerProfile(activity=activity), max_diff=4,
+                       progress=context.ProgressReporter())
     gdf = None if trails_at is None else gpd.GeoDataFrame(
         {"trail_class": ["trail_t1t2"]}, geometry=[LineString([(X0 - 100, Y0 + trails_at), (X0 + 1200, Y0 + trails_at)])])
     with patch.object(summary, "get_trail_gdf", return_value=gdf):
-        plan = pipeline.NetworkPlan(valhalla_result=_net(A, _ll(X0 + 1000 * net_km, Y0)))
+        plan = context.NetworkPlan(valhalla_result=_net(A, _ll(X0 + 1000 * net_km, Y0)))
         return pipeline._network_holds(ctx, plan, g, path)
 
 
@@ -220,10 +221,10 @@ def _gpx(minutes):
 @pytest.mark.parametrize("minutes, kept", [(0, True), (100, False)])
 def test_gpx_only_if_faster_than_network(minutes, kept):
     req = RouteRequest(start_lat=A[0], start_lon=A[1], end_lat=B[0], end_lon=B[1], save=False)
-    ctx = pipeline.Ctx(req=req, start=A, end=B, profile=None, max_diff=4, progress=pipeline.ProgressReporter())
+    ctx = context.Ctx(req=req, start=A, end=B, profile=None, max_diff=4, progress=context.ProgressReporter())
     net = _net(A, _ll(X0 + 5000, Y0))
-    plan = pipeline.NetworkPlan(strategy="raster", valhalla_up=True, valhalla_result=net, network=net, gpx_result=_gpx(minutes))
-    done = pipeline._gpx_done(ctx, None, plan.gpx_result, None)
-    out = pipeline._gpx_or_network(ctx, plan, done)
+    plan = context.NetworkPlan(strategy="raster", valhalla_up=True, valhalla_result=net, network=net, gpx_result=_gpx(minutes))
+    done = network_plan._gpx_done(ctx, None, plan.gpx_result, None)
+    out = network_plan._gpx_or_network(ctx, plan, done)
     assert (out is done) is kept
     assert (plan.gpx_result is not None) is kept

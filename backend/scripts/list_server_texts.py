@@ -6,7 +6,7 @@ import pathlib
 import re
 
 ROOT = pathlib.Path(__file__).parents[1] / "alpineroute"
-FILES = ("pipeline.py", "api/main.py", "api/guard.py", "api/models.py", "dem/grid.py")
+FILES = ("pipeline.py", *sorted(f"stages/{p.name}" for p in (ROOT / "stages").glob("*.py")), "api/main.py", "api/guard.py", "api/models.py", "dem/grid.py")
 TABLES = re.compile(r"(_TEXT|_NAMES|_MONTHS|_LABELS?|_CREDIT)$")
 
 

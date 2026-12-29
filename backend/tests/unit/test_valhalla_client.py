@@ -74,10 +74,10 @@ def test_status_retried_if_was_up():
 
 def test_network_exit_asked_once():
     # une seule recherche de sortie reseau par calcul
-    from alpineroute import pipeline
+    from alpineroute.stages import network_plan
     ctx = MagicMock(start=(45.9, 6.9), end=(45.8, 6.9), max_diff=4)
     leg = {"exit_point": (45.85, 6.9), "approach": {}, "snap_m": 10}
-    with patch.object(pipeline, "find_network_exit", return_value=leg) as ex, \
-         patch.object(pipeline, "find_network_entry") as en:
-        assert pipeline._hybrid_leg(ctx).kind == "exit"
+    with patch.object(network_plan, "find_network_exit", return_value=leg) as ex, \
+         patch.object(network_plan, "find_network_entry") as en:
+        assert network_plan._hybrid_leg(ctx).kind == "exit"
     assert ex.call_count == 1 and en.call_count == 0

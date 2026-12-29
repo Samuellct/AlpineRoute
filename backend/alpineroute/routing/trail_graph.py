@@ -12,18 +12,9 @@ from alpineroute.config import (
     TRAIL_GRAPH_SUBSAMPLE_M, TRAIL_GRAPH_MERGE_M,
     TRAIL_GRAPH_MAX_SNAP_M, TOBLER_BASE_SPEED_KMH, TOBLER_OPTIMAL_GRADIENT,
 )
-from alpineroute.utils import l93_to_wgs84
+from alpineroute.utils import haversine_km, l93_to_wgs84
 
 logger = logging.getLogger(__name__)
-
-
-def _haversine_m(lat1, lon1, lat2, lon2):
-    R = 6371000
-    phi1, phi2 = math.radians(lat1), math.radians(lat2)
-    dphi = math.radians(lat2 - lat1)
-    dlam = math.radians(lon2 - lon1)
-    a = math.sin(dphi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlam / 2) ** 2
-    return R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
 def _subsample_line(coords_wgs84, min_dist_m):
@@ -35,7 +26,7 @@ def _subsample_line(coords_wgs84, min_dist_m):
     for i in range(1, len(coords_wgs84) - 1):
         lon1, lat1 = coords_wgs84[i - 1]
         lon2, lat2 = coords_wgs84[i]
-        cumul += _haversine_m(lat1, lon1, lat2, lon2)
+        cumul += 1000 * haversine_km(lat1, lon1, lat2, lon2)
         if cumul >= min_dist_m:
             result.append(coords_wgs84[i])
             cumul = 0.0
@@ -48,7 +39,7 @@ def _find_nearby_node(lat, lon, node_coords, tolerance_m):
     best_id = None
     best_dist = tolerance_m
     for nid, (nlat, nlon) in node_coords.items():
-        d = _haversine_m(lat, lon, nlat, nlon)
+        d = 1000 * haversine_km(lat, lon, nlat, nlon)
         if d < best_dist:
             best_dist = d
             best_id = nid
@@ -112,7 +103,7 @@ def build_trail_graph(trails_gdf):
                 continue
             c1 = node_coords[n1]
             c2 = node_coords[n2]
-            dist_m = _haversine_m(c1[0], c1[1], c2[0], c2[1])
+            dist_m = 1000 * haversine_km(c1[0], c1[1], c2[0], c2[1])
             # poids = distance * trail_cost (plus le sentier est bon, moins il coute)
             weight = dist_m * trail_cost
             # garder le meilleur edge si doublon
@@ -135,7 +126,7 @@ def _snap_to_graph(lat, lon, node_coords, max_dist_m=None):
     best_id = None
     best_dist = float("inf")
     for nid, (nlat, nlon) in node_coords.items():
-        d = _haversine_m(lat, lon, nlat, nlon)
+        d = 1000 * haversine_km(lat, lon, nlat, nlon)
         if d < best_dist:
             best_dist = d
             best_id = nid

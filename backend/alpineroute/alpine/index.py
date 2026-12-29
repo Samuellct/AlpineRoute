@@ -5,7 +5,7 @@ import json
 import logging
 
 from alpineroute.config import GPX_DIR, GPX_INDEX_PATH, DB_PATH
-from alpineroute.db.schema import get_connection, init_db
+from alpineroute.db.schema import get_connection
 from alpineroute.alpine.routes import (
     load_gpx, compute_stats, route_to_geojson, with_relief, GRADE_ORDINAL,
 )

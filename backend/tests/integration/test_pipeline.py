@@ -4,7 +4,7 @@
 import numpy as np
 import pytest
 from tests._synth import as_dem
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 from rasterio.transform import from_origin
 
 
@@ -81,15 +81,15 @@ class TestPipelineIntegration:
         dem = _make_mini_dem()
         return as_dem(_mock_pipeline_deps(dem))
 
-    @patch("alpineroute.pipeline.valhalla_available", return_value=False)
-    @patch("alpineroute.pipeline.get_barrier_masks", return_value=None)
-    @patch("alpineroute.pipeline.get_trail_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_glacier_mask", return_value=None)
-    @patch("alpineroute.pipeline.get_landcover_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_dem")
-    @patch("alpineroute.pipeline.list_zones", return_value=[])
+    @patch("alpineroute.stages.network_plan.valhalla_available", return_value=False)
+    @patch("alpineroute.stages.terrain.get_barrier_masks", return_value=None)
+    @patch("alpineroute.stages.terrain.get_trail_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_glacier_mask", return_value=None)
+    @patch("alpineroute.stages.terrain.get_landcover_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_dem")
+    @patch("alpineroute.stages.context.list_zones", return_value=[])
     @patch("alpineroute.pipeline.compute_bbox")
-    @patch("alpineroute.pipeline.wgs84_to_pixel")
+    @patch("alpineroute.stages.path.wgs84_to_pixel")
     def test_pipeline_basic(self, mock_w2p, mock_bbox, mock_zones,
                             mock_get_dem, mock_lc, mock_gl,
                             mock_trail, mock_barrier, mock_vavail, mini_dem_path):
@@ -110,15 +110,15 @@ class TestPipelineIntegration:
         assert "origins" not in props       # interne, pour le banc
         assert "computation_time_s" in result
 
-    @patch("alpineroute.pipeline.valhalla_available", return_value=False)
-    @patch("alpineroute.pipeline.get_barrier_masks", return_value=None)
-    @patch("alpineroute.pipeline.get_trail_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_glacier_mask", return_value=None)
-    @patch("alpineroute.pipeline.get_landcover_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_dem")
-    @patch("alpineroute.pipeline.list_zones", return_value=[])
+    @patch("alpineroute.stages.network_plan.valhalla_available", return_value=False)
+    @patch("alpineroute.stages.terrain.get_barrier_masks", return_value=None)
+    @patch("alpineroute.stages.terrain.get_trail_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_glacier_mask", return_value=None)
+    @patch("alpineroute.stages.terrain.get_landcover_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_dem")
+    @patch("alpineroute.stages.context.list_zones", return_value=[])
     @patch("alpineroute.pipeline.compute_bbox")
-    @patch("alpineroute.pipeline.wgs84_to_pixel")
+    @patch("alpineroute.stages.path.wgs84_to_pixel")
     def test_old_anisotropic_field_is_ignored(self, mock_w2p, mock_bbox, mock_zones,
                                mock_get_dem, mock_lc, mock_gl,
                                mock_trail, mock_barrier, mock_vavail, mini_dem_path):
@@ -135,15 +135,15 @@ class TestPipelineIntegration:
         assert result["route"] is not None
         assert "isotropic_mode" not in [w["code"] for w in result.get("warnings", [])]
 
-    @patch("alpineroute.pipeline.valhalla_available", return_value=False)
-    @patch("alpineroute.pipeline.get_barrier_masks")
-    @patch("alpineroute.pipeline.get_trail_cost")
-    @patch("alpineroute.pipeline.get_glacier_mask", return_value=None)
-    @patch("alpineroute.pipeline.get_landcover_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_dem")
-    @patch("alpineroute.pipeline.list_zones", return_value=[])
+    @patch("alpineroute.stages.network_plan.valhalla_available", return_value=False)
+    @patch("alpineroute.stages.terrain.get_barrier_masks")
+    @patch("alpineroute.stages.terrain.get_trail_cost")
+    @patch("alpineroute.stages.terrain.get_glacier_mask", return_value=None)
+    @patch("alpineroute.stages.terrain.get_landcover_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_dem")
+    @patch("alpineroute.stages.context.list_zones", return_value=[])
     @patch("alpineroute.pipeline.compute_bbox")
-    @patch("alpineroute.pipeline.wgs84_to_pixel")
+    @patch("alpineroute.stages.path.wgs84_to_pixel")
     def test_osm_trail_and_barrier(self, mock_w2p, mock_bbox,
                                     mock_zones, mock_get_dem,
                                     mock_lc, mock_gl,
@@ -179,9 +179,9 @@ class TestPipelineIntegration:
         # verif simple: le chemin existe et n'est pas vide
         assert len(coords) > 2
 
-    @patch("alpineroute.pipeline.valhalla_available", return_value=True)
-    @patch("alpineroute.pipeline.valhalla_route")
-    @patch("alpineroute.pipeline.is_detour_excessive", return_value=False)
+    @patch("alpineroute.stages.network_plan.valhalla_available", return_value=True)
+    @patch("alpineroute.stages.network_plan.valhalla_route")
+    @patch("alpineroute.stages.network_plan.is_detour_excessive", return_value=False)
     def test_pipeline_network_strategy(self, mock_detour, mock_vroute,
                                         mock_vavail):
         """Valhalla dispo + route OK -> strategy=network, pas de raster."""
@@ -211,15 +211,15 @@ class TestPipelineIntegration:
         assert "snap_start_m" in result
         assert "snap_end_m" in result
 
-    @patch("alpineroute.pipeline.valhalla_available", return_value=False)
-    @patch("alpineroute.pipeline.get_barrier_masks", return_value=None)
-    @patch("alpineroute.pipeline.get_trail_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_glacier_mask", return_value=None)
-    @patch("alpineroute.pipeline.get_landcover_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_dem")
-    @patch("alpineroute.pipeline.list_zones", return_value=[])
+    @patch("alpineroute.stages.network_plan.valhalla_available", return_value=False)
+    @patch("alpineroute.stages.terrain.get_barrier_masks", return_value=None)
+    @patch("alpineroute.stages.terrain.get_trail_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_glacier_mask", return_value=None)
+    @patch("alpineroute.stages.terrain.get_landcover_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_dem")
+    @patch("alpineroute.stages.context.list_zones", return_value=[])
     @patch("alpineroute.pipeline.compute_bbox")
-    @patch("alpineroute.pipeline.wgs84_to_pixel")
+    @patch("alpineroute.stages.path.wgs84_to_pixel")
     def test_pipeline_valhalla_down_fallback(self, mock_w2p, mock_bbox,
                                               mock_zones, mock_get_dem,
                                               mock_lc, mock_gl,
@@ -238,18 +238,18 @@ class TestPipelineIntegration:
         assert result["strategy"] == "raster"
         assert result["valhalla_available"] is False
 
-    @patch("alpineroute.pipeline.valhalla_available", return_value=True)
-    @patch("alpineroute.pipeline.valhalla_route")
-    @patch("alpineroute.pipeline.find_network_exit", return_value=None)
-    @patch("alpineroute.pipeline.find_network_entry", return_value=None)
-    @patch("alpineroute.pipeline.get_barrier_masks", return_value=None)
-    @patch("alpineroute.pipeline.get_trail_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_glacier_mask", return_value=None)
-    @patch("alpineroute.pipeline.get_landcover_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_dem")
-    @patch("alpineroute.pipeline.list_zones", return_value=[])
+    @patch("alpineroute.stages.network_plan.valhalla_available", return_value=True)
+    @patch("alpineroute.stages.network_plan.valhalla_route")
+    @patch("alpineroute.stages.network_plan.find_network_exit", return_value=None)
+    @patch("alpineroute.stages.network_plan.find_network_entry", return_value=None)
+    @patch("alpineroute.stages.terrain.get_barrier_masks", return_value=None)
+    @patch("alpineroute.stages.terrain.get_trail_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_glacier_mask", return_value=None)
+    @patch("alpineroute.stages.terrain.get_landcover_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_dem")
+    @patch("alpineroute.stages.context.list_zones", return_value=[])
     @patch("alpineroute.pipeline.compute_bbox")
-    @patch("alpineroute.pipeline.wgs84_to_pixel")
+    @patch("alpineroute.stages.path.wgs84_to_pixel")
     def test_ghost_route_rejected(self, mock_w2p, mock_bbox, mock_zones,
                                    mock_get_dem, mock_lc, mock_gl,
                                    mock_trail, mock_barrier,
@@ -278,17 +278,17 @@ class TestPipelineIntegration:
         assert result["status"] == "ok"
         assert result["strategy"] == "raster"
 
-    @patch("alpineroute.pipeline.valhalla_available", return_value=True)
-    @patch("alpineroute.pipeline.valhalla_route")
-    @patch("alpineroute.pipeline.find_network_exit")
-    @patch("alpineroute.pipeline.get_barrier_masks", return_value=None)
-    @patch("alpineroute.pipeline.get_trail_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_glacier_mask", return_value=None)
-    @patch("alpineroute.pipeline.get_landcover_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_dem")
-    @patch("alpineroute.pipeline.list_zones", return_value=[])
+    @patch("alpineroute.stages.network_plan.valhalla_available", return_value=True)
+    @patch("alpineroute.stages.network_plan.valhalla_route")
+    @patch("alpineroute.stages.network_plan.find_network_exit")
+    @patch("alpineroute.stages.terrain.get_barrier_masks", return_value=None)
+    @patch("alpineroute.stages.terrain.get_trail_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_glacier_mask", return_value=None)
+    @patch("alpineroute.stages.terrain.get_landcover_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_dem")
+    @patch("alpineroute.stages.context.list_zones", return_value=[])
     @patch("alpineroute.pipeline.compute_bbox")
-    @patch("alpineroute.pipeline.wgs84_to_pixel")
+    @patch("alpineroute.stages.path.wgs84_to_pixel")
     def test_snap_end_too_far_triggers_hybrid(self, mock_w2p, mock_rbbox,
                                                mock_zones, mock_get_dem,
                                                mock_lc, mock_gl,
@@ -329,18 +329,18 @@ class TestPipelineIntegration:
         assert result["strategy"] == "hybrid"
         assert "valhalla" in result["layers_used"]
 
-    @patch("alpineroute.pipeline.valhalla_available", return_value=True)
-    @patch("alpineroute.pipeline.valhalla_route", return_value=None)
-    @patch("alpineroute.pipeline.find_network_exit", return_value=None)
-    @patch("alpineroute.pipeline.find_network_entry")
-    @patch("alpineroute.pipeline.get_barrier_masks", return_value=None)
-    @patch("alpineroute.pipeline.get_trail_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_glacier_mask", return_value=None)
-    @patch("alpineroute.pipeline.get_landcover_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_dem")
-    @patch("alpineroute.pipeline.list_zones", return_value=[])
+    @patch("alpineroute.stages.network_plan.valhalla_available", return_value=True)
+    @patch("alpineroute.stages.network_plan.valhalla_route", return_value=None)
+    @patch("alpineroute.stages.network_plan.find_network_exit", return_value=None)
+    @patch("alpineroute.stages.network_plan.find_network_entry")
+    @patch("alpineroute.stages.terrain.get_barrier_masks", return_value=None)
+    @patch("alpineroute.stages.terrain.get_trail_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_glacier_mask", return_value=None)
+    @patch("alpineroute.stages.terrain.get_landcover_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_dem")
+    @patch("alpineroute.stages.context.list_zones", return_value=[])
     @patch("alpineroute.pipeline.compute_bbox")
-    @patch("alpineroute.pipeline.wgs84_to_pixel")
+    @patch("alpineroute.stages.path.wgs84_to_pixel")
     def test_hybrid_entry_no_crash(self, mock_w2p, mock_rbbox,
                                     mock_zones, mock_get_dem,
                                     mock_lc, mock_gl,
@@ -368,18 +368,18 @@ class TestPipelineIntegration:
         assert result["strategy"] == "hybrid"
         assert "valhalla" in result["layers_used"]
 
-    @patch("alpineroute.pipeline.valhalla_available", return_value=True)
-    @patch("alpineroute.pipeline.valhalla_route", return_value=None)
-    @patch("alpineroute.pipeline.find_network_exit", return_value=None)
-    @patch("alpineroute.pipeline.find_network_entry", return_value=None)
-    @patch("alpineroute.pipeline.get_barrier_masks", return_value=None)
-    @patch("alpineroute.pipeline.get_trail_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_glacier_mask", return_value=None)
-    @patch("alpineroute.pipeline.get_landcover_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_dem")
-    @patch("alpineroute.pipeline.list_zones", return_value=[])
+    @patch("alpineroute.stages.network_plan.valhalla_available", return_value=True)
+    @patch("alpineroute.stages.network_plan.valhalla_route", return_value=None)
+    @patch("alpineroute.stages.network_plan.find_network_exit", return_value=None)
+    @patch("alpineroute.stages.network_plan.find_network_entry", return_value=None)
+    @patch("alpineroute.stages.terrain.get_barrier_masks", return_value=None)
+    @patch("alpineroute.stages.terrain.get_trail_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_glacier_mask", return_value=None)
+    @patch("alpineroute.stages.terrain.get_landcover_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_dem")
+    @patch("alpineroute.stages.context.list_zones", return_value=[])
     @patch("alpineroute.pipeline.compute_bbox")
-    @patch("alpineroute.pipeline.wgs84_to_pixel")
+    @patch("alpineroute.stages.path.wgs84_to_pixel")
     def test_cas_b_no_route_full_raster(self, mock_w2p, mock_bbox, mock_zones,
                                          mock_get_dem, mock_lc, mock_gl,
                                          mock_trail, mock_barrier,
@@ -398,16 +398,16 @@ class TestPipelineIntegration:
         assert result["strategy"] == "raster"
         assert result["valhalla_available"] is True
 
-    @patch("alpineroute.pipeline.valhalla_available", return_value=True)
-    @patch("alpineroute.pipeline.valhalla_route")
-    @patch("alpineroute.pipeline.get_barrier_masks", return_value=None)
-    @patch("alpineroute.pipeline.get_trail_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_glacier_mask", return_value=None)
-    @patch("alpineroute.pipeline.get_landcover_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_dem")
-    @patch("alpineroute.pipeline.list_zones", return_value=[])
+    @patch("alpineroute.stages.network_plan.valhalla_available", return_value=True)
+    @patch("alpineroute.stages.network_plan.valhalla_route")
+    @patch("alpineroute.stages.terrain.get_barrier_masks", return_value=None)
+    @patch("alpineroute.stages.terrain.get_trail_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_glacier_mask", return_value=None)
+    @patch("alpineroute.stages.terrain.get_landcover_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_dem")
+    @patch("alpineroute.stages.context.list_zones", return_value=[])
     @patch("alpineroute.pipeline.compute_bbox")
-    @patch("alpineroute.pipeline.wgs84_to_pixel")
+    @patch("alpineroute.stages.path.wgs84_to_pixel")
     def test_out_of_coverage_skips_valhalla(self, mock_w2p, mock_bbox,
                                              mock_zones, mock_get_dem,
                                              mock_lc, mock_gl, mock_trail,
@@ -428,18 +428,18 @@ class TestPipelineIntegration:
         assert "warnings" in result
         mock_vroute.assert_not_called()
 
-    @patch("alpineroute.pipeline.valhalla_available", return_value=True)
-    @patch("alpineroute.pipeline.valhalla_route")
-    @patch("alpineroute.pipeline.find_network_exit", return_value=None)
-    @patch("alpineroute.pipeline.find_network_entry", return_value=None)
-    @patch("alpineroute.pipeline.get_barrier_masks", return_value=None)
-    @patch("alpineroute.pipeline.get_trail_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_glacier_mask", return_value=None)
-    @patch("alpineroute.pipeline.get_landcover_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_dem")
-    @patch("alpineroute.pipeline.list_zones", return_value=[])
+    @patch("alpineroute.stages.network_plan.valhalla_available", return_value=True)
+    @patch("alpineroute.stages.network_plan.valhalla_route")
+    @patch("alpineroute.stages.network_plan.find_network_exit", return_value=None)
+    @patch("alpineroute.stages.network_plan.find_network_entry", return_value=None)
+    @patch("alpineroute.stages.terrain.get_barrier_masks", return_value=None)
+    @patch("alpineroute.stages.terrain.get_trail_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_glacier_mask", return_value=None)
+    @patch("alpineroute.stages.terrain.get_landcover_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_dem")
+    @patch("alpineroute.stages.context.list_zones", return_value=[])
     @patch("alpineroute.pipeline.compute_bbox")
-    @patch("alpineroute.pipeline.wgs84_to_pixel")
+    @patch("alpineroute.stages.path.wgs84_to_pixel")
     def test_ghost_route_loop_rejected(self, mock_w2p, mock_bbox, mock_zones,
                                         mock_get_dem, mock_lc, mock_gl,
                                         mock_trail, mock_barrier,
@@ -468,18 +468,18 @@ class TestPipelineIntegration:
         assert result["status"] == "ok"
         assert result["strategy"] == "raster"
 
-    @patch("alpineroute.pipeline.valhalla_available", return_value=True)
-    @patch("alpineroute.pipeline.valhalla_route")
-    @patch("alpineroute.pipeline.find_network_exit", return_value=None)
-    @patch("alpineroute.pipeline.find_network_entry", return_value=None)
-    @patch("alpineroute.pipeline.get_barrier_masks", return_value=None)
-    @patch("alpineroute.pipeline.get_trail_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_glacier_mask", return_value=None)
-    @patch("alpineroute.pipeline.get_landcover_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_dem")
-    @patch("alpineroute.pipeline.list_zones", return_value=[])
+    @patch("alpineroute.stages.network_plan.valhalla_available", return_value=True)
+    @patch("alpineroute.stages.network_plan.valhalla_route")
+    @patch("alpineroute.stages.network_plan.find_network_exit", return_value=None)
+    @patch("alpineroute.stages.network_plan.find_network_entry", return_value=None)
+    @patch("alpineroute.stages.terrain.get_barrier_masks", return_value=None)
+    @patch("alpineroute.stages.terrain.get_trail_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_glacier_mask", return_value=None)
+    @patch("alpineroute.stages.terrain.get_landcover_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_dem")
+    @patch("alpineroute.stages.context.list_zones", return_value=[])
     @patch("alpineroute.pipeline.compute_bbox")
-    @patch("alpineroute.pipeline.wgs84_to_pixel")
+    @patch("alpineroute.stages.path.wgs84_to_pixel")
     def test_ghost_route_too_few_points(self, mock_w2p, mock_bbox, mock_zones,
                                          mock_get_dem, mock_lc, mock_gl,
                                          mock_trail, mock_barrier,
@@ -512,15 +512,22 @@ class TestPipelineIntegration:
 class TestPipelineGpxGraph:
     """Tests GPX graph overlay dans le pipeline."""
 
+    @pytest.fixture(autouse=True)
+    def _no_hybrid(self):
+        # sinon l'accroche au reseau interroge le vrai moteur
+        with patch("alpineroute.stages.network_plan.find_network_exit", return_value=None), \
+             patch("alpineroute.stages.network_plan.find_network_entry", return_value=None):
+            yield
+
     @pytest.fixture
     def mini_dem_path(self):
         dem = _make_mini_dem()
         return as_dem(_mock_pipeline_deps(dem))
 
-    @patch("alpineroute.pipeline.route_via_gpx")
-    @patch("alpineroute.pipeline.valhalla_route")
-    @patch("alpineroute.pipeline.valhalla_available", return_value=True)
-    @patch("alpineroute.pipeline.is_detour_excessive")
+    @patch("alpineroute.stages.network_plan.route_via_gpx")
+    @patch("alpineroute.stages.network_plan.valhalla_route")
+    @patch("alpineroute.stages.network_plan.valhalla_available", return_value=True)
+    @patch("alpineroute.stages.network_plan.is_detour_excessive")
     def test_gpx_hybrid_shortcut(self, mock_detour, mock_vavail,
                                   mock_vroute, mock_gpx):
         """GPX graph couvre le trajet -> strategy gpx_hybrid."""
@@ -576,18 +583,18 @@ class TestPipelineGpxGraph:
         assert "gpx_graph" in result["layers_used"]
         assert "valhalla" in result["layers_used"]
 
-    @patch("alpineroute.pipeline.route_via_gpx")
-    @patch("alpineroute.pipeline.valhalla_route")
-    @patch("alpineroute.pipeline.valhalla_available", return_value=True)
-    @patch("alpineroute.pipeline.is_detour_excessive")
-    @patch("alpineroute.pipeline.get_barrier_masks", return_value=None)
-    @patch("alpineroute.pipeline.get_trail_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_glacier_mask", return_value=None)
-    @patch("alpineroute.pipeline.get_landcover_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_dem")
-    @patch("alpineroute.pipeline.list_zones", return_value=[])
+    @patch("alpineroute.stages.network_plan.route_via_gpx")
+    @patch("alpineroute.stages.network_plan.valhalla_route")
+    @patch("alpineroute.stages.network_plan.valhalla_available", return_value=True)
+    @patch("alpineroute.stages.network_plan.is_detour_excessive")
+    @patch("alpineroute.stages.terrain.get_barrier_masks", return_value=None)
+    @patch("alpineroute.stages.terrain.get_trail_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_glacier_mask", return_value=None)
+    @patch("alpineroute.stages.terrain.get_landcover_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_dem")
+    @patch("alpineroute.stages.context.list_zones", return_value=[])
     @patch("alpineroute.pipeline.compute_bbox")
-    @patch("alpineroute.pipeline.wgs84_to_pixel")
+    @patch("alpineroute.stages.path.wgs84_to_pixel")
     def test_gpx_full_egress_detour_fallback(self, mock_w2p, mock_bbox,
                                               mock_zones, mock_get_dem,
                                               mock_lc, mock_gl,
@@ -657,18 +664,18 @@ class TestPipelineGpxGraph:
         # pas de gpx_hybrid early return, le pipeline raster a tourne
         mock_get_dem.assert_called_once()
 
-    @patch("alpineroute.pipeline.route_via_gpx")
-    @patch("alpineroute.pipeline.valhalla_route")
-    @patch("alpineroute.pipeline.valhalla_available", return_value=True)
-    @patch("alpineroute.pipeline.is_detour_excessive", return_value=True)
-    @patch("alpineroute.pipeline.get_barrier_masks", return_value=None)
-    @patch("alpineroute.pipeline.get_trail_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_glacier_mask", return_value=None)
-    @patch("alpineroute.pipeline.get_landcover_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_dem")
-    @patch("alpineroute.pipeline.list_zones", return_value=[])
+    @patch("alpineroute.stages.network_plan.route_via_gpx")
+    @patch("alpineroute.stages.network_plan.valhalla_route")
+    @patch("alpineroute.stages.network_plan.valhalla_available", return_value=True)
+    @patch("alpineroute.stages.network_plan.is_detour_excessive", return_value=True)
+    @patch("alpineroute.stages.terrain.get_barrier_masks", return_value=None)
+    @patch("alpineroute.stages.terrain.get_trail_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_glacier_mask", return_value=None)
+    @patch("alpineroute.stages.terrain.get_landcover_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_dem")
+    @patch("alpineroute.stages.context.list_zones", return_value=[])
     @patch("alpineroute.pipeline.compute_bbox")
-    @patch("alpineroute.pipeline.wgs84_to_pixel")
+    @patch("alpineroute.stages.path.wgs84_to_pixel")
     def test_gpx_full_egress_snap_too_far(self, mock_w2p, mock_bbox,
                                            mock_zones, mock_get_dem,
                                            mock_lc, mock_gl,
@@ -724,18 +731,18 @@ class TestPipelineGpxGraph:
         # pipeline raster a du tourner (pas de gpx_hybrid early return)
         mock_get_dem.assert_called_once()
 
-    @patch("alpineroute.pipeline.route_via_gpx")
-    @patch("alpineroute.pipeline.valhalla_route")
-    @patch("alpineroute.pipeline.valhalla_available", return_value=True)
-    @patch("alpineroute.pipeline.is_detour_excessive")
-    @patch("alpineroute.pipeline.get_barrier_masks", return_value=None)
-    @patch("alpineroute.pipeline.get_trail_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_glacier_mask", return_value=None)
-    @patch("alpineroute.pipeline.get_landcover_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_dem")
-    @patch("alpineroute.pipeline.list_zones", return_value=[])
+    @patch("alpineroute.stages.network_plan.route_via_gpx")
+    @patch("alpineroute.stages.network_plan.valhalla_route")
+    @patch("alpineroute.stages.network_plan.valhalla_available", return_value=True)
+    @patch("alpineroute.stages.network_plan.is_detour_excessive")
+    @patch("alpineroute.stages.terrain.get_barrier_masks", return_value=None)
+    @patch("alpineroute.stages.terrain.get_trail_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_glacier_mask", return_value=None)
+    @patch("alpineroute.stages.terrain.get_landcover_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_dem")
+    @patch("alpineroute.stages.context.list_zones", return_value=[])
     @patch("alpineroute.pipeline.compute_bbox")
-    @patch("alpineroute.pipeline.wgs84_to_pixel")
+    @patch("alpineroute.stages.path.wgs84_to_pixel")
     def test_gpx_full_no_approach_entry_far(self, mock_w2p, mock_bbox,
                                              mock_zones, mock_get_dem,
                                              mock_lc, mock_gl,
@@ -793,16 +800,16 @@ class TestPipelineGpxGraph:
         # pipeline raster a tourne
         mock_get_dem.assert_called_once()
 
-    @patch("alpineroute.pipeline.route_via_gpx", return_value=None)
-    @patch("alpineroute.pipeline.valhalla_available", return_value=False)
-    @patch("alpineroute.pipeline.get_barrier_masks", return_value=None)
-    @patch("alpineroute.pipeline.get_trail_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_glacier_mask", return_value=None)
-    @patch("alpineroute.pipeline.get_landcover_cost", return_value=None)
-    @patch("alpineroute.pipeline.get_dem")
-    @patch("alpineroute.pipeline.list_zones", return_value=[])
+    @patch("alpineroute.stages.network_plan.route_via_gpx", return_value=None)
+    @patch("alpineroute.stages.network_plan.valhalla_available", return_value=False)
+    @patch("alpineroute.stages.terrain.get_barrier_masks", return_value=None)
+    @patch("alpineroute.stages.terrain.get_trail_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_glacier_mask", return_value=None)
+    @patch("alpineroute.stages.terrain.get_landcover_cost", return_value=None)
+    @patch("alpineroute.stages.terrain.get_dem")
+    @patch("alpineroute.stages.context.list_zones", return_value=[])
     @patch("alpineroute.pipeline.compute_bbox")
-    @patch("alpineroute.pipeline.wgs84_to_pixel")
+    @patch("alpineroute.stages.path.wgs84_to_pixel")
     def test_gpx_fallback_to_raster(self, mock_w2p, mock_bbox,
                                       mock_zones, mock_get_dem,
                                       mock_lc, mock_gl,

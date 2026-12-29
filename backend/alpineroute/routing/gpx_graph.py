@@ -23,7 +23,7 @@ from alpineroute.cost.surface import FLAT_S_PER_M, hillslope_factor
 from alpineroute.dem.edition import sample_line
 from alpineroute.routing.engine import pace
 from alpineroute.routing.summary import CHORD_M, STEP_M
-from alpineroute.utils import l93_to_wgs84, wgs84_to_l93
+from alpineroute.utils import haversine_km, l93_to_wgs84, wgs84_to_l93
 from alpineroute.alpine.routes import load_gpx
 from alpineroute.alpine.index import load_index
 
@@ -55,16 +55,6 @@ def set_network(net):
 
 
 # ---- helpers ----
-
-def _haversine_m(lat1, lon1, lat2, lon2):
-    """Distance haversine en metres."""
-    R = 6371000
-    phi1, phi2 = math.radians(lat1), math.radians(lat2)
-    dphi = math.radians(lat2 - lat1)
-    dlam = math.radians(lon2 - lon1)
-    a = math.sin(dphi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlam / 2) ** 2
-    return R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
-
 
 def _point_to_segment_dist_m(plat, plon, lat1, lon1, lat2, lon2):
     """Distance perpendiculaire d'un point a un segment [A,B] en metres.
@@ -298,7 +288,7 @@ def _detect_portals(graph, node_coords):
                          nid, lat, lon)
             continue
 
-        snap_m = _haversine_m(lat, lon, snap_pt[0], snap_pt[1])
+        snap_m = 1000 * haversine_km(lat, lon, snap_pt[0], snap_pt[1])
         if snap_m <= GPX_PORTAL_SNAP_M:
             portals.append({
                 "node_id": nid,
@@ -324,7 +314,7 @@ def _portals_in_corridor(portals, start_wgs84, end_wgs84):
 
     lat1, lon1 = start_wgs84
     lat2, lon2 = end_wgs84
-    route_dist_m = _haversine_m(lat1, lon1, lat2, lon2)
+    route_dist_m = 1000 * haversine_km(lat1, lon1, lat2, lon2)
     corridor_width = max(GPX_CORRIDOR_MIN_M, route_dist_m * GPX_CORRIDOR_RATIO)
 
     result = []
@@ -350,7 +340,7 @@ def _closest_gpx_node_to(target_wgs84, component_nodes, node_coords):
     best_dist = float("inf")
     for nid in component_nodes:
         nlat, nlon, _ = node_coords[nid]
-        d = _haversine_m(lat, lon, nlat, nlon)
+        d = 1000 * haversine_km(lat, lon, nlat, nlon)
         if d < best_dist:
             best_dist = d
             best_nid = nid
@@ -384,9 +374,9 @@ def route_via_gpx(start_wgs84, end_wgs84):
         return None
 
     # trier: entry = portal le plus proche de start, exit = le plus proche de end
-    by_start = sorted(corridor, key=lambda p: _haversine_m(
+    by_start = sorted(corridor, key=lambda p: 1000 * haversine_km(
         start_wgs84[0], start_wgs84[1], p["gpx_coords"][0], p["gpx_coords"][1]))
-    by_end = sorted(corridor, key=lambda p: _haversine_m(
+    by_end = sorted(corridor, key=lambda p: 1000 * haversine_km(
         end_wgs84[0], end_wgs84[1], p["gpx_coords"][0], p["gpx_coords"][1]))
 
     # --- essai 1: couverture complete (2 portails connectes) ---
@@ -407,7 +397,7 @@ def route_via_gpx(start_wgs84, end_wgs84):
     best_partial = None
     best_usefulness = 0  # ratio distance GPX / distance start-end
 
-    route_dist_m = _haversine_m(
+    route_dist_m = 1000 * haversine_km(
         start_wgs84[0], start_wgs84[1], end_wgs84[0], end_wgs84[1])
 
     for portal in corridor:
@@ -422,7 +412,7 @@ def route_via_gpx(start_wgs84, end_wgs84):
             continue
 
         # le noeud le plus eloigne doit etre plus proche de la dest que le portail
-        portal_to_end = _haversine_m(
+        portal_to_end = 1000 * haversine_km(
             portal["gpx_coords"][0], portal["gpx_coords"][1],
             end_wgs84[0], end_wgs84[1])
         if far_dist >= portal_to_end:
@@ -430,7 +420,7 @@ def route_via_gpx(start_wgs84, end_wgs84):
 
         path = nx.shortest_path(G, pid, far_nid, weight="weight")
         gpx_dist = sum(
-            _haversine_m(coords[path[i]][0], coords[path[i]][1],
+            1000 * haversine_km(coords[path[i]][0], coords[path[i]][1],
                          coords[path[i+1]][0], coords[path[i+1]][1])
             for i in range(len(path) - 1)
         )
@@ -465,7 +455,7 @@ def route_via_gpx(start_wgs84, end_wgs84):
         if near_nid is None or near_nid == pid:
             continue
 
-        portal_to_start = _haversine_m(
+        portal_to_start = 1000 * haversine_km(
             portal["gpx_coords"][0], portal["gpx_coords"][1],
             start_wgs84[0], start_wgs84[1])
         if near_dist >= portal_to_start:
@@ -473,7 +463,7 @@ def route_via_gpx(start_wgs84, end_wgs84):
 
         path = nx.shortest_path(G, near_nid, pid, weight="weight")
         gpx_dist = sum(
-            _haversine_m(coords[path[i]][0], coords[path[i]][1],
+            1000 * haversine_km(coords[path[i]][0], coords[path[i]][1],
                          coords[path[i+1]][0], coords[path[i+1]][1])
             for i in range(len(path) - 1)
         )
@@ -542,7 +532,7 @@ def _build_gpx_result(net, path_nodes, entry_portal, exit_portal, coverage):
         coords.append(c)
         if i > 0:
             prev = net.node_coords[path_nodes[i - 1]]
-            dist_total += _haversine_m(prev[0], prev[1], c[0], c[1])
+            dist_total += 1000 * haversine_km(prev[0], prev[1], c[0], c[1])
             if c[2] is not None and prev[2] is not None:
                 dz = c[2] - prev[2]
                 if dz > 0:
@@ -619,7 +609,7 @@ def _estimate_tobler_time(coords_list):
     for i in range(1, len(coords_list)):
         lat1, lon1, alt1 = coords_list[i - 1]
         lat2, lon2, alt2 = coords_list[i]
-        d = _haversine_m(lat1, lon1, lat2, lon2)
+        d = 1000 * haversine_km(lat1, lon1, lat2, lon2)
         if d < 0.1:
             continue
         # sans altitude on compte le pas a plat

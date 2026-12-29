@@ -14,9 +14,8 @@ from alpineroute.cost.glacier import load_glaciers
 from alpineroute.cost.protected import forbidden_for, load_areas
 from alpineroute.cost.steep import passages_along, slope_limits
 from alpineroute.dem.edition import sample_line
-from alpineroute.routing.network import haversine_km
 from alpineroute.routing.summary import STEP_M, TRAIL_SNAP_M, nearby_trails, trail_speed
-from alpineroute.utils import wgs84_to_l93
+from alpineroute.utils import haversine_km, wgs84_to_l93
 
 logger = logging.getLogger(__name__)
 

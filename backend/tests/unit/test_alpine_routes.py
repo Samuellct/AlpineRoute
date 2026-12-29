@@ -1,5 +1,4 @@
 # tests parsing GPX, stats, GeoJSON alpine
-import os
 import pytest
 
 from alpineroute.alpine.routes import (

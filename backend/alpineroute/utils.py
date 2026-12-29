@@ -1,10 +1,7 @@
 # utils -- fonctions partagees entre tous les modules
 
-import os
-import logging
 import math
 import numpy as np
-import rasterio
 from pyproj import Transformer
 from scipy.ndimage import binary_dilation
 
@@ -45,19 +42,6 @@ class ValhallaError(_CodedError, RuntimeError):
 
 class RouteNotFoundError(_CodedError, RuntimeError):
     code = "no_route"
-
-
-# --- logging ---
-
-def setup_logging(name=None, level=logging.INFO):
-    logger = logging.getLogger(name)
-    if not logger.handlers:
-        handler = logging.StreamHandler()
-        fmt = logging.Formatter("[%(name)s] %(message)s")
-        handler.setFormatter(fmt)
-        logger.addHandler(handler)
-    logger.setLevel(level)
-    return logger
 
 
 #--- raster I/O ---
@@ -122,6 +106,16 @@ def reproject_to_wgs84(coords_l93):
     ys = coords_l93[:, 1]
     lons, lats = proj.transform(xs, ys)
     return np.column_stack([lons, lats])
+
+
+def haversine_km(lat1, lon1, lat2, lon2):
+    """Distance en km entre deux points WGS84, sphere de 6371 km."""
+    R = 6371.0
+    rlat1, rlat2 = math.radians(lat1), math.radians(lat2)
+    dlat = math.radians(lat2 - lat1)
+    dlon = math.radians(lon2 - lon1)
+    a = math.sin(dlat / 2) ** 2 + math.cos(rlat1) * math.cos(rlat2) * math.sin(dlon / 2) ** 2
+    return R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
 def compute_bbox(start_wgs84, end_wgs84, margin_m=None, max_size_m=None):

@@ -1,13 +1,17 @@
 # helpers partages : MNT synthetique + patchs du pipeline (pas de reseau)
 
+import importlib
+import pkgutil
 from contextlib import ExitStack
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import httpx
 import numpy as np
 import rasterio
 from rasterio.crs import CRS
 from rasterio.transform import from_origin
+
+from alpineroute import pipeline, stages
 
 TRANSFORM = from_origin(1001000.0, 6542000.0, 1.0, 1.0)
 BBOX_L93 = {"xmin": 1001000.0, "ymin": 6541950.0, "xmax": 1001050.0, "ymax": 6542000.0}
@@ -60,6 +64,14 @@ def fake_req(**kw):
     return RouteRequest(**d)
 
 
+def modules_with(name):
+    """Etages du pipeline qui lisent ce nom."""
+    found = [m for m in (pipeline, *(importlib.import_module(f"alpineroute.stages.{x.name}") for x in pkgutil.iter_modules(stages.__path__)))
+             if hasattr(m, name)]
+    assert found, f"{name} n'est lu par aucun etage"
+    return found
+
+
 def pipeline_patches(dem_path=None, **overrides):
     """ExitStack avec les deps du pipeline coupees.
     overrides: nom -> patch kwargs (ex get_trail_cost={"return_value": arr}).
@@ -81,7 +93,9 @@ def pipeline_patches(dem_path=None, **overrides):
     for name, kw in base.items():
         if kw is None:
             continue
-        stack.enter_context(patch(f"alpineroute.pipeline.{name}", **kw))
+        mock = MagicMock(**kw)
+        for mod in modules_with(name):
+            stack.enter_context(patch.object(mod, name, mock))
     return stack
 
 

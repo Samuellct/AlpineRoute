@@ -170,8 +170,8 @@ def _req(**kw):
     return RouteRequest(**d)
 
 
-@patch("alpineroute.pipeline._profile_checker", return_value=_no_checks)
-@patch("alpineroute.pipeline.valhalla_available", return_value=True)
+@patch("alpineroute.stages.network_plan._profile_checker", return_value=_no_checks)
+@patch("alpineroute.stages.network_plan.valhalla_available", return_value=True)
 class TestPipelineProfile:
     def test_out_of_profile_glacier_pct(self, _va, _pc, no_glacier):
         from alpineroute import pipeline
@@ -182,7 +182,7 @@ class TestPipelineProfile:
 
         def fake(s, e, max_difficulty=None, exclude_locations=None):
             return _vr([2, 2, 2]) if max_difficulty == 6 else None
-        with patch("alpineroute.pipeline.valhalla_route", side_effect=fake):
+        with patch("alpineroute.stages.network_plan.valhalla_route", side_effect=fake):
             r = pipeline.run_pipeline(_req())
         alt = r["routes"][0]["properties"]
         # 100 m de glacier, pas le troncon entier
@@ -194,8 +194,8 @@ class TestPipelineProfile:
 
         def fake(s, e, max_difficulty=None, exclude_locations=None):
             return _vr([5, 6, 6]) if max_difficulty == 6 else None
-        with patch("alpineroute.pipeline.valhalla_route", side_effect=fake), \
-                patch("alpineroute.pipeline.find_network_exit") as fx:
+        with patch("alpineroute.stages.network_plan.valhalla_route", side_effect=fake), \
+                patch("alpineroute.stages.network_plan.find_network_exit") as fx:
             r = pipeline.run_pipeline(_req())
         assert r["status"] == "out_of_profile" and r["route"] is None
         alt = r["routes"][0]
@@ -209,7 +209,7 @@ class TestPipelineProfile:
 
         def fake(s, e, max_difficulty=None, exclude_locations=None):
             return _vr([4, 6, 5]) if max_difficulty == 6 else _vr([2, 3, 3])
-        with patch("alpineroute.pipeline.valhalla_route", side_effect=fake):
+        with patch("alpineroute.stages.network_plan.valhalla_route", side_effect=fake):
             r = pipeline.run_pipeline(_req())
         assert r["status"] == "ok" and r["strategy"] == "network"
         main, alt = r["routes"]
@@ -224,10 +224,10 @@ class TestPipelineProfile:
         class _Stop(BaseException):
             pass
         # on coupe juste apres l'etape reseau (pas de MNT ni de telechargement)
-        with patch("alpineroute.pipeline.valhalla_route", return_value=None), \
-                patch("alpineroute.pipeline.find_network_exit", return_value=None) as fx, \
-                patch("alpineroute.pipeline.find_network_entry", return_value=None), \
-                patch("alpineroute.pipeline.route_via_gpx", return_value=None), \
+        with patch("alpineroute.stages.network_plan.valhalla_route", return_value=None), \
+                patch("alpineroute.stages.network_plan.find_network_exit", return_value=None) as fx, \
+                patch("alpineroute.stages.network_plan.find_network_entry", return_value=None), \
+                patch("alpineroute.stages.network_plan.route_via_gpx", return_value=None), \
                 patch("alpineroute.pipeline.compute_bbox", side_effect=_Stop):
             with pytest.raises(_Stop):
                 pipeline.run_pipeline(_req())
@@ -245,12 +245,12 @@ class TestPipelineProfile:
 def test_raster_glacier_blocked_by_profile(profile, start, blocked):
     from types import SimpleNamespace
     import numpy as np
-    from alpineroute import pipeline
+    from alpineroute.stages import surface as surface_stage
     gl = np.zeros((20, 20), bool)
     gl[8:12] = True
     cost = np.ones((20, 20))
     ctx = SimpleNamespace(free=False, resolution=5.0, profile=SimpleNamespace(**profile) if profile else None)
-    pipeline._block_glaciers(ctx, cost, gl, start, (19, 19))
+    surface_stage._block_glaciers(ctx, cost, gl, start, (19, 19))
     assert np.isinf(cost[10, 0]) == blocked
     assert start[0] == 0 or np.isfinite(cost[start])
     assert cost[0, 0] == 1

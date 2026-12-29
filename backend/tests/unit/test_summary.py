@@ -51,7 +51,7 @@ def test_unknown_altitudes_keep_dplus(no_layers):
     assert f["properties"]["dplus_m"] == 999
     assert f["properties"]["duration"]["moving_h"] == pytest.approx(2 / 4.85, abs=0.02)   # a plat, faute de mieux
     assert f["properties"]["flat_km"] == pytest.approx(2, abs=0.01)
-    from alpineroute.pipeline import _flat_text
+    from alpineroute.stages.control import _flat_text
     assert _flat_text(None, f) == "Altitude inconnue sur 2,0 km : durée et dénivelé sous-estimés."
 
 

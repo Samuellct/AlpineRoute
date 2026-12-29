@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from shapely.geometry import LineString, box
 
-from alpineroute import pipeline
+from alpineroute.stages import assembly, context, control, network_plan, persist
 from alpineroute.api.models import HikerProfile, RouteRequest
 from alpineroute.routing import check, gpx_graph, profile as prof
 from alpineroute.utils import l93_to_wgs84
@@ -141,8 +141,8 @@ def test_ungraded_paths_only():
 
 def _ctx(profile):
     req = RouteRequest(start_lat=_ll(0)[0], start_lon=_ll(0)[1], end_lat=_ll(1000)[0], end_lon=_ll(1000)[1], save=False)
-    return pipeline.Ctx(req=req, start=_ll(0), end=_ll(1000), profile=profile, max_diff=profile.max_grade,
-                        progress=pipeline.ProgressReporter())
+    return context.Ctx(req=req, start=_ll(0), end=_ll(1000), profile=profile, max_diff=profile.max_grade,
+                        progress=context.ProgressReporter())
 
 
 @pytest.mark.parametrize("profile, steep", [(HIKE, True), (T4, False)])
@@ -150,7 +150,7 @@ def test_ungraded_warning_is_stronger_for_beginners(profile, steep):
     ctx = _ctx(profile)
     f = _feature([0, 1000], ungraded_km=1.0, sac_scale_segments=[{"from_km": 0, "to_km": 1, "sac_scale": 0, "ungraded": True}])
     with patch.object(check, "sample_line", _relief(42)):
-        text = pipeline._ungraded_text(ctx, f)
+        text = control._ungraded_text(ctx, f)
     assert text.startswith("1,0 km sans cotation connue") and ("40°" in text) is steep
 
 
@@ -211,11 +211,11 @@ def test_control_demotes_or_swaps_the_main_route(no_glacier):
     no_glacier.return_value = _ice(300, 600)
     icy, dry = _feature([0, 1000]), _feature([0, 1000], y=800)
     ctx = _ctx(HIKE)
-    r = pipeline._control(ctx, _result(icy))
+    r = control._control(ctx, _result(icy))
     assert r["status"] == "out_of_profile" and r["route"] is None and r["routes"] == [icy]
     assert [w["code"] for w in ctx.warnings] == ["no_route_in_profile"]
     ctx = _ctx(HIKE)
-    r = pipeline._control(ctx, _result(_feature([0, 1000]), dry))
+    r = control._control(ctx, _result(_feature([0, 1000]), dry))
     assert r["status"] == "ok" and r["route"] is dry and dry["properties"]["is_optimal"]
     assert [w["code"] for w in ctx.warnings] == ["out_of_profile_alternative"]
 
@@ -224,20 +224,20 @@ def test_control_demotes_or_swaps_the_main_route(no_glacier):
 def test_refused_trace_is_kept_aside(no_glacier, profile, main):
     no_glacier.return_value = _ice(0, 1000)
     ctx = _ctx(profile)
-    plan = pipeline.NetworkPlan(strategy="raster", valhalla_up=True)
+    plan = context.NetworkPlan(strategy="raster", valhalla_up=True)
     leg = {"coords": [_ll(-5), _ll(0)], "distance_km": 0.005, "duration_s": 5}
-    with patch.multiple(pipeline, route_via_gpx=lambda a, b: _gpx("F"), _gpx_approach=lambda *a: leg,
+    with patch.multiple(network_plan, route_via_gpx=lambda a, b: _gpx("F"), _gpx_approach=lambda *a: leg,
                         _gpx_egress=lambda *a: None), \
          patch.object(check, "sample_line", _relief(50)), patch.object(check, "nearby_trails", return_value=None):
-        done = pipeline._gpx_choice(ctx, plan)
+        done = network_plan._gpx_choice(ctx, plan)
     if main:
         assert done["status"] == "ok" and plan.refused is None
-        pipeline._route_warnings(ctx, done)
+        control._route_warnings(ctx, done)
         assert ctx.warnings[0]["code"] == "steep_passages"
         return
     assert done is None and plan.gpx_result is None and ctx.warnings == []
     assert _reasons(plan.refused) == ["glacier", "grade", "slope"]
-    r = pipeline._control(ctx, pipeline._only_refused(plan))
+    r = control._control(ctx, assembly._only_refused(plan))
     assert r["status"] == "out_of_profile" and r["route"] is None
     assert r["routes"][0]["properties"]["glacier_pct"] > 80
 
@@ -251,7 +251,7 @@ def test_snow_message(month, top, said):
     f = _feature([0, 1000])
     f["geometry"]["coordinates"][1][2] = top
     f["geometry"]["coordinates"][0][2] = None
-    text = pipeline._snow_text(ctx, f)
+    text = control._snow_text(ctx, f)
     assert (text is not None) is said
     if month == 1 and said:
         assert text == "Terrain supposé sans neige : en janvier, il peut y en avoir dès 800 m."
@@ -262,9 +262,9 @@ def test_saved_warnings_are_those_of_the_answer(_isolated_db):
     ctx = _ctx(T4)
     ctx.req.save, ctx.req.month = True, 1
     ctx.warnings.append({"code": "dem_fallback", "message": "Relief 30 m."})
-    r = pipeline._control(ctx, _result(_feature([0, 1000], dplus_m=0, dminus_m=0, time_tobler_h=1)))
-    pipeline._route_warnings(ctx, r)
-    pipeline.persist(ctx, r)
+    r = control._control(ctx, _result(_feature([0, 1000], dplus_m=0, dminus_m=0, time_tobler_h=1)))
+    control._route_warnings(ctx, r)
+    persist.persist(ctx, r)
     row = get_route(_isolated_db, r["saved_route_id"])
     assert row["warnings"] == ctx.warnings
     assert [w["code"] for w in row["warnings"]] == ["dem_fallback", "snow_possible"]
@@ -274,7 +274,7 @@ def test_each_route_carries_its_own_warnings():
     ctx = _ctx(T4)
     steep = [{"length_m": 30, "max_deg": 50}]
     r = _result(_feature([0, 1000]), _feature([0, 1000], y=50, steep_passages=steep))
-    pipeline._route_warnings(ctx, r)
+    control._route_warnings(ctx, r)
     assert [w["code"] for w in r["routes"][1]["properties"]["warnings"]] == ["steep_passages", "snow_possible"]
     assert [w["code"] for w in ctx.warnings] == ["snow_possible"]
 
@@ -292,11 +292,11 @@ def test_glacier_is_said_even_when_allowed(no_glacier, dates, text):
     no_glacier.return_value = ice
     f = _feature([0, 1000])
     check.control(f, ALPINE, CLEAR)
-    assert pipeline._glacier_text(None, f) == text
+    assert control._glacier_text(None, f) == text
 
 
 def test_a_glacier_barely_touched_says_nothing(no_glacier):
     no_glacier.return_value = _ice(500, 515)
     f = _feature([0, 1000])
     check.control(f, ALPINE, CLEAR)
-    assert pipeline._glacier_text(None, f) is None
+    assert control._glacier_text(None, f) is None

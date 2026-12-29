@@ -4,7 +4,7 @@ import math
 import numpy as np
 import pytest
 
-from alpineroute import pipeline
+from alpineroute.stages import path as path_stage
 from alpineroute.config import CALC_MAX_MB
 from alpineroute.dem import grid
 from alpineroute.utils import GridTooLargeError, compute_bbox, l93_to_wgs84
@@ -55,7 +55,7 @@ def test_hybrid_leg_reads_the_edition():
 def test_corridor_cells_line_up(ratio):
     # 5 m vers 2 m : rapport pas entier, les fenetres partaient de travers
     size = int(40 * ratio)
-    win, idx = pipeline._finer(slice(13, 27), 10, size, ratio)
+    win, idx = path_stage._finer(slice(13, 27), 10, size, ratio)
     for fine, coarse in zip(range(win.start, win.stop), idx):
         assert 10 + (fine + 0.5) / ratio == pytest.approx(13 + coarse + 0.5, abs=0.5 + 0.5 / ratio)
     assert win.start <= 3 * ratio and win.stop >= 17 * ratio

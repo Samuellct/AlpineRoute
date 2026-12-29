@@ -3,9 +3,7 @@
 import os
 
 import httpx
-import numpy as np
 import pytest
-import rasterio
 from unittest.mock import patch
 from rasterio.transform import from_origin
 
@@ -64,7 +62,7 @@ def test_cache_hit_keeps_dem_source(dem_cache, fake_copernicus, _no_cost_cache):
     with _wfs(EMPTY), pipeline_patches():
         pipeline.run_pipeline(fake_req())
     assert os.listdir(_no_cost_cache)
-    with _wfs(EMPTY), pipeline_patches(), patch("alpineroute.pipeline.get_dem", side_effect=AssertionError("pas de DEM sur hit")):
+    with _wfs(EMPTY), pipeline_patches(), patch("alpineroute.stages.terrain.get_dem", side_effect=AssertionError("pas de DEM sur hit")):
         r = pipeline.run_pipeline(fake_req())
     assert r["dem_source"] == "copernicus_30m"
     assert "dem_fallback" in _codes(r)

@@ -1,6 +1,4 @@
 # fixtures partagees pour les tests
-import os
-import tempfile
 import geopandas as gpd
 import numpy as np
 import pytest
@@ -15,6 +13,8 @@ from alpineroute.routing import valhalla_client
 # localhost seulement : --disable-socket casse la boucle asyncio sous windows
 # (self-pipe en tcp local), donc on filtre les connexions au lieu de couper les sockets
 LOCAL_HOSTS = ["127.0.0.1", "::1", "localhost"]
+# le moteur du PC (port 8002) repondrait a la place des simulations : adresse reservee, donc bloquee
+NO_VALHALLA = "http://192.0.2.1:8002"
 
 
 def pytest_configure(config):
@@ -44,8 +44,8 @@ def _no_cost_cache(request, tmp_path):
         with patch("alpineroute.cost.cache.COST_CACHE_DIR", cache_dir):
             yield cache_dir
         return
-    with patch("alpineroute.pipeline.get_cached_cost", return_value=None), \
-         patch("alpineroute.pipeline.save_cost_cache"):
+    with patch("alpineroute.stages.terrain.get_cached_cost", return_value=None), \
+         patch("alpineroute.stages.terrain.save_cost_cache"):
         yield
 
 
@@ -53,7 +53,8 @@ def _no_cost_cache(request, tmp_path):
 def _valhalla_state():
     # etat memorise d'un test a l'autre sinon ; et pas de vraie attente entre deux essais
     valhalla_client.reset_state()
-    with patch("alpineroute.routing.valhalla_client.time.sleep"):
+    with patch("alpineroute.routing.valhalla_client.time.sleep"), \
+         patch("alpineroute.routing.valhalla_client.VALHALLA_BASE_URL", NO_VALHALLA):
         yield
 
 
@@ -70,7 +71,7 @@ def no_glacier():
     # pas de contours par defaut (ni RGI du PC, absent en CI), un test qui en veut remplace la couche
     empty = gpd.GeoDataFrame(geometry=[], crs="EPSG:2154")
     with patch("alpineroute.routing.check.load_glaciers", return_value=empty) as m, \
-         patch("alpineroute.pipeline.load_glaciers", m):
+         patch("alpineroute.stages.network_plan.load_glaciers", m):
         yield m
 
 
@@ -81,7 +82,8 @@ def _isolated_db(tmp_path):
     db = str(tmp_path / "pipeline.db")
     init_db(db)
     with patch("alpineroute.alpine.segments.DB_PATH", db), \
-         patch("alpineroute.pipeline.DB_PATH", db):
+         patch("alpineroute.stages.context.DB_PATH", db), \
+         patch("alpineroute.stages.persist.DB_PATH", db):
         yield db
 
 

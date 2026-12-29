@@ -76,21 +76,21 @@ def test_signature_follows_manifest(osm_edition):
 
 def test_cliff_open_under_trail(osm_edition, fake_transform):
     from unittest.mock import patch
-    from alpineroute import pipeline
+    from alpineroute.stages import context, terrain as terrain_stage
     from tests._synth import fake_req
-    ctx = pipeline.Ctx(req=fake_req(), start=None, end=None, profile=None, max_diff=None,
-                       progress=pipeline.ProgressReporter())
-    _, masks, *_ = pipeline._osm_layers(ctx, BBOX, fake_transform, (20, 20))
+    ctx = context.Ctx(req=fake_req(), start=None, end=None, profile=None, max_diff=None,
+                       progress=context.ProgressReporter())
+    _, masks, *_ = terrain_stage._osm_layers(ctx, BBOX, fake_transform, (20, 20))
     assert ctx.degraded == [] and not masks["barrier_mask"][10, 10]
     # pareil pour une riviere passee par un sentier sans pont dans osm
     river = np.ones((20, 20), bool)
     empty = np.zeros((20, 20), bool)
-    with patch("alpineroute.pipeline.get_barrier_masks", return_value={
+    with patch("alpineroute.stages.terrain.get_barrier_masks", return_value={
             "barrier_mask": river, "stream_mask": empty, "cliff_mask": empty}):
-        _, masks, *_ = pipeline._osm_layers(ctx, BBOX, fake_transform, (20, 20))
+        _, masks, *_ = terrain_stage._osm_layers(ctx, BBOX, fake_transform, (20, 20))
     assert not masks["barrier_mask"][10, 10] and masks["barrier_mask"][0, 0]
-    with patch("alpineroute.pipeline.get_trail_cost", return_value=np.ones((20, 20), np.float32)):
-        _, masks, *_ = pipeline._osm_layers(ctx, BBOX, fake_transform, (20, 20))
+    with patch("alpineroute.stages.terrain.get_trail_cost", return_value=np.ones((20, 20), np.float32)):
+        _, masks, *_ = terrain_stage._osm_layers(ctx, BBOX, fake_transform, (20, 20))
     assert masks["barrier_mask"][10, 10]
 
 
@@ -192,12 +192,12 @@ def test_clamp_bbox(mnt_edition):
 def test_pipeline_no_ign_call(mnt_edition):
     # reseau coupe par conftest, et get_dem interdit : le relief vient de l'edition
     from unittest.mock import patch
-    from alpineroute import pipeline
+    from alpineroute.stages import context, terrain as terrain_stage
     from tests._synth import fake_req
-    ctx = pipeline.Ctx(req=fake_req(), start=None, end=None, profile=None, max_diff=None,
-                       progress=pipeline.ProgressReporter())
-    with patch.object(pipeline, "get_dem", side_effect=AssertionError("appel IGN")):
-        relief, info = pipeline._load_dem(ctx, _b(1001000, 6541000, 1002000, 6542000), {})
+    ctx = context.Ctx(req=fake_req(), start=None, end=None, profile=None, max_diff=None,
+                       progress=context.ProgressReporter())
+    with patch.object(terrain_stage, "get_dem", side_effect=AssertionError("appel IGN")):
+        relief, info = terrain_stage._load_dem(ctx, _b(1001000, 6541000, 1002000, 6542000), {})
     assert relief["slope"] is not None or ctx.req.resolution != 1.0
     assert info["source"] == "lidar_hd"
 
@@ -205,14 +205,15 @@ def test_pipeline_no_ign_call(mnt_edition):
 def test_two_passes_reach_1m(mnt_edition, monkeypatch):
     # sans maille demandee : zone a 5 m, puis couloir a 1 m, sur des emprises qui restent dans l'edition
     from alpineroute import pipeline
+    from alpineroute.stages import path as path_stage, terrain as terrain_stage
     from alpineroute.utils import l93_to_wgs84
     from tests._synth import fake_req, pipeline_patches
     (a_lon, a_lat), (b_lon, b_lat) = l93_to_wgs84(1001300, 6541500), l93_to_wgs84(1001900, 6541420)
-    seen, real = [], pipeline.raster_pass
-    monkeypatch.setattr(pipeline, "raster_pass",
+    seen, real = [], path_stage.raster_pass
+    monkeypatch.setattr(path_stage, "raster_pass",
                         lambda ctx, b, res, *k: seen.append((res, b["bbox_l93"])) or real(ctx, b, res, *k))
-    monkeypatch.setattr(pipeline, "save_cost_cache", lambda *x, **k: None)
-    monkeypatch.setattr(pipeline, "get_cached_cost", lambda key: None)
+    monkeypatch.setattr(terrain_stage, "save_cost_cache", lambda *x, **k: None)
+    monkeypatch.setattr(terrain_stage, "get_cached_cost", lambda key: None)
     pct = []
     with pipeline_patches(None, compute_bbox=None, wgs84_to_pixel=None,
                           get_dem={"side_effect": AssertionError("appel IGN")}):
@@ -337,7 +338,7 @@ def test_landcover_edition_and_lakes(edition_dir, fake_transform):
     import rasterio
     from rasterio.transform import from_origin
     from unittest.mock import patch
-    from alpineroute import pipeline
+    from alpineroute.stages import context, terrain as terrain_stage
     from alpineroute.cost import landcover as lc
     from tests._synth import fake_req
     d = edition_dir / "v1" / "landcover"
@@ -359,10 +360,10 @@ def test_landcover_edition_and_lakes(edition_dir, fake_transform):
     # lac = mur, sauf sur un sentier
     trail = np.ones((20, 20), np.float32)
     trail[4] = 0.3
-    ctx = pipeline.Ctx(req=fake_req(), start=None, end=None, profile=None, max_diff=None,
-                       progress=pipeline.ProgressReporter())
-    with patch.object(pipeline, "get_trail_cost", return_value=trail):
-        _, masks, *_ = pipeline._osm_layers(ctx, b, fake_transform, (20, 20))
+    ctx = context.Ctx(req=fake_req(), start=None, end=None, profile=None, max_diff=None,
+                       progress=context.ProgressReporter())
+    with patch.object(terrain_stage, "get_trail_cost", return_value=trail):
+        _, masks, *_ = terrain_stage._osm_layers(ctx, b, fake_transform, (20, 20))
     assert masks["barrier_mask"][2, 2] and not masks["barrier_mask"][4, 2]
 
 

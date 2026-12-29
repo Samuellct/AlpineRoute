@@ -5,8 +5,9 @@ import numpy as np
 from unittest.mock import patch, MagicMock
 from rasterio.transform import from_origin
 from alpineroute.routing import hybrid
+from alpineroute.utils import haversine_km, l93_to_wgs84
 from alpineroute.routing.network import (
-    haversine_km, is_detour_excessive, elevations_at_vertices,
+    is_detour_excessive, elevations_at_vertices,
 )
 from alpineroute.routing.hybrid import (
     valhalla_to_geojson_feature, assemble_route,
@@ -367,14 +368,12 @@ class TestComputeRasterBridge:
         dem = np.full(shape, 3000.0, dtype=np.float32)
         transform = from_origin(1001000.0, 6542000.0, 1.0, 1.0)
 
-        # points de part et d'autre du mur
-        start = (45.9237, 6.8700)
-        end = (45.9237, 6.8710)
+        # points de part et d'autre du mur, tous deux dans la grille
+        start, end = ((lat, lon) for lon, lat in (l93_to_wgs84(1001000.0 + dx, 6541975.0) for dx in (10, 40)))
 
-        result = compute_raster_bridge(
-            start, end, cost, transform, dem, 1.0)
-        # soit None soit un chemin contournant
-        # dans tous les cas pas de crash
+        assert compute_raster_bridge(start, end, cost, transform, dem, 1.0) is None
+        cost[24, 24:26] = 1.0       # une breche dans le mur : le pont existe
+        assert compute_raster_bridge(start, end, cost, transform, dem, 1.0) is not None
 
 
 class TestApplyBridges:

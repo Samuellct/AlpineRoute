@@ -46,7 +46,8 @@ Le code backend est dans `backend/alpineroute/` :
 |--------|-----------|------|
 | `config` | `config.py` | Constantes et parametres du pipeline. Aucune constante magique dans les autres modules. |
 | `utils` | `utils.py` | I/O raster, reprojection, stats de trajet, exceptions custom. |
-| `pipeline` | `pipeline.py` | Orchestration du calcul : selection strategie, enchainement etapes, progression SSE. |
+| `pipeline` | `pipeline.py` | Enchaînement des étages, et choix final entre réseau et hors-sentier. |
+| `stages` | `stages/*.py` | Un module par étage : `network_plan`, `terrain`, `surface`, `path`, `assembly`, `control`, `persist`. `context` porte les objets qui circulent entre eux et la progression SSE, `features` la mise en forme GeoJSON. |
 | `dem/download` | `dem/download.py` | Telechargement dalles IGN via WFS/WMS-R, fallback Copernicus GLO-30, assemblage en mémoire. Une dalle en échec est comptée, signalée, et rien n'entre en cache. |
 | `dem/edition` | `dem/edition.py` | Lecture de l'edition de donnees locale : manifeste, tuiles MNT, couches vecteur. |
 | `dem/terrain` | `dem/terrain.py` | Pente et aspect sur MNT lisse a 2 m (Horn's method via scipy), rugosite sur 2 m de rayon, independante de la maille. |

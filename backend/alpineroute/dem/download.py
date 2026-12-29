@@ -19,7 +19,7 @@ from rasterio.transform import from_bounds
 
 from alpineroute.config import (
     WFS_URL, WFS_TYPENAME, HTTP_TIMEOUT, MAX_RETRIES, RETRY_DELAY,
-    CRS_L93, CRS_WGS84, NODATA_VALUE, DEM_CACHE_DIR,
+    CRS_L93, NODATA_VALUE, DEM_CACHE_DIR,
     COPERNICUS_S3_BASE, COPERNICUS_DL_TIMEOUT,
 )
 from alpineroute.utils import DownloadError, DataNotFoundError

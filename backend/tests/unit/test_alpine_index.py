@@ -1,11 +1,10 @@
 # tests index.json loading, sync SQLite, reload
-import os
 import json
 import pytest
 from unittest.mock import patch
 
 from alpineroute.alpine.index import load_index, sync_to_sqlite, reload_index
-from alpineroute.db.schema import init_db, get_connection
+from alpineroute.db.schema import get_connection
 
 MINI_GPX = """<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="test">

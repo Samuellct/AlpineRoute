@@ -5,7 +5,8 @@ from unittest.mock import patch
 
 import pytest
 
-from alpineroute.routing.network import is_detour_excessive, haversine_km
+from alpineroute.routing.network import is_detour_excessive
+from alpineroute.utils import haversine_km
 
 FIX = os.path.join(os.path.dirname(__file__), "..", "fixtures", "valhalla_p02.json")
 
@@ -47,19 +48,19 @@ class TestDetour2D:
 
 class TestDecision:
     def _ctx(self, start, end):
-        from alpineroute import pipeline
+        from alpineroute.stages import context
         from alpineroute.api.models import RouteRequest
         req = RouteRequest(start_lat=start[0], start_lon=start[1], end_lat=end[0], end_lon=end[1], save=False)
-        return pipeline.Ctx(req=req, start=start, end=end, profile=None, max_diff=None,
-                            progress=pipeline.ProgressReporter(None))
+        return context.Ctx(req=req, start=start, end=end, profile=None, max_diff=None,
+                            progress=context.ProgressReporter(None))
 
     def _plan(self, ctx, vr, up=True):
-        from alpineroute import pipeline
-        with patch.object(pipeline, "valhalla_available", return_value=up), \
-             patch.object(pipeline, "valhalla_route", return_value=vr), \
-             patch.object(pipeline, "_profile_checker", return_value=lambda c: (set(), [])), \
-             patch.object(pipeline, "route_via_gpx", return_value=None):
-            return pipeline.plan_network(ctx)
+        from alpineroute.stages import network_plan
+        with patch.object(network_plan, "valhalla_available", return_value=up), \
+             patch.object(network_plan, "valhalla_route", return_value=vr), \
+             patch.object(network_plan, "_profile_checker", return_value=lambda c: (set(), [])), \
+             patch.object(network_plan, "route_via_gpx", return_value=None):
+            return network_plan.plan_network(ctx)
 
     def test_reseau_direct_sans_repli(self):
         a, b = (45.90, 6.86), (45.92, 6.86)
@@ -85,14 +86,15 @@ class TestDecision:
 
     def test_decision_dans_la_reponse(self):
         from alpineroute import pipeline
+        from alpineroute.stages import network_plan
         from alpineroute.api.models import RouteRequest
         a, b = (45.90, 6.86), (45.92, 6.86)
         coords, z = _line(a, b, 50)
         vr = {"coords": coords, "elevations": z, "distance_km": 2.3, "duration_s": 1800,
               "snap_start_m": 5.0, "snap_end_m": 5.0}
         req = RouteRequest(start_lat=a[0], start_lon=a[1], end_lat=b[0], end_lon=b[1], save=False)
-        with patch.object(pipeline, "valhalla_available", return_value=True), \
-             patch.object(pipeline, "valhalla_route", return_value=vr), \
-             patch.object(pipeline, "_profile_checker", return_value=lambda c: (set(), [])):
+        with patch.object(network_plan, "valhalla_available", return_value=True), \
+             patch.object(network_plan, "valhalla_route", return_value=vr), \
+             patch.object(network_plan, "_profile_checker", return_value=lambda c: (set(), [])):
             r = pipeline.run_pipeline(req)
         assert r["decision"] == {"branch": "network", "reason": "direct", "fallbacks": []}

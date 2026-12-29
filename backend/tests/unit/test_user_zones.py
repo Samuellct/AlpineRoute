@@ -6,7 +6,7 @@ import pytest
 import shapely
 from rasterio.transform import from_origin
 
-from alpineroute import pipeline
+from alpineroute.stages import assembly, context, control, network_plan
 from alpineroute.cost.zones import exclude_rings, rasterize_user_zones
 from alpineroute.db.crud import save_zone
 from alpineroute.routing import check, network, profile as prof
@@ -44,8 +44,8 @@ def test_network_goes_around_and_flags_the_straight_way(_isolated_db):
         c = around if exclude_polygons else straight
         return {"coords": c, "distance_km": 1, "duration_s": 900, "maneuvers": [], "snap_start_m": 0, "snap_end_m": 0,
                 "edges": [{"from_idx": 0, "to_idx": len(c) - 1, "sac_scale": 1, "way_id": 1, "length_km": 1, "use": "path"}]}
-    with patch.object(pipeline, "valhalla_route", route):
-        r = pipeline._router(_ctx(T4))(_ll(0), _ll(1000))
+    with patch.object(network_plan, "valhalla_route", route):
+        r = network_plan._router(_ctx(T4))(_ll(0), _ll(1000))
     assert asked == [False, True] and r["route"]["coords"] is around
     assert [v["reason"] for v in r["free_viol"]] == ["zone"]
     assert r["free_viol"][0]["km"] == pytest.approx(0.2, abs=0.01)
@@ -81,7 +81,7 @@ def test_gpx_trace_through_a_forbidden_zone():
 def test_bridge_or_raster_is_caught_at_the_end(_isolated_db, profile):
     save_zone(_isolated_db, _zone(400, 600))
     ctx = _ctx(profile)
-    r = pipeline._control(ctx, _result(_feature([0, 1000])))
+    r = control._control(ctx, _result(_feature([0, 1000])))
     assert r["route"] is None and _reasons(r["routes"][0]) == ["zone"]
     assert "zone interdite" in ctx.warnings[0]["message"]
 
@@ -90,24 +90,24 @@ def test_reasons_are_read_again_after_the_control(_isolated_db):
     save_zone(_isolated_db, _zone(400, 600))
     ctx = _ctx(T4)
     f = _feature([0, 1000], out_of_profile=[{"reason": "slope", "km": 0.1}])
-    r = pipeline._raster_out_of_profile(ctx, _result(f))
-    pipeline._control(ctx, r)
+    r = assembly._raster_out_of_profile(ctx, _result(f))
+    control._control(ctx, r)
     assert ctx.warnings[0]["message"].endswith("Itinéraire hors profil : pente trop raide, zone interdite.")
 
 
 def test_network_exit_inside_a_forbidden_zone_is_ignored(_isolated_db):
     save_zone(_isolated_db, _zone(400, 600))
-    with patch.multiple(pipeline, find_network_exit=lambda *a, **k: {"exit_point": _ll(500), "approach": None},
+    with patch.multiple(network_plan, find_network_exit=lambda *a, **k: {"exit_point": _ll(500), "approach": None},
                         find_network_entry=lambda *a, **k: None, _walked_route=lambda *a: pytest.fail("zone interdite")):
-        assert pipeline._hybrid_leg(_ctx(T4)) is None
+        assert network_plan._hybrid_leg(_ctx(T4)) is None
 
 
 def test_other_zones_only_warn(_isolated_db):
     save_zone(_isolated_db, _zone(400, 600, "serac", "Géant"))
     save_zone(_isolated_db, {**_zone(100, 200, "custom", "Éboulis"), "active": False})
     ctx = _ctx(T4)
-    r = pipeline._control(ctx, _result(_feature([0, 1000])))
-    pipeline._route_warnings(ctx, r)
+    r = control._control(ctx, _result(_feature([0, 1000])))
+    control._route_warnings(ctx, r)
     assert r["status"] == "ok"
     assert [w["message"] for w in ctx.warnings if w["code"] == "user_zone"] == ["Passe dans vos zones : Géant (sérac) sur 200 m."]
 
@@ -118,7 +118,7 @@ def test_broken_zone_is_skipped_but_said(_isolated_db):
     save_zone(_isolated_db, {**_zone(0, 10, name="Nulle"), "cost_multiplier": 0})
     save_zone(_isolated_db, _zone(400, 600, name="Bonne"))
     ctx = _ctx(T4)
-    assert [z["name"] for z in pipeline._user_zones(ctx)] == ["Bonne"]
-    pipeline._user_zones(ctx)
+    assert [z["name"] for z in context._user_zones(ctx)] == ["Bonne"]
+    context._user_zones(ctx)
     assert [w["code"] for w in ctx.warnings] == ["zone_skipped"]
     assert "Vide" in ctx.warnings[0]["message"] and "Nulle" in ctx.warnings[0]["message"]

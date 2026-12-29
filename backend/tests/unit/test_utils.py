@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from alpineroute.config import NODATA_VALUE, BBOX_MAX_SIZE_M
+from alpineroute.config import NODATA_VALUE
 from alpineroute.utils import (
     wgs84_to_l93, l93_to_wgs84,
     wgs84_to_pixel, pixel_to_l93,

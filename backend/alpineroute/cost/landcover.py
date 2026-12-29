@@ -10,7 +10,7 @@ from rasterio.warp import reproject, Resampling, calculate_default_transform
 from rasterio.windows import from_bounds
 
 from alpineroute.config import (
-    CRS_L93, CRS_WGS84, LANDCOVER_MULTIPLIERS, WORLDCOVER_URL_PATTERN,
+    CRS_L93, LANDCOVER_MULTIPLIERS, WORLDCOVER_URL_PATTERN,
 )
 from alpineroute.dem.edition import component, file_path
 from alpineroute.utils import DownloadError

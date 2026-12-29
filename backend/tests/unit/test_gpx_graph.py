@@ -3,7 +3,7 @@
 import os
 import math
 import pytest
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
 import gpxpy
 import gpxpy.gpx
@@ -119,7 +119,6 @@ class TestBuildGraph:
         assert {d["gpx_source"] for *_, d in G.edges(data=True)} == {"fast.gpx"}
 
     def test_bends_kept_within_a_metre(self, tmp_path):
-        import numpy as np
         import shapely
         from alpineroute.routing.gpx_graph import build_gpx_graph
         from alpineroute.utils import wgs84_to_l93
@@ -189,7 +188,6 @@ class TestPortals:
 class TestCorridorSearch:
     def test_portal_in_corridor(self):
         from alpineroute.routing.gpx_graph import _portals_in_corridor
-        import alpineroute.routing.gpx_graph as mod
 
         # portail a mi-chemin entre start et end
         portals = [{
@@ -202,7 +200,6 @@ class TestCorridorSearch:
 
     def test_portal_outside_corridor(self):
         from alpineroute.routing.gpx_graph import _portals_in_corridor
-        import alpineroute.routing.gpx_graph as mod
 
         # portail tres loin de la ligne start-end
         portals = [{

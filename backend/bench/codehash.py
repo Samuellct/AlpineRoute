@@ -11,7 +11,7 @@ import urllib.request
 BACKEND = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BENCH_VALHALLA = "http://127.0.0.1:8012"      # localhost essaie ::1 d'abord sous windows : 2 s de plus par appel
 GPX_DIR = os.path.join(os.path.dirname(BACKEND), "data", "gpx")
-WATCHED = ["alpineroute/pipeline.py", "alpineroute/config.py", "alpineroute/utils.py", "alpineroute/http_client.py",
+WATCHED = ["alpineroute/pipeline.py", "alpineroute/stages", "alpineroute/config.py", "alpineroute/utils.py", "alpineroute/http_client.py",
            "alpineroute/api/models.py", "alpineroute/db/crud.py", "alpineroute/db/schema.py",
            "alpineroute/routing", "alpineroute/cost", "alpineroute/dem", "alpineroute/alpine",
            # ce qui mesure ; le juge et la lecture des resultats n'y sont pas

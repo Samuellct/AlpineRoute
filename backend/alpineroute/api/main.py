@@ -26,7 +26,8 @@ from alpineroute.api.models import RouteRequest, ZoneCreate, ZoneUpdate
 from alpineroute.api.jobs import JobStore, BusyError
 from alpineroute.api.layers import render_layer
 from alpineroute import geocode
-from alpineroute.pipeline import PROFILE_REASON_TEXT, run_pipeline
+from alpineroute.pipeline import run_pipeline
+from alpineroute.stages.context import PROFILE_REASON_TEXT
 from alpineroute.utils import (
     PointOutOfBoundsError, DownloadError, DataNotFoundError, ValhallaError, GridTooLargeError,
     RouteNotFoundError,
@@ -34,8 +35,7 @@ from alpineroute.utils import (
 from alpineroute.cost.glacier import load_glaciers
 from alpineroute.db.schema import init_db
 from alpineroute.db.crud import (
-    get_route, list_routes, delete_route, save_route,
-    save_zone, list_zones, get_zone, update_zone, delete_zone,
+    get_route, list_routes, delete_route, save_zone, list_zones, get_zone, update_zone, delete_zone,
     list_alpine_routes, get_alpine_route, list_summits, get_alpine_routes_geojson,
     list_terrain_segments, get_terrain_segments_geojson,
 )
@@ -415,7 +415,6 @@ def api_glaciers(bbox: str = Query(..., description="xmin,ymin,xmax,ymax en WGS8
         raise HTTPException(400, f"bbox trop grande, {GLACIER_BBOX_MAX_DEG} degrés de côté au plus")
 
     try:
-        import geopandas as gpd
         from pyproj import Transformer
         from alpineroute.config import CRS_L93
 

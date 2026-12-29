@@ -1,6 +1,5 @@
 # tests CRUD SQLite (routes + zones)
 import json
-import pytest
 
 from alpineroute.db.crud import (
     save_route, get_route, list_routes, delete_route,
