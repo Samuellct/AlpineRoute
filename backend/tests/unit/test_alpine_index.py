@@ -91,6 +91,30 @@ class TestSyncToSqlite:
         assert row["distance_m"] > 0
         assert row["dplus_m"] == 100.0
 
+    def test_relief_replaces_the_file(self, gpx_tree, tmp_db, monkeypatch):
+        # versant regulier de 0,2 m par m vers l'est, quoi que dise le fichier
+        from alpineroute.alpine import routes
+        relief = lambda xy: {"dem": 0.2 * (xy[:, 0] - 990000)}
+        monkeypatch.setattr(routes, "sample_line", relief)
+        with patch("alpineroute.alpine.index.GPX_DIR", gpx_tree["gpx_dir"]):
+            sync_to_sqlite(load_index(gpx_tree["index_path"]), db_path=tmp_db)
+        conn = get_connection(tmp_db)
+        dplus, geojson = conn.execute("SELECT dplus_m, geojson FROM alpine_routes").fetchone()[:]
+        conn.close()
+        z = [c[2] for c in json.loads(geojson)["geometry"]["coordinates"]]
+        assert dplus == pytest.approx(z[-1] - z[0], abs=5) and 40 < dplus < 70
+        assert json.loads(geojson)["properties"]["dplus_m"] == dplus
+
+    def test_no_altitude_at_all_is_unknown(self, gpx_tree, tmp_db):
+        import re
+        with open(gpx_tree["gpx_file"], "w", encoding="utf-8") as f:
+            f.write(re.sub("<ele>.*?</ele>", "", MINI_GPX))
+        with patch("alpineroute.alpine.index.GPX_DIR", gpx_tree["gpx_dir"]):
+            sync_to_sqlite(load_index(gpx_tree["index_path"]), db_path=tmp_db)
+        conn = get_connection(tmp_db)
+        assert conn.execute("SELECT dplus_m FROM alpine_routes").fetchone()[0] is None
+        conn.close()
+
     def test_missing_gpx_skipped(self, tmp_path, tmp_db):
         entries = [{"type": "route", "gpx_file": "ghost.gpx", "massif": "X"}]
         with patch("alpineroute.alpine.index.GPX_DIR", str(tmp_path)):

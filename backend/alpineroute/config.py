@@ -243,6 +243,7 @@ CALC_MAX_MB = int(os.environ.get("ALPINEROUTE_CALC_MAX_MB", "1400"))
 # pic mesure = base + Mpx x cout, au-dessus des 6 pics releves de 3 a 42 Mpx (a froid)
 CALC_BASE_MB = 370
 CALC_MB_PER_MPX = 45
+CALC_MARGIN_MB = 150        # le modele tombait jusqu'a 8 % trop bas
 
 # ---- pathfinding ----
 MAX_ROUTE_POINTS_API = 5000  # sous-echantillonnage si plus

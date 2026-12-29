@@ -3,6 +3,7 @@
 
 import numpy as np
 import pytest
+from tests._synth import as_dem
 from unittest.mock import patch, MagicMock
 from rasterio.transform import from_origin
 
@@ -78,7 +79,7 @@ class TestPipelineIntegration:
     @pytest.fixture
     def mini_dem_path(self):
         dem = _make_mini_dem()
-        return _mock_pipeline_deps(dem)
+        return as_dem(_mock_pipeline_deps(dem))
 
     @patch("alpineroute.pipeline.valhalla_available", return_value=False)
     @patch("alpineroute.pipeline.get_barrier_masks", return_value=None)
@@ -514,7 +515,7 @@ class TestPipelineGpxGraph:
     @pytest.fixture
     def mini_dem_path(self):
         dem = _make_mini_dem()
-        return _mock_pipeline_deps(dem)
+        return as_dem(_mock_pipeline_deps(dem))
 
     @patch("alpineroute.pipeline.route_via_gpx")
     @patch("alpineroute.pipeline.valhalla_route")

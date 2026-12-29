@@ -49,6 +49,18 @@ def _bbox(*arrays):
     return b93, {"lon_min": lon0, "lat_min": lat0, "lon_max": lon1, "lat_max": lat1}
 
 
+def _relief(b93, bw):
+    """MNT a 1 m sous le couple : l'edition d'abord, l'IGN seulement si elle ne couvre pas tout."""
+    from alpineroute.config import NODATA_VALUE
+    from alpineroute.dem.download import get_dem
+    from alpineroute.dem.edition import read_terrain
+    got = read_terrain({k: int(v) for k, v in b93.items()}, 1)
+    if got is None:
+        d = get_dem(b93, resolution=1.0, bbox_wgs84=bw)
+        return geo.Mnt(d.dem, d.transform, NODATA_VALUE)
+    return geo.Mnt(got["dem"], got["transform"], NODATA_VALUE)
+
+
 def _glacier_fn(b93, mnt):
     from alpineroute.cost.glacier import get_glacier_mask
     try:
@@ -159,7 +171,6 @@ def compute(c):
 def score(c, row, feat, inject_z0=False):
     """Compare l'itineraire a la trace humaine et le passe aux controles."""
     import shapely
-    from alpineroute.dem.download import get_dem
     from alpineroute.dem.edition import covers
     from alpineroute.routing.check import around
     from alpineroute.routing.hybrid import thin_origins
@@ -177,7 +188,7 @@ def score(c, row, feat, inject_z0=False):
 
     ref = geo.reference_xy(c)
     b93, bw = _bbox(xy, ref)
-    mnt = geo.Mnt.from_path(get_dem(b93, resolution=1.0, bbox_wgs84=bw))
+    mnt = _relief(b93, bw)
     glacier = _glacier_fn(b93, mnt)
     trails = _trails(xy, ref)
     near = around([c["start_lonlat"][::-1], c["end_lonlat"][::-1]])

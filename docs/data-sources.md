@@ -57,7 +57,7 @@ Modele numerique de terrain derive du programme national Lidar HD de l'IGN.
 - **Portail** : [cartes.gouv.fr](https://cartes.gouv.fr) (ex-Geoplateforme)
 - **Licence** : Licence Ouverte Etalab 2.0 (reutilisation libre, attribution)
 
-Hors de l'édition, le pipeline telecharge automatiquement les dalles qui intersectent la bbox de la requete, les assemble en mosaique et resample a la resolution demandee.
+Hors de l'édition, le pipeline telecharge automatiquement les dalles qui intersectent la bbox de la requete, les assemble en mémoire et resample a la resolution demandee. Si une dalle ne vient pas, le calcul continue, le dit, et ne garde rien en cache.
 
 ## Copernicus GLO-30
 

@@ -183,25 +183,33 @@ def test_get_dem_progress_steps(dem_cache, tmp_path):
     assert ("download", 1, 1) in steps and steps[-1] == ("mosaic", 1, 1)
 
 
-# ---- mosaique ----
+def test_one_tile_down_is_counted(dem_cache, tmp_path):
+    body = _tif_bytes(tmp_path)
+    other = {"properties": {"coordonnees_nw": "1002-6544", "url_mnt": URL_MNT + "&DOWN=1"}}
 
-def test_mosaic_bad_cache_is_rebuilt(dem_cache, tmp_path):
+    def h(request):
+        if "wfs" in request.url.path:
+            return httpx.Response(200, json={"features": [FEAT, other]})
+        return httpx.Response(503) if "DOWN" in str(request.url) else _tiff_resp(body)
+    with _client(h):
+        d = dl.get_dem({**BBOX, "xmax": 1003000}, resolution=20.0, cache_dir=str(tmp_path / "lidar"))
+    assert d.missing == 1 and (d.dem == dl.NODATA_VALUE).mean() == pytest.approx(0.5, abs=0.02)
+
+
+def test_one_copernicus_tile_down_is_counted(dem_cache, tmp_path):
     tile = write_tif(make_dem(100, 2000, 2100), tmp_path / "t.tif", from_origin(1001000, 6544000, 10, 10))
-    p = dl.build_mosaic([tile], BBOX, 10.0)
-    with open(p, "wb") as f:
-        f.write(b"casse")
-    assert dl.build_mosaic([tile], BBOX, 10.0) == p
-    with rasterio.open(p) as ds:
-        assert ds.read(1).min() > 1900
+    wide = {**WGS, "lon_max": 7.1}
+    with patch.object(dl, "download_copernicus_tile", side_effect=[tile, None]):
+        assert dl.get_dem_copernicus(wide, BBOX, 30.0).missing == 1
 
+
+# ---- mosaique ----
 
 def test_mosaic_aberrant_pixels_to_nodata(dem_cache, tmp_path):
     dem = make_dem(100, 2000, 2100)
     dem[:10, :10] = -5000.0
     tile = write_tif(dem, tmp_path / "t.tif", from_origin(1001000, 6544000, 10, 10))
-    p = dl.build_mosaic([tile], BBOX, 10.0)
-    with rasterio.open(p) as ds:
-        a = ds.read(1)
+    a, _ = dl.build_mosaic([tile], BBOX, 10.0)
     assert (a == dl.NODATA_VALUE).any() and a[a != dl.NODATA_VALUE].min() > 1900
 
 

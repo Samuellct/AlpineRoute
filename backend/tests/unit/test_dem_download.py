@@ -38,24 +38,11 @@ def _shape(path):
         return ds.width, ds.height
 
 
-# ---- exp B : mosaique nommee par l'emprise entiere ----
-
-def test_mosaic_small_after_big(dem_cache, big_tile):
-    dl.build_mosaic([big_tile], BBOX_A, 10.0)
-    pb = dl.build_mosaic([big_tile], BBOX_B, 10.0)
-    assert _shape(pb) == (200, 200)
-
-
-def test_mosaic_big_after_small(dem_cache, big_tile):
-    dl.build_mosaic([big_tile], BBOX_B, 10.0)
-    pa = dl.build_mosaic([big_tile], BBOX_A, 10.0)
-    assert _shape(pa) == (500, 400)
-
-
-def test_mosaic_cache_reused_same_bbox(dem_cache, big_tile):
-    p1 = dl.build_mosaic([big_tile], BBOX_B, 10.0)
-    p2 = dl.build_mosaic([big_tile], BBOX_B, 10.0)
-    assert p1 == p2
+def test_mosaic_follows_the_bbox(dem_cache, big_tile):
+    for bbox, shape in ((BBOX_A, (400, 500)), (BBOX_B, (200, 200))):
+        dem, tr = dl.build_mosaic([big_tile], bbox, 10.0)
+        assert dem.shape == shape and (tr.c, tr.f) == (bbox["xmin"], bbox["ymax"])
+    assert os.listdir(dem_cache) == []      # rien sur le disque
 
 
 # ---- dalle : le nom porte la resolution ----
@@ -189,10 +176,10 @@ def test_get_dem_lidar_mosaic_half_meter(tmp_path, dem_cache):
     bbox = {"xmin": 999500, "ymin": 6542200, "xmax": 1000500, "ymax": 6542800}
     with patch.object(dl.httpx, "Client", mock_client_factory(handler)), patch.object(dl.time, "sleep"):
         p = dl.get_dem(bbox, resolution=0.5, cache_dir=str(tmp_path / "lidar"))
-    with rasterio.open(p) as ds:
-        assert ds.res == (0.5, 0.5)
-        assert (ds.width, ds.height) == (2000, 1200)
-        assert (ds.read(1) == 2500.0).mean() > 0.99
+    assert (p.source, p.missing, p.transform.a) == ("lidar_hd", 0, 0.5)
+    assert p.dem.shape == (1200, 2000)
+    assert (p.dem == 2500.0).mean() > 0.99
+    assert not os.path.exists(os.path.join(dem_cache, "mosaic"))
 
 
 def test_discover_tiles_drops_neighbours_touching_edge():

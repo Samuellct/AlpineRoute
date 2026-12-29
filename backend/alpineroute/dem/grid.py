@@ -8,7 +8,7 @@ from rasterio.transform import Affine
 
 from alpineroute.config import (
     COARSE_RESOLUTIONS, FINE_RESOLUTIONS, BBOX_MARGINS_M, CALC_MAX_MB,
-    CALC_BASE_MB, CALC_MB_PER_MPX,
+    CALC_BASE_MB, CALC_MARGIN_MB, CALC_MB_PER_MPX,
 )
 from alpineroute.utils import GridTooLargeError, l93_to_wgs84, wgs84_to_l93
 
@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 def predict_mb(area_m2, resolution):
     """Pic memoire attendu du calcul (Mo)."""
-    return CALC_BASE_MB + CALC_MB_PER_MPX * area_m2 / resolution ** 2 / 1e6
+    return CALC_BASE_MB + CALC_MARGIN_MB + CALC_MB_PER_MPX * area_m2 / resolution ** 2 / 1e6
 
 
 def _area(b):

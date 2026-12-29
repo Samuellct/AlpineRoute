@@ -42,17 +42,11 @@ def _codes(r):
     return [w["code"] for w in r.get("warnings", [])]
 
 
-def test_get_dem_empty_wfs_tags_copernicus(tmp_path, dem_cache, fake_copernicus):
+def test_get_dem_empty_wfs_says_copernicus(tmp_path, dem_cache, fake_copernicus):
     with _wfs(EMPTY):
-        p = dl.get_dem(BBOX_L93, 1.0, cache_dir=str(tmp_path / "lidar"),
+        d = dl.get_dem(BBOX_L93, 1.0, cache_dir=str(tmp_path / "lidar"),
                        bbox_wgs84={"lon_min": 6.86, "lat_min": 45.86, "lon_max": 6.87, "lat_max": 45.87})
-    assert dl.read_dem_source(p) == {"source": "copernicus_30m", "native_res_m": 30.0}
-    assert "cop30" in os.path.basename(p)
-
-
-def test_untagged_dem_source_unknown(tmp_path):
-    p = write_tif(make_dem(), tmp_path / "x.tif")
-    assert dl.read_dem_source(p) == {"source": "unknown", "native_res_m": None}
+    assert (d.source, d.native_res_m, d.missing) == ("copernicus_30m", 30.0, 0)
 
 
 def test_pipeline_out_of_lidar_announces_copernicus(dem_cache, fake_copernicus):

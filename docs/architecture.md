@@ -47,7 +47,7 @@ Le code backend est dans `backend/alpineroute/` :
 | `config` | `config.py` | Constantes et parametres du pipeline. Aucune constante magique dans les autres modules. |
 | `utils` | `utils.py` | I/O raster, reprojection, stats de trajet, exceptions custom. |
 | `pipeline` | `pipeline.py` | Orchestration du calcul : selection strategie, enchainement etapes, progression SSE. |
-| `dem/download` | `dem/download.py` | Telechargement dalles IGN via WFS/WMS-R, fallback Copernicus GLO-30, mosaic rasterio. |
+| `dem/download` | `dem/download.py` | Telechargement dalles IGN via WFS/WMS-R, fallback Copernicus GLO-30, assemblage en mémoire. Une dalle en échec est comptée, signalée, et rien n'entre en cache. |
 | `dem/edition` | `dem/edition.py` | Lecture de l'edition de donnees locale : manifeste, tuiles MNT, couches vecteur. |
 | `dem/terrain` | `dem/terrain.py` | Pente et aspect sur MNT lisse a 2 m (Horn's method via scipy), rugosite sur 2 m de rayon, independante de la maille. |
 | `cost/surface` | `cost/surface.py` | Allure a plat de chaque cellule (s/m) : versant, rugosite, sol, glacier, sentiers. |
@@ -96,6 +96,8 @@ Valhalla tourne dans un conteneur Docker avec le PBF Alps (arc alpin complet). L
 Quand le départ ou l'arrivée n'est pas sur un sentier, on ne saute pas au plus proche. Une recherche à 5 m donne la durée à pied jusqu'à 20 accroches dans un rayon de 1 km, la matrice de Valhalla donne les durées entre accroches, et les trois meilleures paires sont refaites en entier puis départagées avec les vitesses du modèle. Le raccord choisi est retracé à maille fine, avec les murs, glaciers et pentes du profil. S'il faut dépasser la pente du profil, c'est signalé jusqu'à 100 m, et l'itinéraire passe hors profil au-delà ou sur glacier. Hors de l'édition de données, le relief n'est pas sur place : le raccord n'est pas tracé et un avertissement le dit.
 
 Si le réseau dépasse 2,5 fois la distance à vol d'oiseau, ou si les raccords font plus de 500 m hors sentier, le hors sentier est calculé aussi. Le réseau est gardé s'il est au plus 10 % plus lent. Au-delà, un randonneur reste sur les sentiers tant qu'ils ne doublent pas la durée, et un alpiniste ne les quitte que si le tracé s'en éloigne de plus de 200 m : couper des lacets ne compte pas.
+
+Ces deux règles, raccords tracés et comparaison en durée, demandent le relief sur place : elles ne valent que dans l'édition de données, donc autour du Mont-Blanc. Ailleurs, le point est accroché au sentier le plus proche et un détour se juge encore sur les distances (3 fois le vol d'oiseau). Au banc, REF-062 finit hors de l'édition et surveille ce cas.
 
 ### SQLite
 

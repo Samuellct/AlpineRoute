@@ -5,6 +5,8 @@ import math
 import time
 import logging
 from contextlib import ExitStack
+from dataclasses import dataclass
+from typing import Optional
 from urllib.parse import urlparse, parse_qs, urlencode
 
 import httpx
@@ -215,58 +217,24 @@ def download_tile(tile_feature, cache_dir, resolution=1.0):
 
 # ==== Mosaic + crop ====
 
-# source du MNT ecrite dans les tags du GeoTIFF : elle suit le fichier (cache compris)
-DEM_SOURCES = {
-    "lidar_hd": {"native_res_m": 0.5, "prefix": "dem"},
-    "copernicus_30m": {"native_res_m": 30.0, "prefix": "dem_cop30"},
-}
+@dataclass
+class Dem:
+    """Relief assemble. missing : dalles attendues mais pas telechargees, il y a donc un trou."""
+    dem: np.ndarray
+    transform: object
+    source: str = "unknown"
+    native_res_m: Optional[float] = None
+    missing: int = 0
 
 
-def read_dem_source(dem_path):
-    """{"source", "native_res_m"} lus dans les tags ; "unknown" si absents."""
-    with rasterio.open(dem_path) as ds:
-        tags = ds.tags()
-    src = tags.get("DEM_SOURCE")
-    if not src:
-        return {"source": "unknown", "native_res_m": None}
-    try:
-        native = float(tags.get("DEM_NATIVE_RES_M"))
-    except (TypeError, ValueError):
-        native = DEM_SOURCES.get(src, {}).get("native_res_m")
-    return {"source": src, "native_res_m": native}
+NATIVE_RES_M = {"lidar_hd": 0.5, "copernicus_30m": 30.0}
 
 
-def build_mosaic(tile_paths, bbox_l93, resolution, source="lidar_hd"):
-    """Merge les dalles, reproject/crop sur la bbox, retourne le path."""
+def build_mosaic(tile_paths, bbox_l93, resolution):
+    """Merge les dalles, reproject/crop sur la bbox. -> (altitudes, transform)
+    Rien n'est ecrit : le cache de cout garde deja le resultat, une mosaique sur disque n'etait jamais relue."""
     if not tile_paths:
         raise DataNotFoundError("Aucune dalle a traiter")
-
-    output_dir = os.path.join(DEM_CACHE_DIR, "mosaic")
-    os.makedirs(output_dir, exist_ok=True)
-    # les 4 bords dans le nom, sinon 2 bbox de meme coin SW partagent le fichier
-    b = bbox_l93
-    output_path = os.path.join(
-        output_dir,
-        f"{DEM_SOURCES[source]['prefix']}_{b['xmin']:.0f}_{b['ymin']:.0f}_"
-        f"{b['xmax']:.0f}_{b['ymax']:.0f}_{resolution}m.tif"
-    )
-
-    # check cache mosaic (emprise + res verifiees, pas juste le nom)
-    if os.path.exists(output_path):
-        try:
-            with rasterio.open(output_path) as ds:
-                same_grid = (
-                    np.allclose([ds.bounds.left, ds.bounds.bottom, ds.bounds.right, ds.bounds.top],
-                                [b["xmin"], b["ymin"], b["xmax"], b["ymax"]], atol=resolution / 2)
-                    and np.isclose(ds.res[0], resolution)
-                )
-                data = ds.read(1)
-                if same_grid and (data != NODATA_VALUE).any():
-                    logger.info("mosaic en cache: %s", output_path)
-                    return output_path
-            logger.info("mosaic en cache invalide (emprise/res), on refait")
-        except (RasterioIOError, OSError):
-            pass
 
     logger.info("merge %d dalles...", len(tile_paths))
     with ExitStack() as stack:
@@ -308,33 +276,11 @@ def build_mosaic(tile_paths, bbox_l93, resolution, source="lidar_hd"):
     )
 
     # nettoyage artefacts
-    bad = dst_array < -100
+    bad = (dst_array < -100) & (dst_array != NODATA_VALUE)
     if bad.any():
         logger.info("fix %d pixels aberrants -> nodata", bad.sum())
         dst_array[bad] = NODATA_VALUE
-
-    # ecriture
-    profile = {
-        "driver": "GTiff",
-        "dtype": "float32",
-        "width": width,
-        "height": height,
-        "count": 1,
-        "crs": CRS_L93,
-        "transform": dst_transform,
-        "nodata": NODATA_VALUE,
-        "compress": "deflate",
-        "predictor": 2,
-        "tiled": True,
-    }
-
-    with rasterio.open(output_path, "w", **profile) as dst:
-        dst.write(dst_array, 1)
-        dst.update_tags(DEM_SOURCE=source,
-                        DEM_NATIVE_RES_M=str(DEM_SOURCES[source]["native_res_m"]))
-
-    logger.info("mosaic ecrite: %s", output_path)
-    return output_path
+    return dst_array, dst_transform
 
 
 # --- Fallback Copernicus GLO-30 ---
@@ -419,15 +365,18 @@ def get_dem_copernicus(bbox_wgs84, bbox_l93, resolution, cache_dir=None,
     if progress_callback:
         progress_callback("download_copernicus", len(tile_names), len(tile_names))
 
-    # reuse build_mosaic - les tuiles sont en WGS84 mais build_mosaic
-    # fait le reproject vers L93
+    missing = len(tile_names) - len(tile_paths)
+    if missing:
+        logger.warning("copernicus: %d tuile(s) sur %d en echec, relief troue", missing, len(tile_names))
+
+    # les tuiles sont en WGS84, build_mosaic fait le reproject vers L93
     if progress_callback:
         progress_callback("mosaic", 0, 1)
-    dem_path = build_mosaic(tile_paths, bbox_l93, resolution, source="copernicus_30m")
+    dem, transform = build_mosaic(tile_paths, bbox_l93, resolution)
     if progress_callback:
         progress_callback("mosaic", 1, 1)
 
-    return dem_path
+    return Dem(dem, transform, "copernicus_30m", NATIVE_RES_M["copernicus_30m"], missing)
 
 
 # pipeline complet
@@ -436,8 +385,7 @@ def get_dem(bbox_l93, resolution=1.0, cache_dir=None, progress_callback=None,
             bbox_wgs84=None):
     """Pipeline complet: discover > download > mosaic.
     Si le WFS repond sans aucune dalle (hors couverture Lidar), repli Copernicus 30 m,
-    marque dans les tags du fichier (read_dem_source) ; une panne du WFS leve, sans repli.
-    Retourne le chemin du MNT final.
+    dit dans Dem.source ; une panne du WFS leve, sans repli. -> Dem
     progress_callback(step, current, total) pour SSE."""
     if cache_dir is None:
         cache_dir = os.path.join(DEM_CACHE_DIR, "lidar_hd")
@@ -469,6 +417,9 @@ def get_dem(bbox_l93, resolution=1.0, cache_dir=None, progress_callback=None,
 
     if not tile_paths:
         raise DownloadError("Aucune dalle telechargee avec succes", code="dem_unavailable")
+    missing = len(features) - len(tile_paths)
+    if missing:
+        logger.warning("%d dalle(s) sur %d en echec, relief troue", missing, len(features))
 
     if progress_callback:
         progress_callback("download", len(features), len(features))
@@ -476,9 +427,9 @@ def get_dem(bbox_l93, resolution=1.0, cache_dir=None, progress_callback=None,
     # 3. mosaic
     if progress_callback:
         progress_callback("mosaic", 0, 1)
-    dem_path = build_mosaic(tile_paths, bbox_l93, resolution)
+    dem, transform = build_mosaic(tile_paths, bbox_l93, resolution)
 
     if progress_callback:
         progress_callback("mosaic", 1, 1)
 
-    return dem_path
+    return Dem(dem, transform, "lidar_hd", NATIVE_RES_M["lidar_hd"], missing)

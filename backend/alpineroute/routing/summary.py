@@ -175,9 +175,13 @@ def _describe(feature, xy0, z0, trails, month, activity, acclimatized):
     w = _walk(line, trails, sample_line(line[1]))
     s, xy, z, at, terrain, t = w.s, w.xy, w.z, w.at, w.terrain, w.t
     a, b = w.cuts[:-1], w.cuts[1:]
+    # pente inconnue, comptee a plat : ca se dit
+    flat = round(float((s[b] - s[a])[~np.isfinite(z[a] + z[b])].sum()) / 1000, 2)
     elapsed = np.interp(s, s[w.cuts], np.r_[0, np.cumsum(t)])
 
     props = feature["properties"]
+    if flat:
+        props["flat_km"] = flat
     if np.isfinite(z).sum() > 1:
         up, down = dplus_dminus(z)
         props["dplus_m"], props["dminus_m"] = round(up), round(down)

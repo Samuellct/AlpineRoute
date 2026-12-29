@@ -22,7 +22,7 @@ Ca lance le backend (port 8000), le frontend (port 3000) et Valhalla (port 8002)
 
 **Valhalla** : le conteneur Valhalla télécharge le PBF Alps et build les tiles au premier lancement (une trentaine de minutes pour les Alpes). Tuiles et PBF restent dans `./data/valhalla` par défaut ; `valhalla_tiles/` peut être supprimé une fois `valhalla_tiles.tar` écrit. Sans Valhalla, le pipeline fonctionne en mode raster pur.
 
-La base SQLite et les traces GPX restent dans `./data`, les caches lourds (dalles Lidar, mosaïques, coût) dans `./data/cache` par défaut. Pour mettre ces caches sur un autre disque, créer un fichier `.env` à la racine :
+La base SQLite et les traces GPX restent dans `./data`, les caches lourds (dalles Lidar, coût) dans `./data/cache` par défaut. Pour mettre ces caches sur un autre disque, créer un fichier `.env` à la racine :
 
 ```
 ALPINEROUTE_CACHE_HOST_DIR=D:/CodingData/AlpineRoute/cache

@@ -1,8 +1,11 @@
 # occupation du sol dans la surface de cout : raster de l'edition, sinon WorldCover en ligne
 
 import logging
+from contextlib import ExitStack
+
 import numpy as np
 import rasterio
+from rasterio.merge import merge
 from rasterio.warp import reproject, Resampling, calculate_default_transform
 from rasterio.windows import from_bounds
 
@@ -23,36 +26,40 @@ WORLDCOVER_CLASSES = {10: FOREST, 20: SHRUB, 30: GRASS, 40: GRASS, 50: BUILDING,
                       70: MINERAL, 80: LAKE, 90: SHRUB, 95: SHRUB, 100: GRASS}
 
 
+WORLDCOVER_TILE_DEG = 3     # une tuile couvre 3 x 3 deg, nommee par son coin SW
+
+
 def get_worldcover_tile_name(lat, lon):
     """Determine le nom de la tuile WorldCover pour des coords."""
-    lat_floor = int(np.floor(lat))
-    lon_floor = int(np.floor(lon))
-    lat_str = f"N{lat_floor:02d}" if lat_floor >= 0 else f"S{abs(lat_floor):02d}"
-    lon_str = f"E{lon_floor:03d}" if lon_floor >= 0 else f"W{abs(lon_floor):03d}"
+    lat0, lon0 = (int(np.floor(v / WORLDCOVER_TILE_DEG)) * WORLDCOVER_TILE_DEG for v in (lat, lon))
+    lat_str = f"N{lat0:02d}" if lat0 >= 0 else f"S{abs(lat0):02d}"
+    lon_str = f"E{lon0:03d}" if lon0 >= 0 else f"W{abs(lon0):03d}"
     return f"{lat_str}{lon_str}"
 
 
+def worldcover_tiles(bbox_wgs84):
+    """Toutes les tuiles touchees par l'emprise."""
+    def corners(a, b):
+        return [a, *range(int(np.floor(a / WORLDCOVER_TILE_DEG) + 1) * WORLDCOVER_TILE_DEG, int(np.ceil(b)), WORLDCOVER_TILE_DEG)]
+    b = bbox_wgs84
+    return [get_worldcover_tile_name(lat, lon) for lat in corners(b["lat_min"], b["lat_max"])
+            for lon in corners(b["lon_min"], b["lon_max"])]
+
+
 def load_worldcover_windowed(bbox_wgs84):
-    """Lecture fenetree d'une tuile WorldCover via /vsicurl/."""
-    # determine la tuile
-    lat_center = (bbox_wgs84["lat_min"] + bbox_wgs84["lat_max"]) / 2
-    lon_center = (bbox_wgs84["lon_min"] + bbox_wgs84["lon_max"]) / 2
-    tile_name = get_worldcover_tile_name(lat_center, lon_center)
-    url = WORLDCOVER_URL_PATTERN.format(tile=tile_name)
-
-    vsicurl = f"/vsicurl/{url}"
-    logger.info("WorldCover tile %s via vsicurl", tile_name)
-
+    """Lecture fenetree des tuiles WorldCover via /vsicurl/. Une seule en echec : pas de couche du tout."""
+    names = worldcover_tiles(bbox_wgs84)
+    logger.info("WorldCover %s via vsicurl", ", ".join(names))
+    bounds = tuple(bbox_wgs84[k] for k in ("lon_min", "lat_min", "lon_max", "lat_max"))
     try:
-        with rasterio.Env(**GDAL_HTTP_OPTIONS), rasterio.open(vsicurl) as ds:
-            window = from_bounds(
-                bbox_wgs84["lon_min"], bbox_wgs84["lat_min"],
-                bbox_wgs84["lon_max"], bbox_wgs84["lat_max"],
-                ds.transform,
-            )
-            data = ds.read(1, window=window)
-            win_transform = ds.window_transform(window)
-            return data, win_transform, ds.crs
+        with rasterio.Env(**GDAL_HTTP_OPTIONS), ExitStack() as stack:
+            tiles = [stack.enter_context(rasterio.open("/vsicurl/" + WORLDCOVER_URL_PATTERN.format(tile=n)))
+                     for n in names]
+            if len(tiles) > 1:
+                data, transform = merge(tiles, bounds=bounds)
+                return data[0], transform, tiles[0].crs
+            window = from_bounds(*bounds, tiles[0].transform)
+            return tiles[0].read(1, window=window), tiles[0].window_transform(window), tiles[0].crs
     except Exception as e:
         raise DownloadError(f"WorldCover: {e}")
 

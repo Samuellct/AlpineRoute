@@ -7,6 +7,12 @@ import logging
 
 import gpxpy
 import gpxpy.gpx
+import numpy as np
+import shapely
+
+from alpineroute.dem.edition import sample_line
+from alpineroute.routing.summary import STEP_M, dplus_dminus
+from alpineroute.utils import wgs84_to_l93
 
 logger = logging.getLogger(__name__)
 
@@ -71,10 +77,36 @@ def compute_stats(points):
     return dist, dplus
 
 
-def route_to_geojson(entry, points):
+def with_relief(points):
+    """Altitudes du MNT quand l'edition couvre la trace, sinon celles du fichier.
+    -> (points, D+ en m avec le seuil de l'app, None si aucune altitude)"""
+    lat, lon = (np.array([p[i] for p in points], float) for i in (0, 1))
+    z = np.array([np.nan if p[2] is None else p[2] for p in points], float)
+    if len(points) > 1:
+        line = shapely.linestrings(np.c_[wgs84_to_l93(lon, lat)])
+        relief = line.length and sample_line(shapely.get_coordinates(line))
+        if relief:
+            z = np.where(np.isfinite(relief["dem"]), relief["dem"], z)
+            # D+ lu tous les 5 m : entre deux points eloignes la trace monte et descend aussi
+            s = np.linspace(0, line.length, max(int(line.length / STEP_M), 1) + 1)
+            along = sample_line(shapely.get_coordinates(shapely.line_interpolate_point(line, s)))
+            at = np.r_[0, np.cumsum(np.hypot(*np.diff(shapely.get_coordinates(line), axis=0).T))]
+            ok = np.isfinite(z)
+            up, _ = dplus_dminus(np.where(np.isfinite(along["dem"]), along["dem"], np.interp(s, at[ok], z[ok])))
+        else:
+            up, _ = dplus_dminus(z)
+    else:
+        up = 0.0
+    known = np.isfinite(z)
+    pts = [(p[0], p[1], round(float(v), 1) if k else None) for p, v, k in zip(points, z, known)]
+    return pts, float(up) if known.any() else None
+
+
+def route_to_geojson(entry, points, dplus_m=None):
     """Convertit une entry index + points en GeoJSON Feature."""
     coords = [[lon, lat, alt] for lat, lon, alt in points]
-    dist_m, dplus_m = compute_stats(points)
+    dist_m, raw = compute_stats(points)
+    dplus_m = raw if dplus_m is None else dplus_m
     return {
         "type": "Feature",
         "geometry": {

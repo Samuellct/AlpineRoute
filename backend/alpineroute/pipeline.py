@@ -21,11 +21,11 @@ from alpineroute.config import (
     SNOW_POSSIBLE_ABOVE_M,
 )
 from alpineroute.utils import (
-    compute_bbox, load_dem, wgs84_to_pixel,
+    compute_bbox, wgs84_to_pixel,
     compute_path_stats, reproject_to_wgs84, wgs84_to_l93,
     RouteNotFoundError,
 )
-from alpineroute.dem.download import get_dem, read_dem_source
+from alpineroute.dem.download import get_dem
 from alpineroute.dem.edition import clamp_bbox, has_terrain, read_terrain
 from alpineroute.dem.grid import fine_resolution, fit_grid, window_around, window_bboxes
 from alpineroute.dem.terrain import compute_slope_aspect, compute_roughness
@@ -380,6 +380,10 @@ def _reasons_text(reasons):
 
 # couches optionnelles : panne = calcul sans elle + avertissement, et pas de cache
 _LAYER_LABELS = {
+    "relief": "une partie du relief",
+    "junctions": "raccords au sentier",
+    "gpx_graph": "traces GPX",
+    "summary": "durée et ensoleillement",
     "landcover": "occupation du sol",
     "glacier": "glaciers",
     "osm_trails": "sentiers OSM",
@@ -479,8 +483,6 @@ def _route_is_usable(route):
 
 def _network_done(ctx, feature, strategy, layers_used, **extra):
     """Resultat final sans raster (reseau, GPX + reseau)."""
-    if ctx.degraded:    # vu en tracant les raccords
-        ctx.warnings.append(_layers_warning(ctx.degraded))
     ctx.progress("result", 0)
     return {
         "status": "ok",
@@ -665,6 +667,7 @@ def _junctions(ctx, route_between, free=False):
         b = a and _access_reach(sub, ctx.end, backward=True)
     except Exception as e:
         logger.warning("jonctions impossibles: %s", e)
+        ctx.degrade("junctions")
         return None
     if not b:
         return None
@@ -853,6 +856,7 @@ def _gpx_attempt(ctx):
                         gpx_result["gpx_sources"])
     except Exception as e:
         logger.warning("gpx graph echec: %s", e)
+        ctx.degrade("gpx_graph")
     ctx.progress("gpx_graph", 1.0)
     return gpx_result
 
@@ -1175,13 +1179,14 @@ def _load_dem(ctx, bbox_l93, bbox_wgs84):
         ctx.progress("dem", 1.0)
         logger.info("MNT de l'edition: %s (%.1f MP)", ready["dem"].shape, ready["dem"].size / 1e6)
         return ready, {"source": "lidar_hd", "native_res_m": 1.0}
-    dem_path = get_dem(bbox_l93, resolution=ctx.resolution,
-                       progress_callback=ctx.progress.dem_callback(), bbox_wgs84=bbox_wgs84)
+    got = get_dem(bbox_l93, resolution=ctx.resolution,
+                  progress_callback=ctx.progress.dem_callback(), bbox_wgs84=bbox_wgs84)
     ctx.progress("dem", 1.0)
-    dem, _, transform = load_dem(dem_path)
-    dem_info = read_dem_source(dem_path)
-    logger.info("MNT chargé: %s (%.1f MP), source %s", dem.shape, dem.size / 1e6, dem_info["source"])
-    return {"dem": dem, "transform": transform, "roughness": None, "slope": None, "aspect": None}, dem_info
+    if got.missing:
+        ctx.degrade("relief")
+    logger.info("MNT chargé: %s (%.1f MP), source %s", got.dem.shape, got.dem.size / 1e6, got.source)
+    return ({"dem": got.dem, "transform": got.transform, "roughness": None, "slope": None, "aspect": None},
+            {"source": got.source, "native_res_m": got.native_res_m})
 
 
 def _glacier_layer(ctx, bbox_l93, transform, shape):
@@ -1450,6 +1455,9 @@ def _bridge_done(ctx, terrain, feature):
         "strategy": "hybrid_bridge",
         "valhalla_available": True,
         "layers_used": layers_used,
+        "dem_source": terrain.dem_info["source"],
+        "dem_resolution_m": terrain.dem_res,
+        "coverage": "full",
     }
 
 
@@ -1561,9 +1569,6 @@ def assemble(ctx, plan, terrain, paths):
             props["out_of_profile"] = raster["out_of_profile"]
     ctx.progress("result", 0.5)
 
-    if ctx.degraded:
-        ctx.warnings.append(_layers_warning(ctx.degraded))
-
     if not plan.valhalla_up:
         coverage = "none"
     elif plan.strategy in ("hybrid", "network"):
@@ -1584,7 +1589,6 @@ def assemble(ctx, plan, terrain, paths):
         "strategy": strategy,
         "valhalla_available": plan.valhalla_up,
         "layers_used": _layers_used(plan, terrain),
-        "degraded_layers": ctx.degraded,
         "dem_source": terrain.dem_info["source"],
         "dem_resolution_m": terrain.dem_res,
         "coverage": coverage,
@@ -1627,10 +1631,9 @@ def _control(ctx, result):
     clear = check.around([ctx.start, ctx.end])
     forbidden = _forbidden(ctx)
     known = [check.control(f, ctx.profile, clear, forbidden) for f in routes]
-    if not all(known) and not any(w["code"] == "layer_unavailable" and "glacier" in w["layers"]
-                                  or w["code"] == "profile_check_incomplete" and "glacier" in w["reasons"]
+    if not all(known) and not any(w["code"] == "profile_check_incomplete" and "glacier" in w["reasons"]
                                   for w in ctx.warnings):
-        ctx.warnings.append(_layers_warning(["glacier"]))
+        ctx.degrade("glacier")
     good = [f for f in routes if not f["properties"].get("out_of_profile")]
     bad = [f for f in routes if f["properties"].get("out_of_profile")]
     if result.get("route") is not None and bad:
@@ -1713,7 +1716,12 @@ def _glacier_text(ctx, feature):
     return f"Glacier sur {_fr(km)} km, contours {when}. Crevasses non connues."
 
 
-_ROUTE_WARNINGS = (("glacier", _glacier_text), ("steep_passages", _steep_text), ("ungraded_trail", _ungraded_text), ("user_zone", _zones_text),
+def _flat_text(ctx, feature):
+    km = feature["properties"].get("flat_km")
+    return f"Altitude inconnue sur {_fr(km)} km : durée et dénivelé sous-estimés." if km else None
+
+
+_ROUTE_WARNINGS = (("elevation_unknown", _flat_text), ("glacier", _glacier_text), ("steep_passages", _steep_text), ("ungraded_trail", _ungraded_text), ("user_zone", _zones_text),
                    ("snow_possible", _snow_text))
 
 
@@ -1734,6 +1742,7 @@ def _summarize(ctx, result):
         summarize(routes, ctx.req.month, getattr(ctx.profile, "activity", "hiking"), ctx.req.acclimatized)
     except Exception as e:
         logger.warning("resume de l'itineraire incomplet: %s", e, exc_info=True)
+        ctx.degrade("summary")
 
 
 # ==== etage 6 : sauvegarde ====
@@ -1890,6 +1899,10 @@ def _run_pipeline(req, progress_callback=None, layers_out=None, keep_origins=Fal
     if all(_route_is_usable(f) for f in result.get("routes") or [result.get("route")]):
         _control(ctx, result)
     _summarize(ctx, result)
+    # une seule fois, quelle que soit la branche : ponts, raccords et traces GPX le perdaient en route
+    result["degraded_layers"] = ctx.degraded
+    if ctx.degraded:
+        ctx.warnings.append(_layers_warning(ctx.degraded))
     _route_warnings(ctx, result)
     if not keep_origins:
         for f in result.get("routes") or [result.get("route")]:

@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 from alpineroute import pipeline
 from alpineroute.utils import DownloadError
-from tests._synth import make_dem, write_tif, pipeline_patches, fake_req, mock_client_factory
+from tests._synth import as_dem, make_dem, write_tif, pipeline_patches, fake_req, mock_client_factory
 
 
 @pytest.fixture
@@ -103,6 +103,44 @@ def test_no_glacier_in_bbox_is_not_degraded(dem_path, _no_cost_cache):
     assert r.get("degraded_layers", []) == []
     assert "layer_unavailable" not in _codes(r)
     assert len(_cache_files(_no_cost_cache)) > 0
+
+
+@pytest.mark.real_cost_cache
+def test_missing_tile_warns_no_cache(dem_path, _no_cost_cache):
+    holed = as_dem(dem_path)
+    holed.missing = 1
+    with pipeline_patches(get_dem={"return_value": holed}):
+        r = pipeline.run_pipeline(fake_req())
+    assert r["degraded_layers"] == ["relief"]
+    assert "une partie du relief" in next(w["message"] for w in r["warnings"] if w["code"] == "layer_unavailable")
+    assert _cache_files(_no_cost_cache) == []
+
+
+def test_bridge_says_what_is_missing(dem_path):
+    # detour repare par un pont : la couche en panne se disait partout sauf la
+    from types import SimpleNamespace
+    line = {"type": "Feature", "geometry": {"type": "LineString", "coordinates": [[6.865, 45.865, 1000], [6.868, 45.868, 1010]]},
+            "properties": {"distance_km": 0.4, "origins": ["osm", "osm"]}}
+    terrain = SimpleNamespace(trail_cost=None, segments_loaded=False, glacier_mask=None, dem_res=1.0,
+                              dem_info={"source": "lidar_hd"})
+
+    def plan(ctx):
+        ctx.degrade("osm_barriers")
+        return pipeline.NetworkPlan(strategy="raster", valhalla_up=True, valhalla_result={"coords": []})
+    with pipeline_patches(), patch.object(pipeline, "plan_network", plan), \
+         patch.object(pipeline, "_raster_bridges", return_value=(line, terrain)):
+        r = pipeline.run_pipeline(fake_req())
+    assert r["strategy"] == "hybrid_bridge" and r["degraded_layers"] == ["osm_barriers"]
+    assert "layer_unavailable" in _codes(r)
+    assert (r["dem_source"], r["dem_resolution_m"], r["coverage"]) == ("lidar_hd", 1.0, "full")
+
+
+@pytest.mark.parametrize("broken, layer", [("summarize", "summary"), ("route_via_gpx", "gpx_graph")])
+def test_silent_fallbacks_are_told(dem_path, broken, layer):
+    with pipeline_patches(dem_path, **{broken: {"side_effect": RuntimeError("panne")}}):
+        r = pipeline.run_pipeline(fake_req())
+    assert layer in r["degraded_layers"]
+    assert [c for c in _codes(r) if c == "layer_unavailable"] == ["layer_unavailable"]
 
 
 def test_warnings_are_objects(dem_path):

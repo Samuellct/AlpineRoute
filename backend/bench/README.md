@@ -65,6 +65,9 @@ de validité, zéro danger que l'humain n'a pas pris, et une borne basse au-dess
 gagnés, si un couple s'éloigne de plus de moitié, sort du profil ou devient plus dangereux, ou si un test des signes
 sur les écarts de plus de 50 m dit que l'ensemble recule. Le reste est listé sous « A regarder ».
 
+REF-062 finit hors de l'édition de données : c'est le seul couple qui passe par l'accroche simple au sentier et par le
+seuil de détour en distance.
+
 Avant de mesurer un couple, toute trace de la bibliothèque GPX qui couvre plus de 30 % de sa longueur est retirée :
 sinon l'app pourrait réussir en recopiant la réponse.
 

@@ -1,4 +1,6 @@
 # surface de cout : secondes par metre a plat, preferences bornees
+from unittest.mock import patch
+
 import numpy as np
 import pytest
 
@@ -90,3 +92,30 @@ def test_glacier_stays_avoided_under_a_recorded_segment():
     cost = compose_cost(base, slope, nodata, segment, glacier)
     assert cost[1, 1] == pytest.approx(GLACIER_AVOIDANCE * 0.6 * FLAT_S_PER_M)
     assert cost[0, 0] == pytest.approx(0.6 * FLAT_S_PER_M)
+
+
+@pytest.mark.parametrize("lat, lon, name", [
+    (45.9, 6.9, "N45E006"), (45.75, 7.05, "N45E006"), (46.2, 6.9, "N45E006"), (44.9, 6.9, "N42E006"),
+    (45.5, 5.9, "N45E003"), (45.0, 9.0, "N45E009"), (-0.5, -0.5, "S03W003")])
+def test_worldcover_tiles_are_3_degrees_wide(lat, lon, name):
+    from alpineroute.cost.landcover import get_worldcover_tile_name
+    assert get_worldcover_tile_name(lat, lon) == name
+
+
+def test_worldcover_reads_every_tile_of_the_area(tmp_path):
+    import rasterio
+    from rasterio.transform import from_origin
+    from alpineroute.cost import landcover as lc
+    box = {"lon_min": 5.9, "lon_max": 6.1, "lat_min": 44.9, "lat_max": 45.1}
+    assert lc.worldcover_tiles(box) == ["N42E003", "N42E006", "N45E003", "N45E006"]
+    assert lc.worldcover_tiles({**box, "lon_max": 6.0, "lat_max": 45.0}) == ["N42E003"]
+    for i, name in enumerate(lc.worldcover_tiles(box), 1):
+        lat, lon = int(name[1:3]), int(name[4:])
+        with rasterio.open(tmp_path / f"{name}.tif", "w", driver="GTiff", width=300, height=300, count=1, dtype="uint8",
+                           crs="EPSG:4326", transform=from_origin(lon, lat + 3, 0.01, 0.01)) as ds:
+            ds.write(np.full((300, 300), 10 * i, np.uint8), 1)
+    real = rasterio.open
+    with patch.object(lc.rasterio, "open", lambda p, *a: real(tmp_path / (p.split("_10m_2021_v200_")[1][:7] + ".tif"))):
+        data, tr, _ = lc.load_worldcover_windowed(box)
+    assert data.shape == (20, 20)
+    assert [data[-1, 0], data[-1, -1], data[0, 0], data[0, -1]] == [10, 20, 30, 40]

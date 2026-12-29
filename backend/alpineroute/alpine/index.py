@@ -7,7 +7,7 @@ import logging
 from alpineroute.config import GPX_DIR, GPX_INDEX_PATH, DB_PATH
 from alpineroute.db.schema import get_connection, init_db
 from alpineroute.alpine.routes import (
-    load_gpx, compute_stats, route_to_geojson, GRADE_ORDINAL,
+    load_gpx, compute_stats, route_to_geojson, with_relief, GRADE_ORDINAL,
 )
 
 logger = logging.getLogger(__name__)
@@ -68,12 +68,15 @@ def sync_to_sqlite(entries, db_path=None):
                 n_skipped += 1
                 continue
 
-            dist_m, dplus_m = compute_stats(points)
+            dist_m, _ = compute_stats(points)
+            points, dplus_m = with_relief(points)
+            if dplus_m is None:
+                logger.warning("%s : aucune altitude, ni fichier ni relief", gpx_file)
             start = points[0]
             end = points[-1]
 
             if entry["type"] == "route":
-                geojson = route_to_geojson(entry, points)
+                geojson = route_to_geojson(entry, points, dplus_m)
                 grade = entry.get("grade")
                 grade_ord = GRADE_ORDINAL.get(grade)
 
@@ -86,14 +89,14 @@ def sync_to_sqlite(entries, db_path=None):
                 """, (
                     gpx_file, entry.get("massif"), entry.get("summit"),
                     entry.get("voie"), grade, grade_ord,
-                    round(dist_m, 1), round(dplus_m, 1),
+                    round(dist_m, 1), None if dplus_m is None else round(dplus_m, 1),
                     start[0], start[1], end[0], end[1],
                     json.dumps(geojson), entry.get("notes"),
                 ))
                 n_routes += 1
 
             elif entry["type"] == "segment":
-                geojson = route_to_geojson(entry, points)
+                geojson = route_to_geojson(entry, points, dplus_m)
                 conn.execute("""
                     INSERT INTO terrain_segments
                         (gpx_path, start_name, end_name, segment_type,
@@ -104,7 +107,7 @@ def sync_to_sqlite(entries, db_path=None):
                 """, (
                     gpx_file, entry.get("start_name"), entry.get("end_name"),
                     entry.get("segment_type"), entry.get("trail_cost"),
-                    round(dist_m, 1), round(dplus_m, 1),
+                    round(dist_m, 1), None if dplus_m is None else round(dplus_m, 1),
                     start[0], start[1], end[0], end[1],
                     json.dumps(geojson),
                     entry.get("notes"),

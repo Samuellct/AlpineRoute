@@ -33,6 +33,15 @@ def write_tif(dem, path, transform=TRANSFORM, tags=None):
     return str(path)
 
 
+def as_dem(path):
+    """Un tif lu comme get_dem le rendrait."""
+    from alpineroute.dem.download import Dem
+    with rasterio.open(path) as ds:
+        native = ds.tags().get("DEM_NATIVE_RES_M")
+        return Dem(ds.read(1).astype(np.float32), ds.transform, ds.tags().get("DEM_SOURCE", "unknown"),
+                   native and float(native))
+
+
 def fake_w2p(start_rc=(5, 5), end_rc=(45, 45)):
     n = [0]
     def _m(lat, lon, transform, shape):
@@ -66,7 +75,7 @@ def pipeline_patches(dem_path=None, **overrides):
         "wgs84_to_pixel": {"side_effect": fake_w2p()},
     }
     if dem_path is not None:
-        base["get_dem"] = {"return_value": dem_path}
+        base["get_dem"] = {"return_value": as_dem(dem_path)}
     base.update(overrides)
     stack = ExitStack()
     for name, kw in base.items():
