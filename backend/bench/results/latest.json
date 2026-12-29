@@ -1,7 +1,7 @@
 {
  "meta": {
-  "date": "2026-12-29T11:17:20",
-  "code_hash": "e0710f1b576c9497",
+  "date": "2026-12-29T15:56:41",
+  "code_hash": "abd26a93cb4a8d3d",
   "valhalla": "http://localhost:8012",
   "inject_z0": false,
   "edition": "04dd3de75d79",
@@ -136,7 +136,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 2.3,
+   "calcul_s": 1.4,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -243,7 +243,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 2.5,
+   "calcul_s": 2.1,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -350,7 +350,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 2.4,
+   "calcul_s": 2.3,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -459,7 +459,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 2.2,
+   "calcul_s": 2.3,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -569,7 +569,7 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 2.2,
+   "calcul_s": 1.5,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -676,7 +676,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 6.0,
+   "calcul_s": 5.6,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -783,7 +783,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 4.6,
+   "calcul_s": 4.0,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -892,7 +892,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 2.2,
+   "calcul_s": 1.8,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -999,7 +999,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 2.1,
+   "calcul_s": 1.7,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1106,7 +1106,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 22.6,
+   "calcul_s": 24.7,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1216,11 +1216,12 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 2.3,
+   "calcul_s": 2.6,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
    "warnings": [
+    "glacier",
     "ungraded_trail",
     "snow_possible"
    ],
@@ -1327,11 +1328,12 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 1.6,
+   "calcul_s": 1.7,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
    "warnings": [
+    "glacier",
     "ungraded_trail",
     "snow_possible"
    ],
@@ -1438,11 +1440,12 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 51.9,
+   "calcul_s": 49.4,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
    "warnings": [
+    "glacier",
     "steep_passages",
     "snow_possible"
    ],
@@ -1549,11 +1552,12 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 53.0,
+   "calcul_s": 41.9,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
    "warnings": [
+    "glacier",
     "steep_passages",
     "snow_possible"
    ],
@@ -1659,7 +1663,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 4.3,
+   "calcul_s": 3.8,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1768,7 +1772,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 2.9,
+   "calcul_s": 2.3,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1875,7 +1879,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 2.5,
+   "calcul_s": 1.6,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1984,12 +1988,13 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 13.1,
+   "calcul_s": 14.9,
    "status": "out_of_profile",
    "strategy": "raster",
    "degraded": [],
    "warnings": [
-    "no_route_in_profile"
+    "no_route_in_profile",
+    "glacier"
    ],
    "hors_profil": true,
    "passages_raides": {
@@ -2093,12 +2098,13 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 26.6,
+   "calcul_s": 10.7,
    "status": "out_of_profile",
    "strategy": "raster",
    "degraded": [],
    "warnings": [
     "no_route_in_profile",
+    "glacier",
     "steep_passages"
    ],
    "hors_profil": true,
@@ -2203,7 +2209,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 14.1,
+   "calcul_s": 6.6,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -2313,7 +2319,7 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 2.4,
+   "calcul_s": 1.5,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -2420,7 +2426,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 19.7,
+   "calcul_s": 19.9,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -2530,11 +2536,12 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 1.1,
+   "calcul_s": 1.3,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
    "warnings": [
+    "glacier",
     "snow_possible"
    ],
    "hors_profil": false,
@@ -2640,7 +2647,7 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 11.8,
+   "calcul_s": 5.8,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
@@ -2750,7 +2757,7 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 12.6,
+   "calcul_s": 7.1,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -2860,12 +2867,13 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 5.1,
+   "calcul_s": 5.4,
    "status": "out_of_profile",
    "strategy": "network",
    "degraded": [],
    "warnings": [
     "no_route_in_profile",
+    "glacier",
     "ungraded_trail",
     "snow_possible"
    ],
@@ -2972,11 +2980,12 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 32.6,
+   "calcul_s": 24.4,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
    "warnings": [
+    "glacier",
     "steep_passages",
     "snow_possible"
    ],
@@ -3083,11 +3092,12 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 21.1,
+   "calcul_s": 14.0,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
    "warnings": [
+    "glacier",
     "steep_passages",
     "snow_possible"
    ],
@@ -3194,11 +3204,12 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 27.4,
+   "calcul_s": 30.5,
    "status": "ok",
    "strategy": "hybrid",
    "degraded": [],
    "warnings": [
+    "glacier",
     "steep_passages",
     "ungraded_trail",
     "snow_possible"
@@ -3306,11 +3317,12 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 36.3,
+   "calcul_s": 30.0,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
    "warnings": [
+    "glacier",
     "steep_passages",
     "snow_possible"
    ],
@@ -3417,11 +3429,12 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 8.2,
+   "calcul_s": 7.1,
    "status": "ok",
    "strategy": "gpx_hybrid",
    "degraded": [],
    "warnings": [
+    "glacier",
     "steep_passages",
     "ungraded_trail",
     "snow_possible"
@@ -3529,11 +3542,12 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 56.0,
+   "calcul_s": 47.1,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
    "warnings": [
+    "glacier",
     "steep_passages",
     "snow_possible"
    ],
@@ -3640,11 +3654,12 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 56.0,
+   "calcul_s": 45.1,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
    "warnings": [
+    "glacier",
     "steep_passages",
     "snow_possible"
    ],
@@ -3751,7 +3766,7 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 2.2,
+   "calcul_s": 1.6,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -3861,12 +3876,13 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 7.3,
+   "calcul_s": 6.3,
    "status": "out_of_profile",
    "strategy": "network",
    "degraded": [],
    "warnings": [
     "no_route_in_profile",
+    "glacier",
     "ungraded_trail"
    ],
    "hors_profil": true,
@@ -3971,7 +3987,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 3.1,
+   "calcul_s": 2.6,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -4080,7 +4096,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 3.3,
+   "calcul_s": 2.9,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -4187,7 +4203,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 1.6,
+   "calcul_s": 1.0,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -4297,7 +4313,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 5.2,
+   "calcul_s": 4.3,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -4406,7 +4422,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 6.7,
+   "calcul_s": 6.1,
    "status": "ok",
    "strategy": "hybrid_bridge",
    "degraded": [],
@@ -4515,7 +4531,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 2.3,
+   "calcul_s": 3.0,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -4623,11 +4639,12 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 2.9,
+   "calcul_s": 2.2,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
    "warnings": [
+    "glacier",
     "snow_possible"
    ],
    "hors_profil": false,
@@ -4839,7 +4856,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.2,
+   "calcul_s": 0.1,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -5275,7 +5292,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 3.2,
+   "calcul_s": 2.8,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -5384,7 +5401,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 2.8,
+   "calcul_s": 2.2,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -5493,7 +5510,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 3.4,
+   "calcul_s": 3.1,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -5602,7 +5619,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 4.2,
+   "calcul_s": 3.9,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -5711,7 +5728,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 1.5,
+   "calcul_s": 1.3,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -5820,7 +5837,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 2.7,
+   "calcul_s": 2.1,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -5932,7 +5949,9 @@
    "status": "ok",
    "strategy": "network",
    "degraded": [],
-   "warnings": [],
+   "warnings": [
+    "glacier"
+   ],
    "hors_profil": false,
    "passages_raides": {
     "n": 0,
@@ -6036,11 +6055,12 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 31.2,
+   "calcul_s": 25.0,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
    "warnings": [
+    "glacier",
     "steep_passages",
     "snow_possible"
    ],
