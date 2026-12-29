@@ -46,7 +46,7 @@ from alpineroute.routing.hybrid import (
     compute_raster_bridge, apply_bridges,
     assemble_route, reduce_bbox,
     find_network_exit, find_network_entry,
-    assemble_gpx_route, shift_passage, with_access,
+    assemble_gpx_route, shift_passage, thin_origins, with_access,
 )
 from alpineroute.routing import check
 from alpineroute.routing.gpx_graph import route_via_gpx
@@ -205,6 +205,7 @@ class TerrainBundle:
     segments_loaded: bool
     glacier_trail: Optional[np.ndarray] = None   # segment enregistre, sans sentier OSM, sur glacier
     ferrata: Optional[np.ndarray] = None    # segments de via ferrata, si le profil les exclut
+    segment_cells: Optional[np.ndarray] = None   # segment enregistre, sans sentier OSM
 
     def drop_cost_inputs(self):
         # plus utiles une fois le cout compose, on libere avant le pathfinding
@@ -409,7 +410,7 @@ def _layers_warning(degraded):
 
 
 def _build_route_feature(path_coords, dem, transform, glacier_mask,
-                         resolution, route_index=0, path_cost=0):
+                         resolution, route_index=0, path_cost=0, origins=None):
     """Construit un GeoJSON Feature + stats pour un trajet.
     Retourne (feature_dict, stats_dict)."""
     stats, arrays = compute_path_stats(
@@ -430,6 +431,7 @@ def _build_route_feature(path_coords, dem, transform, glacier_mask,
         if idx[-1] != n - 1:
             idx = np.append(idx, n - 1)
         lons, lats, elevations = lons[idx], lats[idx], elevations[idx]
+        origins = origins and thin_origins(origins, idx.tolist())
 
     coordinates = [
         [round(float(lo), 6), round(float(la), 6),
@@ -451,10 +453,21 @@ def _build_route_feature(path_coords, dem, transform, glacier_mask,
             "cost_total": round(path_cost, 2),
             "n_points": len(coordinates),
             "resolution_m": resolution,
+            "origins": origins or ["offtrail"] * len(coordinates),
         },
     }
 
     return feature, stats
+
+
+def _path_origins(path, terrain):
+    """Origine de chaque cellule du chemin : le sentier qui l'a ouverte, sinon hors sentier."""
+    r, c = path[:, 0], path[:, 1]
+    kinds = np.full(len(path), "offtrail", dtype=object)
+    for mask, kind in ((terrain.on_trail, "osm"), (terrain.segment_cells, "gpx"), (terrain.ferrata, "via_ferrata")):
+        if mask is not None:
+            kinds[mask[r, c]] = kind
+    return kinds.tolist()
 
 
 def _route_is_usable(route):
@@ -563,7 +576,8 @@ def _off_trail_m(path, p):
 def _access_leg(p, path, start, end):
     """Raccord a pied, au format d'une route Valhalla, de start a end exactement."""
     t = p.terrain
-    feature, _ = _build_route_feature(path, t.dem, t.transform, t.glacier_mask, p.resolution)
+    feature, _ = _build_route_feature(path, t.dem, t.transform, t.glacier_mask, p.resolution,
+                                      origins=_path_origins(path, t))
     props = feature["properties"]
     cells = feature["geometry"]["coordinates"]
     inner = cells if len(path) > 2 else []      # points voisins : tout droit
@@ -575,6 +589,7 @@ def _access_leg(p, path, start, end):
         "glacier_km": props["distance_km"] * props["glacier_pct"] / 100,
         "passages": steep_passages(path, t.slope, STEEP_DEG, p.resolution, t.on_trail),
         "off_m": _off_trail_m(path, p),
+        "origins": props["origins"][:1] + (props["origins"] if inner else []) + props["origins"][-1:],
         "beyond_m": 0,
     }
 
@@ -1099,7 +1114,7 @@ def _osm_layers(ctx, bbox_l93, transform, shape, glacier_mask=None):
                                     bbox_l93, transform, shape)
     ctx.progress("osm", 0.8)
 
-    segments_loaded, glacier_trail, ferrata = False, None, None
+    segments_loaded, glacier_trail, ferrata, segment_cells = False, None, None, None
     try:
         segments = load_segments_for_bbox(bbox_l93)
         if ctx.profile is not None and not getattr(ctx.profile, "climbing", False):
@@ -1110,10 +1125,11 @@ def _osm_layers(ctx, bbox_l93, transform, shape, glacier_mask=None):
                 segments = [s for s in segments if s not in iron]
         if segments:
             seg_cost = rasterize_segments(segments, transform, shape, resolution=ctx.resolution)
+            segment_cells = seg_cost < 1.0
+            if trail_cost is not None:
+                segment_cells &= trail_cost >= 1.0
             if glacier_mask is not None:
-                glacier_trail = glacier_mask & (seg_cost < 1.0)
-                if trail_cost is not None:
-                    glacier_trail &= trail_cost >= 1.0
+                glacier_trail = glacier_mask & segment_cells
             trail_cost = merge_trail_layers(trail_cost, seg_cost)
             segments_loaded = True
             logger.info("segments terrain: %d segments merged", len(segments))
@@ -1134,7 +1150,7 @@ def _osm_layers(ctx, bbox_l93, transform, shape, glacier_mask=None):
             walls = walls & ~(trail_cost < 1.0)
         barrier_masks["barrier_mask"] = walls
     ctx.progress("osm", 1.0)
-    return trail_cost, barrier_masks, segments_loaded, glacier_trail, ferrata
+    return trail_cost, barrier_masks, segments_loaded, glacier_trail, ferrata, segment_cells
 
 
 def _terrain_from_cache(ctx, cached, cache_key):
@@ -1245,10 +1261,10 @@ def build_terrain(ctx, bbox_l93, bbox_wgs84):
             "code": "dem_fallback",
             "message": "Pas de Lidar HD IGN sur cette zone : relief Copernicus 30 m, bien moins détaillé.",
         })
-    trail_cost, barrier_masks, segments_loaded, glacier_trail, ferrata = osm
+    trail_cost, barrier_masks, segments_loaded, glacier_trail, ferrata, segment_cells = osm
     return TerrainBundle(bbox_l93=bbox_l93, bbox_wgs84=bbox_wgs84, dem_res=dem_res,
                          trail_cost=trail_cost, barrier_masks=barrier_masks,
-                         segments_loaded=segments_loaded, glacier_trail=glacier_trail, ferrata=ferrata,
+                         segments_loaded=segments_loaded, glacier_trail=glacier_trail, ferrata=ferrata, segment_cells=segment_cells,
                          **layers)
 
 
@@ -1457,6 +1473,7 @@ def _join(head, tail, assembled):
         a["sac_scale_segments"] = [{**x, "from_km": round(x["from_km"] + head_km, 3), "to_km": round(x["to_km"] + head_km, 3)}
                                    for x in a["sac_scale_segments"]]
     a["n_points"] = len(merged)
+    a["origins"] = head["properties"]["origins"] + tail["properties"]["origins"]
     a["strategy"] = "gpx_hybrid"
     return assembled
 
@@ -1523,7 +1540,8 @@ def assemble(ctx, plan, terrain, paths):
             continue
         feature, _ = _build_route_feature(path_coords, terrain.dem, terrain.transform,
                                           terrain.glacier_mask, terrain.dem_res,
-                                          route_index=i, path_cost=path_cost)
+                                          route_index=i, path_cost=path_cost,
+                                          origins=_path_origins(path_coords, terrain))
         routes.append(feature)
         total_dt += dt
 
@@ -1855,7 +1873,7 @@ def _raster_out_of_profile(ctx, result):
     return result
 
 
-def _run_pipeline(req, progress_callback=None, layers_out=None):
+def _run_pipeline(req, progress_callback=None, layers_out=None, keep_origins=False):
     profile = getattr(req, "profile", None)
     ctx = Ctx(req=req, start=(req.start_lat, req.start_lon), end=(req.end_lat, req.end_lon),
               profile=profile, max_diff=profile_max_difficulty(profile),
@@ -1873,6 +1891,10 @@ def _run_pipeline(req, progress_callback=None, layers_out=None):
         _control(ctx, result)
     _summarize(ctx, result)
     _route_warnings(ctx, result)
+    if not keep_origins:
+        for f in result.get("routes") or [result.get("route")]:
+            if f:
+                f["properties"].pop("origins", None)
     persist(ctx, result)
     ctx.progress("result", 1.0)
     if ctx.warnings:
@@ -1887,13 +1909,14 @@ def _run_pipeline(req, progress_callback=None, layers_out=None):
     return result
 
 
-def run_pipeline(req, progress_callback=None, layers_out=None):
+def run_pipeline(req, progress_callback=None, layers_out=None, keep_origins=False):
     """Pipeline complet: coords -> GeoJSON result.
     req: RouteRequest (pydantic model)
     progress_callback(pct: int, step: str): pour SSE
     layers_out: dict rempli des grilles cout et altitude (calques dev), sinon rien n'est garde
+    keep_origins: laisse properties.origins (origine de chaque point), pour le banc
     """
-    result = _run_pipeline(req, progress_callback, layers_out)
+    result = _run_pipeline(req, progress_callback, layers_out, keep_origins)
     # garde-fou : jamais de status ok avec une route vide
     if result.get("status") == "ok" and not _route_is_usable(result.get("route")):
         raise RouteNotFoundError("route vide ou nulle en sortie du pipeline")

@@ -1,13 +1,10 @@
-# banc : invariants I1-I7 et juge, sur MNT synthetique (pas de reseau, pas de traces reelles)
-
-import copy
+# banc : controles de validite et origine des troncons, sur MNT synthetique (pas de reseau, pas de traces reelles)
 
 import numpy as np
 import pytest
 from rasterio.transform import from_origin
 
-from bench import geo, metrics, judge
-from bench.codehash import code_hash
+from bench import geo, metrics
 
 X0, Y0 = 1000000.0, 6545000.0
 
@@ -73,7 +70,7 @@ def test_frechet_detects_backtrack():
 def test_clean_route_all_ok(gentle):
     r = _line(100, 600, 1000, 600)
     res = metrics.invariants(r, _z(r, gentle), {"dplus_m": _dplus(r, gentle)}, gentle, _couple(r),
-                             glacier=lambda xy: np.zeros(len(xy), bool), no_glacier=True)
+                             glacier=lambda xy: np.zeros(len(xy), bool), profile={"glacier": False})
     assert all(i["ok"] is not False for i in res), res
 
 
@@ -115,11 +112,29 @@ def test_steep_slope_fails_i5():
     assert _inv(res, "I5")["ok"] is False
 
 
-def test_glacier_only_fails_when_profile_excludes(gentle):
+def _ice(xy):
+    return np.ones(len(xy), bool)
+
+
+def test_glacier_fails_only_on_a_route_given_as_in_profile(gentle):
     r = _line(100, 600, 1000, 600)
-    ice = lambda xy: np.ones(len(xy), bool)
-    assert _inv(metrics.invariants(r, _z(r, gentle), {}, gentle, _couple(r), ice, True), "I6")["ok"] is False
-    assert _inv(metrics.invariants(r, _z(r, gentle), {}, gentle, _couple(r), ice, False), "I6")["ok"] is None
+
+    def i6(**kw):
+        return _inv(metrics.invariants(r, _z(r, gentle), {}, gentle, _couple(r), _ice, **kw), "I6")["ok"]
+    assert i6(profile={"glacier": False}) is False
+    assert i6(profile={"glacier": True}) is None
+    assert i6(profile={"glacier": False}, main=False) is None       # alternative signalee
+    assert i6(profile={"glacier": False}, clear=_ice) is True       # abords du depart
+
+
+def test_announced_glacier_and_distance_are_measured_again(gentle):
+    r = _line(100, 600, 1000, 600)
+    res = metrics.invariants(r, _z(r, gentle), {"glacier_pct": 0, "distance_km": 1.8}, gentle, _couple(r), _ice,
+                             profile={"glacier": True})
+    assert _inv(res, "I8")["ok"] is False and _inv(res, "I9")["ok"] is False
+    res = metrics.invariants(r, _z(r, gentle), {"glacier_pct": 100, "distance_km": 0.9}, gentle, _couple(r), _ice,
+                             profile={"glacier": True})
+    assert _inv(res, "I8")["ok"] and _inv(res, "I9")["ok"]
 
 
 def test_detour_fails_i7(gentle):
@@ -128,72 +143,37 @@ def test_detour_fails_i7(gentle):
     assert _inv(metrics.invariants(r, _z(r, gentle), {}, gentle, c), "I7")["ok"] is False
 
 
-# ---- juge ----
+def test_straight_trail_segment_is_not_a_gap(gentle):
+    r = np.array([[X0 + 100, Y0 - 600], [X0 + 200, Y0 - 600]])
 
-def _row(cid, frechet, passe=True, inv_fail=()):
-    inv = [{"id": f"I{k}", "ok": f"I{k}" not in inv_fail, "valeur": None, "seuil": None} for k in range(1, 8)]
-    return {"id": cid, "classe": "rando", "strategy": "network", "frechet_m": frechet,
-            "precision_60m": 0.9 if passe else 0.3, "recall_60m": 0.9 if passe else 0.3,
-            "passe": passe, "invariants": inv}
-
-
-def _res(rows, **meta):
-    m = {"date": "2026-12-23T00:00:00", "code_hash": code_hash(), "inject_z0": False}
-    m.update(meta)
-    return {"meta": m, "couples": rows}
+    def i1(m):
+        return _inv(metrics.invariants(r, _z(r, gentle), {}, gentle, _couple(r), trail_dist=lambda xy: np.full(len(xy), m)), "I1")["ok"]
+    assert i1(5.0) is True
+    assert i1(25.0) is False
 
 
-@pytest.fixture
-def base():
-    return _res([_row(f"REF-{i:03d}", 100.0 + 20 * i, passe=i % 2 == 0) for i in range(1, 11)])
+# ---- origine des troncons ----
+
+@pytest.mark.parametrize("origin,profile,ok", [
+    ("offtrail", {"max_grade": 4}, False),
+    ("osm", {"max_grade": 1}, True),            # sans cotation : permis
+    ("osm_t4", {"max_grade": 4}, True),
+    ("osm_t5", {"max_grade": 4}, False),        # sentier plus dur que le profil : pas d'exemption
+    ("via_ferrata", {"max_grade": 6}, False),
+    ("via_ferrata", {"max_grade": 6, "climbing": True}, True),
+    ("gpx", {"max_grade": 4}, True),
+])
+def test_slope_exemption_follows_origin_and_profile(origin, profile, ok):
+    steep = _mnt(lambda x, y: 2000 + 1.5 * x)
+    r = _line(100, 600, 400, 600)
+    res = metrics.invariants(r, _z(r, steep), {}, steep, _couple(r), profile=profile, origins=[origin] * len(r))
+    assert _inv(res, "I5")["ok"] is ok
 
 
-def test_judge_same_is_ok(base):
-    fails, md = judge.judge(base, copy.deepcopy(base))
-    assert fails == []
-    assert "Banc de reference : OK" in md and "| rando | 10 |" in md
-
-
-def test_judge_z0_regression_fails_on_i3(base):
-    last = copy.deepcopy(base)
-    for r in last["couples"]:
-        next(i for i in r["invariants"] if i["id"] == "I3")["ok"] = False
-    fails, _ = judge.judge(base, last)
-    assert any("I3" in f for f in fails)
-
-
-def test_judge_stale_measure_fails(base):
-    fails, _ = judge.judge(base, _res(copy.deepcopy(base["couples"]), code_hash="0000"))
-    assert any("perimee" in f for f in fails)
-
-
-def test_judge_worse_frechet_fails(base):
-    last = copy.deepcopy(base)
-    for r in last["couples"]:
-        r["frechet_m"] *= 1.3
-    fails, _ = judge.judge(base, last)
-    assert any("median" in f for f in fails) and any("Wilcoxon" in f for f in fails)
-
-
-def test_judge_one_couple_blown_and_error(base):
-    last = copy.deepcopy(base)
-    last["couples"][0]["frechet_m"] = 500.0
-    last["couples"][1] = {"id": "REF-002", "classe": "rando", "erreur": "RouteNotFoundError: x"}
-    fails, _ = judge.judge(base, last)
-    assert any("REF-001 Frechet" in f for f in fails)
-    assert any("REF-002 ne calcule plus" in f for f in fails)
-
-
-def test_judge_fewer_passes_fails(base):
-    last = copy.deepcopy(base)
-    last["couples"][1]["passe"] = False
-    fails, _ = judge.judge(base, last)
-    assert any("passes" in f for f in fails)
-
-
-def test_judge_new_dangerous_fails_and_class_table(base):
-    last = copy.deepcopy(base)
-    last["couples"][2].update(dangereux=True, masque_m=40, falaise_m=8)
-    fails, md = judge.judge(base, last)
-    assert any("REF-003 devient dangereux" in f for f in fails)
-    assert "| rando | 10 | 5 | 0.24 |" in md and "1 echec(s) dangereux" in md
+def test_beyond_profile_counts_metres_only_on_the_main_route(gentle):
+    r = _line(100, 600, 1000, 600)
+    o = ["osm"] * 100 + ["osm_t5"] * (len(r) - 100)
+    kw = dict(profile={"max_grade": 4}, origins=o)
+    res = _inv(metrics.invariants(r, _z(r, gentle), {}, gentle, _couple(r), **kw), "I10")
+    assert res["ok"] is False and res["valeur"]["cotation"] == pytest.approx(405, abs=6)
+    assert _inv(metrics.invariants(r, _z(r, gentle), {}, gentle, _couple(r), main=False, **kw), "I10")["ok"] is None

@@ -535,6 +535,7 @@ def _build_gpx_result(net, path_nodes, entry_portal, exit_portal, coverage):
     dminus = 0.0
     gpx_sources = set()
     parts = []      # par trace suivie : km, cotation, type
+    origins = ["gpx"] * len(path_nodes)
 
     for i, nid in enumerate(path_nodes):
         c = net.node_coords[nid]
@@ -553,6 +554,8 @@ def _build_gpx_result(net, path_nodes, entry_portal, exit_portal, coverage):
                 gpx_sources.add(edge_data["gpx_source"])
                 part = {"source": edge_data["gpx_source"], "grade": edge_data.get("grade"),
                         "segment_type": edge_data.get("segment_type")}
+                if part["segment_type"] == "via_ferrata":
+                    origins[i] = "via_ferrata"
                 if parts and parts[-1]["source"] == part["source"]:
                     parts[-1]["to_km"] = dist_total / 1000
                 else:
@@ -569,6 +572,7 @@ def _build_gpx_result(net, path_nodes, entry_portal, exit_portal, coverage):
         "dminus_m": round(dminus),
         "gpx_sources": sorted(gpx_sources),
         "parts": parts,
+        "origins": origins,
     }
 
 

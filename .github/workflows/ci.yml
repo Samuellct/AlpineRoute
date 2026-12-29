@@ -63,9 +63,12 @@ jobs:
           create-args: --category main --category dev
           cache-environment: true
 
+      # la mesure se compare a celle de la derniere version publiee
       - name: Juge du banc
         run: |
           cd backend
+          tag="v$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")"
+          git fetch -q --depth=1 origin "refs/tags/$tag:refs/tags/$tag" || echo "tag $tag introuvable, reference versionnee"
           python -m bench.judge
 
   frontend:

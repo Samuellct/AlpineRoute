@@ -1,0 +1,5100 @@
+{
+ "meta": {
+  "date": "2026-12-29",
+  "edition": "04dd3de75d79",
+  "topos": 255,
+  "ecartes": {
+   "trace dessinee": 116,
+   "trop court": 29,
+   "detour": 19,
+   "hors du relief a 1 m": 6,
+   "doublon": 2
+  }
+ },
+ "couples": [
+  {
+   "id": "CTL-001",
+   "classe": "alpinisme",
+   "pair_type": "aller_de_boucle",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/45543",
+   "source_file": "c2c-controle/45543",
+   "start_lonlat": [
+    6.78005,
+    45.74212
+   ],
+   "end_lonlat": [
+    6.80085,
+    45.7805
+   ],
+   "straight_m": 4559,
+   "ref_len_m": 9891,
+   "detour_ratio": 2.17,
+   "point_range": [
+    0,
+    313
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.635,
+   "profil": null
+  },
+  {
+   "id": "CTL-002",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/45543",
+   "source_file": "c2c-controle/45543",
+   "start_lonlat": [
+    6.80028,
+    45.78029
+   ],
+   "end_lonlat": [
+    6.79782,
+    45.75403
+   ],
+   "straight_m": 2923,
+   "ref_len_m": 4021,
+   "detour_ratio": 1.38,
+   "point_range": [
+    318,
+    512
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.985,
+   "profil": null
+  },
+  {
+   "id": "CTL-003",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/45543",
+   "source_file": "c2c-controle/45543",
+   "start_lonlat": [
+    6.79782,
+    45.75403
+   ],
+   "end_lonlat": [
+    6.78221,
+    45.74681
+   ],
+   "straight_m": 1455,
+   "ref_len_m": 2019,
+   "detour_ratio": 1.39,
+   "point_range": [
+    512,
+    607
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 1.0,
+   "profil": null
+  },
+  {
+   "id": "CTL-004",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/45990",
+   "source_file": "c2c-controle/45990",
+   "start_lonlat": [
+    7.01074,
+    45.94343
+   ],
+   "end_lonlat": [
+    7.02537,
+    45.95261
+   ],
+   "straight_m": 1525,
+   "ref_len_m": 2012,
+   "detour_ratio": 1.32,
+   "point_range": [
+    41,
+    75
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 1.0,
+   "profil": null
+  },
+  {
+   "id": "CTL-005",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/45990",
+   "source_file": "c2c-controle/45990",
+   "start_lonlat": [
+    6.94857,
+    45.96776
+   ],
+   "end_lonlat": [
+    6.94128,
+    45.97454
+   ],
+   "straight_m": 941,
+   "ref_len_m": 2009,
+   "detour_ratio": 2.13,
+   "point_range": [
+    193,
+    224
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.02,
+   "profil": null
+  },
+  {
+   "id": "CTL-006",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/46376",
+   "source_file": "c2c-controle/46376",
+   "start_lonlat": [
+    6.70712,
+    45.80653
+   ],
+   "end_lonlat": [
+    6.69221,
+    45.81579
+   ],
+   "straight_m": 1549,
+   "ref_len_m": 1975,
+   "detour_ratio": 1.27,
+   "point_range": [
+    43,
+    85
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.33,
+   "profil": {
+    "max_grade": 2,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-007",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/47927",
+   "source_file": "c2c-controle/47927",
+   "start_lonlat": [
+    6.76876,
+    45.81921
+   ],
+   "end_lonlat": [
+    6.73233,
+    45.81262
+   ],
+   "straight_m": 2922,
+   "ref_len_m": 3800,
+   "detour_ratio": 1.3,
+   "point_range": [
+    169,
+    245
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.262,
+   "profil": null
+  },
+  {
+   "id": "CTL-008",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/49477",
+   "source_file": "c2c-controle/49477",
+   "start_lonlat": [
+    6.9909,
+    45.95693
+   ],
+   "end_lonlat": [
+    7.01798,
+    45.95899
+   ],
+   "straight_m": 2110,
+   "ref_len_m": 2952,
+   "detour_ratio": 1.4,
+   "point_range": [
+    33,
+    104
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 1.0,
+   "profil": null
+  },
+  {
+   "id": "CTL-009",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/49477",
+   "source_file": "c2c-controle/49477",
+   "start_lonlat": [
+    6.9797,
+    45.95227
+   ],
+   "end_lonlat": [
+    6.95559,
+    45.96759
+   ],
+   "straight_m": 2526,
+   "ref_len_m": 3009,
+   "detour_ratio": 1.19,
+   "point_range": [
+    174,
+    233
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.066,
+   "profil": null
+  },
+  {
+   "id": "CTL-010",
+   "classe": "rando",
+   "pair_type": "aller_de_boucle",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/49616",
+   "source_file": "c2c-controle/49616",
+   "start_lonlat": [
+    6.73961,
+    45.95125
+   ],
+   "end_lonlat": [
+    6.7855,
+    45.97057
+   ],
+   "straight_m": 4152,
+   "ref_len_m": 7121,
+   "detour_ratio": 1.72,
+   "point_range": [
+    0,
+    242
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.14,
+   "profil": {
+    "max_grade": 2,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-011",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/49616",
+   "source_file": "c2c-controle/49616",
+   "start_lonlat": [
+    6.78543,
+    45.96806
+   ],
+   "end_lonlat": [
+    6.74883,
+    45.95594
+   ],
+   "straight_m": 3137,
+   "ref_len_m": 4005,
+   "detour_ratio": 1.28,
+   "point_range": [
+    256,
+    360
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.129,
+   "profil": {
+    "max_grade": 2,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-012",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/50134",
+   "source_file": "c2c-controle/50134",
+   "start_lonlat": [
+    6.77884,
+    45.9644
+   ],
+   "end_lonlat": [
+    6.80068,
+    45.98129
+   ],
+   "straight_m": 2525,
+   "ref_len_m": 3018,
+   "detour_ratio": 1.2,
+   "point_range": [
+    89,
+    143
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.151,
+   "profil": {
+    "max_grade": 2,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-013",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/50134",
+   "source_file": "c2c-controle/50134",
+   "start_lonlat": [
+    6.74873,
+    45.94443
+   ],
+   "end_lonlat": [
+    6.76692,
+    45.95287
+   ],
+   "straight_m": 1692,
+   "ref_len_m": 2092,
+   "detour_ratio": 1.24,
+   "point_range": [
+    9,
+    46
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 2,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-014",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/51942",
+   "source_file": "c2c-controle/51942",
+   "start_lonlat": [
+    7.00698,
+    45.94684
+   ],
+   "end_lonlat": [
+    7.02232,
+    45.9583
+   ],
+   "straight_m": 1741,
+   "ref_len_m": 2875,
+   "detour_ratio": 1.65,
+   "point_range": [
+    84,
+    145
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.745,
+   "profil": null
+  },
+  {
+   "id": "CTL-015",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/52706",
+   "source_file": "c2c-controle/52706",
+   "start_lonlat": [
+    6.76878,
+    45.82894
+   ],
+   "end_lonlat": [
+    6.79154,
+    45.82959
+   ],
+   "straight_m": 1768,
+   "ref_len_m": 2036,
+   "detour_ratio": 1.15,
+   "point_range": [
+    47,
+    78
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 1.0,
+   "profil": null
+  },
+  {
+   "id": "CTL-016",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/53791",
+   "source_file": "c2c-controle/53791",
+   "start_lonlat": [
+    6.88271,
+    45.84926
+   ],
+   "end_lonlat": [
+    6.8851,
+    45.86614
+   ],
+   "straight_m": 1883,
+   "ref_len_m": 4104,
+   "detour_ratio": 2.18,
+   "point_range": [
+    61,
+    142
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.681,
+   "profil": null
+  },
+  {
+   "id": "CTL-017",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/53806",
+   "source_file": "c2c-controle/53806",
+   "start_lonlat": [
+    7.00542,
+    45.98788
+   ],
+   "end_lonlat": [
+    6.99644,
+    45.97209
+   ],
+   "straight_m": 1887,
+   "ref_len_m": 4044,
+   "detour_ratio": 2.14,
+   "point_range": [
+    45,
+    140
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.917,
+   "profil": null
+  },
+  {
+   "id": "CTL-018",
+   "classe": "alpinisme",
+   "pair_type": "aller_de_boucle",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/54257",
+   "source_file": "c2c-controle/54257",
+   "start_lonlat": [
+    6.96567,
+    45.91013
+   ],
+   "end_lonlat": [
+    6.99395,
+    45.92903
+   ],
+   "straight_m": 3034,
+   "ref_len_m": 6290,
+   "detour_ratio": 2.07,
+   "point_range": [
+    0,
+    382
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.984,
+   "profil": null
+  },
+  {
+   "id": "CTL-019",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/54257",
+   "source_file": "c2c-controle/54257",
+   "start_lonlat": [
+    6.99336,
+    45.9276
+   ],
+   "end_lonlat": [
+    6.96978,
+    45.91584
+   ],
+   "straight_m": 2246,
+   "ref_len_m": 2988,
+   "detour_ratio": 1.33,
+   "point_range": [
+    394,
+    488
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 1.0,
+   "profil": null
+  },
+  {
+   "id": "CTL-020",
+   "classe": "alpinisme",
+   "pair_type": "trace_complete",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/54309",
+   "source_file": "c2c-controle/54309",
+   "start_lonlat": [
+    6.96545,
+    45.91055
+   ],
+   "end_lonlat": [
+    6.97016,
+    45.93453
+   ],
+   "straight_m": 2688,
+   "ref_len_m": 3425,
+   "detour_ratio": 1.27,
+   "point_range": [
+    0,
+    76
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.988,
+   "profil": null
+  },
+  {
+   "id": "CTL-021",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/54920",
+   "source_file": "c2c-controle/54920",
+   "start_lonlat": [
+    6.99902,
+    45.88999
+   ],
+   "end_lonlat": [
+    6.96577,
+    45.89787
+   ],
+   "straight_m": 2723,
+   "ref_len_m": 4045,
+   "detour_ratio": 1.49,
+   "point_range": [
+    27,
+    89
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.853,
+   "profil": null
+  },
+  {
+   "id": "CTL-022",
+   "classe": "alpinisme",
+   "pair_type": "aller_de_boucle",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/55798",
+   "source_file": "c2c-controle/55798",
+   "start_lonlat": [
+    6.71758,
+    45.79417
+   ],
+   "end_lonlat": [
+    6.68666,
+    45.7628
+   ],
+   "straight_m": 4232,
+   "ref_len_m": 5781,
+   "detour_ratio": 1.37,
+   "point_range": [
+    0,
+    182
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.155,
+   "profil": null
+  },
+  {
+   "id": "CTL-023",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/55798",
+   "source_file": "c2c-controle/55798",
+   "start_lonlat": [
+    6.68871,
+    45.76303
+   ],
+   "end_lonlat": [
+    6.70594,
+    45.78247
+   ],
+   "straight_m": 2541,
+   "ref_len_m": 4014,
+   "detour_ratio": 1.58,
+   "point_range": [
+    190,
+    323
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.252,
+   "profil": null
+  },
+  {
+   "id": "CTL-024",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/55798",
+   "source_file": "c2c-controle/55798",
+   "start_lonlat": [
+    6.70594,
+    45.78247
+   ],
+   "end_lonlat": [
+    6.71825,
+    45.79398
+   ],
+   "straight_m": 1596,
+   "ref_len_m": 3006,
+   "detour_ratio": 1.88,
+   "point_range": [
+    323,
+    412
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.007,
+   "profil": null
+  },
+  {
+   "id": "CTL-025",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/56065",
+   "source_file": "c2c-controle/56065",
+   "start_lonlat": [
+    6.91167,
+    45.94573
+   ],
+   "end_lonlat": [
+    6.89512,
+    45.93175
+   ],
+   "straight_m": 2013,
+   "ref_len_m": 4032,
+   "detour_ratio": 2.0,
+   "point_range": [
+    64,
+    202
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.069,
+   "profil": null
+  },
+  {
+   "id": "CTL-026",
+   "classe": "alpinisme",
+   "pair_type": "aller_de_boucle",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/57758",
+   "source_file": "c2c-controle/57758",
+   "start_lonlat": [
+    7.00847,
+    45.94721
+   ],
+   "end_lonlat": [
+    7.02017,
+    45.95984
+   ],
+   "straight_m": 1670,
+   "ref_len_m": 3077,
+   "detour_ratio": 1.84,
+   "point_range": [
+    0,
+    157
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 1.0,
+   "profil": null
+  },
+  {
+   "id": "CTL-027",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/57758",
+   "source_file": "c2c-controle/57758",
+   "start_lonlat": [
+    7.01604,
+    45.95779
+   ],
+   "end_lonlat": [
+    7.00081,
+    45.95093
+   ],
+   "straight_m": 1405,
+   "ref_len_m": 2009,
+   "detour_ratio": 1.43,
+   "point_range": [
+    167,
+    232
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 1.0,
+   "profil": null
+  },
+  {
+   "id": "CTL-028",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/58022",
+   "source_file": "c2c-controle/58022",
+   "start_lonlat": [
+    6.8892,
+    45.90593
+   ],
+   "end_lonlat": [
+    6.90413,
+    45.90428
+   ],
+   "straight_m": 1172,
+   "ref_len_m": 2001,
+   "detour_ratio": 1.71,
+   "point_range": [
+    0,
+    89
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.667,
+   "profil": null
+  },
+  {
+   "id": "CTL-029",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/58022",
+   "source_file": "c2c-controle/58022",
+   "start_lonlat": [
+    6.90587,
+    45.90339
+   ],
+   "end_lonlat": [
+    6.89204,
+    45.90704
+   ],
+   "straight_m": 1146,
+   "ref_len_m": 2016,
+   "detour_ratio": 1.76,
+   "point_range": [
+    281,
+    405
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 1.0,
+   "profil": null
+  },
+  {
+   "id": "CTL-030",
+   "classe": "rando",
+   "pair_type": "aller_de_boucle",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/119008",
+   "source_file": "c2c-controle/119008",
+   "start_lonlat": [
+    6.8485,
+    45.90517
+   ],
+   "end_lonlat": [
+    6.85303,
+    45.88344
+   ],
+   "straight_m": 2438,
+   "ref_len_m": 4847,
+   "detour_ratio": 1.99,
+   "point_range": [
+    0,
+    104
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.139,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-031",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/119008",
+   "source_file": "c2c-controle/119008",
+   "start_lonlat": [
+    6.85141,
+    45.88714
+   ],
+   "end_lonlat": [
+    6.84856,
+    45.90518
+   ],
+   "straight_m": 2015,
+   "ref_len_m": 4021,
+   "detour_ratio": 2.0,
+   "point_range": [
+    121,
+    197
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.212,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-032",
+   "classe": "rando",
+   "pair_type": "trace_complete",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/172329",
+   "source_file": "c2c-controle/172329",
+   "start_lonlat": [
+    6.68426,
+    45.93606
+   ],
+   "end_lonlat": [
+    6.68782,
+    45.95783
+   ],
+   "straight_m": 2433,
+   "ref_len_m": 4897,
+   "detour_ratio": 2.01,
+   "point_range": [
+    0,
+    99
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.093,
+   "profil": {
+    "max_grade": 5,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-033",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/178444",
+   "source_file": "c2c-controle/178444",
+   "start_lonlat": [
+    6.84409,
+    45.89975
+   ],
+   "end_lonlat": [
+    6.85576,
+    45.88078
+   ],
+   "straight_m": 2293,
+   "ref_len_m": 3958,
+   "detour_ratio": 1.73,
+   "point_range": [
+    12,
+    110
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.533,
+   "profil": {
+    "max_grade": 4,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-034",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/178444",
+   "source_file": "c2c-controle/178444",
+   "start_lonlat": [
+    6.85808,
+    45.87731
+   ],
+   "end_lonlat": [
+    6.84887,
+    45.88945
+   ],
+   "straight_m": 1526,
+   "ref_len_m": 2969,
+   "detour_ratio": 1.95,
+   "point_range": [
+    137,
+    216
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 4,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-035",
+   "classe": "rando",
+   "pair_type": "aller_de_boucle",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/181119",
+   "source_file": "c2c-controle/181119",
+   "start_lonlat": [
+    6.84935,
+    45.90427
+   ],
+   "end_lonlat": [
+    6.86734,
+    45.88787
+   ],
+   "straight_m": 2294,
+   "ref_len_m": 3586,
+   "detour_ratio": 1.56,
+   "point_range": [
+    0,
+    85
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.182,
+   "profil": {
+    "max_grade": 5,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-036",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/187045",
+   "source_file": "c2c-controle/187045",
+   "start_lonlat": [
+    6.91915,
+    45.98855
+   ],
+   "end_lonlat": [
+    6.89092,
+    45.98201
+   ],
+   "straight_m": 2303,
+   "ref_len_m": 2953,
+   "detour_ratio": 1.28,
+   "point_range": [
+    38,
+    117
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-037",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/187045",
+   "source_file": "c2c-controle/187045",
+   "start_lonlat": [
+    6.89092,
+    45.98201
+   ],
+   "end_lonlat": [
+    6.90853,
+    45.98585
+   ],
+   "straight_m": 1429,
+   "ref_len_m": 2011,
+   "detour_ratio": 1.41,
+   "point_range": [
+    117,
+    158
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-038",
+   "classe": "rando",
+   "pair_type": "aller_de_boucle",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/196432",
+   "source_file": "c2c-controle/196432",
+   "start_lonlat": [
+    6.79084,
+    45.90594
+   ],
+   "end_lonlat": [
+    6.78773,
+    45.92463
+   ],
+   "straight_m": 2089,
+   "ref_len_m": 2351,
+   "detour_ratio": 1.13,
+   "point_range": [
+    0,
+    37
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.429,
+   "profil": {
+    "max_grade": 2,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-039",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/300969",
+   "source_file": "c2c-controle/300969",
+   "start_lonlat": [
+    6.8241,
+    45.90883
+   ],
+   "end_lonlat": [
+    6.82529,
+    45.92522
+   ],
+   "straight_m": 1822,
+   "ref_len_m": 3934,
+   "detour_ratio": 2.16,
+   "point_range": [
+    76,
+    205
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-040",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/300969",
+   "source_file": "c2c-controle/300969",
+   "start_lonlat": [
+    6.82755,
+    45.92795
+   ],
+   "end_lonlat": [
+    6.80133,
+    45.92059
+   ],
+   "straight_m": 2190,
+   "ref_len_m": 3994,
+   "detour_ratio": 1.82,
+   "point_range": [
+    215,
+    322
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.726,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-041",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/300969",
+   "source_file": "c2c-controle/300969",
+   "start_lonlat": [
+    6.80368,
+    45.91355
+   ],
+   "end_lonlat": [
+    6.8364,
+    45.91264
+   ],
+   "straight_m": 2539,
+   "ref_len_m": 4026,
+   "detour_ratio": 1.59,
+   "point_range": [
+    359,
+    454
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-042",
+   "classe": "rando",
+   "pair_type": "aller_de_boucle",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/312156",
+   "source_file": "c2c-controle/312156",
+   "start_lonlat": [
+    6.73494,
+    45.85953
+   ],
+   "end_lonlat": [
+    6.78766,
+    45.86496
+   ],
+   "straight_m": 4135,
+   "ref_len_m": 5879,
+   "detour_ratio": 1.42,
+   "point_range": [
+    0,
+    109
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.034,
+   "profil": {
+    "max_grade": 2,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-043",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/312156",
+   "source_file": "c2c-controle/312156",
+   "start_lonlat": [
+    6.78669,
+    45.86402
+   ],
+   "end_lonlat": [
+    6.76789,
+    45.8487
+   ],
+   "straight_m": 2241,
+   "ref_len_m": 4037,
+   "detour_ratio": 1.8,
+   "point_range": [
+    114,
+    233
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 2,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-044",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/312156",
+   "source_file": "c2c-controle/312156",
+   "start_lonlat": [
+    6.76789,
+    45.8487
+   ],
+   "end_lonlat": [
+    6.7392,
+    45.85594
+   ],
+   "straight_m": 2367,
+   "ref_len_m": 3974,
+   "detour_ratio": 1.68,
+   "point_range": [
+    233,
+    323
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 2,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-045",
+   "classe": "rando",
+   "pair_type": "aller_de_boucle",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/313400",
+   "source_file": "c2c-controle/313400",
+   "start_lonlat": [
+    6.7392,
+    45.95073
+   ],
+   "end_lonlat": [
+    6.78515,
+    45.97957
+   ],
+   "straight_m": 4788,
+   "ref_len_m": 9805,
+   "detour_ratio": 2.05,
+   "point_range": [
+    0,
+    248
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.494,
+   "profil": {
+    "max_grade": 4,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-046",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/313400",
+   "source_file": "c2c-controle/313400",
+   "start_lonlat": [
+    6.78274,
+    45.97858
+   ],
+   "end_lonlat": [
+    6.75314,
+    45.98773
+   ],
+   "straight_m": 2507,
+   "ref_len_m": 3045,
+   "detour_ratio": 1.21,
+   "point_range": [
+    254,
+    322
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.565,
+   "profil": {
+    "max_grade": 4,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-047",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/358194",
+   "source_file": "c2c-controle/358194",
+   "start_lonlat": [
+    6.77042,
+    45.86807
+   ],
+   "end_lonlat": [
+    6.78467,
+    45.86345
+   ],
+   "straight_m": 1219,
+   "ref_len_m": 2051,
+   "detour_ratio": 1.68,
+   "point_range": [
+    15,
+    49
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 2,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-048",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/370000",
+   "source_file": "c2c-controle/370000",
+   "start_lonlat": [
+    6.73923,
+    45.95097
+   ],
+   "end_lonlat": [
+    6.76361,
+    45.96294
+   ],
+   "straight_m": 2309,
+   "ref_len_m": 4005,
+   "detour_ratio": 1.73,
+   "point_range": [
+    0,
+    131
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.01,
+   "profil": null
+  },
+  {
+   "id": "CTL-049",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/370000",
+   "source_file": "c2c-controle/370000",
+   "start_lonlat": [
+    6.75286,
+    45.96614
+   ],
+   "end_lonlat": [
+    6.77438,
+    45.97253
+   ],
+   "straight_m": 1811,
+   "ref_len_m": 3945,
+   "detour_ratio": 2.18,
+   "point_range": [
+    183,
+    373
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.608,
+   "profil": null
+  },
+  {
+   "id": "CTL-050",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/370000",
+   "source_file": "c2c-controle/370000",
+   "start_lonlat": [
+    6.77438,
+    45.97253
+   ],
+   "end_lonlat": [
+    6.75595,
+    45.96518
+   ],
+   "straight_m": 1644,
+   "ref_len_m": 2985,
+   "detour_ratio": 1.82,
+   "point_range": [
+    373,
+    492
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.556,
+   "profil": null
+  },
+  {
+   "id": "CTL-051",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/438775",
+   "source_file": "c2c-controle/438775",
+   "start_lonlat": [
+    6.7541,
+    45.9069
+   ],
+   "end_lonlat": [
+    6.75317,
+    45.88728
+   ],
+   "straight_m": 2180,
+   "ref_len_m": 3950,
+   "detour_ratio": 1.81,
+   "point_range": [
+    42,
+    182
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-052",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/438775",
+   "source_file": "c2c-controle/438775",
+   "start_lonlat": [
+    6.75317,
+    45.88728
+   ],
+   "end_lonlat": [
+    6.76469,
+    45.89677
+   ],
+   "straight_m": 1382,
+   "ref_len_m": 2986,
+   "detour_ratio": 2.16,
+   "point_range": [
+    182,
+    277
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-053",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/450508",
+   "source_file": "c2c-controle/450508",
+   "start_lonlat": [
+    6.77949,
+    45.7367
+   ],
+   "end_lonlat": [
+    6.80041,
+    45.74906
+   ],
+   "straight_m": 2129,
+   "ref_len_m": 4033,
+   "detour_ratio": 1.89,
+   "point_range": [
+    0,
+    99
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.241,
+   "profil": {
+    "max_grade": 2,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-054",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/450529",
+   "source_file": "c2c-controle/450529",
+   "start_lonlat": [
+    6.67573,
+    45.69612
+   ],
+   "end_lonlat": [
+    6.69543,
+    45.71017
+   ],
+   "straight_m": 2187,
+   "ref_len_m": 3942,
+   "detour_ratio": 1.8,
+   "point_range": [
+    5,
+    78
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-055",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/463762",
+   "source_file": "c2c-controle/463762",
+   "start_lonlat": [
+    6.7061,
+    45.71132
+   ],
+   "end_lonlat": [
+    6.68964,
+    45.72327
+   ],
+   "straight_m": 1844,
+   "ref_len_m": 3932,
+   "detour_ratio": 2.13,
+   "point_range": [
+    34,
+    130
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.01,
+   "profil": {
+    "max_grade": 2,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-056",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/471490",
+   "source_file": "c2c-controle/471490",
+   "start_lonlat": [
+    6.68747,
+    45.839
+   ],
+   "end_lonlat": [
+    6.64996,
+    45.82959
+   ],
+   "straight_m": 3094,
+   "ref_len_m": 4004,
+   "detour_ratio": 1.29,
+   "point_range": [
+    371,
+    452
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.52,
+   "profil": {
+    "max_grade": 4,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-057",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/471490",
+   "source_file": "c2c-controle/471490",
+   "start_lonlat": [
+    6.69199,
+    45.82517
+   ],
+   "end_lonlat": [
+    6.69186,
+    45.83986
+   ],
+   "straight_m": 1630,
+   "ref_len_m": 1970,
+   "detour_ratio": 1.21,
+   "point_range": [
+    304,
+    357
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 4,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-058",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/488473",
+   "source_file": "c2c-controle/488473",
+   "start_lonlat": [
+    6.6785,
+    45.94422
+   ],
+   "end_lonlat": [
+    6.68781,
+    45.95555
+   ],
+   "straight_m": 1450,
+   "ref_len_m": 3010,
+   "detour_ratio": 2.08,
+   "point_range": [
+    124,
+    191
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.013,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-059",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/488473",
+   "source_file": "c2c-controle/488473",
+   "start_lonlat": [
+    6.69237,
+    45.96296
+   ],
+   "end_lonlat": [
+    6.7109,
+    45.96399
+   ],
+   "straight_m": 1440,
+   "ref_len_m": 2894,
+   "detour_ratio": 2.01,
+   "point_range": [
+    234,
+    280
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.568,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-060",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/488473",
+   "source_file": "c2c-controle/488473",
+   "start_lonlat": [
+    6.71775,
+    45.96563
+   ],
+   "end_lonlat": [
+    6.71436,
+    45.94839
+   ],
+   "straight_m": 1932,
+   "ref_len_m": 2952,
+   "detour_ratio": 1.53,
+   "point_range": [
+    285,
+    346
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-061",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/488473",
+   "source_file": "c2c-controle/488473",
+   "start_lonlat": [
+    6.65537,
+    45.95558
+   ],
+   "end_lonlat": [
+    6.67212,
+    45.95342
+   ],
+   "straight_m": 1319,
+   "ref_len_m": 1929,
+   "detour_ratio": 1.46,
+   "point_range": [
+    60,
+    93
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.173,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-062",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/519668",
+   "source_file": "c2c-controle/519668",
+   "start_lonlat": [
+    6.88342,
+    45.93214
+   ],
+   "end_lonlat": [
+    6.89986,
+    45.94862
+   ],
+   "straight_m": 2230,
+   "ref_len_m": 3964,
+   "detour_ratio": 1.78,
+   "point_range": [
+    17,
+    122
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.075,
+   "profil": {
+    "max_grade": 1,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-063",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/519668",
+   "source_file": "c2c-controle/519668",
+   "start_lonlat": [
+    6.89872,
+    45.95388
+   ],
+   "end_lonlat": [
+    6.88852,
+    45.94529
+   ],
+   "straight_m": 1239,
+   "ref_len_m": 1983,
+   "detour_ratio": 1.6,
+   "point_range": [
+    137,
+    220
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 1,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-064",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/519668",
+   "source_file": "c2c-controle/519668",
+   "start_lonlat": [
+    6.88751,
+    45.9414
+   ],
+   "end_lonlat": [
+    6.88551,
+    45.93318
+   ],
+   "straight_m": 925,
+   "ref_len_m": 1943,
+   "detour_ratio": 2.1,
+   "point_range": [
+    224,
+    260
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.051,
+   "profil": {
+    "max_grade": 1,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-065",
+   "classe": "rando",
+   "pair_type": "trace_complete",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/582778",
+   "source_file": "c2c-controle/582778",
+   "start_lonlat": [
+    6.71426,
+    45.89518
+   ],
+   "end_lonlat": [
+    6.72785,
+    45.90184
+   ],
+   "straight_m": 1287,
+   "ref_len_m": 2441,
+   "detour_ratio": 1.9,
+   "point_range": [
+    0,
+    102
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.024,
+   "profil": {
+    "max_grade": 1,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-066",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/586289",
+   "source_file": "c2c-controle/586289",
+   "start_lonlat": [
+    6.85249,
+    45.93702
+   ],
+   "end_lonlat": [
+    6.83959,
+    45.92108
+   ],
+   "straight_m": 2033,
+   "ref_len_m": 4024,
+   "detour_ratio": 1.98,
+   "point_range": [
+    0,
+    106
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 2,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-067",
+   "classe": "rando",
+   "pair_type": "troncon",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/586327",
+   "source_file": "c2c-controle/586327",
+   "start_lonlat": [
+    6.88556,
+    45.975
+   ],
+   "end_lonlat": [
+    6.85118,
+    45.93751
+   ],
+   "straight_m": 4942,
+   "ref_len_m": 6923,
+   "detour_ratio": 1.4,
+   "point_range": [
+    240,
+    405
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.003,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-068",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/586327",
+   "source_file": "c2c-controle/586327",
+   "start_lonlat": [
+    6.84938,
+    45.93568
+   ],
+   "end_lonlat": [
+    6.83525,
+    45.92083
+   ],
+   "straight_m": 1980,
+   "ref_len_m": 3993,
+   "detour_ratio": 2.02,
+   "point_range": [
+    445,
+    552
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-069",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/586327",
+   "source_file": "c2c-controle/586327",
+   "start_lonlat": [
+    6.83224,
+    45.92554
+   ],
+   "end_lonlat": [
+    6.83763,
+    45.94638
+   ],
+   "straight_m": 2352,
+   "ref_len_m": 4025,
+   "detour_ratio": 1.71,
+   "point_range": [
+    656,
+    795
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-070",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/586327",
+   "source_file": "c2c-controle/586327",
+   "start_lonlat": [
+    6.83763,
+    45.94638
+   ],
+   "end_lonlat": [
+    6.82394,
+    45.96952
+   ],
+   "straight_m": 2780,
+   "ref_len_m": 4093,
+   "detour_ratio": 1.47,
+   "point_range": [
+    795,
+    912
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-071",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/586327",
+   "source_file": "c2c-controle/586327",
+   "start_lonlat": [
+    6.80512,
+    45.9718
+   ],
+   "end_lonlat": [
+    6.82766,
+    45.98142
+   ],
+   "straight_m": 2046,
+   "ref_len_m": 4015,
+   "detour_ratio": 1.96,
+   "point_range": [
+    966,
+    1073
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.059,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-072",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/586327",
+   "source_file": "c2c-controle/586327",
+   "start_lonlat": [
+    6.91135,
+    45.99111
+   ],
+   "end_lonlat": [
+    6.89161,
+    45.97892
+   ],
+   "straight_m": 2042,
+   "ref_len_m": 2986,
+   "detour_ratio": 1.46,
+   "point_range": [
+    106,
+    217
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-073",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/586327",
+   "source_file": "c2c-controle/586327",
+   "start_lonlat": [
+    6.82394,
+    45.96952
+   ],
+   "end_lonlat": [
+    6.80512,
+    45.9718
+   ],
+   "straight_m": 1479,
+   "ref_len_m": 1874,
+   "detour_ratio": 1.27,
+   "point_range": [
+    912,
+    966
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-074",
+   "classe": "rando",
+   "pair_type": "aller_de_boucle",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/665451",
+   "source_file": "c2c-controle/665451",
+   "start_lonlat": [
+    6.77939,
+    45.87404
+   ],
+   "end_lonlat": [
+    6.81769,
+    45.85493
+   ],
+   "straight_m": 3651,
+   "ref_len_m": 7159,
+   "detour_ratio": 1.96,
+   "point_range": [
+    0,
+    174
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-075",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/673176",
+   "source_file": "c2c-controle/673176",
+   "start_lonlat": [
+    6.78204,
+    45.76043
+   ],
+   "end_lonlat": [
+    6.79992,
+    45.75679
+   ],
+   "straight_m": 1448,
+   "ref_len_m": 1980,
+   "detour_ratio": 1.37,
+   "point_range": [
+    18,
+    61
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 4,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-076",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/675463",
+   "source_file": "c2c-controle/675463",
+   "start_lonlat": [
+    6.71715,
+    45.96545
+   ],
+   "end_lonlat": [
+    6.68316,
+    45.9582
+   ],
+   "straight_m": 2753,
+   "ref_len_m": 4010,
+   "detour_ratio": 1.46,
+   "point_range": [
+    0,
+    176
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.48,
+   "profil": {
+    "max_grade": 5,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-077",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/675463",
+   "source_file": "c2c-controle/675463",
+   "start_lonlat": [
+    6.68316,
+    45.9582
+   ],
+   "end_lonlat": [
+    6.70408,
+    45.97736
+   ],
+   "straight_m": 2674,
+   "ref_len_m": 4126,
+   "detour_ratio": 1.54,
+   "point_range": [
+    176,
+    314
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.577,
+   "profil": {
+    "max_grade": 5,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-078",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/675463",
+   "source_file": "c2c-controle/675463",
+   "start_lonlat": [
+    6.75314,
+    45.9887
+   ],
+   "end_lonlat": [
+    6.76315,
+    45.9849
+   ],
+   "straight_m": 882,
+   "ref_len_m": 1494,
+   "detour_ratio": 1.69,
+   "point_range": [
+    378,
+    427
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.079,
+   "profil": {
+    "max_grade": 5,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-079",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/675463",
+   "source_file": "c2c-controle/675463",
+   "start_lonlat": [
+    6.77087,
+    45.97134
+   ],
+   "end_lonlat": [
+    6.75857,
+    45.98632
+   ],
+   "straight_m": 1916,
+   "ref_len_m": 3975,
+   "detour_ratio": 2.07,
+   "point_range": [
+    494,
+    660
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.9,
+   "profil": {
+    "max_grade": 5,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-080",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/675463",
+   "source_file": "c2c-controle/675463",
+   "start_lonlat": [
+    6.75144,
+    45.99244
+   ],
+   "end_lonlat": [
+    6.73433,
+    45.97281
+   ],
+   "straight_m": 2551,
+   "ref_len_m": 4056,
+   "detour_ratio": 1.59,
+   "point_range": [
+    934,
+    1049
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.005,
+   "profil": {
+    "max_grade": 5,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-081",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/675463",
+   "source_file": "c2c-controle/675463",
+   "start_lonlat": [
+    6.72075,
+    45.9641
+   ],
+   "end_lonlat": [
+    6.71836,
+    45.98117
+   ],
+   "straight_m": 1905,
+   "ref_len_m": 4024,
+   "detour_ratio": 2.11,
+   "point_range": [
+    1177,
+    1312
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.35,
+   "profil": {
+    "max_grade": 5,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-082",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/675463",
+   "source_file": "c2c-controle/675463",
+   "start_lonlat": [
+    6.71836,
+    45.98117
+   ],
+   "end_lonlat": [
+    6.74204,
+    45.99015
+   ],
+   "straight_m": 2087,
+   "ref_len_m": 3980,
+   "detour_ratio": 1.91,
+   "point_range": [
+    1312,
+    1463
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.59,
+   "profil": {
+    "max_grade": 5,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-083",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/675463",
+   "source_file": "c2c-controle/675463",
+   "start_lonlat": [
+    6.75572,
+    45.99352
+   ],
+   "end_lonlat": [
+    6.763,
+    45.96761
+   ],
+   "straight_m": 2932,
+   "ref_len_m": 4034,
+   "detour_ratio": 1.38,
+   "point_range": [
+    1803,
+    1929
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.197,
+   "profil": {
+    "max_grade": 5,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-084",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/675463",
+   "source_file": "c2c-controle/675463",
+   "start_lonlat": [
+    6.75059,
+    45.96753
+   ],
+   "end_lonlat": [
+    6.77015,
+    45.95464
+   ],
+   "straight_m": 2084,
+   "ref_len_m": 4067,
+   "detour_ratio": 1.95,
+   "point_range": [
+    1987,
+    2144
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.005,
+   "profil": {
+    "max_grade": 5,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-085",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/675463",
+   "source_file": "c2c-controle/675463",
+   "start_lonlat": [
+    6.77015,
+    45.95464
+   ],
+   "end_lonlat": [
+    6.79164,
+    45.97271
+   ],
+   "straight_m": 2606,
+   "ref_len_m": 3974,
+   "detour_ratio": 1.52,
+   "point_range": [
+    2144,
+    2278
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 5,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-086",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/675463",
+   "source_file": "c2c-controle/675463",
+   "start_lonlat": [
+    6.79164,
+    45.97271
+   ],
+   "end_lonlat": [
+    6.81616,
+    45.99426
+   ],
+   "straight_m": 3055,
+   "ref_len_m": 4028,
+   "detour_ratio": 1.32,
+   "point_range": [
+    2278,
+    2384
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 5,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-087",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/675463",
+   "source_file": "c2c-controle/675463",
+   "start_lonlat": [
+    6.70408,
+    45.97736
+   ],
+   "end_lonlat": [
+    6.70819,
+    45.96453
+   ],
+   "straight_m": 1459,
+   "ref_len_m": 1869,
+   "detour_ratio": 1.28,
+   "point_range": [
+    314,
+    364
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.284,
+   "profil": {
+    "max_grade": 5,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-088",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/675463",
+   "source_file": "c2c-controle/675463",
+   "start_lonlat": [
+    6.76315,
+    45.9849
+   ],
+   "end_lonlat": [
+    6.77087,
+    45.97134
+   ],
+   "straight_m": 1620,
+   "ref_len_m": 2025,
+   "detour_ratio": 1.25,
+   "point_range": [
+    427,
+    494
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 1.0,
+   "profil": {
+    "max_grade": 5,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-089",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/675463",
+   "source_file": "c2c-controle/675463",
+   "start_lonlat": [
+    6.73158,
+    45.96705
+   ],
+   "end_lonlat": [
+    6.71817,
+    45.96574
+   ],
+   "straight_m": 1048,
+   "ref_len_m": 2036,
+   "detour_ratio": 1.94,
+   "point_range": [
+    1092,
+    1160
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.184,
+   "profil": {
+    "max_grade": 5,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-090",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/675463",
+   "source_file": "c2c-controle/675463",
+   "start_lonlat": [
+    6.80878,
+    45.99443
+   ],
+   "end_lonlat": [
+    6.79226,
+    45.99511
+   ],
+   "straight_m": 1281,
+   "ref_len_m": 1988,
+   "detour_ratio": 1.55,
+   "point_range": [
+    2422,
+    2480
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.693,
+   "profil": {
+    "max_grade": 5,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-091",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/677563",
+   "source_file": "c2c-controle/677563",
+   "start_lonlat": [
+    6.88743,
+    45.98637
+   ],
+   "end_lonlat": [
+    6.90682,
+    45.9757
+   ],
+   "straight_m": 1913,
+   "ref_len_m": 3960,
+   "detour_ratio": 2.07,
+   "point_range": [
+    150,
+    223
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.09,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-092",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/703182",
+   "source_file": "c2c-controle/703182",
+   "start_lonlat": [
+    6.7584,
+    45.95134
+   ],
+   "end_lonlat": [
+    6.78593,
+    45.96842
+   ],
+   "straight_m": 2854,
+   "ref_len_m": 3972,
+   "detour_ratio": 1.39,
+   "point_range": [
+    15,
+    94
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.085,
+   "profil": {
+    "max_grade": 2,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-093",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/703182",
+   "source_file": "c2c-controle/703182",
+   "start_lonlat": [
+    6.79529,
+    45.97388
+   ],
+   "end_lonlat": [
+    6.77211,
+    45.96226
+   ],
+   "straight_m": 2210,
+   "ref_len_m": 3960,
+   "detour_ratio": 1.79,
+   "point_range": [
+    111,
+    184
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.055,
+   "profil": {
+    "max_grade": 2,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-094",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/794990",
+   "source_file": "c2c-controle/794990",
+   "start_lonlat": [
+    6.74352,
+    45.87583
+   ],
+   "end_lonlat": [
+    6.76672,
+    45.86605
+   ],
+   "straight_m": 2102,
+   "ref_len_m": 3944,
+   "detour_ratio": 1.88,
+   "point_range": [
+    31,
+    121
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.065,
+   "profil": {
+    "max_grade": 2,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-095",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/794990",
+   "source_file": "c2c-controle/794990",
+   "start_lonlat": [
+    6.68367,
+    45.87387
+   ],
+   "end_lonlat": [
+    6.65992,
+    45.88133
+   ],
+   "straight_m": 2020,
+   "ref_len_m": 2965,
+   "detour_ratio": 1.47,
+   "point_range": [
+    511,
+    569
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.273,
+   "profil": {
+    "max_grade": 2,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-096",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/794990",
+   "source_file": "c2c-controle/794990",
+   "start_lonlat": [
+    6.73637,
+    45.84535
+   ],
+   "end_lonlat": [
+    6.7249,
+    45.85091
+   ],
+   "straight_m": 1083,
+   "ref_len_m": 2017,
+   "detour_ratio": 1.86,
+   "point_range": [
+    231,
+    278
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.029,
+   "profil": {
+    "max_grade": 2,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-097",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/794990",
+   "source_file": "c2c-controle/794990",
+   "start_lonlat": [
+    6.70206,
+    45.84664
+   ],
+   "end_lonlat": [
+    6.68587,
+    45.84326
+   ],
+   "straight_m": 1311,
+   "ref_len_m": 1887,
+   "detour_ratio": 1.44,
+   "point_range": [
+    377,
+    427
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.865,
+   "profil": {
+    "max_grade": 2,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-098",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/834277",
+   "source_file": "c2c-controle/834277",
+   "start_lonlat": [
+    6.71711,
+    45.95185
+   ],
+   "end_lonlat": [
+    6.71661,
+    45.96151
+   ],
+   "straight_m": 1074,
+   "ref_len_m": 1987,
+   "detour_ratio": 1.85,
+   "point_range": [
+    14,
+    46
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.178,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-099",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/907168",
+   "source_file": "c2c-controle/907168",
+   "start_lonlat": [
+    6.91244,
+    45.914
+   ],
+   "end_lonlat": [
+    6.91775,
+    45.93166
+   ],
+   "straight_m": 2004,
+   "ref_len_m": 4011,
+   "detour_ratio": 2.0,
+   "point_range": [
+    160,
+    324
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.01,
+   "profil": null
+  },
+  {
+   "id": "CTL-100",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1030907",
+   "source_file": "c2c-controle/1030907",
+   "start_lonlat": [
+    6.70348,
+    45.95955
+   ],
+   "end_lonlat": [
+    6.71517,
+    45.95228
+   ],
+   "straight_m": 1213,
+   "ref_len_m": 2085,
+   "detour_ratio": 1.72,
+   "point_range": [
+    87,
+    115
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.519,
+   "profil": {
+    "max_grade": 5,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-101",
+   "classe": "rando",
+   "pair_type": "aller_de_boucle",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1100129",
+   "source_file": "c2c-controle/1100129",
+   "start_lonlat": [
+    6.7715,
+    45.94326
+   ],
+   "end_lonlat": [
+    6.80103,
+    45.95822
+   ],
+   "straight_m": 2826,
+   "ref_len_m": 4747,
+   "detour_ratio": 1.68,
+   "point_range": [
+    0,
+    154
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.787,
+   "profil": {
+    "max_grade": 4,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-102",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1100129",
+   "source_file": "c2c-controle/1100129",
+   "start_lonlat": [
+    6.79862,
+    45.95684
+   ],
+   "end_lonlat": [
+    6.77291,
+    45.94241
+   ],
+   "straight_m": 2556,
+   "ref_len_m": 4059,
+   "detour_ratio": 1.59,
+   "point_range": [
+    162,
+    303
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.794,
+   "profil": {
+    "max_grade": 4,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-103",
+   "classe": "rando",
+   "pair_type": "aller_de_boucle",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1120653",
+   "source_file": "c2c-controle/1120653",
+   "start_lonlat": [
+    6.68237,
+    45.93715
+   ],
+   "end_lonlat": [
+    6.67104,
+    45.95499
+   ],
+   "straight_m": 2166,
+   "ref_len_m": 3575,
+   "detour_ratio": 1.65,
+   "point_range": [
+    0,
+    98
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.272,
+   "profil": {
+    "max_grade": 5,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-104",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1126466",
+   "source_file": "c2c-controle/1126466",
+   "start_lonlat": [
+    6.73305,
+    45.89972
+   ],
+   "end_lonlat": [
+    6.72209,
+    45.91173
+   ],
+   "straight_m": 1581,
+   "ref_len_m": 2978,
+   "detour_ratio": 1.88,
+   "point_range": [
+    61,
+    111
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.1,
+   "profil": {
+    "max_grade": 4,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-105",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1138612",
+   "source_file": "c2c-controle/1138612",
+   "start_lonlat": [
+    6.65268,
+    45.81823
+   ],
+   "end_lonlat": [
+    6.66039,
+    45.80108
+   ],
+   "straight_m": 1996,
+   "ref_len_m": 4029,
+   "detour_ratio": 2.02,
+   "point_range": [
+    0,
+    127
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.419,
+   "profil": {
+    "max_grade": 4,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-106",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1138733",
+   "source_file": "c2c-controle/1138733",
+   "start_lonlat": [
+    6.96055,
+    45.90483
+   ],
+   "end_lonlat": [
+    6.946,
+    45.90804
+   ],
+   "straight_m": 1182,
+   "ref_len_m": 1952,
+   "detour_ratio": 1.65,
+   "point_range": [
+    21,
+    53
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.253,
+   "profil": null
+  },
+  {
+   "id": "CTL-107",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1147049",
+   "source_file": "c2c-controle/1147049",
+   "start_lonlat": [
+    6.87084,
+    45.93878
+   ],
+   "end_lonlat": [
+    6.85904,
+    45.95328
+   ],
+   "straight_m": 1852,
+   "ref_len_m": 4034,
+   "detour_ratio": 2.18,
+   "point_range": [
+    39,
+    168
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.054,
+   "profil": null
+  },
+  {
+   "id": "CTL-108",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1147049",
+   "source_file": "c2c-controle/1147049",
+   "start_lonlat": [
+    6.84323,
+    45.95772
+   ],
+   "end_lonlat": [
+    6.87022,
+    45.94794
+   ],
+   "straight_m": 2356,
+   "ref_len_m": 3947,
+   "detour_ratio": 1.68,
+   "point_range": [
+    320,
+    418
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.392,
+   "profil": null
+  },
+  {
+   "id": "CTL-109",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1147049",
+   "source_file": "c2c-controle/1147049",
+   "start_lonlat": [
+    6.85904,
+    45.95328
+   ],
+   "end_lonlat": [
+    6.8637,
+    45.96771
+   ],
+   "straight_m": 1643,
+   "ref_len_m": 2945,
+   "detour_ratio": 1.79,
+   "point_range": [
+    168,
+    274
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.423,
+   "profil": null
+  },
+  {
+   "id": "CTL-110",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1147049",
+   "source_file": "c2c-controle/1147049",
+   "start_lonlat": [
+    6.86901,
+    45.94075
+   ],
+   "end_lonlat": [
+    6.88056,
+    45.93953
+   ],
+   "straight_m": 905,
+   "ref_len_m": 1932,
+   "detour_ratio": 2.13,
+   "point_range": [
+    456,
+    497
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.01,
+   "profil": null
+  },
+  {
+   "id": "CTL-111",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1147886",
+   "source_file": "c2c-controle/1147886",
+   "start_lonlat": [
+    6.68458,
+    45.96009
+   ],
+   "end_lonlat": [
+    6.68373,
+    45.94186
+   ],
+   "straight_m": 2026,
+   "ref_len_m": 3960,
+   "detour_ratio": 1.95,
+   "point_range": [
+    274,
+    441
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.27,
+   "profil": null
+  },
+  {
+   "id": "CTL-112",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1147886",
+   "source_file": "c2c-controle/1147886",
+   "start_lonlat": [
+    6.68438,
+    45.94114
+   ],
+   "end_lonlat": [
+    6.69469,
+    45.95163
+   ],
+   "straight_m": 1412,
+   "ref_len_m": 3001,
+   "detour_ratio": 2.13,
+   "point_range": [
+    49,
+    153
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.138,
+   "profil": null
+  },
+  {
+   "id": "CTL-113",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1147886",
+   "source_file": "c2c-controle/1147886",
+   "start_lonlat": [
+    6.69469,
+    45.95163
+   ],
+   "end_lonlat": [
+    6.6866,
+    45.95813
+   ],
+   "straight_m": 957,
+   "ref_len_m": 1988,
+   "detour_ratio": 2.08,
+   "point_range": [
+    153,
+    229
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.861,
+   "profil": null
+  },
+  {
+   "id": "CTL-114",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1195115",
+   "source_file": "c2c-controle/1195115",
+   "start_lonlat": [
+    6.87179,
+    45.91494
+   ],
+   "end_lonlat": [
+    6.88914,
+    45.9191
+   ],
+   "straight_m": 1422,
+   "ref_len_m": 2988,
+   "detour_ratio": 2.1,
+   "point_range": [
+    21,
+    109
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.007,
+   "profil": {
+    "max_grade": 2,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-115",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1195235",
+   "source_file": "c2c-controle/1195235",
+   "start_lonlat": [
+    6.74887,
+    45.88665
+   ],
+   "end_lonlat": [
+    6.75004,
+    45.90418
+   ],
+   "straight_m": 1949,
+   "ref_len_m": 3994,
+   "detour_ratio": 2.05,
+   "point_range": [
+    44,
+    131
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.01,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-116",
+   "classe": "alpinisme",
+   "pair_type": "aller_de_boucle",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1231189",
+   "source_file": "c2c-controle/1231189",
+   "start_lonlat": [
+    6.6944,
+    45.78702
+   ],
+   "end_lonlat": [
+    6.68657,
+    45.75266
+   ],
+   "straight_m": 3864,
+   "ref_len_m": 5183,
+   "detour_ratio": 1.34,
+   "point_range": [
+    0,
+    143
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.184,
+   "profil": null
+  },
+  {
+   "id": "CTL-117",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1231189",
+   "source_file": "c2c-controle/1231189",
+   "start_lonlat": [
+    6.6897,
+    45.75367
+   ],
+   "end_lonlat": [
+    6.70205,
+    45.75639
+   ],
+   "straight_m": 1007,
+   "ref_len_m": 2012,
+   "detour_ratio": 2.0,
+   "point_range": [
+    156,
+    235
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.02,
+   "profil": null
+  },
+  {
+   "id": "CTL-118",
+   "classe": "rando",
+   "pair_type": "aller_de_boucle",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1251501",
+   "source_file": "c2c-controle/1251501",
+   "start_lonlat": [
+    6.67301,
+    45.97918
+   ],
+   "end_lonlat": [
+    6.6883,
+    45.98338
+   ],
+   "straight_m": 1273,
+   "ref_len_m": 1724,
+   "detour_ratio": 1.35,
+   "point_range": [
+    0,
+    61
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.216,
+   "profil": {
+    "max_grade": 5,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-119",
+   "classe": "rando",
+   "pair_type": "trace_complete",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1251505",
+   "source_file": "c2c-controle/1251505",
+   "start_lonlat": [
+    6.67169,
+    45.97909
+   ],
+   "end_lonlat": [
+    6.69215,
+    45.98322
+   ],
+   "straight_m": 1649,
+   "ref_len_m": 2668,
+   "detour_ratio": 1.62,
+   "point_range": [
+    0,
+    82
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.422,
+   "profil": {
+    "max_grade": 5,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-120",
+   "classe": "alpinisme",
+   "pair_type": "aller_de_boucle",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1283431",
+   "source_file": "c2c-controle/1283431",
+   "start_lonlat": [
+    6.73579,
+    45.82314
+   ],
+   "end_lonlat": [
+    6.78987,
+    45.81044
+   ],
+   "straight_m": 4429,
+   "ref_len_m": 7738,
+   "detour_ratio": 1.75,
+   "point_range": [
+    0,
+    230
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.68,
+   "profil": null
+  },
+  {
+   "id": "CTL-121",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1283431",
+   "source_file": "c2c-controle/1283431",
+   "start_lonlat": [
+    6.78701,
+    45.8095
+   ],
+   "end_lonlat": [
+    6.75331,
+    45.81377
+   ],
+   "straight_m": 2660,
+   "ref_len_m": 4018,
+   "detour_ratio": 1.51,
+   "point_range": [
+    239,
+    339
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.901,
+   "profil": null
+  },
+  {
+   "id": "CTL-122",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1326297",
+   "source_file": "c2c-controle/1326297",
+   "start_lonlat": [
+    6.92157,
+    45.93843
+   ],
+   "end_lonlat": [
+    6.90755,
+    45.93735
+   ],
+   "straight_m": 1093,
+   "ref_len_m": 2010,
+   "detour_ratio": 1.84,
+   "point_range": [
+    88,
+    138
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.402,
+   "profil": {
+    "max_grade": 4,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-123",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1354319",
+   "source_file": "c2c-controle/1354319",
+   "start_lonlat": [
+    6.68101,
+    45.95983
+   ],
+   "end_lonlat": [
+    6.68036,
+    45.94206
+   ],
+   "straight_m": 1974,
+   "ref_len_m": 4003,
+   "detour_ratio": 2.03,
+   "point_range": [
+    316,
+    449
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.535,
+   "profil": null
+  },
+  {
+   "id": "CTL-124",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1369045",
+   "source_file": "c2c-controle/1369045",
+   "start_lonlat": [
+    6.66029,
+    45.97458
+   ],
+   "end_lonlat": [
+    6.68786,
+    45.98352
+   ],
+   "straight_m": 2354,
+   "ref_len_m": 3978,
+   "detour_ratio": 1.69,
+   "point_range": [
+    74,
+    242
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.975,
+   "profil": {
+    "max_grade": 5,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-125",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1369045",
+   "source_file": "c2c-controle/1369045",
+   "start_lonlat": [
+    6.68526,
+    45.98496
+   ],
+   "end_lonlat": [
+    6.66248,
+    45.97533
+   ],
+   "straight_m": 2062,
+   "ref_len_m": 4037,
+   "detour_ratio": 1.96,
+   "point_range": [
+    351,
+    486
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.621,
+   "profil": {
+    "max_grade": 5,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-126",
+   "classe": "rando",
+   "pair_type": "aller_de_boucle",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1450420",
+   "source_file": "c2c-controle/1450420",
+   "start_lonlat": [
+    6.92285,
+    45.97494
+   ],
+   "end_lonlat": [
+    6.91912,
+    45.94556
+   ],
+   "straight_m": 3275,
+   "ref_len_m": 5566,
+   "detour_ratio": 1.7,
+   "point_range": [
+    0,
+    152
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.029,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-127",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1450420",
+   "source_file": "c2c-controle/1450420",
+   "start_lonlat": [
+    6.91872,
+    45.94767
+   ],
+   "end_lonlat": [
+    6.93012,
+    45.97098
+   ],
+   "straight_m": 2735,
+   "ref_len_m": 4013,
+   "detour_ratio": 1.47,
+   "point_range": [
+    169,
+    287
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-128",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1450998",
+   "source_file": "c2c-controle/1450998",
+   "start_lonlat": [
+    6.91495,
+    45.98713
+   ],
+   "end_lonlat": [
+    6.91847,
+    45.97912
+   ],
+   "straight_m": 930,
+   "ref_len_m": 1997,
+   "detour_ratio": 2.15,
+   "point_range": [
+    132,
+    215
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 2,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-129",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1453310",
+   "source_file": "c2c-controle/1453310",
+   "start_lonlat": [
+    6.88675,
+    45.96052
+   ],
+   "end_lonlat": [
+    6.85719,
+    45.96089
+   ],
+   "straight_m": 2290,
+   "ref_len_m": 4008,
+   "detour_ratio": 1.75,
+   "point_range": [
+    0,
+    115
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.059,
+   "profil": {
+    "max_grade": 4,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-130",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1453310",
+   "source_file": "c2c-controle/1453310",
+   "start_lonlat": [
+    6.85564,
+    45.95812
+   ],
+   "end_lonlat": [
+    6.85197,
+    45.93618
+   ],
+   "straight_m": 2453,
+   "ref_len_m": 4002,
+   "detour_ratio": 1.63,
+   "point_range": [
+    134,
+    276
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.015,
+   "profil": {
+    "max_grade": 4,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-131",
+   "classe": "alpinisme",
+   "pair_type": "aller_de_boucle",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1461017",
+   "source_file": "c2c-controle/1461017",
+   "start_lonlat": [
+    6.71708,
+    45.72246
+   ],
+   "end_lonlat": [
+    6.68766,
+    45.77184
+   ],
+   "straight_m": 5941,
+   "ref_len_m": 10248,
+   "detour_ratio": 1.72,
+   "point_range": [
+    0,
+    457
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.189,
+   "profil": null
+  },
+  {
+   "id": "CTL-132",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1461017",
+   "source_file": "c2c-controle/1461017",
+   "start_lonlat": [
+    6.68696,
+    45.76994
+   ],
+   "end_lonlat": [
+    6.67211,
+    45.7449
+   ],
+   "straight_m": 3011,
+   "ref_len_m": 3996,
+   "detour_ratio": 1.33,
+   "point_range": [
+    469,
+    599
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.199,
+   "profil": null
+  },
+  {
+   "id": "CTL-133",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1461017",
+   "source_file": "c2c-controle/1461017",
+   "start_lonlat": [
+    6.6738,
+    45.73761
+   ],
+   "end_lonlat": [
+    6.68065,
+    45.72039
+   ],
+   "straight_m": 1986,
+   "ref_len_m": 3970,
+   "detour_ratio": 2.0,
+   "point_range": [
+    630,
+    775
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.31,
+   "profil": null
+  },
+  {
+   "id": "CTL-134",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1461017",
+   "source_file": "c2c-controle/1461017",
+   "start_lonlat": [
+    6.68736,
+    45.7245
+   ],
+   "end_lonlat": [
+    6.69501,
+    45.70767
+   ],
+   "straight_m": 1962,
+   "ref_len_m": 4009,
+   "detour_ratio": 2.04,
+   "point_range": [
+    812,
+    962
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.134,
+   "profil": null
+  },
+  {
+   "id": "CTL-135",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1461017",
+   "source_file": "c2c-controle/1461017",
+   "start_lonlat": [
+    6.69501,
+    45.70767
+   ],
+   "end_lonlat": [
+    6.69682,
+    45.69887
+   ],
+   "straight_m": 987,
+   "ref_len_m": 1994,
+   "detour_ratio": 2.02,
+   "point_range": [
+    962,
+    1022
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.485,
+   "profil": null
+  },
+  {
+   "id": "CTL-136",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1463732",
+   "source_file": "c2c-controle/1463732",
+   "start_lonlat": [
+    6.66079,
+    45.9734
+   ],
+   "end_lonlat": [
+    6.68661,
+    45.97415
+   ],
+   "straight_m": 2001,
+   "ref_len_m": 4003,
+   "detour_ratio": 2.0,
+   "point_range": [
+    92,
+    291
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 1.0,
+   "profil": {
+    "max_grade": 5,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-137",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1463732",
+   "source_file": "c2c-controle/1463732",
+   "start_lonlat": [
+    6.68661,
+    45.97415
+   ],
+   "end_lonlat": [
+    6.66666,
+    45.97635
+   ],
+   "straight_m": 1564,
+   "ref_len_m": 3014,
+   "detour_ratio": 1.93,
+   "point_range": [
+    291,
+    383
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.414,
+   "profil": {
+    "max_grade": 5,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-138",
+   "classe": "rando",
+   "pair_type": "aller_de_boucle",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1483169",
+   "source_file": "c2c-controle/1483169",
+   "start_lonlat": [
+    6.75352,
+    45.94371
+   ],
+   "end_lonlat": [
+    6.80728,
+    45.98326
+   ],
+   "straight_m": 6052,
+   "ref_len_m": 8050,
+   "detour_ratio": 1.33,
+   "point_range": [
+    0,
+    259
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.094,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-139",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1483169",
+   "source_file": "c2c-controle/1483169",
+   "start_lonlat": [
+    6.80939,
+    45.98009
+   ],
+   "end_lonlat": [
+    6.78845,
+    45.96127
+   ],
+   "straight_m": 2646,
+   "ref_len_m": 3991,
+   "detour_ratio": 1.51,
+   "point_range": [
+    273,
+    373
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.264,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-140",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1483169",
+   "source_file": "c2c-controle/1483169",
+   "start_lonlat": [
+    6.78845,
+    45.96127
+   ],
+   "end_lonlat": [
+    6.76734,
+    45.94158
+   ],
+   "straight_m": 2731,
+   "ref_len_m": 4029,
+   "detour_ratio": 1.48,
+   "point_range": [
+    373,
+    544
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 3,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-141",
+   "classe": "rando",
+   "pair_type": "trace_complete",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1490410",
+   "source_file": "c2c-controle/1490410",
+   "start_lonlat": [
+    6.72439,
+    45.92808
+   ],
+   "end_lonlat": [
+    6.73871,
+    45.95058
+   ],
+   "straight_m": 2733,
+   "ref_len_m": 4712,
+   "detour_ratio": 1.72,
+   "point_range": [
+    0,
+    163
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.089,
+   "profil": {
+    "max_grade": 2,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-142",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1535135",
+   "source_file": "c2c-controle/1535135",
+   "start_lonlat": [
+    6.64687,
+    45.77321
+   ],
+   "end_lonlat": [
+    6.67939,
+    45.76998
+   ],
+   "straight_m": 2553,
+   "ref_len_m": 4004,
+   "detour_ratio": 1.57,
+   "point_range": [
+    18,
+    108
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.723,
+   "profil": null
+  },
+  {
+   "id": "CTL-143",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1535135",
+   "source_file": "c2c-controle/1535135",
+   "start_lonlat": [
+    6.67923,
+    45.7657
+   ],
+   "end_lonlat": [
+    6.68382,
+    45.75061
+   ],
+   "straight_m": 1713,
+   "ref_len_m": 2990,
+   "detour_ratio": 1.75,
+   "point_range": [
+    116,
+    171
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.894,
+   "profil": null
+  },
+  {
+   "id": "CTL-144",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1561115",
+   "source_file": "c2c-controle/1561115",
+   "start_lonlat": [
+    6.90671,
+    45.89006
+   ],
+   "end_lonlat": [
+    6.93659,
+    45.8892
+   ],
+   "straight_m": 2319,
+   "ref_len_m": 3985,
+   "detour_ratio": 1.72,
+   "point_range": [
+    72,
+    191
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.756,
+   "profil": null
+  },
+  {
+   "id": "CTL-145",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1561115",
+   "source_file": "c2c-controle/1561115",
+   "start_lonlat": [
+    6.94022,
+    45.89864
+   ],
+   "end_lonlat": [
+    6.92759,
+    45.92007
+   ],
+   "straight_m": 2573,
+   "ref_len_m": 3058,
+   "detour_ratio": 1.19,
+   "point_range": [
+    202,
+    276
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.617,
+   "profil": null
+  },
+  {
+   "id": "CTL-146",
+   "classe": "rando",
+   "pair_type": "troncon",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1702484",
+   "source_file": "c2c-controle/1702484",
+   "start_lonlat": [
+    6.88713,
+    45.96022
+   ],
+   "end_lonlat": [
+    6.84855,
+    45.96002
+   ],
+   "straight_m": 2988,
+   "ref_len_m": 5670,
+   "detour_ratio": 1.9,
+   "point_range": [
+    0,
+    162
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.396,
+   "profil": {
+    "max_grade": 4,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-147",
+   "classe": "rando",
+   "pair_type": "troncon",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1702484",
+   "source_file": "c2c-controle/1702484",
+   "start_lonlat": [
+    6.84855,
+    45.96002
+   ],
+   "end_lonlat": [
+    6.84792,
+    45.92866
+   ],
+   "straight_m": 3484,
+   "ref_len_m": 5761,
+   "detour_ratio": 1.65,
+   "point_range": [
+    162,
+    327
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 4,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-148",
+   "classe": "rando",
+   "pair_type": "troncon",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1702484",
+   "source_file": "c2c-controle/1702484",
+   "start_lonlat": [
+    6.84792,
+    45.92866
+   ],
+   "end_lonlat": [
+    6.8395,
+    45.90655
+   ],
+   "straight_m": 2540,
+   "ref_len_m": 5431,
+   "detour_ratio": 2.14,
+   "point_range": [
+    327,
+    500
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 4,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-149",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1776226",
+   "source_file": "c2c-controle/1776226",
+   "start_lonlat": [
+    6.65606,
+    45.95505
+   ],
+   "end_lonlat": [
+    6.68413,
+    45.95526
+   ],
+   "straight_m": 2174,
+   "ref_len_m": 3949,
+   "detour_ratio": 1.82,
+   "point_range": [
+    49,
+    170
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.492,
+   "profil": null
+  },
+  {
+   "id": "CTL-150",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1776226",
+   "source_file": "c2c-controle/1776226",
+   "start_lonlat": [
+    6.6834,
+    45.95821
+   ],
+   "end_lonlat": [
+    6.69389,
+    45.97685
+   ],
+   "straight_m": 2224,
+   "ref_len_m": 3977,
+   "detour_ratio": 1.79,
+   "point_range": [
+    210,
+    381
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.65,
+   "profil": null
+  },
+  {
+   "id": "CTL-151",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1776226",
+   "source_file": "c2c-controle/1776226",
+   "start_lonlat": [
+    6.69389,
+    45.97685
+   ],
+   "end_lonlat": [
+    6.67567,
+    45.96335
+   ],
+   "straight_m": 2058,
+   "ref_len_m": 4012,
+   "detour_ratio": 1.95,
+   "point_range": [
+    381,
+    517
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.708,
+   "profil": null
+  },
+  {
+   "id": "CTL-152",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1776226",
+   "source_file": "c2c-controle/1776226",
+   "start_lonlat": [
+    6.67567,
+    45.96335
+   ],
+   "end_lonlat": [
+    6.65634,
+    45.95375
+   ],
+   "straight_m": 1838,
+   "ref_len_m": 3990,
+   "detour_ratio": 2.17,
+   "point_range": [
+    517,
+    656
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.423,
+   "profil": null
+  },
+  {
+   "id": "CTL-153",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1776321",
+   "source_file": "c2c-controle/1776321",
+   "start_lonlat": [
+    6.74938,
+    45.93411
+   ],
+   "end_lonlat": [
+    6.76763,
+    45.9558
+   ],
+   "straight_m": 2793,
+   "ref_len_m": 4008,
+   "detour_ratio": 1.43,
+   "point_range": [
+    0,
+    136
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.094,
+   "profil": null
+  },
+  {
+   "id": "CTL-154",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1776321",
+   "source_file": "c2c-controle/1776321",
+   "start_lonlat": [
+    6.76763,
+    45.9558
+   ],
+   "end_lonlat": [
+    6.73753,
+    45.96582
+   ],
+   "straight_m": 2583,
+   "ref_len_m": 4029,
+   "detour_ratio": 1.56,
+   "point_range": [
+    136,
+    291
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.291,
+   "profil": null
+  },
+  {
+   "id": "CTL-155",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1776321",
+   "source_file": "c2c-controle/1776321",
+   "start_lonlat": [
+    6.71587,
+    45.96007
+   ],
+   "end_lonlat": [
+    6.73766,
+    45.94991
+   ],
+   "straight_m": 2030,
+   "ref_len_m": 4046,
+   "detour_ratio": 1.99,
+   "point_range": [
+    454,
+    591
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.235,
+   "profil": null
+  },
+  {
+   "id": "CTL-156",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1776321",
+   "source_file": "c2c-controle/1776321",
+   "start_lonlat": [
+    6.73766,
+    45.94991
+   ],
+   "end_lonlat": [
+    6.74903,
+    45.93438
+   ],
+   "straight_m": 1936,
+   "ref_len_m": 4007,
+   "detour_ratio": 2.07,
+   "point_range": [
+    591,
+    702
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.04,
+   "profil": null
+  },
+  {
+   "id": "CTL-157",
+   "classe": "alpinisme",
+   "pair_type": "aller_de_boucle",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1784893",
+   "source_file": "c2c-controle/1784893",
+   "start_lonlat": [
+    6.95475,
+    45.92402
+   ],
+   "end_lonlat": [
+    6.94027,
+    45.92311
+   ],
+   "straight_m": 1127,
+   "ref_len_m": 1821,
+   "detour_ratio": 1.62,
+   "point_range": [
+    0,
+    86
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.505,
+   "profil": null
+  },
+  {
+   "id": "CTL-158",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1828811",
+   "source_file": "c2c-controle/1828811",
+   "start_lonlat": [
+    6.78287,
+    45.9378
+   ],
+   "end_lonlat": [
+    6.78924,
+    45.95467
+   ],
+   "straight_m": 1937,
+   "ref_len_m": 4020,
+   "detour_ratio": 2.08,
+   "point_range": [
+    73,
+    225
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 2,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-159",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1828811",
+   "source_file": "c2c-controle/1828811",
+   "start_lonlat": [
+    6.79071,
+    45.9608
+   ],
+   "end_lonlat": [
+    6.77576,
+    45.9543
+   ],
+   "straight_m": 1365,
+   "ref_len_m": 2976,
+   "detour_ratio": 2.18,
+   "point_range": [
+    397,
+    538
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 2,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-160",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1828811",
+   "source_file": "c2c-controle/1828811",
+   "start_lonlat": [
+    6.77148,
+    45.94307
+   ],
+   "end_lonlat": [
+    6.78287,
+    45.9378
+   ],
+   "straight_m": 1059,
+   "ref_len_m": 2012,
+   "detour_ratio": 1.9,
+   "point_range": [
+    0,
+    73
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 2,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-161",
+   "classe": "rando",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1892832",
+   "source_file": "c2c-controle/1892832",
+   "start_lonlat": [
+    6.72439,
+    45.92804
+   ],
+   "end_lonlat": [
+    6.71221,
+    45.94362
+   ],
+   "straight_m": 1971,
+   "ref_len_m": 4030,
+   "detour_ratio": 2.04,
+   "point_range": [
+    0,
+    124
+   ],
+   "terrain": "sentier",
+   "hors_sentier": 0.0,
+   "profil": {
+    "max_grade": 2,
+    "glacier": false,
+    "climbing": false
+   }
+  },
+  {
+   "id": "CTL-162",
+   "classe": "alpinisme",
+   "pair_type": "troncon",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1893321",
+   "source_file": "c2c-controle/1893321",
+   "start_lonlat": [
+    6.96541,
+    45.91002
+   ],
+   "end_lonlat": [
+    6.99067,
+    45.92493
+   ],
+   "straight_m": 2564,
+   "ref_len_m": 5415,
+   "detour_ratio": 2.11,
+   "point_range": [
+    0,
+    146
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.971,
+   "profil": null
+  },
+  {
+   "id": "CTL-163",
+   "classe": "alpinisme",
+   "pair_type": "troncon",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1893321",
+   "source_file": "c2c-controle/1893321",
+   "start_lonlat": [
+    6.99067,
+    45.92493
+   ],
+   "end_lonlat": [
+    6.96821,
+    45.90159
+   ],
+   "straight_m": 3122,
+   "ref_len_m": 5438,
+   "detour_ratio": 1.74,
+   "point_range": [
+    146,
+    296
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.916,
+   "profil": null
+  },
+  {
+   "id": "CTL-164",
+   "classe": "alpinisme",
+   "pair_type": "aller_de_boucle",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1909234",
+   "source_file": "c2c-controle/1909234",
+   "start_lonlat": [
+    6.88709,
+    45.8992
+   ],
+   "end_lonlat": [
+    6.87,
+    45.88064
+   ],
+   "straight_m": 2451,
+   "ref_len_m": 3740,
+   "detour_ratio": 1.53,
+   "point_range": [
+    0,
+    89
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.519,
+   "profil": null
+  },
+  {
+   "id": "CTL-165",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1924141",
+   "source_file": "c2c-controle/1924141",
+   "start_lonlat": [
+    6.69761,
+    45.99848
+   ],
+   "end_lonlat": [
+    6.69223,
+    45.97527
+   ],
+   "straight_m": 2610,
+   "ref_len_m": 4000,
+   "detour_ratio": 1.53,
+   "point_range": [
+    13,
+    159
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 0.358,
+   "profil": null
+  },
+  {
+   "id": "CTL-166",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1924141",
+   "source_file": "c2c-controle/1924141",
+   "start_lonlat": [
+    6.68844,
+    45.97419
+   ],
+   "end_lonlat": [
+    6.70373,
+    45.98896
+   ],
+   "straight_m": 2022,
+   "ref_len_m": 4039,
+   "detour_ratio": 2.0,
+   "point_range": [
+    171,
+    296
+   ],
+   "terrain": "mixte",
+   "hors_sentier": 0.232,
+   "profil": null
+  },
+  {
+   "id": "CTL-167",
+   "classe": "alpinisme",
+   "pair_type": "morceau",
+   "source": "camptocamp-topo",
+   "licence": "CC-BY-SA-3.0",
+   "publiable": true,
+   "url": "https://www.camptocamp.org/routes/1925760",
+   "source_file": "c2c-controle/1925760",
+   "start_lonlat": [
+    6.9294,
+    45.88375
+   ],
+   "end_lonlat": [
+    6.9174,
+    45.85253
+   ],
+   "straight_m": 3589,
+   "ref_len_m": 4019,
+   "detour_ratio": 1.12,
+   "point_range": [
+    0,
+    85
+   ],
+   "terrain": "hors sentier",
+   "hors_sentier": 1.0,
+   "profil": null
+  }
+ ]
+}

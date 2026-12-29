@@ -1,0 +1,41 @@
+{
+ "meta": {
+  "date": "2026-12-29",
+  "edition": "04dd3de75d79",
+  "traces": 82,
+  "margin": 0.1,
+  "draws": 4000
+ },
+ "strata": {
+  "sentier": {
+   "pairs": 96,
+   "traces": 54,
+   "rate": 0.657,
+   "ci95": [
+    0.489,
+    0.83
+   ],
+   "threshold": 0.389
+  },
+  "mixte": {
+   "pairs": 23,
+   "traces": 31,
+   "rate": 0.565,
+   "ci95": [
+    0.2,
+    0.9
+   ],
+   "threshold": 0.1
+  },
+  "hors sentier": {
+   "pairs": 52,
+   "traces": 35,
+   "rate": 0.375,
+   "ci95": [
+    0.125,
+    0.732
+   ],
+   "threshold": 0.025
+  }
+ }
+}

@@ -1,4 +1,4 @@
-# outils geo du banc : lecture des traces, MNT echantillonne, D+, Tobler
+# outils geo du banc : lecture des traces, MNT echantillonne, D+
 # tout en L93 (m) ; les traces de reference vivent hors depot (ALPINEROUTE_REFSET_DIR)
 
 import json
@@ -101,7 +101,7 @@ class Mnt:
         return out
 
 
-# ---- altitudes et temps ----
+# ---- altitudes ----
 
 def dplus_hyst(z, thr=5.0):
     z = np.asarray(z, float)
@@ -118,20 +118,6 @@ def dplus_hyst(z, thr=5.0):
     return tot
 
 
-def tobler_time(xy, z, seg=50.0):
-    """temps de marche (s), Tobler par troncons de ~seg m, pente entre extremites"""
-    d = cum(xy)
-    t, i0 = 0.0, 0
-    for i in range(1, len(xy)):
-        if d[i] - d[i0] >= seg or i == len(xy) - 1:
-            dist = d[i] - d[i0]
-            if dist > 0 and np.isfinite(z[i]) and np.isfinite(z[i0]):
-                v = 6.0 * math.exp(-3.5 * abs((z[i] - z[i0]) / dist + 0.05)) / 3.6
-                t += dist / max(v, 0.05)
-            i0 = i
-    return t
-
-
 # ---- traces de reference ----
 
 def read_gpx(path):
@@ -145,11 +131,11 @@ def read_gpx(path):
     return np.array(pts, float).reshape(-1, 3)
 
 
-def reference_xy(couple, refset_dir=None):
-    """trace de reference du couple en L93, coupee a point_range, sans doublons"""
+def lonlat(couple, refset_dir=None):
+    """tous les points (lon, lat) de la trace d'un couple"""
     root = refset_dir or REFSET_DIR
     src = couple["source_file"]
-    if src.startswith("c2c-route/"):
+    if not src.endswith(".gpx"):
         # itineraire de topo camptocamp : geom_detail en EPSG:3857
         with open(os.path.join(root, src + ".json"), encoding="utf-8") as f:
             j = json.load(f)
@@ -158,9 +144,13 @@ def reference_xy(couple, refset_dir=None):
         c = np.array([p[:2] for line in lines for p in line], float)
         lon = c[:, 0] * 180 / 20037508.34
         lat = np.degrees(2 * np.arctan(np.exp(c[:, 1] / 20037508.34 * math.pi)) - math.pi / 2)
-        a = np.c_[lon, lat]
-    else:
-        a = read_gpx(os.path.join(root, src))[:, :2]
+        return np.c_[lon, lat]
+    return read_gpx(os.path.join(root, src))[:, :2]
+
+
+def reference_xy(couple, refset_dir=None):
+    """trace de reference du couple en L93, coupee a point_range, sans doublons"""
+    a = lonlat(couple, refset_dir)
     i0, i1 = couple["point_range"]
     xy = to93(a[i0:i1 + 1, 0], a[i0:i1 + 1, 1])
     return xy[dedup(xy)]

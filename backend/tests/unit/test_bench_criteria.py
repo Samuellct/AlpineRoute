@@ -1,10 +1,10 @@
-# critere d'ouverture : wilson, pire cas > 35 deg, echecs dangereux (falaise, masque du profil)
+# critere d'ouverture : seuil humain, validite, echecs dangereux (falaise, pente au-dela du profil)
 
 import numpy as np
 import pytest
 from rasterio.transform import from_origin
 
-from bench import criteria, geo
+from bench import criteria, geo, human, metrics
 
 X0, Y0 = 1000000.0, 6545000.0
 
@@ -71,19 +71,61 @@ def test_worst_case_flat_reference():
     assert criteria.worst_case(ref + [0, 200], ref, flat) == dict(raide_m=0, ecart_raide_m=None, pire_cas_ok=True)
 
 
-def _row(cl, passe, dangereux=False, gap=1.0):
-    return {"id": "x", "classe": cl, "passe": passe, "dangereux": dangereux, "opt_gap": gap,
-            "ecart_raide_m": 20, "pire_cas_ok": True, "invariants": [{"id": "I1", "ok": True}]}
+# ---- ouverture d'un type de terrain ----
+
+HUMAN = {"hors sentier": {"rate": 0.5, "ci95": [0.4, 0.6], "threshold": 0.3}}
 
 
-def test_class_opens_only_when_everything_green():
-    rows = [_row("alpinisme", True) for _ in range(30)] + [_row("rando", True) for _ in range(19)] + [_row("rando", False)]
-    s = criteria.class_summary(rows)
-    assert s["alpinisme"]["ouvrable"] and s["alpinisme"]["wilson"] > 0.88
-    assert not s["rando"]["ouvrable"] and "20 couples < 30" in s["rando"]["raisons"][0]
+def _measured(route, ref, mnt, cid):
+    """Un couple evalue comme dans le banc, itineraire hors sentier."""
+    lonlat = geo.to84(ref[[0, -1]])
+    c = {"id": cid, "start_lonlat": list(lonlat[0]), "end_lonlat": list(lonlat[1])}
+    z = mnt.z(route)
+    props = {"distance_km": geo.length(route) / 1000, "dplus_m": geo.dplus_hyst(mnt.z(geo.densify(route, 5.0)))}
+    row = metrics.evaluate(route, z, props, c, ref, mnt, profile={"max_grade": 6, "glacier": True})
+    return {"id": cid, "terrain": "hors sentier", "hors_profil": False, **row}
 
 
-def test_one_dangerous_failure_keeps_class_closed():
-    rows = [_row("alpinisme", True) for _ in range(39)] + [_row("alpinisme", False, dangereux=True)]
-    s = criteria.class_summary(rows)["alpinisme"]
-    assert s["dangereux"] == 1 and not s["ouvrable"]
+def test_human_track_opens_and_a_route_through_the_cliff_closes(cliff):
+    ref = _line((100, 500), (480, 500), (480, 900))
+    rows = [_measured(ref, ref, cliff, f"C{i}") for i in range(30)]
+    s = criteria.strata_summary(rows, HUMAN)["hors sentier"]
+    assert s["ouvrable"], s["raisons"]
+    bad = _measured(_line((100, 500), (900, 500), (480, 900)), ref, cliff, "C30")
+    s = criteria.strata_summary(rows + [bad], HUMAN)["hors sentier"]
+    assert not s["ouvrable"] and s["dangereux"] == ["C30"]
+
+
+def test_same_steep_ground_as_the_human_is_not_held_against_the_route(cliff):
+    ref = _line((100, 500), (900, 500))
+    row = _measured(ref, ref, cliff, "C1")
+    assert row["dangereux"] and not criteria.worse_than_human(row)
+
+
+def test_passes_outside_the_profile_are_counted_apart():
+    rows = [{"id": str(i), "terrain": "hors sentier", "passe": True, "hors_profil": i < 10} for i in range(30)]
+    s = criteria.strata_summary(rows, HUMAN)["hors sentier"]
+    assert (s["passes"], s["passes_hors_profil"]) == (20, 10)
+
+
+# ---- taux entre humains ----
+
+def test_human_rate_from_first_to_last_common_point():
+    a = _line((0, 500), (3000, 500), step=20.0)
+    near, far = a + [0, 30], _line((0, 500), (1500, 1200), (3000, 500), step=20.0)
+    got = human.measure([("a", a), ("near", near), ("far", far)], share=lambda xy: 0.5)
+    assert got["hors sentier"][("a", "near")] == 1 and got["hors sentier"][("a", "far")] == 0
+    assert got["sentier"] == {}
+
+
+def test_two_copies_of_one_recording_are_not_two_humans():
+    a = _line((0, 500), (3000, 500), step=20.0)
+    assert not any(human.measure([("a", a), ("b", a + [0, 1])], share=lambda xy: 0.5).values())
+
+
+def test_interval_draws_tracks_not_pairs():
+    # une trace dans dix paires : l'intervalle ne se resserre pas comme avec dix mesures independantes
+    star = human.interval({("x", str(i)): float(i % 2) for i in range(10)})
+    apart = human.interval({(f"a{i}", f"b{i}"): float(i % 2) for i in range(10)})
+    assert star["rate"] == apart["rate"] == 0.5
+    assert star["ci95"][1] - star["ci95"][0] > 0.4

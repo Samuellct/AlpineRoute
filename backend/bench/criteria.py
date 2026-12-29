@@ -1,5 +1,5 @@
-# critere d'ouverture d'une classe : moyenne (wilson) + pire cas + echecs dangereux a part
-# une classe s'ouvre au hors-sentier calcule seulement si tout est vert, jamais a la main
+# critere d'ouverture d'un type de terrain : validite, danger, ressemblance rapportee au taux entre humains
+# un type s'ouvre seulement si tout est vert, jamais a la main
 
 import math
 
@@ -9,14 +9,19 @@ from scipy.spatial import cKDTree
 # geo (gpxpy, rasterio) importe dans les fonctions : le juge de la CI n'a que scipy
 
 MIN_COUPLES = 30          # 30 a 40 couples par classe (choix de l'auteur)
-WILSON_MIN = 0.70
 STEEP_DEG = 35.0          # pire cas : troncons de reference plus raides que ca
 STEEP_MAX_DEV_M = 78.0    # P90 de l'ecart entre deux humains hors reseau
 CLIFF_DEG = 60.0
 CLIFF_RUN_M = 5.0
 MASK_RUN_M = 20.0
-OPT_GAP_RANGE = (0.85, 1.15)
-OPT_GAP_MAX = 1.5
+WIDE_CI = 0.5             # intervalle humain plus large : le seuil ne filtre presque rien
+# type de terrain d'un couple : part de la trace humaine a plus de 30 m d'un sentier OSM
+STRATA = ("sentier", "mixte", "hors sentier")
+MARGIN = 0.10             # marge sous la borne basse du taux entre humains (choix de l'auteur)
+
+
+def stratum(off_share):
+    return STRATA[0] if off_share < 0.1 else STRATA[1] if off_share < 0.3 else STRATA[2]
 
 
 def wilson_lower(k, n, z=1.96):
@@ -44,17 +49,19 @@ def _runs(flag, d):
     return out
 
 
-def danger(route, mnt, smax=45.0):
-    """echec dangereux : > 20 m au-dela de la pente max du profil, ou contact d'une falaise
-    (>= 60 deg sur >= 5 m), pente a l'echelle 6 m comme I5"""
+def danger(route, mnt, smax=45.0, off=None, run=MASK_RUN_M):
+    """echec dangereux : > 20 m (run) au-dela de la pente du profil, ou contact d'une falaise
+    (>= 60 deg sur >= 5 m), pente a l'echelle 6 m comme I5.
+    off(xy, abscisses) -> points hors sentier, les seuls comptes ; None = tout le trace"""
     from bench import geo
     from bench.metrics import slope_deg
     dens = geo.densify(route, 1.0) if len(route) > 1 else route
     d = geo.cum(dens)
     sl = slope_deg(dens, mnt)
-    masque = max(_runs(sl > smax, d) or [0.0])
-    falaise = max(_runs(sl >= CLIFF_DEG, d) or [0.0])
-    return dict(dangereux=bool(masque > MASK_RUN_M or falaise >= CLIFF_RUN_M),
+    on = np.ones(len(d), bool) if off is None else off(dens, d)
+    masque = max(_runs((sl > smax) & on, d) or [0.0])
+    falaise = max(_runs((sl >= CLIFF_DEG) & on, d) or [0.0])
+    return dict(dangereux=bool(masque > run or falaise >= CLIFF_RUN_M),
                 masque_m=round(masque), falaise_m=round(falaise))
 
 
@@ -72,35 +79,48 @@ def worst_case(route, ref, mnt):
     return dict(raide_m=int(steep.sum() * 5), ecart_raide_m=round(worst), pire_cas_ok=worst <= STEEP_MAX_DEV_M)
 
 
-def class_summary(rows):
-    """par classe : effectif, passes, borne de Wilson, pire cas, echecs dangereux, ouvrable ?"""
+def worse_than_human(row):
+    """Danger que la trace humaine du meme couple n'a pas pris."""
+    return bool(row.get("dangereux")
+                and (row.get("masque_m", 0) > row.get("masque_ref_m", 0) + MASK_RUN_M
+                     or row.get("falaise_m", 0) >= row.get("falaise_ref_m", 0) + CLIFF_RUN_M))
+
+
+def failures(row):
+    """Controles de validite en echec."""
+    return [i["id"] for i in row.get("invariants", []) if i["ok"] is False]
+
+
+def strata_summary(rows, human):
+    """par type de terrain : effectif, reussites, borne de Wilson, seuil humain, dangers, ouvrable ?
+    human : le bloc strata de results/human.json"""
     out = {}
-    for cl in sorted({r["classe"] for r in rows}):
-        rs = [r for r in rows if r["classe"] == cl and "erreur" not in r]
-        n_tot = sum(1 for r in rows if r["classe"] == cl)
-        k = sum(1 for r in rs if r.get("passe"))
-        lb = wilson_lower(k, n_tot)
-        dang = sum(1 for r in rs if r.get("dangereux"))
-        pires = [r["ecart_raide_m"] for r in rs if r.get("ecart_raide_m") is not None]
-        pire_ko = sum(1 for r in rs if r.get("pire_cas_ok") is False)
-        inv_ko = sum(1 for r in rs if any(i["ok"] is False for i in r.get("invariants", [])))
+    for name in STRATA:
+        rs = [r for r in rows if r.get("terrain") == name]
+        if not rs:
+            continue
+        inside = [r for r in rs if not r.get("hors_profil")]
+        k = sum(1 for r in inside if r.get("passe"))
+        low = wilson_lower(k, len(rs))
+        h = human.get(name) or {}
+        dang = [r["id"] for r in rs if worse_than_human(r)]
+        broken = [r["id"] for r in rs if failures(r)]
         gaps = [r["opt_gap"] for r in rs if r.get("opt_gap") is not None]
-        gap_med = float(np.median(gaps)) if gaps else None
-        raisons = []
-        if n_tot < MIN_COUPLES:
-            raisons.append(f"{n_tot} couples < {MIN_COUPLES}")
-        if lb < WILSON_MIN:
-            raisons.append(f"Wilson {lb:.2f} < {WILSON_MIN}")
+        why = []
+        if len(rs) < MIN_COUPLES:
+            why.append(f"{len(rs)} couples < {MIN_COUPLES}")
+        if h.get("threshold") is None:
+            why.append("taux entre humains inconnu")
+        elif low < h["threshold"]:
+            why.append(f"borne basse {low:.2f} < {h['threshold']:.2f}")
         if dang:
-            raisons.append(f"{dang} echec(s) dangereux")
-        if pire_ko:
-            raisons.append(f"pire cas > {STEEP_MAX_DEV_M:.0f} m sur {pire_ko} couple(s)")
-        if inv_ko:
-            raisons.append(f"invariants en echec sur {inv_ko} couple(s)")
-        if gap_med is None or not (OPT_GAP_RANGE[0] <= gap_med <= OPT_GAP_RANGE[1]) or max(gaps) > OPT_GAP_MAX:
-            raisons.append("opt_gap hors bornes")
-        out[cl] = dict(n=n_tot, passes=k, wilson=round(lb, 3), dangereux=dang,
-                       pire_cas_max_m=max(pires) if pires else None, pire_cas_ko=pire_ko,
-                       opt_gap_median=None if gap_med is None else round(gap_med, 2),
-                       ouvrable=not raisons, raisons=raisons)
+            why.append(f"{len(dang)} echec(s) dangereux")
+        if broken:
+            why.append(f"validite en echec sur {len(broken)} couple(s)")
+        out[name] = dict(n=len(rs), passes=k, passes_hors_profil=sum(1 for r in rs if r.get("hors_profil") and r.get("passe")),
+                         wilson=round(low, 3), human=h.get("rate"), human_ci95=h.get("ci95"), threshold=h.get("threshold"),
+                         weak_threshold=bool(h.get("ci95")) and h["ci95"][1] - h["ci95"][0] > WIDE_CI,
+                         dangereux=dang, invalides=broken,
+                         opt_gap_median=round(float(np.median(gaps)), 2) if gaps else None,
+                         ouvrable=not why, raisons=why)
     return out

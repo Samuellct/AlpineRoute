@@ -4,6 +4,7 @@ import pytest
 import numpy as np
 from unittest.mock import patch, MagicMock
 from rasterio.transform import from_origin
+from alpineroute.routing import hybrid
 from alpineroute.routing.network import (
     haversine_km, is_detour_excessive, elevations_at_vertices,
 )
@@ -528,3 +529,36 @@ class TestFindNetworkEntry:
         mock_locate.return_value = None
         result = find_network_entry((45.92, 6.87), (45.93, 6.89))
         assert result is None
+
+
+# ---- origine de chaque point, lue par le banc ----
+
+class TestOrigins:
+    VR = {"coords": [(45.90 + i / 1000, 6.90) for i in range(5)], "distance_km": 0.4, "duration_s": 400,
+          "edges": [{"from_idx": 0, "to_idx": 2, "sac_scale": 0, "way_id": 1, "length_km": 0.2},
+                    {"from_idx": 2, "to_idx": 3, "sac_scale": 5, "way_id": 2, "length_km": 0.1},
+                    {"from_idx": 3, "to_idx": 4, "sac_scale": 0, "way_id": 9, "length_km": 0.1}]}
+    LEG = {"coords": [(45.899, 6.90), (45.90, 6.90)], "distance_km": 0.1, "duration_s": 100, "off_m": 100,
+           "origins": ["offtrail", "offtrail"]}
+
+    def test_from_edges(self, monkeypatch):
+        monkeypatch.setattr(hybrid, "via_ferrata_way_ids", lambda: {9})
+        assert hybrid.edge_origins(self.VR) == ["osm", "osm", "osm", "osm_t5", "via_ferrata"]
+
+    def test_follow_access_legs_into_the_feature(self, monkeypatch):
+        monkeypatch.setattr(hybrid, "via_ferrata_way_ids", lambda: set())
+        f = hybrid.valhalla_to_geojson_feature(hybrid.with_access(self.VR, head=self.LEG))
+        o = f["properties"]["origins"]
+        assert len(o) == len(f["geometry"]["coordinates"])
+        assert o == ["offtrail"] * 2 + ["osm"] * 3 + ["osm_t5", "osm"]
+
+    def test_bridge_is_off_trail(self, monkeypatch):
+        monkeypatch.setattr(hybrid, "via_ferrata_way_ids", lambda: set())
+        vr = {**self.VR, "maneuvers": [{"begin_shape_index": 1, "end_shape_index": 3}]}
+        br = {"coords_wgs84": [(45.901, 6.90), (45.902, 6.901), (45.9025, 6.901), (45.903, 6.90)]}
+        out = hybrid.apply_bridges(vr, [{"maneuver_index": 0}], [br])
+        assert out["origins"] == ["osm"] + ["offtrail"] * 4 + ["osm"]
+
+    def test_thinning_never_hides_off_trail(self):
+        o = ["osm", "offtrail", "osm", "osm", "osm_t4"]
+        assert hybrid.thin_origins(o, [0, 2, 4]) == ["osm", "offtrail", "osm_t4"]

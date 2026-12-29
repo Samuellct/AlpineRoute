@@ -11,7 +11,7 @@ from alpineroute.utils import (
     wgs84_to_l93, l93_to_wgs84, wgs84_to_pixel, ValhallaError, PointOutOfBoundsError, RouteNotFoundError,
 )
 from alpineroute.routing.network import haversine_km
-from alpineroute.routing.profile import sac_scale_segments
+from alpineroute.routing.profile import sac_scale_segments, via_ferrata_way_ids
 
 log = logging.getLogger(__name__)
 
@@ -51,12 +51,14 @@ def valhalla_to_geojson_feature(valhalla_result, route_index=0):
 
     # sous-echantillonnage si trop de points
     n = len(full)
+    origins = edge_origins(valhalla_result)
     if n > MAX_ROUTE_POINTS_API:
         step = max(1, n // MAX_ROUTE_POINTS_API)
         indices = list(range(0, n, step))
         if indices[-1] != n - 1:
             indices.append(n - 1)
         full = [full[i] for i in indices]
+        origins = thin_origins(origins, indices)
     coordinates = full
 
     feature = {
@@ -76,6 +78,7 @@ def valhalla_to_geojson_feature(valhalla_result, route_index=0):
             "elevation_source": valhalla_result.get("elevation_source"),
             "sac_scale_segments": sac_scale_segments(
                 valhalla_result.get("edges"), valhalla_result["coords"]),
+            "origins": origins,
         },
     }
     if "access_m" in valhalla_result:
@@ -84,13 +87,44 @@ def valhalla_to_geojson_feature(valhalla_result, route_index=0):
     return feature
 
 
+# --- origine de chaque point : osm (osm_t4 si cote), gpx, via_ferrata, offtrail ---
+# etiquette du segment qui arrive au point ; sert au banc, retiree avant la reponse (pipeline)
+
+def edge_origins(vr):
+    """Origine par point d'une route reseau, lue sur ses troncons."""
+    if len(vr.get("origins") or []) == len(vr["coords"]):
+        return list(vr["origins"])
+    out = ["osm"] * len(vr["coords"])
+    try:
+        iron = via_ferrata_way_ids()
+    except Exception:
+        iron = set()        # liste absente : deja signale par le controle du profil
+    for e in vr.get("edges") or []:
+        grade = e.get("sac_scale")
+        kind = "via_ferrata" if e.get("way_id") in iron else f"osm_t{grade}" if grade else "osm"
+        for i in range(e["from_idx"] + 1, min(e["to_idx"], len(out) - 1) + 1):
+            out[i] = kind
+    return out
+
+
+def thin_origins(origins, indices):
+    """Suit un sous-echantillonnage ; un segment en partie hors sentier compte hors sentier."""
+    out, before = [], -1
+    for i in indices:
+        seen = origins[before + 1:i + 1]
+        out.append("offtrail" if "offtrail" in seen else seen[-1])
+        before = i
+    return out
+
+
 def with_access(vr, head=None, tail=None):
     """Route reseau (ou None) + raccords a pied, au format d'une route Valhalla.
     head, tail : {coords, elevations, distance_km, duration_s, glacier_km, passages, off_m}."""
     legs = [x for x in (head, vr, tail) if x is not None]
     out = {"coords": [], "elevations": [], "distance_km": 0.0, "duration_s": 0.0, "edges": [], "maneuvers": [],
-           "passages": [], "snap_start_m": 0.0, "snap_end_m": 0.0, "elevation_source": "valhalla+dem"}
+           "passages": [], "snap_start_m": 0.0, "snap_end_m": 0.0, "elevation_source": "valhalla+dem", "origins": []}
     for x in legs:
+        out["origins"] += edge_origins(x)
         at, km = len(out["coords"]), out["distance_km"]
         out["edges"] += [{**e, "from_idx": e["from_idx"] + at, "to_idx": e["to_idx"] + at} for e in x.get("edges") or []]
         out["maneuvers"] += [{**m, "begin_shape_index": m["begin_shape_index"] + at,
@@ -125,6 +159,8 @@ def assemble_route(valhalla_coords, raster_feature, transition_point_wgs84,
     v_elev = (valhalla_stats or {}).get("elevations")
     v_coords = _valhalla_xyz({"coords": valhalla_coords, "elevations": v_elev})
     r_coords = raster_feature["geometry"]["coordinates"]
+    v_origins = edge_origins({**(valhalla_stats or {}), "coords": valhalla_coords})
+    r_origins = raster_feature["properties"].get("origins") or ["offtrail"] * len(r_coords)
 
     if order == "raster_first":
         # check gap raster -> valhalla
@@ -136,6 +172,7 @@ def assemble_route(valhalla_coords, raster_feature, transition_point_wgs84,
             if gap_m > 50:
                 log.warning("raccord raster-Valhalla: %.0fm (> 50m)", gap_m)
         merged_coords = r_coords + v_coords
+        origins = r_origins + v_origins
     else:
         # check distance de raccord valhalla -> raster
         if v_coords and r_coords:
@@ -146,6 +183,7 @@ def assemble_route(valhalla_coords, raster_feature, transition_point_wgs84,
             if gap_m > 50:
                 log.warning("raccord Valhalla-raster: %.0fm (> 50m)", gap_m)
         merged_coords = v_coords + r_coords
+        origins = v_origins + r_origins
 
     # merge properties
     v_up, v_down = _dplus_dminus(v_coords)
@@ -178,6 +216,7 @@ def assemble_route(valhalla_coords, raster_feature, transition_point_wgs84,
             "strategy": "hybrid",
             "elevation_source": "valhalla+dem" if v_elev else "dem",
             "sac_scale_segments": v_segs,
+            "origins": origins,
             "transition_point": [
                 round(transition_point_wgs84[1], 6),
                 round(transition_point_wgs84[0], 6),
@@ -468,6 +507,7 @@ def apply_bridges(valhalla_result, detours, bridge_results):
         return None
 
     replacements.sort(key=lambda x: x[0], reverse=True)
+    origins = edge_origins(valhalla_result)
     # troncons reseau gardes hors des ponts, indices decales (ceux sous un pont sont perdus)
     edges = [dict(e) for e in (valhalla_result.get("edges") or [])]
 
@@ -484,6 +524,7 @@ def apply_bridges(valhalla_result, detours, bridge_results):
         edges = kept
         bridge_coords = br["coords_wgs84"]
         coords[bi:ei + 1] = bridge_coords
+        origins[bi:ei + 1] = ["offtrail"] * len(bridge_coords)
         elevations[bi:ei + 1] = br.get("elevations") or [None] * len(bridge_coords)
 
     n_bridges = len(replacements)
@@ -495,6 +536,7 @@ def apply_bridges(valhalla_result, detours, bridge_results):
         "distance_km": valhalla_result.get("distance_km", 0),
         "duration_s": valhalla_result.get("duration_s", 0),
         "n_bridges": n_bridges,
+        "origins": origins,
         "edges": edges if valhalla_result.get("edges") is not None else None,
         "elevations": elevations,
         "elevation_source": "valhalla+dem" if any(z is not None for z in elevations) else None,
@@ -508,6 +550,7 @@ def assemble_gpx_route(approach_vr, gpx_result, egress_vr, route_index=0):
     approach_vr, egress_vr: dict Valhalla (ou None)
     gpx_result: dict de route_via_gpx()"""
     merged_coords = []
+    origins = []
     transition_points = []
 
     # troncon approche
@@ -524,6 +567,7 @@ def assemble_gpx_route(approach_vr, gpx_result, egress_vr, route_index=0):
         net_up += up
         net_down += down
         merged_coords.extend(v_coords)
+        origins += edge_origins(approach_vr)
         approach_dist_km = approach_vr.get("distance_km", 0)
         approach_time_s = approach_vr.get("duration_s", 0)
 
@@ -542,6 +586,7 @@ def assemble_gpx_route(approach_vr, gpx_result, egress_vr, route_index=0):
         for lat, lon, alt in gpx_result["gpx_coords"]
     ]
     merged_coords.extend(gpx_coords)
+    origins += gpx_result.get("origins") or ["gpx"] * len(gpx_coords)
     passages += [shift_passage(p, approach_dist_km) for p in gpx_result.get("passages") or []]
     segs += [{"from_km": round(approach_dist_km + p["from_km"], 3), "to_km": round(approach_dist_km + p["to_km"], 3),
               "sac_scale": 0, "ungraded": True} for p in gpx_result.get("parts") or [] if not p["grade"]]
@@ -568,6 +613,7 @@ def assemble_gpx_route(approach_vr, gpx_result, egress_vr, route_index=0):
             transition_points.append([round(last_g[1], 6), round(last_g[0], 6)])
 
         merged_coords.extend(e_coords)
+        origins += edge_origins(egress_vr)
         egress_dist_km = egress_vr.get("distance_km", 0)
         egress_time_s = egress_vr.get("duration_s", 0)
 
@@ -593,6 +639,7 @@ def assemble_gpx_route(approach_vr, gpx_result, egress_vr, route_index=0):
             "n_points": len(merged_coords),
             "strategy": "gpx_hybrid",
             "sac_scale_segments": segs,
+            "origins": origins,
             "gpx_sources": gpx_result["gpx_sources"],
             "transition_points": transition_points,
             "steep_passages": passages,

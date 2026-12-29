@@ -1,6 +1,7 @@
 # alimente le jeu de reference : traces hors depot + lignes du manifeste refset/couples.json
 #   python -m bench.refset_tools c2c [--per-class 12]   # itineraires de topo camptocamp, CC BY-SA seulement
 #   python -m bench.refset_tools coros                  # FIT de l'auteur -> GPX, calibration seulement
+#   python -m bench.refset_tools control [--fetch]      # jeu de controle -> refset/control.json
 # le manifeste ne garde que depart / arrivee / licence ; les geometries restent dans REFSET_DIR
 
 import argparse
@@ -9,9 +10,12 @@ import glob
 import json
 import math
 import os
+import re
 import time
+from collections import Counter
 
 import numpy as np
+from scipy.spatial import cKDTree
 
 from bench import geo
 
@@ -27,6 +31,9 @@ MIN_STRAIGHT_M = 800.0
 LEG_MAX_M = 12000.0
 LEG_TARGET_M = 8000.0
 CORE_DETOUR = 2.2
+CONTROL = os.path.join(HERE, "refset", "control.json")
+CONTROL_DIR = "c2c-controle"
+SAME_ROUTE = 0.85           # part d'une trace deja connue, a 60 m pres : doublon
 
 
 def _merc(lon, lat):
@@ -109,8 +116,7 @@ def legs(lonlat):
 
 def _c2c_get(path, params=None):
     import httpx
-    from alpineroute.http_client import HEADERS
-    r = httpx.get(f"{C2C_API}/{path}", params=params, headers=HEADERS, timeout=60)
+    r = httpx.get(f"{C2C_API}/{path}", params=params, headers={"User-Agent": "python-httpx"}, timeout=60)
     r.raise_for_status()
     return r.json()
 
@@ -129,6 +135,21 @@ def _in_france(lon, lat):
     return bool(discover_tiles({"xmin": x - 5, "ymin": y - 5, "xmax": x + 5, "ymax": y + 5}))
 
 
+def _c2c_list(act, west, south, east, north):
+    """Ids des topos avec trace dans l'emprise WGS84."""
+    x0, y0 = _merc(west, south)
+    x1, y1 = _merc(east, north)
+    out, off = [], 0
+    while True:
+        docs = _c2c_get("routes", {"bbox": f"{x0:.0f},{y0:.0f},{x1:.0f},{y1:.0f}", "act": act,
+                                   "limit": 100, "offset": off, "pl": "fr"}).get("documents", [])
+        out += [o["document_id"] for o in docs if o["geometry"].get("has_geom_detail")]
+        time.sleep(1.5)
+        if len(docs) < 100:
+            return out
+        off += 100
+
+
 def cmd_c2c(per_class, refset_dir):
     couples = _load()
     known = {c["url"] for c in couples}
@@ -136,19 +157,8 @@ def cmd_c2c(per_class, refset_dir):
     os.makedirs(out_dir, exist_ok=True)
     cands = []
     for zone, (w, s, e, n) in ZONES.items():
-        x0, y0 = _merc(w, s)
-        x1, y1 = _merc(e, n)
         for act in C2C_ACTS:
-            off = 0
-            while True:
-                d = _c2c_get("routes", {"bbox": f"{x0:.0f},{y0:.0f},{x1:.0f},{y1:.0f}", "act": act,
-                                        "limit": 100, "offset": off, "pl": "fr"})
-                docs = d.get("documents", [])
-                cands += [(zone, act, o["document_id"]) for o in docs if o["geometry"].get("has_geom_detail")]
-                if len(docs) < 100:
-                    break
-                off += 100
-                time.sleep(1.5)
+            cands += [(zone, act, did) for did in _c2c_list(act, w, s, e, n)]
     # ordre stable : par id, une seule fois chaque itineraire
     seen, ordered = set(), []
     for zone, act, did in sorted(cands, key=lambda c: c[2]):
@@ -197,6 +207,135 @@ def cmd_c2c(per_class, refset_dir):
         print(c["id"], zone, cl, did, title[:40], c["ref_len_m"], "m")
     _save(couples)
     print(f"{added} couples camptocamp ajoutes, {len(couples)} au total")
+
+
+# ---- jeu de controle : jamais utilise pour regler, calcule une seule fois par version ----
+
+def fetch_control(refset_dir):
+    """Telecharge les topos de l'edition qui ne sont pas deja la."""
+    from alpineroute.dem.edition import component
+    b = component("mnt")["bbox_l93"]
+    b = b if isinstance(b, dict) else dict(zip(("xmin", "ymin", "xmax", "ymax"), b))
+    (w, s), (e, n) = geo.to84(np.array([[b["xmin"], b["ymin"]], [b["xmax"], b["ymax"]]], float))
+    out_dir = os.path.join(refset_dir, CONTROL_DIR)
+    os.makedirs(out_dir, exist_ok=True)
+    known = {c["url"].rsplit("/", 1)[-1] for c in _load() if c.get("url")}
+    ids = sorted({i for act in C2C_ACTS for i in _c2c_list(act, w, s, e, n)})
+    todo = [i for i in ids if str(i) not in known and not os.path.exists(os.path.join(out_dir, f"{i}.json"))]
+    print(f"{len(ids)} topos avec trace, {len(todo)} a telecharger", flush=True)
+    for did in todo:
+        time.sleep(3)  # courtoisie
+        j = _c2c_get(f"routes/{did}")
+        with open(os.path.join(out_dir, f"{did}.json"), "w", encoding="utf-8") as f:
+            json.dump(j, f, ensure_ascii=False)
+
+
+def _covered(a, trees):
+    """a est-elle deja presque entierement dans une autre trace ? Un morceau de trace connue compte aussi."""
+    return any(float((t.query(a)[0] <= 60).mean()) > SAME_ROUTE for t in trees)
+
+
+def _control_profile(doc, classe):
+    """Profil juge : la cotation de randonnee du topo, sinon celui de la classe."""
+    grade = re.match(r"T([1-6])", doc.get("hiking_rating") or "")
+    if classe == "rando" and grade:
+        return dict(max_grade=int(grade[1]), glacier=False, climbing=False)
+    return None
+
+
+def _pieces(xy, i0, i1):
+    """Morceaux de 4, 3 puis 2 km sans chevauchement, pour garder ce qu'une longue trace a d'exploitable."""
+    d = geo.cum(xy)
+    for size in (4000.0, 3000.0, 2000.0):
+        at = d[i0]
+        while at + size <= d[i1] + 1:
+            a, b = int(np.searchsorted(d, at)), min(int(np.searchsorted(d, at + size)), i1)
+            yield a, b
+            at += 500
+
+
+def select_control(docs, taken, has_relief, off_share):
+    """Couples de controle, sans jamais regarder un itineraire de l'app.
+    docs : [(id, topo)] ; taken : traces L93 deja au banc ; -> (couples, motifs d'ecart comptes)"""
+    from bench.criteria import stratum
+    from bench.human import COARSE_SHARE, coarse_share
+    kept, why = [], Counter()
+    seen = [cKDTree(geo.densify(t, 20.0)) for t in taken]
+
+    def reject(xy, line):
+        straight = float(np.hypot(*(xy[-1] - xy[0])))
+        if straight < MIN_STRAIGHT_M:
+            return "trop court"
+        if geo.length(xy) > CORE_DETOUR * straight:
+            return "detour"
+        if coarse_share(xy) > COARSE_SHARE:
+            return "trace dessinee"
+        if not has_relief(line):
+            return "hors du relief a 1 m"
+        return "doublon" if _covered(line, seen) else None
+
+    for did, doc in docs:
+        acts = set(doc.get("activities") or [])
+        lic = (doc.get("license") or {}).get("id") or ""
+        if not lic.startswith("CC-BY-SA") or not acts & set(C2C_ACTS):
+            why["licence ou activite"] += 1
+            continue
+        lonlat = _c2c_lines(doc["geometry"]["geom_detail"])
+        if len(lonlat) < 3:
+            why["trace dessinee"] += 1
+            continue
+        classe = "alpinisme" if any(C2C_ACTS.get(a) == "alpinisme" for a in acts) else "rando"
+        whole = geo.to93(*lonlat.T)
+        used = []
+
+        def keep(i0, i1, kind):
+            xy = whole[i0:i1 + 1]
+            if len(xy) < 5 or any(i0 < y and i1 > x for x, y in used):
+                return "trop court"
+            line = geo.densify(xy, 20.0)
+            bad = reject(xy, line)
+            if bad is None:
+                off = off_share(line)
+                c = _couple(0, lonlat, i0, i1, classe=classe, pair_type=kind, source="camptocamp-topo", licence=lic,
+                            publiable=True, url=f"https://www.camptocamp.org/routes/{did}", source_file=f"{CONTROL_DIR}/{did}")
+                c.update(id=f"CTL-{len(kept) + 1:03d}", terrain=stratum(off), hors_sentier=round(off, 3),
+                         profil=_control_profile(doc, classe))
+                for k in ("coeur", "timed", "moving_s"):
+                    c.pop(k)
+                kept.append(c)
+                seen.append(cKDTree(line))
+                used.append((i0, i1))
+            return bad
+
+        cuts = legs(lonlat)
+        bad = [keep(*cut) for cut in cuts]
+        for a, b in _pieces(whole, 0, len(whole) - 1):
+            keep(a, b, "morceau")
+        if not used:
+            why[next((x for x in bad if x), "trop court")] += 1
+    return kept, why
+
+
+def cmd_control(refset_dir):
+    from alpineroute.dem.edition import sample_line, signature
+    from bench.human import off_trail_share
+    docs = []
+    for f in sorted(glob.glob(os.path.join(refset_dir, CONTROL_DIR, "*.json")), key=lambda f: int(os.path.basename(f)[:-5])):
+        with open(f, encoding="utf-8") as fh:
+            docs.append((os.path.basename(f)[:-5], json.load(fh)))
+
+    def has_relief(line):
+        z = sample_line(line)
+        return z is not None and bool(np.isfinite(z["dem"]).mean() > 0.99)
+    taken = [geo.reference_xy(c) for c in geo.load_couples()]
+    kept, why = select_control(docs, taken, has_relief, off_trail_share)
+    with open(CONTROL, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(dict(meta=dict(date=dt.date.today().isoformat(), edition=signature(), topos=len(docs),
+                                 ecartes=dict(why.most_common())), couples=kept), f, ensure_ascii=False, indent=1)
+    print(len(docs), "topos,", len(kept), "couples", dict(Counter(c["terrain"] for c in kept)))
+    print("traces distinctes", {t: len({c["url"] for c in kept if c["terrain"] == t}) for t in {c["terrain"] for c in kept}})
+    print("par classe et profil", Counter((c["classe"], (c["profil"] or {}).get("max_grade")) for c in kept))
+    print("ecartes", dict(why.most_common()))
 
 
 # ---- COROS : traces de l'auteur ----
@@ -294,11 +433,17 @@ def main(argv=None):
     p = sub.add_parser("c2c")
     p.add_argument("--per-class", type=int, default=12)
     sub.add_parser("coros")
+    p = sub.add_parser("control")
+    p.add_argument("--fetch", action="store_true", help="telecharger d'abord les topos manquants")
     a = ap.parse_args(argv)
     if a.cmd == "c2c":
         cmd_c2c(a.per_class, geo.REFSET_DIR)
-    else:
+    elif a.cmd == "coros":
         cmd_coros(geo.REFSET_DIR)
+    else:
+        if a.fetch:
+            fetch_control(geo.REFSET_DIR)
+        cmd_control(geo.REFSET_DIR)
 
 
 if __name__ == "__main__":

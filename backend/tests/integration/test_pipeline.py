@@ -106,6 +106,7 @@ class TestPipelineIntegration:
         props = result["route"]["properties"]
         assert props["distance_km"] > 0
         assert props["dplus_m"] >= 0
+        assert "origins" not in props       # interne, pour le banc
         assert "computation_time_s" in result
 
     @patch("alpineroute.pipeline.valhalla_available", return_value=False)
