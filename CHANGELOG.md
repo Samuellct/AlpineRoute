@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.10.1](https://github.com/Samuellct/AlpineRoute/compare/v2.10.0...v2.10.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* duree prudente plus longue de 10 %, memoire de Valhalla bornee ([dce6347](https://github.com/Samuellct/AlpineRoute/commit/dce6347aaf87429e5ad4f6854e32cd8b693038f0))
+* **route:** plus de saut en ligne droite entre un raccord et le sentier ([d902d60](https://github.com/Samuellct/AlpineRoute/commit/d902d60fb3d7ea1e815f4e8dca49d730d03c5272))
+
 # [2.10.0](https://github.com/Samuellct/AlpineRoute/compare/v2.9.0...v2.10.0) (2026-12-29)
 
 
