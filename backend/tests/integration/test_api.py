@@ -20,7 +20,7 @@ def client(tmp_db):
     with patch("alpineroute.api.main.DB_PATH", tmp_db), \
          patch("alpineroute.api.main.init_db", lambda: init_db(tmp_db)), \
          patch("alpineroute.api.main.reload_index", return_value={"routes": 0, "segments": 0, "skipped": 0}):
-        with TestClient(app) as c:
+        with TestClient(app, base_url="http://localhost") as c:
             yield c
 
 

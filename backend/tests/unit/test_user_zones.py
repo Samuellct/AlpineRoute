@@ -110,3 +110,15 @@ def test_other_zones_only_warn(_isolated_db):
     pipeline._route_warnings(ctx, r)
     assert r["status"] == "ok"
     assert [w["message"] for w in ctx.warnings if w["code"] == "user_zone"] == ["Passe dans vos zones : Géant (sérac) sur 200 m."]
+
+
+def test_broken_zone_is_skipped_but_said(_isolated_db):
+    # saisies d'avant le controle a la creation
+    save_zone(_isolated_db, {**_zone(0, 10, name="Vide"), "geojson": {"type": "Polygon", "coordinates": []}})
+    save_zone(_isolated_db, {**_zone(0, 10, name="Nulle"), "cost_multiplier": 0})
+    save_zone(_isolated_db, _zone(400, 600, name="Bonne"))
+    ctx = _ctx(T4)
+    assert [z["name"] for z in pipeline._user_zones(ctx)] == ["Bonne"]
+    pipeline._user_zones(ctx)
+    assert [w["code"] for w in ctx.warnings] == ["zone_skipped"]
+    assert "Vide" in ctx.warnings[0]["message"] and "Nulle" in ctx.warnings[0]["message"]

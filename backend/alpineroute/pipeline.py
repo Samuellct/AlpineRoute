@@ -35,7 +35,7 @@ from alpineroute.cost.surface import build_terrain_base, compose_cost
 from alpineroute.cost.trails import get_trail_cost
 from alpineroute.cost.barriers import get_barrier_masks
 from alpineroute.cost.steep import open_ends, slope_limits, steep_passages, steep_walls
-from alpineroute.cost.zones import exclude_rings, is_forbidden, rasterize_user_zones, zone_area
+from alpineroute.cost.zones import exclude_rings, is_forbidden, rasterize_user_zones, usable, zone_area
 from alpineroute.cost.cache import cost_cache_key, get_cached_cost, save_cost_cache
 from alpineroute.routing.pathfinding import corridor, run_alternatives, run_pathfinding
 from alpineroute.routing.network import (
@@ -285,6 +285,12 @@ def _user_zones(ctx):
             logger.warning("zones utilisateur echec (non bloquant): %s", e)
             ctx.degrade("user_zones")
             ctx.zones = []
+        bad = [z for z in ctx.zones if not usable(z)]
+        if bad:
+            ctx.zones = [z for z in ctx.zones if z not in bad]
+            ctx.warnings.append({"code": "zone_skipped",
+                                 "message": "Zones ignorées, contour illisible : "
+                                            + ", ".join(z["name"] for z in bad) + ". À redessiner."})
     return ctx.zones
 
 

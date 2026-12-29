@@ -1,12 +1,16 @@
 # schemas Pydantic pour l'API
 # source: T09 + extensions
 
-from pydantic import BaseModel, field_validator
-from typing import Literal, Optional
+import math
+from typing import Annotated, Literal, Optional
+
+import shapely
+from pydantic import AfterValidator, BaseModel, Field, field_validator
+from shapely.geometry import mapping, shape
 
 from alpineroute.config import (
     VALID_LAT_RANGE, VALID_LON_RANGE, VALID_RESOLUTIONS,
-    DEFAULT_ALTERNATIVE_ROUTES, MAX_ALTERNATIVE_ROUTES, ZONE_TYPES,
+    DEFAULT_ALTERNATIVE_ROUTES, MAX_ALTERNATIVE_ROUTES, NAME_MAX_CHARS, ZONE_MAX_POINTS, ZONE_MULT_MAX, ZONE_TYPES,
 )
 
 
@@ -37,7 +41,7 @@ class RouteRequest(BaseModel):
     anisotropic: Optional[bool] = None    # ignore, le sens de marche compte toujours (anciens clients)
     profile: HikerProfile = HikerProfile()
     save: bool = True
-    name: Optional[str] = None
+    name: Optional[str] = Field(None, max_length=NAME_MAX_CHARS)
 
     @field_validator("start_lat", "end_lat")
     @classmethod
@@ -77,31 +81,70 @@ class RouteRequest(BaseModel):
         return v
 
 
-class ZoneCreate(BaseModel):
-    name: str
-    zone_type: str
-    cost_multiplier: float = 100.0
-    geojson: dict
-    active: bool = True
+# --- zones ---
 
-    @field_validator("zone_type")
-    @classmethod
-    def check_zone_type(cls, v):
-        if v not in ZONE_TYPES:
-            raise ValueError(f"zone_type '{v}' invalide, acceptée: {ZONE_TYPES}")
-        return v
+def _positions(coords):
+    """Positions [lon, lat] a plat, quelle que soit la profondeur."""
+    if coords and isinstance(coords[0], (int, float)):
+        return [coords]
+    return [p for c in coords for p in _positions(c)]
+
+
+def zone_geometry(geojson):
+    """Polygone ou multipolygone WGS84 utilisable au calcul ; un Feature est reduit a sa geometrie."""
+    geom = geojson.get("geometry") if geojson.get("type") == "Feature" else geojson
+    if not isinstance(geom, dict) or geom.get("type") not in ("Polygon", "MultiPolygon"):
+        raise ValueError("la zone doit être un polygone")
+    try:
+        pts = _positions(geom["coordinates"])
+        ok = all(len(p) >= 2 and all(isinstance(v, (int, float)) and math.isfinite(v) for v in p) for p in pts)
+    except (KeyError, TypeError, IndexError, RecursionError):
+        ok = False
+    if not ok or not pts:
+        raise ValueError("coordonnées de la zone illisibles")
+    if len(pts) > ZONE_MAX_POINTS:
+        raise ValueError(f"zone trop détaillée, {ZONE_MAX_POINTS} sommets au plus")
+
+    def inside(lon, lat):
+        return all(VALID_LON_RANGE[0] <= p[lon] <= VALID_LON_RANGE[1]
+                   and VALID_LAT_RANGE[0] <= p[lat] <= VALID_LAT_RANGE[1] for p in pts)
+    if not inside(0, 1):
+        raise ValueError("coordonnées de la zone inversées, la longitude vient en premier" if inside(1, 0)
+                         else "zone hors des Alpes et de la France")
+    try:
+        area = shapely.make_valid(shape({"type": geom["type"], "coordinates": geom["coordinates"]}))
+    except (ValueError, TypeError, IndexError, shapely.errors.ShapelyError):
+        raise ValueError("contour de la zone illisible") from None
+    # un contour croise se repare en plusieurs morceaux, les lignes isolees ne servent a rien
+    parts = [g for g in shapely.get_parts(shapely.get_parts(area)) if g.geom_type == "Polygon" and g.area > 0]
+    if not parts:
+        raise ValueError("zone sans surface")
+    return mapping(parts[0] if len(parts) == 1 else shapely.multipolygons(parts))
+
+
+def _zone_type(v):
+    if v not in ZONE_TYPES:
+        raise ValueError(f"type de zone inconnu, attendu : {', '.join(ZONE_TYPES)}")
+    return v
+
+
+ZoneName = Annotated[str, Field(min_length=1, max_length=NAME_MAX_CHARS)]
+ZoneKind = Annotated[str, AfterValidator(_zone_type)]
+ZoneMult = Annotated[float, Field(gt=0, le=ZONE_MULT_MAX, allow_inf_nan=False)]
+ZoneShape = Annotated[dict, AfterValidator(zone_geometry)]
+
+
+class ZoneCreate(BaseModel):
+    name: ZoneName
+    zone_type: ZoneKind
+    cost_multiplier: ZoneMult = 100.0
+    geojson: ZoneShape
+    active: bool = True
 
 
 class ZoneUpdate(BaseModel):
-    name: Optional[str] = None
-    zone_type: Optional[str] = None
-    cost_multiplier: Optional[float] = None
-    geojson: Optional[dict] = None
+    name: Optional[ZoneName] = None
+    zone_type: Optional[ZoneKind] = None
+    cost_multiplier: Optional[ZoneMult] = None
+    geojson: Optional[ZoneShape] = None
     active: Optional[bool] = None
-
-    @field_validator("zone_type")
-    @classmethod
-    def check_zone_type(cls, v):
-        if v is not None and v not in ZONE_TYPES:
-            raise ValueError(f"zone_type '{v}' invalide, acceptée: {ZONE_TYPES}")
-        return v

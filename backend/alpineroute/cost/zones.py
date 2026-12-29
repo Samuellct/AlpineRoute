@@ -23,6 +23,16 @@ def _reproject_geojson(geojson_dict):
     return shapely_transform(_wgs_to_l93.transform, geom)
 
 
+def usable(zone):
+    """La zone donne une surface et un multiplicateur sur lesquels calculer ?"""
+    try:
+        mult = float(zone.get("cost_multiplier", 100.0))
+        return 0 < mult < np.inf and shapely.make_valid(_reproject_geojson(zone["geojson"])).area > 0
+    except Exception as e:
+        logger.warning("zone '%s' inutilisable: %s", zone.get("name", "?"), e)
+        return False
+
+
 def zone_area(zones):
     """Emprise L93 commune a plusieurs zones ; une zone mal formee est sautee."""
     areas = []

@@ -129,7 +129,8 @@ Optionnelles, valeurs par défaut adaptées au dev local.
 | `ALPINEROUTE_CACHE_DIR` | `<data>/cache` | Caches lourds (MNT, coût), à mettre sur un disque rapide |
 | `ALPINEROUTE_EDITION_DIR` | `<data>/edition` | Édition de données préparée sur le PC, lue sans réseau |
 | `ALPINEROUTE_CALC_MAX_MB` | `1400` | Mémoire prévue pour un calcul ; fixe la maille et la marge |
-| `ALPINEROUTE_CORS_ORIGINS` | `*` | Origins CORS (séparés par des virgules) |
+| `ALPINEROUTE_CORS_ORIGINS` | ports 3000, 5173 et 8000 de `localhost` et `127.0.0.1` | Pages autorisées à appeler l'API, séparées par des virgules. Une écriture venue d'ailleurs est refusée. |
+| `ALPINEROUTE_ALLOWED_HOSTS` | `localhost,127.0.0.1` | Noms sous lesquels l'API répond |
 | `ALPINEROUTE_VALHALLA_URL` | `http://localhost:8002` | URL du service Valhalla |
 | `ALPINEROUTE_LOG_LEVEL` | `INFO` | Niveau de log backend (DEBUG, INFO, WARNING) |
 | `ALPINEROUTE_JOB_WORKERS` | `2` | Calculs menés en parallèle |

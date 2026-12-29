@@ -5,19 +5,23 @@ import os
 import json
 import asyncio
 import logging
+import math
 from contextlib import asynccontextmanager
 from typing import Optional
 
 import gpxpy
 import gpxpy.gpx
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import StreamingResponse, Response, FileResponse, JSONResponse
 
 from alpineroute.config import (
     DEM_CACHE_DIR, COST_CACHE_DIR, DB_PATH, CORS_ORIGINS, CRS_WGS84, GPX_DIR,
-    JOB_WORKERS, JOB_QUEUE, JOB_TTL_S, DEV_LAYERS,
+    JOB_WORKERS, JOB_QUEUE, JOB_TTL_S, DEV_LAYERS, ALLOWED_HOSTS, MAX_BODY_BYTES, GLACIER_BBOX_MAX_DEG,
 )
+from alpineroute.api.guard import WriteGuard
 from alpineroute.api.models import RouteRequest, ZoneCreate, ZoneUpdate
 from alpineroute.api.jobs import JobStore, BusyError
 from alpineroute.api.layers import render_layer
@@ -79,6 +83,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(WriteGuard, origins=CORS_ORIGINS, max_body=MAX_BODY_BYTES)
+# en dernier donc devant : un nom de domaine qui pointe sur 127.0.0.1 ne passe pas
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
 
 
 # ---- Calculate ----
@@ -98,6 +105,9 @@ _ERROR_TEXT = {
     "internal_error": "Erreur interne du calcul.",
     "no_route": "Aucun itinéraire trouvé entre ces deux points.",
     "geocode_unavailable": "La recherche de lieu est indisponible pour le moment. Réessayer plus tard.",
+    "invalid_request": "Demande de calcul refusée.",
+    "glaciers_unavailable": "Contours des glaciers indisponibles pour le moment.",
+    "reload_failed": "Relecture des traces impossible, voir le journal du serveur.",
     "busy": "Serveur occupé, réessayer dans une minute.",
 }
 
@@ -116,8 +126,28 @@ def _error_info(e):
     if isinstance(e, (DownloadError, DataNotFoundError, ValhallaError)):
         return 502, code, _ERROR_TEXT.get(code, _ERROR_TEXT["download_failed"])
     if isinstance(e, ValueError):
-        return 400, "invalid_request", str(e)
+        return 400, "invalid_request", _ERROR_TEXT["invalid_request"]
     return 500, "internal_error", _ERROR_TEXT["internal_error"]
+
+
+# noms des champs pour un refus de saisie
+_FIELD_TEXT = {
+    "name": "nom", "zone_type": "type de zone", "cost_multiplier": "multiplicateur", "geojson": "contour de la zone",
+    "start_lat": "départ", "start_lon": "départ", "end_lat": "arrivée", "end_lon": "arrivée",
+    "month": "mois", "n_alternatives": "nombre d'itinéraires", "max_grade": "cotation",
+}
+
+
+@app.exception_handler(RequestValidationError)
+async def _validation_error(request, exc):
+    # une phrase au lieu de la liste pydantic, et jamais la valeur recue (5 Mo, NaN...)
+    texts = []
+    for e in exc.errors():
+        cause = (e.get("ctx") or {}).get("error")
+        field = next((_FIELD_TEXT[x] for x in reversed(e["loc"]) if x in _FIELD_TEXT), None)
+        texts.append(str(cause) if isinstance(cause, ValueError) else f"valeur refusée ({field or e['loc'][-1]})")
+    text = " ; ".join(dict.fromkeys(texts))
+    return JSONResponse(status_code=422, content={"detail": f"Saisie refusée : {text[:500]}.", "code": "invalid_input"})
 
 
 # ---- Recherche de lieu ----
@@ -362,15 +392,17 @@ async def api_route_gpx(route_id: int):
 # --- Calques (overlays) ---
 
 @app.get("/glaciers")
-async def api_glaciers(bbox: str = Query(..., description="xmin,ymin,xmax,ymax en WGS84")):
+def api_glaciers(bbox: str = Query(..., description="xmin,ymin,xmax,ymax en WGS84")):
     """Retourne les contours glaciaires dans la bbox en GeoJSON."""
     try:
         parts = [float(x) for x in bbox.split(",")]
-        if len(parts) != 4:
-            raise ValueError
         lon_min, lat_min, lon_max, lat_max = parts
+        if not all(map(math.isfinite, parts)) or lon_max <= lon_min or lat_max <= lat_min:
+            raise ValueError
     except ValueError:
         raise HTTPException(400, "bbox invalide, format: xmin,ymin,xmax,ymax")
+    if max(lon_max - lon_min, lat_max - lat_min) > GLACIER_BBOX_MAX_DEG or not (-90 <= lat_min and lat_max <= 90):
+        raise HTTPException(400, f"bbox trop grande, {GLACIER_BBOX_MAX_DEG} degrés de côté au plus")
 
     try:
         import geopandas as gpd
@@ -407,7 +439,8 @@ async def api_glaciers(bbox: str = Query(..., description="xmin,ymin,xmax,ymax e
         raise
     except Exception as e:
         logger.warning("glaciers endpoint error: %s", e)
-        raise HTTPException(500, f"erreur glaciers: {e}")
+        return JSONResponse(status_code=500, content={"detail": _ERROR_TEXT["glaciers_unavailable"],
+                                                      "code": "glaciers_unavailable"})
 
 
 # Zones CRUD
@@ -515,7 +548,8 @@ async def api_alpine_route_gpx(route_id: int):
         raise HTTPException(404, f"alpine route {route_id} not found")
     gpx_path = os.path.join(GPX_DIR, row["gpx_path"])
     if not os.path.isfile(gpx_path):
-        raise HTTPException(404, f"fichier gpx introuvable: {row['gpx_path']}")
+        logger.warning("fichier gpx introuvable: %s", gpx_path)
+        raise HTTPException(404, "fichier GPX introuvable")
     return FileResponse(
         gpx_path,
         media_type="application/gpx+xml",
@@ -528,9 +562,9 @@ async def api_reload_index():
     try:
         result = reload_index()
         return {"status": "ok", **result}
-    except Exception as e:
+    except Exception:
         logger.exception("reload-index error")
-        raise HTTPException(500, f"reload error: {e}")
+        return JSONResponse(status_code=500, content={"detail": _ERROR_TEXT["reload_failed"], "code": "reload_failed"})
 
 
 # --- Cache admin ---

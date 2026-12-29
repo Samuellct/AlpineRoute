@@ -132,7 +132,7 @@ def api(tmp_db, tmp_path):
          patch.object(dl, "DEM_CACHE_DIR", str(tmp_path / "dem")), \
          patch.object(dl.httpx, "Client", mock_client_factory(h)), \
          pipeline_patches():
-        with TestClient(app, raise_server_exceptions=False) as c:
+        with TestClient(app, base_url="http://localhost", raise_server_exceptions=False) as c:
             yield c
 
 

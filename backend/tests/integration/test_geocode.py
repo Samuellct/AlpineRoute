@@ -84,21 +84,21 @@ def test_api_geocode(clock):
     from alpineroute.api.main import app
     seen = []
     with _patch_http(seen):
-        r = TestClient(app).get("/geocode", params={"q": "Chamonix"})
+        r = TestClient(app, base_url="http://localhost").get("/geocode", params={"q": "Chamonix"})
     assert r.status_code == 200
     assert r.json()["results"][0]["lat"] == "45.92"
 
 
 def test_api_geocode_short_query(clock):
     from alpineroute.api.main import app
-    r = TestClient(app).get("/geocode", params={"q": "ab"})
+    r = TestClient(app, base_url="http://localhost").get("/geocode", params={"q": "ab"})
     assert r.status_code == 422
 
 
 def test_api_geocode_upstream_down(clock):
     from alpineroute.api.main import app
     with _patch_http([], lambda r: httpx.Response(503)):
-        r = TestClient(app).get("/geocode", params={"q": "Chamonix"})
+        r = TestClient(app, base_url="http://localhost").get("/geocode", params={"q": "Chamonix"})
     assert r.status_code == 502
     body = r.json()
     assert body["code"] == "geocode_unavailable"

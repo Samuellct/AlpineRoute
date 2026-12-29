@@ -15,15 +15,24 @@ data/
 # frontend (build dans son propre Dockerfile)
 frontend/node_modules/
 frontend/dist/
+frontend/test-results/
 
 # python caches
-__pycache__/
-*.py[cod]
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/.coverage
+**/htmlcov/
 *.egg-info/
 .venv/
 venv/
 
+# reglages et cles du PC
+**/.env
+**/.env.*
+
 # docs / internal
+TODO_*/
 Rapports_markdown/
 .claude/
 CLAUDE.md

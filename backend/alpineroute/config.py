@@ -214,7 +214,11 @@ HYBRID_BBOX_MARGIN_M = 4000         # marge pour chercher des sentiers autour d'
 VALHALLA_COVERAGE_BBOX = (4.0, 43.0, 17.5, 49.0)
 
 # ---- API ----
-CORS_ORIGINS = os.environ.get("ALPINEROUTE_CORS_ORIGINS", "*").split(",")  # origins autorises
+# pages autorisees a appeler l'API : docker (3000), vite (5173), /docs (8000)
+CORS_ORIGINS = os.environ.get("ALPINEROUTE_CORS_ORIGINS", ",".join(
+    f"http://{h}:{p}" for h in ("localhost", "127.0.0.1") for p in (3000, 5173, 8000))).split(",")
+ALLOWED_HOSTS = os.environ.get("ALPINEROUTE_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+MAX_BODY_BYTES = 1_000_000      # une zone de 5000 sommets tient dans 200 Ko
 # file de calcul : W en parallele, Q en attente, 429 au-dela (mesure : 2 workers pr 2 vCPU)
 JOB_WORKERS = int(os.environ.get("ALPINEROUTE_JOB_WORKERS", "2"))  # calculs en parallele
 JOB_QUEUE = int(os.environ.get("ALPINEROUTE_JOB_QUEUE", "4"))  # en attente au-dela des workers
@@ -249,4 +253,8 @@ DEFAULT_ALTERNATIVE_ROUTES = 2  # sans demande explicite
 MAX_ALTERNATIVE_ROUTES = 5      # max pour l'API
 
 # ---- zones utilisateur ----
+ZONE_MULT_MAX = 10_000      # multiplicateur de cout, meme borne que le formulaire
+ZONE_MAX_POINTS = 5000
+NAME_MAX_CHARS = 200
+GLACIER_BBOX_MAX_DEG = 5    # cote max demandable d'un coup (lit et reprojette tous les contours)
 ZONE_TYPES = ("crevasse", "serac", "cornice", "rockfall", "forbidden", "custom")  # types valides
