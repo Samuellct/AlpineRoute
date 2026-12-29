@@ -15,7 +15,7 @@ from alpineroute.config import (
     FINE_RESOLUTIONS, CORRIDOR_BUFFERS_M, BRIDGE_BBOX_MARGIN_M,
     MAX_ROUTE_POINTS_API, NODATA_VALUE, DB_PATH, STEEP_DEG, STREAM_CROSSING_PENALTY,
     VALHALLA_DETOUR_THRESHOLD, SNAP_MAX_DISTANCE_M, GHOST_ROUTE_MIN_DISTANCE_KM, HYBRID_BBOX_MARGIN_M,
-    VALHALLA_COVERAGE_BBOX, JUNCTION_RADIUS_M, JUNCTION_RESOLUTION_M, JUNCTION_TRACED_M,
+    VALHALLA_COVERAGE_BBOX, JUNCTION_RADIUS_M, JUNCTION_RESOLUTION_M, JUNCTION_TRACED_M, JUNCTION_GAP_M,
     DETOUR_MAX_SLOWDOWN, DETOUR_HIKING_SLOWDOWN, DETOUR_SERVED_M, DETOUR_CHECK_RATIO, JUNCTION_STEEP_FACTOR,
     JUNCTION_STEEP_MAX_M, ENDPOINT_CLEAR_M, GLACIER_TOUCH_M, UNGRADED_STEEP_DEG, UNGRADED_WARN_KM,
     SNOW_POSSIBLE_ABOVE_M,
@@ -634,6 +634,15 @@ def _junction_plan(ctx, route_between):
     return _junctions(ctx, route_between) or _junctions(ctx, route_between, free=True)
 
 
+def _hooked(prof):
+    """Ecarte une route qui n'aboutit pas aux accroches demandees : un troncon exclu fait accrocher Valhalla
+    plusieurs centaines de metres plus loin, et le trou serait comble tout droit."""
+    def lands(vr):
+        return vr is None or max(vr.get("snap_start_m", 0), vr.get("snap_end_m", 0)) <= JUNCTION_GAP_M
+    out = {**prof, **{k: prof[k] if lands(prof[k]) else None for k in ("route", "free")}}
+    return out if out["free"] is not None else {**out, "free_viol": []}
+
+
 def _junctions(ctx, route_between, free=False):
     sub = replace(ctx, progress=ProgressReporter(), free=free, beyond_factor=JUNCTION_STEEP_FACTOR if free else 1.0)
     try:
@@ -652,7 +661,7 @@ def _junctions(ctx, route_between, free=False):
     top = ctx.max_diff or MAX_GRADE
     for grade in dict.fromkeys((top, MAX_GRADE)):
         for p, q in best_pairs(a, b, grade):
-            prof = route_between(p, q)
+            prof = _hooked(route_between(p, q))
             # hors profil : seulement si aucune paire ne donne de route dans le profil
             vr = prof["route"] or (prof["free"] if grade == MAX_GRADE else None)
             if vr is not None and len(vr["coords"]) > 1:

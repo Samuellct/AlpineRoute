@@ -32,7 +32,8 @@ def _grid(point, walls=None, slope=0.0, n=401):
     rc = wgs84_to_pixel(*point, tr, cost.shape)[:2]
     if walls is not None:
         cost[walls(rc)] = np.inf
-    terrain = SimpleNamespace(dem=np.full((n, n), 2000, np.float32), transform=tr, dem_res=RES, on_trail=None,
+    terrain = SimpleNamespace(dem=np.full((n, n), 2000, np.float32), transform=tr, dem_res=RES,
+                              on_trail=None, segment_cells=None, ferrata=None,
                               slope=np.full((n, n), slope, np.float32), glacier_mask=None)
     return pipeline.RasterPass(terrain, cost, rc, rc, RES)
 
@@ -138,6 +139,17 @@ def test_route_goes_all_the_way_without_a_jump():
     walked = (xy[1:, 0] < X0 + 299) | (xy[:-1, 0] > X0 + 3851)
     assert step[walked].max() < 25
     assert r["route"]["properties"]["distance_km"] == pytest.approx(4.0, abs=0.05)
+
+
+def test_route_that_misses_the_hook_is_not_joined_by_a_straight_line(monkeypatch):
+    # troncon exclu : valhalla accroche l'arrivee 400 m plus loin
+    far = _ll(X0 + 3450, Y0)
+    real = _net
+    monkeypatch.setitem(globals(), "_net", lambda a, b: {**real(a, far), "snap_end_m": 400.0})
+    r = _run(lambda ctx, p: _grid(p))
+    for f in r.get("routes") or [r["route"]]:
+        c = np.array([p[:2] for p in f["geometry"]["coordinates"]])
+        assert np.hypot(*np.diff(np.c_[wgs84_to_l93(c[:, 0], c[:, 1])], axis=0).T).max() < 100
 
 
 def _closed_in_profile(ctx, p):

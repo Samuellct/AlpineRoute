@@ -197,6 +197,7 @@ JUNCTION_RESOLUTION_M = 5.0       # maille des recherches autour des points
 JUNCTION_REPLAYS = 3              # meilleures paires refaites en entier, departagees avec nos vitesses
 JUNCTION_STEEP_MAX_M = 100        # raccord plus raide que le profil : signale jusque la, tout est hors profil au-dela
 JUNCTION_STEEP_FACTOR = 5         # et ces metres-la coutent plus cher, pour en faire le moins possible
+JUNCTION_GAP_M = 25               # la route doit partir et arriver aux accroches, a ca pres
 JUNCTION_TRACED_M = 25            # raccord plus long que ca : refait a maille fine, ou signale si non trace
 
 # ponts raster (Phase 7) -- comble les gaps OSM courts
