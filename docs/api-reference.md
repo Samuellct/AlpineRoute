@@ -151,7 +151,7 @@ soit le moyen qui l'a produit. Un tracé hors profil n'est jamais dans `route` ;
 `properties.out_of_profile` (`reason` : `grade`, `via_ferrata`, `glacier`, `slope`, `zone`, et `km`). Sans aucun tracé dans le
 profil, `status` vaut `out_of_profile` et `route` est nul. Une cotation alpine (F, PD...) est hors profil en randonnée.
 Le glacier ne compte pas à moins de 30 m du départ et de l'arrivée, ni sous 20 m au total.
-`properties.glacier_pct` est la part de la géométrie finale à l'intérieur des contours, nulle (`null`) s'ils manquent.
+`properties.glacier_pct` est la part de la géométrie finale à l'intérieur des contours, nulle (`null`) s'ils manquent. Au-delà de 20 m, `glacier_km` donne la longueur et `glacier_years` la plus ancienne et la plus récente année des contours traversés.
 `properties.ungraded_km` compte les sentiers sans cotation dans OSM : permis, signalés par `ungraded_trail` à partir de
 100 m. Une zone `forbidden` ferme le passage à tous les moyens ; `user_zone` nomme les autres zones traversées.
 `profile_check_incomplete` dit ce qui n'a pas pu être contrôlé.
@@ -633,4 +633,7 @@ Recharge l'index des traces GPX depuis `data/gpx/index.json` et synchronise la b
 - Les coordonnees sont en WGS84 (EPSG:4326) en entrée/sortie. Le calcul interne se fait en Lambert-93.
 - Le GeoJSON retourné contient des coordonnees 3D (lon, lat, élévation).
 - Si la route dépasse 5000 points, elle est sous-echantillonnée coté serveur.
-- La validation des inputs (lat/lon, résolutions autorisées, types de zone) est faite par Pydantic. Les erreurs de validation retournent un 422.
+- La validation des inputs (lat/lon, résolutions autorisées, types de zone) est faite par Pydantic. Les erreurs de validation retournent un 422. Toute erreur de saisie a la même forme : `{"detail": "phrase affichable", "code": "invalid_input"}`.
+- Une écriture (POST, PUT, DELETE) venue d'une page d'une autre origine reçoit un 403 (`forbidden_origin`), un corps de plus de 1 Mo un 413 (`body_too_large`), un nom d'hôte inconnu un 400. Voir `ALPINEROUTE_CORS_ORIGINS` et `ALPINEROUTE_ALLOWED_HOSTS` dans [installation.md](installation.md).
+- Une zone est un polygone ou un multipolygone en WGS84, longitude d'abord, 5000 sommets au plus, avec un multiplicateur entre 0 (exclu) et 10 000. `/glaciers` accepte une emprise de 5 degrés de côté au plus.
+- Nginx ne relaie pas `/admin` : ces adresses ne répondent que sur le port 8000 du PC.

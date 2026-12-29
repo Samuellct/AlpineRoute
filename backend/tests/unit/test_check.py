@@ -277,3 +277,26 @@ def test_each_route_carries_its_own_warnings():
     pipeline._route_warnings(ctx, r)
     assert [w["code"] for w in r["routes"][1]["properties"]["warnings"]] == ["steep_passages", "snow_possible"]
     assert [w["code"] for w in ctx.warnings] == ["snow_possible"]
+
+
+@pytest.mark.parametrize("dates, text", [
+    (["2024-06-05", "2024-07-01"], "Glacier sur 0,5 km, contours de 2024. Crevasses non connues."),
+    (["2003-08-13", "2024-07-01"], "Glacier sur 0,5 km, contours de 2003 à 2024. Crevasses non connues."),
+    (None, "Glacier sur 0,5 km, contours sans date. Crevasses non connues."),
+])
+def test_glacier_is_said_even_when_allowed(no_glacier, dates, text):
+    ice = _ice(200, 450)
+    ice = gpd.GeoDataFrame(geometry=[ice.geometry[0], _ice(450, 700).geometry[0]], crs="EPSG:2154")
+    if dates:
+        ice["date"] = dates
+    no_glacier.return_value = ice
+    f = _feature([0, 1000])
+    check.control(f, ALPINE, CLEAR)
+    assert pipeline._glacier_text(None, f) == text
+
+
+def test_a_glacier_barely_touched_says_nothing(no_glacier):
+    no_glacier.return_value = _ice(500, 515)
+    f = _feature([0, 1000])
+    check.control(f, ALPINE, CLEAR)
+    assert pipeline._glacier_text(None, f) is None

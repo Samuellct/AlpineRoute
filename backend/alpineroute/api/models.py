@@ -25,7 +25,7 @@ class HikerProfile(BaseModel):
     @classmethod
     def check_grade(cls, v):
         if not (1 <= v <= 6):
-            raise ValueError(f"max_grade {v} invalide, doit être entre 1 et 6")
+            raise ValueError(f"cotation T{v} inconnue, attendu T1 à T6")
         return v
 
 
@@ -63,21 +63,21 @@ class RouteRequest(BaseModel):
     @classmethod
     def check_resolution(cls, v):
         if v is not None and v not in VALID_RESOLUTIONS:
-            raise ValueError(f"résolution {v} invalide, acceptée: {VALID_RESOLUTIONS}")
+            raise ValueError(f"résolution {v} inconnue, attendu : {VALID_RESOLUTIONS}")
         return v
 
     @field_validator("month")
     @classmethod
     def check_month(cls, v):
         if not (1 <= v <= 12):
-            raise ValueError(f"month {v} invalide, doit être entre 1 et 12")
+            raise ValueError(f"mois {v} inconnu, attendu 1 à 12")
         return v
 
     @field_validator("n_alternatives")
     @classmethod
     def check_n_alternatives(cls, v):
         if not (0 <= v <= MAX_ALTERNATIVE_ROUTES):
-            raise ValueError(f"n_alternatives doit être entre 0 et {MAX_ALTERNATIVE_ROUTES}")
+            raise ValueError(f"{MAX_ALTERNATIVE_ROUTES} variantes au plus")
         return v
 
 

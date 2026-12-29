@@ -515,7 +515,7 @@ def _network_up(ctx):
     if not start_ok or not end_ok:
         logger.warning("hors couverture PBF: start_ok=%s end_ok=%s", start_ok, end_ok)
         ctx.warnings.append({"code": "valhalla_out_of_coverage",
-                             "message": "Point(s) hors couverture Valhalla, routage raster."})
+                             "message": "Départ ou arrivée hors de la carte des sentiers : calcul hors sentier."})
         ctx.fallback("network", "raster", "out_of_coverage")
         return False
     return True
@@ -1678,7 +1678,15 @@ def _snow_text(ctx, feature):
     return f"Terrain supposé sans neige : en {_MONTHS[month - 1]}, il peut y en avoir dès {limit} m."
 
 
-_ROUTE_WARNINGS = (("steep_passages", _steep_text), ("ungraded_trail", _ungraded_text), ("user_zone", _zones_text),
+def _glacier_text(ctx, feature):
+    km, years = feature["properties"].get("glacier_km"), feature["properties"].get("glacier_years")
+    if not km:
+        return None
+    when = "sans date" if not years else f"de {years[0]}" if years[0] == years[1] else f"de {years[0]} à {years[1]}"
+    return f"Glacier sur {_fr(km)} km, contours {when}. Crevasses non connues."
+
+
+_ROUTE_WARNINGS = (("glacier", _glacier_text), ("steep_passages", _steep_text), ("ungraded_trail", _ungraded_text), ("user_zone", _zones_text),
                    ("snow_possible", _snow_text))
 
 

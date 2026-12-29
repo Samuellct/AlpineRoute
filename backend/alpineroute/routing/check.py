@@ -32,15 +32,30 @@ def around(points, radius=ENDPOINT_CLEAR_M):
     return shapely.union_all(shapely.points(to_l93([p[::-1] for p in points]))).buffer(radius)
 
 
-def glacier_area(xy):
-    """Glaciers autour d'un trace L93, en une geometrie. None = contours indisponibles."""
+def _glaciers(xy):
+    """Contours autour d'un trace L93. None = indisponibles."""
     (x0, y0), (x1, y1) = xy.min(axis=0) - 50, xy.max(axis=0) + 50
     try:
-        gdf = load_glaciers({"xmin": x0, "ymin": y0, "xmax": x1, "ymax": y1})
+        return load_glaciers({"xmin": x0, "ymin": y0, "xmax": x1, "ymax": y1})
     except Exception as e:
         logger.warning("contours glaciaires indisponibles: %s", e)
         return None
-    return shapely.union_all(gdf.geometry.values)
+
+
+def glacier_area(xy):
+    """Glaciers autour d'un trace L93, en une geometrie. None = contours indisponibles."""
+    gdf = _glaciers(xy)
+    return None if gdf is None else shapely.union_all(gdf.geometry.values)
+
+
+def _contour_years(xy, gdf):
+    """[plus ancienne, plus recente] annee des contours traverses, None si aucune date."""
+    col = next((c for c in ("date", "src_date") if c in gdf.columns), None)
+    if col is None:
+        return None
+    on = gdf[gdf.geometry.intersects(shapely.linestrings(xy))]
+    years = sorted(int(y) for y in on[col].astype(str).str[:4] if y.isdigit())
+    return [years[0], years[-1]] if years else None
 
 
 def _inside_m(xy, area):
@@ -80,9 +95,13 @@ def crossed_m(feature, area):
 def control(feature, profile, clear, forbidden=None):
     """Mesure le trace et complete ses motifs hors profil. -> False si les contours glaciaires manquent."""
     xy = to_l93(feature["geometry"]["coordinates"])
-    area = glacier_area(xy)
+    gdf = _glaciers(xy)
+    area = None if gdf is None else shapely.union_all(gdf.geometry.values)
     props = feature["properties"]
     measure(feature, area)
+    if area is not None and _inside_m(xy, area) > GLACIER_TOUCH_M:
+        props["glacier_km"] = round(_inside_m(xy, area) / 1000, 2)
+        props["glacier_years"] = _contour_years(xy, gdf)
     if profile is not None and not getattr(profile, "glacier", False):
         known = any(v["reason"] == "glacier" for v in props.get("out_of_profile") or [])
         m = glacier_beyond_m(xy, area, clear, edge=0 if known else GLACIER_EDGE_M)

@@ -130,6 +130,9 @@ def _error_info(e):
     return 500, "internal_error", _ERROR_TEXT["internal_error"]
 
 
+# meme ligne que l'export du front (gpx.ts)
+DATA_CREDIT = "Données : contributeurs d'OpenStreetMap (ODbL), IGN, ESA WorldCover, Copernicus GLO-30, RGI 7.0."
+
 # noms des champs pour un refus de saisie
 _FIELD_TEXT = {
     "name": "nom", "zone_type": "type de zone", "cost_multiplier": "multiplicateur", "geojson": "contour de la zone",
@@ -363,6 +366,10 @@ async def api_route_gpx(route_id: int):
     notes = [w["message"] for w in row["warnings"] if w["code"] not in ("out_of_profile_alternative", "no_route_in_profile")]
     head = [f"HORS PROFIL : {', '.join(reasons)}."] if reasons else []
     gpx.description = "\n".join(head + [f"Route {dist_km:.1f}km D+{row.get('dplus_m') or 0:.0f}m {span}"] + notes)
+
+    gpx.description += f"\n{DATA_CREDIT}"
+    gpx.copyright_author = DATA_CREDIT
+    gpx.copyright_license = "https://opendatacommons.org/licenses/odbl/1-0/"
 
     track = gpxpy.gpx.GPXTrack()
     track.name = route_name

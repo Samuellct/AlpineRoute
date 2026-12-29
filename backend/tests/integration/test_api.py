@@ -252,3 +252,5 @@ def test_gpx_says_out_of_profile_and_keeps_warnings(client):
     for text in (gpx.description, gpx.tracks[0].description):
         assert "HORS PROFIL : glacier, zone interdite." in text and "sans neige" in text
         assert "autre trace" not in text
+        assert "OpenStreetMap (ODbL)" in text
+    assert "odbl" in gpx.copyright_license
