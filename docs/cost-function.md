@@ -141,12 +141,12 @@ La durée de marche reprend les vitesses ci-dessus, sans aucune préférence (ni
 | paramètre | valeur | unité | origine |
 |---|---|---|---|
 | `DPLUS_THRESHOLD_M` | 5 | m, seuil du dénivelé | mesuré |
-| `DURATION_FACTORS.hiking` | 1,05 ; 1,2 ; 1,6 ; 2 | P25, médiane, P75, P90 | mesuré |
-| `DURATION_FACTORS.alpinism` | 1,45 ; 1,8 ; 2,2 ; 3,5 | P25, médiane, P75, P90 | mesuré |
+| `DURATION_FACTORS.hiking` | 1,05 ; 1,2 ; 1,6 ; 2,2 | P25, médiane, P75, P90 | mesuré |
+| `DURATION_FACTORS.alpinism` | 1,45 ; 1,8 ; 2,2 ; 3,85 | P25, médiane, P75, P90 | mesuré |
 | `HYPOXIA_PER_KM` | 0,063 | par 1 000 m, sans acclimatation | publié pour l'effort maximal, choix pour la durée |
 | `HYPOXIA_ABOVE_M` | 2500 | m, altitude de départ | choix |
 
-La fourchette va de P25 à P75. P90 donne la durée prudente et l'heure limite de départ (coucher du soleil moins P90) ; il est arrondi au-dessus.
+La fourchette va de P25 à P75. P90 donne la durée prudente et l'heure limite de départ (coucher du soleil moins P90) ; il est arrondi au-dessus, puis augmenté de 10 %. En randonnée, il reste ainsi au-dessus des repères de la norme allemande DIN 33466 (4 km/h, 300 m/h en montée, 500 m/h en descente, la plus petite des deux durées comptée pour moitié, sans pause) sur les 27 randonnées horodatées du jeu.
 
 Sur les 26 couples horodatés du jeu de référence, 50 % des durées réelles tombent dans la fourchette et 92 % sous P90. Pour une trace laissée hors du calage : 46 % et 88 %.
 

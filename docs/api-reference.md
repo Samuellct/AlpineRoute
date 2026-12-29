@@ -112,7 +112,7 @@ Les champs `routes`, `n_routes` ne sont présents que si `n_alternatives > 0`.
 Chaque itinéraire porte aussi, quand le calcul le permet :
 
 ```json
-"duration": {"activity": "hiking", "moving_h": 4.0, "p25_h": 4.2, "p50_h": 4.8, "p75_h": 6.4, "p90_h": 8.0},
+"duration": {"activity": "hiking", "moving_h": 4.0, "p25_h": 4.2, "p50_h": 4.8, "p75_h": 6.4, "p90_h": 8.8},
 "daylight": {"month": 7, "sunrise_h": 5.95, "sunset_h": 21.35},
 "sun": {"slot_h": 0.5, "segments": [{"from_km": 0.0, "to_km": 0.1, "at": 0.012, "sun": [0.0, "..."]}]}
 ```

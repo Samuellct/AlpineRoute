@@ -170,7 +170,7 @@ l'avertissement `profile_check_incomplete`. osmium ne sert qu'à ce script, pas 
 
 1. Télécharger le nouvel extrait daté et lancer `build_osm.py` dessus (nouvelle version de l'édition)
 2. Arrêter Valhalla, vider son dossier (`ALPINEROUTE_VALHALLA_HOST_DIR`), y poser le même `.osm.pbf`
-3. `docker compose up -d valhalla` : tuiles des Alpes construites en une trentaine de minutes
+3. `ALPINEROUTE_VALHALLA_THREADS` au nombre de cœurs dans `.env`, puis `docker compose up -d valhalla` : tuiles des Alpes construites en une trentaine de minutes. Retirer la ligne ensuite et relancer : 4 fils suffisent pour servir et prennent trois fois moins de mémoire
 4. Supprimer le sous-dossier `valhalla_tiles/` : seul `valhalla_tiles.tar` est lu ensuite
 5. Mettre à jour l'URL par défaut dans `docker-compose.yml`, et `VALHALLA_COVERAGE_BBOX` si la zone change
 

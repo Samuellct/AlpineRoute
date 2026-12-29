@@ -1,14 +1,24 @@
 # Banc de référence
 
-Compare les itinéraires calculés par l'app à des traces humaines réelles, couple par couple.
+Compare les itinéraires calculés par l'app à des traces humaines réelles, couple par couple, et vérifie des règles
+absolues. Il répond à trois questions, dans trois tableaux séparés.
+
+| tableau | question | règle |
+|---|---|---|
+| Validité | l'itinéraire respecte-t-il ce qu'il annonce ? | zéro échec, sauf ceux écrits d'avance avec leur raison dans `refset/expected.json` |
+| Trajets témoins | les cas connus se passent-ils comme prévu ? | la valeur attendue de chacun est écrite dans `refset/witnesses.json` |
+| Ressemblance | l'app passe-t-elle où passent les gens ? | taux de réussite comparé à celui de deux humains, par type de terrain |
 
 | fichier | rôle |
 |---|---|
 | `refset/couples.json` | manifeste des couples : départ, arrivée, classe, source, licence ; aucune géométrie |
-| `run_refset.py` | calcule les couples du cœur avec l'app et écrit `results/latest.json` (chiffres seulement) |
-| `judge.py` | compare `latest.json` à `baseline.json`, publie le tableau ; lancé par la CI |
-| `calibrate.py` | cale les vitesses du modèle sur les traces horodatées, écrit `results/calibration.json` (valeurs et intervalles) |
-| `metrics.py` | Fréchet, précision et rappel à 60 m, invariants I1 à I7 |
+| `refset/control.json` | jeu de contrôle, jamais utilisé pour régler |
+| `run_refset.py` | calcule les couples du cœur et les témoins avec l'app, écrit `results/latest.json` |
+| `witnesses.py` | trajets témoins, avec et sans traces GPX |
+| `metrics.py`, `criteria.py` | ressemblance, contrôles I1 à I10, danger, ouverture d'un type de terrain |
+| `human.py` | taux de réussite entre deux humains, écrit `results/human.json` |
+| `judge.py` | compare la mesure à la dernière version publiée et publie les tableaux ; lancé par la CI |
+| `calibrate.py` | cale les vitesses du modèle sur les traces horodatées, écrit `results/calibration.json` |
 
 Les traces restent hors du dépôt (licences camptocamp CC BY-NC-ND, VisuGPX sans licence) :
 `ALPINEROUTE_REFSET_DIR`, par défaut `~/Documents/AlpineRoute-hors-depot/refset`. Les couples tirés
@@ -20,28 +30,66 @@ résultats n'en gardent que l'identifiant et les chiffres.
 ```powershell
 docker start alpineroute-bench-valhalla
 cd backend
-$env:ALPINEROUTE_VALHALLA_URL = "http://localhost:8012"
-conda run -n alpineroute python -m bench.run_refset             # mesure
+conda run -n alpineroute python -m bench.run_refset             # mesure, environ 10 min à trois processus
 conda run -n alpineroute python -m bench.judge                  # verdict local
 conda run -n alpineroute python -m bench.run_refset --baseline  # nouvelle référence, après accord
+docker stop alpineroute-bench-valhalla
 ```
 
-La CI échoue si le code de calcul (`pipeline.py`, `config.py`, `routing/`, `cost/`, `dem/`,
-`alpine/`) a changé depuis la dernière mesure : relancer le banc et commiter `latest.json`.
+Le banc interroge toujours le Valhalla du port 8012, jamais celui de l'app, et travaille sur une copie de
+`data/alpineroute.db`. Un essai sur quelques couples se fait avec `--ids REF-001 REF-002 --out essai.json`.
 
-Sentiers, obstacles et relief viennent de l'édition de données locale (`ALPINEROUTE_EDITION_DIR`),
-dont l'empreinte est notée dans `meta.edition` des résultats. Sans édition, ces couches sortent dégradées.
+La mesure porte cinq empreintes : le code (calcul et banc), l'édition de données, les tuiles, la bibliothèque GPX et
+les segments en base. Si l'une a changé depuis, elle est périmée et le juge échoue. Il refuse aussi de comparer deux
+mesures faites sur des données différentes.
 
-Profil par classe : randonnée T4 sans glacier, alpinisme T6 avec glacier, sans escalade.
-Un couple passe si précision et rappel à 60 m valent au moins 0,8.
+## Lire le résultat
+
+**Validité.** L'origine de chaque tronçon (réseau OSM, trace GPX, hors sentier, via ferrata) vient du calcul. La pente
+(I5) et le danger ne sont jugés que hors sentier. Un sentier plus difficile que le profil compte comme du hors-sentier,
+et longer un sentier à quelques mètres ne donne aucune exemption. I6 (glacier) et I10 (cotation, via ferrata)
+comptent les mètres hors profil d'un itinéraire donné comme dans le profil : ils restent à zéro.
+
+**Dangereux** : plus de 20 m au-delà de la pente du profil (40 m en alpinisme, où un ressaut court est admis), ou
+5 m à plus de 60°. Un couple ne ferme un type de terrain que si la trace humaine fait mieux au même endroit.
+L'ancien drapeau, sentiers compris, reste affiché à côté le temps d'une version.
+
+**Ressemblance.** Un couple réussit si 80 % du tracé et 80 % de la trace sont à moins de 60 m l'un de l'autre. Le type
+de terrain vient de la trace humaine : moins de 10 % à plus de 30 m d'un sentier (sentier), 10 à 30 % (mixte), 30 % et
+plus (hors sentier). Deux humains qui relient les mêmes points ne réussissent pas toujours non plus : `human.py`
+mesure ce taux, avec un intervalle qui tire les traces et non les paires. Un type s'ouvre avec 30 couples, zéro échec
+de validité, zéro danger que l'humain n'a pas pris, et une borne basse au-dessus de la borne basse humaine moins
+10 points. Un seuil marqué d'une étoile vient d'un intervalle trop large pour filtrer quoi que ce soit.
+
+**Contre la version d'avant.** Le juge nomme les couples gagnés et perdus. Il échoue si plus de couples sont perdus que
+gagnés, si un couple s'éloigne de plus de moitié, sort du profil ou devient plus dangereux, ou si un test des signes
+sur les écarts de plus de 50 m dit que l'ensemble recule. Le reste est listé sous « A regarder ».
+
+Avant de mesurer un couple, toute trace de la bibliothèque GPX qui couvre plus de 30 % de sa longueur est retirée :
+sinon l'app pourrait réussir en recopiant la réponse.
+
+## Jeu de contrôle
+
+167 couples tirés de topos camptocamp sous CC BY-SA 3.0 (69 sur sentier, 30 mixtes, 68 hors sentier), choisis sans
+regarder un seul itinéraire de l'app. Un même topo peut en donner plusieurs : 41, 21 et 43 topos selon le type. Il
+sert à confirmer un changement réglé sur le cœur du jeu.
+
+Il se lit **une seule fois par version majeure**, quand plus rien n'est à régler :
+`python -m bench.run_refset --open-sealed-control`. Une seconde lecture est refusée, car régler d'après lui en ferait
+un jeu ordinaire. Le résultat se publie même s'il déçoit.
+
+Cible de la version 4, lue sur ce jeu : 50 % de réussites sur sentier, 40 % en mixte, 30 % hors sentier, soit environ
+les trois quarts du taux entre humains.
+
+Il se reconstruit avec `python -m bench.refset_tools control --fetch` (topos à 3 s d'intervalle). Écartés : tracés
+dessinés (plus de 20 % de la longueur en segments droits de plus de 100 m), traces déjà connues à plus de 85 %, points
+hors du relief à 1 m.
 
 ## Calibration
 
 `python -m bench.calibrate` (30 s) découpe les traces listées dans `traces_horodatees.json` (dossier des
 traces, hors dépôt) en tronçons de 50 m et donne chaque réglage avec un intervalle à 95 %, tiré par trace. Un test vérifie que
 les valeurs en place dans `config.py` sont celles du fichier et qu'une valeur hors intervalle porte une note.
-
-`hors_sentier` dans les résultats du banc : part à plus de 30 m d'un sentier OSM, tracé calculé et trace réelle.
 
 ## Licences du jeu
 

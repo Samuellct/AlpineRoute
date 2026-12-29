@@ -19,6 +19,9 @@ services:
       - build_time_zones=False
       - build_tar=True
       - force_rebuild=False
+      # 1,8 Go apres 100 calculs a 4 fils, 5,2 avec 24, sans aller plus vite. Construire les tuiles
+      # se fait mieux avec tous les coeurs : ALPINEROUTE_VALHALLA_THREADS dans .env, le temps de le faire
+      - server_threads=${ALPINEROUTE_VALHALLA_THREADS:-4}
     healthcheck:
       test: curl -sf http://localhost:8002/status || exit 1
       interval: 30s

@@ -1,13 +1,20 @@
 {
  "meta": {
-  "date": "2026-12-29T11:17:20",
-  "code_hash": "e0710f1b576c9497",
-  "valhalla": "http://localhost:8012",
+  "format": 2,
+  "date": "2026-12-29T19:21:19",
+  "version": "2.10.0",
+  "code_hash": "69f2cf6eae22f291",
+  "data": {
+   "edition": "04dd3de75d79",
+   "tiles": "3.9.3-478164b66/1797972822",
+   "library": "2854dcc83d01e6ef",
+   "segments": "422da2bd1edc8b53"
+  },
   "inject_z0": false,
-  "edition": "04dd3de75d79",
   "n": 56,
   "seuils": {
    "max_gap_m": 30.0,
+   "gap_trail_m": 10.0,
    "end_snap_m": 100.0,
    "zmnt_med_abs_m": 5.0,
    "dplus_tol_frac": 0.05,
@@ -15,6 +22,9 @@
    "smax_deg": 45.0,
    "smax_run_m": 20.0,
    "detour_max": 3.0,
+   "glacier_tol_pct": 2.0,
+   "dist_tol_frac": 0.01,
+   "dist_tol_abs_m": 20.0,
    "corridor_m": 60.0,
    "pass_min": 0.8
   }
@@ -28,8 +38,9 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 2.5,
+   "calcul_s": 2.8,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -45,6 +56,17 @@
     "calcul": 0.0,
     "reel": 0.039
    },
+   "terrain": "sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 1.55,
+    "p25_h": 1.63,
+    "p50_h": 1.86,
+    "p75_h": 2.48,
+    "p90_h": 3.42
+   },
+   "duree_ref_h": 1.65,
+   "glacier_pct": 0.0,
    "frechet_m": 199.752,
    "hausdorff_m": 193.94,
    "mean_route_to_ref_m": 15.696,
@@ -59,8 +81,8 @@
    "invariants": [
     {
      "id": "I1",
-     "ok": false,
-     "valeur": 54.7,
+     "ok": true,
+     "valeur": 30.0,
      "seuil": 30.0
     },
     {
@@ -93,39 +115,76 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": true,
      "valeur": {
-      "suite_max_m": 63,
-      "total_m": 453,
-      "pente_max": 59
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": 25
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 1.43,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 5.98,
+      "geometrie": 5.98
+     },
+     "seuil": 60
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
-   "dangereux": true,
-   "masque_m": 56,
-   "falaise_m": 2,
+   "dangereux": false,
+   "masque_m": 1,
+   "falaise_m": 0,
+   "dangereux_ancien": true,
+   "dangereux_ref": false,
+   "masque_ref_m": 15,
+   "falaise_ref_m": 4,
    "raide_m": 1965,
    "ecart_raide_m": 67,
    "pire_cas_ok": true,
+   "troncons_m": {
+    "osm": 5916,
+    "gpx": 0,
+    "offtrail": 62,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 451.056,
    "dplus_ref_m": 530.813,
-   "opt_gap": 1.003
+   "opt_gap": 0.938
   },
   {
    "id": "REF-002",
@@ -135,8 +194,9 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 2.3,
+   "calcul_s": 2.0,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -152,6 +212,17 @@
     "calcul": 0.128,
     "reel": 0.0
    },
+   "terrain": "sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 0.53,
+    "p25_h": 0.56,
+    "p50_h": 0.64,
+    "p75_h": 0.85,
+    "p90_h": 1.17
+   },
+   "duree_ref_h": 0.66,
+   "glacier_pct": 0.0,
    "frechet_m": 62.522,
    "hausdorff_m": 62.459,
    "mean_route_to_ref_m": 14.404,
@@ -202,37 +273,74 @@
      "id": "I5",
      "ok": true,
      "valeur": {
-      "suite_max_m": 0,
-      "total_m": 0,
+      "suite_max_m": 15,
+      "total_m": 25,
       "pente_max": 43
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 1.26,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 1.55,
+      "geometrie": 1.55
+     },
+     "seuil": 20
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": false,
-   "masque_m": 0,
+   "masque_m": 7,
    "falaise_m": 0,
+   "dangereux_ancien": false,
+   "dangereux_ref": false,
+   "masque_ref_m": 8,
+   "falaise_ref_m": 0,
    "raide_m": 735,
    "ecart_raide_m": 62,
    "pire_cas_ok": true,
+   "troncons_m": {
+    "osm": 1207,
+    "gpx": 0,
+    "offtrail": 344,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 300.032,
    "dplus_ref_m": 321.308,
-   "opt_gap": 0.874
+   "opt_gap": 0.802
   },
   {
    "id": "REF-003",
@@ -242,6 +350,7 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
    "calcul_s": 2.5,
    "status": "ok",
@@ -259,6 +368,17 @@
     "calcul": 0.002,
     "reel": 0.045
    },
+   "terrain": "sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 1.25,
+    "p25_h": 1.32,
+    "p50_h": 1.5,
+    "p75_h": 2.01,
+    "p90_h": 2.76
+   },
+   "duree_ref_h": 1.54,
+   "glacier_pct": 0.0,
    "frechet_m": 85.108,
    "hausdorff_m": 84.846,
    "mean_route_to_ref_m": 12.162,
@@ -273,8 +393,8 @@
    "invariants": [
     {
      "id": "I1",
-     "ok": false,
-     "valeur": 114.4,
+     "ok": true,
+     "valeur": 29.5,
      "seuil": 30.0
     },
     {
@@ -309,37 +429,74 @@
      "id": "I5",
      "ok": true,
      "valeur": {
-      "suite_max_m": 10,
-      "total_m": 30,
-      "pente_max": 50
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": 25
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 1.37,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 4.72,
+      "geometrie": 4.72
+     },
+     "seuil": 47
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": false,
-   "masque_m": 9,
+   "masque_m": 0,
    "falaise_m": 0,
+   "dangereux_ancien": false,
+   "dangereux_ref": true,
+   "masque_ref_m": 33,
+   "falaise_ref_m": 2,
    "raide_m": 1595,
    "ecart_raide_m": 31,
    "pire_cas_ok": true,
+   "troncons_m": {
+    "osm": 4687,
+    "gpx": 0,
+    "offtrail": 34,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 559.832,
    "dplus_ref_m": 615.54,
-   "opt_gap": 0.928
+   "opt_gap": 0.813
   },
   {
    "id": "REF-004",
@@ -349,6 +506,7 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
    "calcul_s": 2.4,
    "status": "ok",
@@ -368,6 +526,17 @@
     "calcul": 0.0,
     "reel": 0.0
    },
+   "terrain": "sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 1.85,
+    "p25_h": 1.94,
+    "p50_h": 2.22,
+    "p75_h": 2.96,
+    "p90_h": 4.07
+   },
+   "duree_ref_h": 1.56,
+   "glacier_pct": 0.0,
    "frechet_m": 615.138,
    "hausdorff_m": 616.022,
    "mean_route_to_ref_m": 232.616,
@@ -382,8 +551,8 @@
    "invariants": [
     {
      "id": "I1",
-     "ok": false,
-     "valeur": 114.4,
+     "ok": true,
+     "valeur": 30.0,
      "seuil": 30.0
     },
     {
@@ -418,37 +587,74 @@
      "id": "I5",
      "ok": true,
      "valeur": {
-      "suite_max_m": 10,
-      "total_m": 25,
-      "pente_max": 50
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": 28
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 1.86,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 6.29,
+      "geometrie": 6.29
+     },
+     "seuil": 63
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": false,
-   "masque_m": 9,
+   "masque_m": 0,
    "falaise_m": 0,
+   "dangereux_ancien": false,
+   "dangereux_ref": false,
+   "masque_ref_m": 0,
+   "falaise_ref_m": 0,
    "raide_m": 990,
    "ecart_raide_m": 478,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 6256,
+    "gpx": 0,
+    "offtrail": 32,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 868.337,
    "dplus_ref_m": 839.159,
-   "opt_gap": 1.163
+   "opt_gap": 1.187
   },
   {
    "id": "REF-005",
@@ -458,8 +664,9 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 2.2,
+   "calcul_s": 2.5,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -477,6 +684,17 @@
     "calcul": 0.0,
     "reel": 0.031
    },
+   "terrain": "sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 1.52,
+    "p25_h": 1.6,
+    "p50_h": 1.82,
+    "p75_h": 2.43,
+    "p90_h": 3.34
+   },
+   "duree_ref_h": 1.77,
+   "glacier_pct": 0.0,
    "frechet_m": 588.535,
    "hausdorff_m": 586.784,
    "mean_route_to_ref_m": 236.675,
@@ -491,8 +709,8 @@
    "invariants": [
     {
      "id": "I1",
-     "ok": false,
-     "valeur": 114.4,
+     "ok": true,
+     "valeur": 30.0,
      "seuil": 30.0
     },
     {
@@ -527,37 +745,74 @@
      "id": "I5",
      "ok": true,
      "valeur": {
-      "suite_max_m": 10,
-      "total_m": 40,
-      "pente_max": 51
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": 25
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 1.91,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 6.1,
+      "geometrie": 6.1
+     },
+     "seuil": 61
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": false,
-   "masque_m": 10,
+   "masque_m": 0,
    "falaise_m": 0,
+   "dangereux_ancien": false,
+   "dangereux_ref": false,
+   "masque_ref_m": 9,
+   "falaise_ref_m": 0,
    "raide_m": 1845,
    "ecart_raide_m": 478,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 6070,
+    "gpx": 0,
+    "offtrail": 28,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 16.691,
    "dplus_ref_m": 182.787,
-   "opt_gap": 0.904
+   "opt_gap": 0.858
   },
   {
    "id": "REF-009",
@@ -568,8 +823,9 @@
     "climbing": false,
     "activity": "alpinism"
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 2.2,
+   "calcul_s": 1.9,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -585,6 +841,17 @@
     "calcul": 0.0,
     "reel": 0.533
    },
+   "terrain": "hors sentier",
+   "duree": {
+    "activity": "alpinism",
+    "moving_h": 1.57,
+    "p25_h": 2.27,
+    "p50_h": 2.82,
+    "p75_h": 3.44,
+    "p90_h": 6.03
+   },
+   "duree_ref_h": 1.96,
+   "glacier_pct": 0.0,
    "frechet_m": 481.639,
    "hausdorff_m": 481.126,
    "mean_route_to_ref_m": 309.099,
@@ -599,8 +866,8 @@
    "invariants": [
     {
      "id": "I1",
-     "ok": false,
-     "valeur": 61.4,
+     "ok": true,
+     "valeur": 29.7,
      "seuil": 30.0
     },
     {
@@ -633,21 +900,21 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": true,
      "valeur": {
-      "suite_max_m": 54,
-      "total_m": 439,
-      "pente_max": 61
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": null
      },
      "seuil": {
-      "pente": 45.0,
-      "suite_m": 20.0
+      "pente": 55,
+      "suite_m": 40.0
      }
     },
     {
      "id": "I6",
      "ok": null,
-     "valeur": 0.0,
+     "valeur": 0,
      "seuil": "info"
     },
     {
@@ -655,17 +922,54 @@
      "ok": true,
      "valeur": 1.66,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 3.57,
+      "geometrie": 3.57
+     },
+     "seuil": 36
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
-   "dangereux": true,
-   "masque_m": 56,
-   "falaise_m": 2,
+   "dangereux": false,
+   "masque_m": 0,
+   "falaise_m": 0,
+   "dangereux_ancien": true,
+   "dangereux_ref": true,
+   "masque_ref_m": 22,
+   "falaise_ref_m": 21,
    "raide_m": 850,
    "ecart_raide_m": 451,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 3554,
+    "gpx": 0,
+    "offtrail": 20,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 654.397,
    "dplus_ref_m": 795.365,
-   "opt_gap": 0.897
+   "opt_gap": 0.798
   },
   {
    "id": "REF-010",
@@ -675,8 +979,9 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 6.0,
+   "calcul_s": 5.0,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -692,6 +997,17 @@
     "calcul": 0.014,
     "reel": 0.002
    },
+   "terrain": "sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 3.76,
+    "p25_h": 3.95,
+    "p50_h": 4.52,
+    "p75_h": 6.02,
+    "p90_h": 8.28
+   },
+   "duree_ref_h": 5.57,
+   "glacier_pct": 0.0,
    "frechet_m": 2782.299,
    "hausdorff_m": 2784.1,
    "mean_route_to_ref_m": 1215.68,
@@ -707,7 +1023,7 @@
     {
      "id": "I1",
      "ok": false,
-     "valeur": 259.2,
+     "valeur": 152.8,
      "seuil": 30.0
     },
     {
@@ -742,37 +1058,74 @@
      "id": "I5",
      "ok": true,
      "valeur": {
-      "suite_max_m": 15,
-      "total_m": 65,
-      "pente_max": 65
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": 30
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 1.38,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 17.7,
+      "geometrie": 17.7
+     },
+     "seuil": 177
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": false,
-   "masque_m": 8,
-   "falaise_m": 4,
+   "masque_m": 0,
+   "falaise_m": 0,
+   "dangereux_ancien": false,
+   "dangereux_ref": false,
+   "masque_ref_m": 2,
+   "falaise_ref_m": 0,
    "raide_m": 4395,
    "ecart_raide_m": 2780,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 17660,
+    "gpx": 0,
+    "offtrail": 43,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 49.006,
    "dplus_ref_m": 1226.852,
-   "opt_gap": 0.588
+   "opt_gap": 0.676
   },
   {
    "id": "REF-011",
@@ -782,8 +1135,9 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 4.6,
+   "calcul_s": 4.3,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -801,6 +1155,17 @@
     "calcul": 0.027,
     "reel": 0.017
    },
+   "terrain": "sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 3.23,
+    "p25_h": 3.39,
+    "p50_h": 3.88,
+    "p75_h": 5.17,
+    "p90_h": 7.11
+   },
+   "duree_ref_h": 5.26,
+   "glacier_pct": 0.0,
    "frechet_m": 2782.741,
    "hausdorff_m": 2599.346,
    "mean_route_to_ref_m": 1038.29,
@@ -816,7 +1181,7 @@
     {
      "id": "I1",
      "ok": false,
-     "valeur": 154.8,
+     "valeur": 152.8,
      "seuil": 30.0
     },
     {
@@ -851,37 +1216,74 @@
      "id": "I5",
      "ok": true,
      "valeur": {
-      "suite_max_m": 20,
-      "total_m": 139,
-      "pente_max": 56
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": 17
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 1.4,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 13.52,
+      "geometrie": 13.52
+     },
+     "seuil": 135
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": false,
-   "masque_m": 20,
+   "masque_m": 0,
    "falaise_m": 0,
+   "dangereux_ancien": false,
+   "dangereux_ref": true,
+   "masque_ref_m": 28,
+   "falaise_ref_m": 0,
    "raide_m": 5515,
    "ecart_raide_m": 2395,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 13512,
+    "gpx": 0,
+    "offtrail": 10,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 143.682,
    "dplus_ref_m": 873.651,
-   "opt_gap": 0.589
+   "opt_gap": 0.615
   },
   {
    "id": "REF-014",
@@ -891,8 +1293,9 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 2.2,
+   "calcul_s": 1.9,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -908,6 +1311,17 @@
     "calcul": 0.043,
     "reel": 0.384
    },
+   "terrain": "hors sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 1.15,
+    "p25_h": 1.21,
+    "p50_h": 1.38,
+    "p75_h": 1.84,
+    "p90_h": 2.53
+   },
+   "duree_ref_h": 3.55,
+   "glacier_pct": 0.0,
    "frechet_m": 1255.975,
    "hausdorff_m": 1235.951,
    "mean_route_to_ref_m": 308.587,
@@ -922,8 +1336,8 @@
    "invariants": [
     {
      "id": "I1",
-     "ok": false,
-     "valeur": 37.3,
+     "ok": true,
+     "valeur": 29.9,
      "seuil": 30.0
     },
     {
@@ -958,37 +1372,74 @@
      "id": "I5",
      "ok": true,
      "valeur": {
-      "suite_max_m": 15,
-      "total_m": 30,
-      "pente_max": 52
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": 31
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 1.23,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 3.81,
+      "geometrie": 3.81
+     },
+     "seuil": 38
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": false,
-   "masque_m": 15,
+   "masque_m": 0,
    "falaise_m": 0,
+   "dangereux_ancien": false,
+   "dangereux_ref": true,
+   "masque_ref_m": 69,
+   "falaise_ref_m": 18,
    "raide_m": 865,
    "ecart_raide_m": 1184,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 3571,
+    "gpx": 0,
+    "offtrail": 239,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 477.975,
    "dplus_ref_m": 1173.295,
-   "opt_gap": 0.313
+   "opt_gap": 0.323
   },
   {
    "id": "REF-015",
@@ -998,6 +1449,7 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
    "calcul_s": 2.1,
    "status": "ok",
@@ -1015,6 +1467,17 @@
     "calcul": 0.0,
     "reel": 0.0
    },
+   "terrain": "sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 1.08,
+    "p25_h": 1.13,
+    "p50_h": 1.29,
+    "p75_h": 1.72,
+    "p90_h": 2.37
+   },
+   "duree_ref_h": 1.16,
+   "glacier_pct": 0.0,
    "frechet_m": 91.271,
    "hausdorff_m": 92.442,
    "mean_route_to_ref_m": 8.022,
@@ -1029,8 +1492,8 @@
    "invariants": [
     {
      "id": "I1",
-     "ok": false,
-     "valeur": 82.5,
+     "ok": true,
+     "valeur": 29.9,
      "seuil": 30.0
     },
     {
@@ -1065,37 +1528,74 @@
      "id": "I5",
      "ok": true,
      "valeur": {
-      "suite_max_m": 10,
-      "total_m": 10,
-      "pente_max": 49
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": 6
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 2.15,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 3.86,
+      "geometrie": 3.86
+     },
+     "seuil": 39
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": false,
-   "masque_m": 8,
+   "masque_m": 0,
    "falaise_m": 0,
+   "dangereux_ancien": false,
+   "dangereux_ref": false,
+   "masque_ref_m": 1,
+   "falaise_ref_m": 0,
    "raide_m": 755,
    "ecart_raide_m": 26,
    "pire_cas_ok": true,
+   "troncons_m": {
+    "osm": 3837,
+    "gpx": 0,
+    "offtrail": 25,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 484.193,
    "dplus_ref_m": 499.694,
-   "opt_gap": 0.956
+   "opt_gap": 0.929
   },
   {
    "id": "REF-016",
@@ -1105,8 +1605,11 @@
     "glacier": false,
     "climbing": false
    },
-   "bibliotheque": 5,
-   "calcul_s": 22.6,
+   "exclues": [
+    "mont-blanc/domes_de_miage_integrale.gpx"
+   ],
+   "bibliotheque": 4,
+   "calcul_s": 21.6,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1124,6 +1627,17 @@
     "calcul": 0.0,
     "reel": 0.005
    },
+   "terrain": "sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 4.28,
+    "p25_h": 4.49,
+    "p50_h": 5.13,
+    "p75_h": 6.85,
+    "p90_h": 9.41
+   },
+   "duree_ref_h": 4.01,
+   "glacier_pct": 0.0,
    "frechet_m": 2014.581,
    "hausdorff_m": 2012.772,
    "mean_route_to_ref_m": 657.978,
@@ -1138,8 +1652,8 @@
    "invariants": [
     {
      "id": "I1",
-     "ok": false,
-     "valeur": 106.9,
+     "ok": true,
+     "valeur": 30.0,
      "seuil": 30.0
     },
     {
@@ -1172,39 +1686,76 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": true,
      "valeur": {
-      "suite_max_m": 35,
-      "total_m": 256,
-      "pente_max": 77
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": 29
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 2.89,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 11.45,
+      "geometrie": 11.45
+     },
+     "seuil": 114
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
-   "dangereux": true,
-   "masque_m": 38,
-   "falaise_m": 8,
+   "dangereux": false,
+   "masque_m": 0,
+   "falaise_m": 0,
+   "dangereux_ancien": true,
+   "dangereux_ref": true,
+   "masque_ref_m": 39,
+   "falaise_ref_m": 9,
    "raide_m": 2600,
    "ecart_raide_m": 996,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 11395,
+    "gpx": 0,
+    "offtrail": 51,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 1641.351,
    "dplus_ref_m": 1631.028,
-   "opt_gap": 1.119
+   "opt_gap": 1.068
   },
   {
    "id": "REF-017",
@@ -1215,12 +1766,14 @@
     "climbing": false,
     "activity": "alpinism"
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 2.3,
+   "calcul_s": 2.9,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
    "warnings": [
+    "glacier",
     "ungraded_trail",
     "snow_possible"
    ],
@@ -1235,6 +1788,17 @@
     "calcul": 0.0,
     "reel": 0.09
    },
+   "terrain": "sentier",
+   "duree": {
+    "activity": "alpinism",
+    "moving_h": 3.32,
+    "p25_h": 4.82,
+    "p50_h": 5.98,
+    "p75_h": 7.31,
+    "p90_h": 12.79
+   },
+   "duree_ref_h": 3.73,
+   "glacier_pct": 1.7,
    "frechet_m": 217.927,
    "hausdorff_m": 209.76,
    "mean_route_to_ref_m": 22.202,
@@ -1249,8 +1813,8 @@
    "invariants": [
     {
      "id": "I1",
-     "ok": false,
-     "valeur": 88.5,
+     "ok": true,
+     "valeur": 29.7,
      "seuil": 30.0
     },
     {
@@ -1283,21 +1847,21 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": true,
      "valeur": {
-      "suite_max_m": 40,
-      "total_m": 218,
-      "pente_max": 62
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": 24
      },
      "seuil": {
-      "pente": 45.0,
-      "suite_m": 20.0
+      "pente": 55,
+      "suite_m": 40.0
      }
     },
     {
      "id": "I6",
      "ok": null,
-     "valeur": 1.7,
+     "valeur": 150,
      "seuil": "info"
     },
     {
@@ -1305,17 +1869,54 @@
      "ok": true,
      "valeur": 1.96,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 1.7,
+      "mesure": 1.7
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 9.12,
+      "geometrie": 9.12
+     },
+     "seuil": 91
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
-   "dangereux": true,
-   "masque_m": 40,
-   "falaise_m": 3,
+   "dangereux": false,
+   "masque_m": 0,
+   "falaise_m": 0,
+   "dangereux_ancien": true,
+   "dangereux_ref": true,
+   "masque_ref_m": 11,
+   "falaise_ref_m": 10,
    "raide_m": 1890,
    "ecart_raide_m": 173,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 9073,
+    "gpx": 0,
+    "offtrail": 52,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 1741.584,
    "dplus_ref_m": 1816.24,
-   "opt_gap": 0.957
+   "opt_gap": 0.89
   },
   {
    "id": "REF-018",
@@ -1326,12 +1927,14 @@
     "climbing": false,
     "activity": "alpinism"
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 1.6,
+   "calcul_s": 1.8,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
    "warnings": [
+    "glacier",
     "ungraded_trail",
     "snow_possible"
    ],
@@ -1346,6 +1949,17 @@
     "calcul": 0.0,
     "reel": 0.078
    },
+   "terrain": "sentier",
+   "duree": {
+    "activity": "alpinism",
+    "moving_h": 2.45,
+    "p25_h": 3.56,
+    "p50_h": 4.41,
+    "p75_h": 5.39,
+    "p90_h": 9.44
+   },
+   "duree_ref_h": 2.48,
+   "glacier_pct": 10.0,
    "frechet_m": 220.391,
    "hausdorff_m": 212.208,
    "mean_route_to_ref_m": 26.8,
@@ -1360,8 +1974,8 @@
    "invariants": [
     {
      "id": "I1",
-     "ok": false,
-     "valeur": 79.2,
+     "ok": true,
+     "valeur": 28.9,
      "seuil": 30.0
     },
     {
@@ -1394,21 +2008,21 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": true,
      "valeur": {
-      "suite_max_m": 125,
-      "total_m": 469,
-      "pente_max": 61
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": null
      },
      "seuil": {
-      "pente": 45.0,
-      "suite_m": 20.0
+      "pente": 55,
+      "suite_m": 40.0
      }
     },
     {
      "id": "I6",
      "ok": null,
-     "valeur": 10.1,
+     "valeur": 440,
      "seuil": "info"
     },
     {
@@ -1416,17 +2030,54 @@
      "ok": true,
      "valeur": 1.88,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 10.0,
+      "mesure": 10.1
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 4.68,
+      "geometrie": 4.68
+     },
+     "seuil": 47
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
-   "dangereux": true,
-   "masque_m": 65,
-   "falaise_m": 5,
+   "dangereux": false,
+   "masque_m": 0,
+   "falaise_m": 0,
+   "dangereux_ancien": true,
+   "dangereux_ref": false,
+   "masque_ref_m": 0,
+   "falaise_ref_m": 0,
    "raide_m": 1415,
    "ecart_raide_m": 162,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 4665,
+    "gpx": 0,
+    "offtrail": 11,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 0.0,
    "dplus_ref_m": 19.976,
-   "opt_gap": 1.024
+   "opt_gap": 0.991
   },
   {
    "id": "REF-021",
@@ -1437,12 +2088,14 @@
     "climbing": false,
     "activity": "alpinism"
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 51.9,
+   "calcul_s": 48.1,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
    "warnings": [
+    "glacier",
     "steep_passages",
     "snow_possible"
    ],
@@ -1457,6 +2110,17 @@
     "calcul": 0.144,
     "reel": 0.184
    },
+   "terrain": "mixte",
+   "duree": {
+    "activity": "alpinism",
+    "moving_h": 4.94,
+    "p25_h": 7.16,
+    "p50_h": 8.88,
+    "p75_h": 10.86,
+    "p90_h": 19.0
+   },
+   "duree_ref_h": 5.1,
+   "glacier_pct": 18.2,
    "frechet_m": 931.304,
    "hausdorff_m": 929.87,
    "mean_route_to_ref_m": 114.866,
@@ -1505,21 +2169,21 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": true,
      "valeur": {
-      "suite_max_m": 56,
-      "total_m": 366,
+      "suite_max_m": 20,
+      "total_m": 44,
       "pente_max": 73
      },
      "seuil": {
-      "pente": 45.0,
-      "suite_m": 20.0
+      "pente": 55,
+      "suite_m": 40.0
      }
     },
     {
      "id": "I6",
      "ok": null,
-     "valeur": 18.2,
+     "valeur": 2425,
      "seuil": "info"
     },
     {
@@ -1527,17 +2191,54 @@
      "ok": true,
      "valeur": 2.02,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 18.2,
+      "mesure": 18.2
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 13.5,
+      "geometrie": 13.51
+     },
+     "seuil": 135
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": true,
-   "masque_m": 59,
+   "masque_m": 14,
    "falaise_m": 13,
+   "dangereux_ancien": true,
+   "dangereux_ref": true,
+   "masque_ref_m": 7,
+   "falaise_ref_m": 6,
    "raide_m": 680,
    "ecart_raide_m": 930,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 11003,
+    "gpx": 0,
+    "offtrail": 2503,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 2214.137,
    "dplus_ref_m": 2374.619,
-   "opt_gap": 0.902
+   "opt_gap": 0.968
   },
   {
    "id": "REF-022",
@@ -1548,12 +2249,16 @@
     "climbing": false,
     "activity": "alpinism"
    },
-   "bibliotheque": 5,
-   "calcul_s": 53.0,
+   "exclues": [
+    "mont-blanc/domes_de_miage_integrale.gpx"
+   ],
+   "bibliotheque": 4,
+   "calcul_s": 34.2,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
    "warnings": [
+    "glacier",
     "steep_passages",
     "snow_possible"
    ],
@@ -1568,6 +2273,17 @@
     "calcul": 0.225,
     "reel": 0.011
    },
+   "terrain": "sentier",
+   "duree": {
+    "activity": "alpinism",
+    "moving_h": 5.36,
+    "p25_h": 7.77,
+    "p50_h": 9.65,
+    "p75_h": 11.79,
+    "p90_h": 20.63
+   },
+   "duree_ref_h": 6.77,
+   "glacier_pct": 24.5,
    "frechet_m": 1014.778,
    "hausdorff_m": 1015.075,
    "mean_route_to_ref_m": 426.08,
@@ -1616,21 +2332,21 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": true,
      "valeur": {
-      "suite_max_m": 56,
-      "total_m": 368,
+      "suite_max_m": 15,
+      "total_m": 35,
       "pente_max": 73
      },
      "seuil": {
-      "pente": 45.0,
-      "suite_m": 20.0
+      "pente": 55,
+      "suite_m": 40.0
      }
     },
     {
      "id": "I6",
      "ok": null,
-     "valeur": 24.6,
+     "valeur": 3255,
      "seuil": "info"
     },
     {
@@ -1638,17 +2354,54 @@
      "ok": true,
      "valeur": 2.09,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 24.5,
+      "mesure": 24.6
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 13.23,
+      "geometrie": 13.24
+     },
+     "seuil": 132
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": true,
-   "masque_m": 58,
+   "masque_m": 14,
    "falaise_m": 13,
+   "dangereux_ancien": true,
+   "dangereux_ref": false,
+   "masque_ref_m": 13,
+   "falaise_ref_m": 0,
    "raide_m": 3250,
    "ecart_raide_m": 998,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 9443,
+    "gpx": 0,
+    "offtrail": 3793,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 2497.137,
    "dplus_ref_m": 2770.126,
-   "opt_gap": 0.784
+   "opt_gap": 0.792
   },
   {
    "id": "REF-023",
@@ -1658,8 +2411,11 @@
     "glacier": false,
     "climbing": false
    },
-   "bibliotheque": 5,
-   "calcul_s": 4.3,
+   "exclues": [
+    "mont-blanc/domes_de_miage_integrale.gpx"
+   ],
+   "bibliotheque": 4,
+   "calcul_s": 3.8,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1677,6 +2433,17 @@
     "calcul": 0.185,
     "reel": 0.12
    },
+   "terrain": "mixte",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 4.26,
+    "p25_h": 4.48,
+    "p50_h": 5.12,
+    "p75_h": 6.82,
+    "p90_h": 9.38
+   },
+   "duree_ref_h": 4.38,
+   "glacier_pct": 0.0,
    "frechet_m": 1434.777,
    "hausdorff_m": 1434.886,
    "mean_route_to_ref_m": 293.611,
@@ -1727,37 +2494,74 @@
      "id": "I5",
      "ok": true,
      "valeur": {
-      "suite_max_m": 15,
-      "total_m": 39,
-      "pente_max": 71
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": null
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 1.74,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 16.5,
+      "geometrie": 16.5
+     },
+     "seuil": 165
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
-   "dangereux": true,
-   "masque_m": 9,
-   "falaise_m": 6,
+   "dangereux": false,
+   "masque_m": 0,
+   "falaise_m": 0,
+   "dangereux_ancien": true,
+   "dangereux_ref": false,
+   "masque_ref_m": 16,
+   "falaise_ref_m": 0,
    "raide_m": 670,
    "ecart_raide_m": 1259,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 16451,
+    "gpx": 0,
+    "offtrail": 45,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 683.495,
    "dplus_ref_m": 808.926,
-   "opt_gap": 0.97
+   "opt_gap": 0.974
   },
   {
    "id": "REF-024",
@@ -1767,8 +2571,9 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 2.9,
+   "calcul_s": 2.3,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1784,6 +2589,17 @@
     "calcul": 0.0,
     "reel": 0.0
    },
+   "terrain": "sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 2.85,
+    "p25_h": 3.0,
+    "p50_h": 3.42,
+    "p75_h": 4.57,
+    "p90_h": 6.28
+   },
+   "duree_ref_h": 3.02,
+   "glacier_pct": 0.0,
    "frechet_m": 25.6,
    "hausdorff_m": 29.361,
    "mean_route_to_ref_m": 3.7,
@@ -1798,8 +2614,8 @@
    "invariants": [
     {
      "id": "I1",
-     "ok": false,
-     "valeur": 37.2,
+     "ok": true,
+     "valeur": 29.9,
      "seuil": 30.0
     },
     {
@@ -1832,39 +2648,76 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": true,
      "valeur": {
-      "suite_max_m": 68,
-      "total_m": 520,
-      "pente_max": 65
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": null
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 1.86,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 7.29,
+      "geometrie": 7.29
+     },
+     "seuil": 73
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
-   "dangereux": true,
-   "masque_m": 53,
-   "falaise_m": 7,
+   "dangereux": false,
+   "masque_m": 0,
+   "falaise_m": 0,
+   "dangereux_ancien": true,
+   "dangereux_ref": true,
+   "masque_ref_m": 33,
+   "falaise_ref_m": 0,
    "raide_m": 2940,
    "ecart_raide_m": 17,
    "pire_cas_ok": true,
+   "troncons_m": {
+    "osm": 7291,
+    "gpx": 0,
+    "offtrail": 0,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 1274.876,
    "dplus_ref_m": 1350.714,
-   "opt_gap": 0.938
+   "opt_gap": 0.944
   },
   {
    "id": "REF-025",
@@ -1874,8 +2727,9 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 2.5,
+   "calcul_s": 2.1,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1893,6 +2747,17 @@
     "calcul": 0.464,
     "reel": 0.401
    },
+   "terrain": "hors sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 1.73,
+    "p25_h": 1.82,
+    "p50_h": 2.08,
+    "p75_h": 2.77,
+    "p90_h": 3.81
+   },
+   "duree_ref_h": 1.7,
+   "glacier_pct": 0.0,
    "frechet_m": 136.48,
    "hausdorff_m": 137.027,
    "mean_route_to_ref_m": 16.127,
@@ -1943,37 +2808,74 @@
      "id": "I5",
      "ok": true,
      "valeur": {
-      "suite_max_m": 20,
-      "total_m": 20,
-      "pente_max": 69
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": 2
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 1.19,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 5.91,
+      "geometrie": 5.9
+     },
+     "seuil": 59
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
-   "dangereux": true,
-   "masque_m": 10,
-   "falaise_m": 8,
+   "dangereux": false,
+   "masque_m": 0,
+   "falaise_m": 0,
+   "dangereux_ancien": true,
+   "dangereux_ref": true,
+   "masque_ref_m": 28,
+   "falaise_ref_m": 0,
    "raide_m": 185,
    "ecart_raide_m": 46,
    "pire_cas_ok": true,
+   "troncons_m": {
+    "osm": 5896,
+    "gpx": 0,
+    "offtrail": 7,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 726.337,
    "dplus_ref_m": 730.766,
-   "opt_gap": 1.011
+   "opt_gap": 1.021
   },
   {
    "id": "REF-030",
@@ -1983,13 +2885,15 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 13.1,
+   "calcul_s": 17.9,
    "status": "out_of_profile",
    "strategy": "raster",
    "degraded": [],
    "warnings": [
-    "no_route_in_profile"
+    "no_route_in_profile",
+    "glacier"
    ],
    "hors_profil": true,
    "passages_raides": {
@@ -2002,6 +2906,17 @@
     "calcul": 0.284,
     "reel": 1.0
    },
+   "terrain": "hors sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 0.61,
+    "p25_h": 0.64,
+    "p50_h": 0.73,
+    "p75_h": 0.98,
+    "p90_h": 1.34
+   },
+   "duree_ref_h": 0.53,
+   "glacier_pct": 100.0,
    "frechet_m": 460.708,
    "hausdorff_m": 459.47,
    "mean_route_to_ref_m": 244.801,
@@ -2050,39 +2965,76 @@
     },
     {
      "id": "I5",
-     "ok": true,
+     "ok": null,
      "valeur": {
       "suite_max_m": 0,
       "total_m": 0,
       "pente_max": 21
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
-     "ok": false,
-     "valeur": 100.0,
-     "seuil": 0
+     "ok": null,
+     "valeur": 2250,
+     "seuil": "info"
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 1.26,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 100.0,
+      "mesure": 100.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 2.31,
+      "geometrie": 2.31
+     },
+     "seuil": 23
+    },
+    {
+     "id": "I10",
+     "ok": null,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": false,
    "masque_m": 0,
    "falaise_m": 0,
+   "dangereux_ancien": false,
+   "dangereux_ref": false,
+   "masque_ref_m": 4,
+   "falaise_ref_m": 0,
    "raide_m": 10,
    "ecart_raide_m": 88,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 1607,
+    "gpx": 0,
+    "offtrail": 704,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 0.0,
    "dplus_ref_m": 0.0,
-   "opt_gap": 1.003
+   "opt_gap": 1.153
   },
   {
    "id": "REF-031",
@@ -2092,13 +3044,15 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 26.6,
+   "calcul_s": 23.5,
    "status": "out_of_profile",
    "strategy": "raster",
    "degraded": [],
    "warnings": [
     "no_route_in_profile",
+    "glacier",
     "steep_passages"
    ],
    "hors_profil": true,
@@ -2112,6 +3066,17 @@
     "calcul": 0.237,
     "reel": 1.0
    },
+   "terrain": "hors sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 0.39,
+    "p25_h": 0.41,
+    "p50_h": 0.47,
+    "p75_h": 0.62,
+    "p90_h": 0.86
+   },
+   "duree_ref_h": 0.5,
+   "glacier_pct": 76.9,
    "frechet_m": 181.7,
    "hausdorff_m": 181.025,
    "mean_route_to_ref_m": 93.565,
@@ -2160,39 +3125,76 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": null,
      "valeur": {
-      "suite_max_m": 56,
-      "total_m": 76,
+      "suite_max_m": 61,
+      "total_m": 113,
       "pente_max": 58
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
-     "ok": false,
-     "valeur": 76.7,
-     "seuil": 0
+     "ok": null,
+     "valeur": 795,
+     "seuil": "info"
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 1.87,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 76.9,
+      "mesure": 76.7
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 1.09,
+      "geometrie": 1.09
+     },
+     "seuil": 20
+    },
+    {
+     "id": "I10",
+     "ok": null,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": true,
-   "masque_m": 63,
+   "masque_m": 75,
    "falaise_m": 0,
+   "dangereux_ancien": true,
+   "dangereux_ref": true,
+   "masque_ref_m": 54,
+   "falaise_ref_m": 13,
    "raide_m": 235,
    "ecart_raide_m": 137,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 781,
+    "gpx": 0,
+    "offtrail": 308,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 0.0,
    "dplus_ref_m": 19.024,
-   "opt_gap": 0.696
+   "opt_gap": 0.773
   },
   {
    "id": "REF-032",
@@ -2202,8 +3204,9 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 14.1,
+   "calcul_s": 11.6,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -2221,6 +3224,17 @@
     "calcul": 0.008,
     "reel": 1.0
    },
+   "terrain": "hors sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 1.68,
+    "p25_h": 1.77,
+    "p50_h": 2.02,
+    "p75_h": 2.69,
+    "p90_h": 3.7
+   },
+   "duree_ref_h": 1.99,
+   "glacier_pct": 0.0,
    "frechet_m": 724.885,
    "hausdorff_m": 640.203,
    "mean_route_to_ref_m": 421.25,
@@ -2271,37 +3285,74 @@
      "id": "I5",
      "ok": false,
      "valeur": {
-      "suite_max_m": 29,
-      "total_m": 279,
-      "pente_max": 63
+      "suite_max_m": 24,
+      "total_m": 41,
+      "pente_max": 49
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": false,
      "valeur": 3.54,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 4.64,
+      "geometrie": 4.64
+     },
+     "seuil": 46
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
-   "dangereux": true,
-   "masque_m": 26,
-   "falaise_m": 4,
+   "dangereux": false,
+   "masque_m": 6,
+   "falaise_m": 0,
+   "dangereux_ancien": true,
+   "dangereux_ref": true,
+   "masque_ref_m": 106,
+   "falaise_ref_m": 16,
    "raide_m": 880,
    "ecart_raide_m": 626,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 4348,
+    "gpx": 0,
+    "offtrail": 293,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 911.871,
    "dplus_ref_m": 829.321,
-   "opt_gap": 0.99
+   "opt_gap": 0.847
   },
   {
    "id": "REF-033",
@@ -2312,8 +3363,9 @@
     "climbing": false,
     "activity": "alpinism"
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 2.4,
+   "calcul_s": 2.0,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -2329,6 +3381,17 @@
     "calcul": 0.01,
     "reel": 1.0
    },
+   "terrain": "hors sentier",
+   "duree": {
+    "activity": "alpinism",
+    "moving_h": 1.37,
+    "p25_h": 1.98,
+    "p50_h": 2.46,
+    "p75_h": 3.01,
+    "p90_h": 5.26
+   },
+   "duree_ref_h": 1.41,
+   "glacier_pct": 0.0,
    "frechet_m": 490.344,
    "hausdorff_m": 488.981,
    "mean_route_to_ref_m": 281.542,
@@ -2343,8 +3406,8 @@
    "invariants": [
     {
      "id": "I1",
-     "ok": false,
-     "valeur": 61.4,
+     "ok": true,
+     "valeur": 29.8,
      "seuil": 30.0
     },
     {
@@ -2379,19 +3442,19 @@
      "id": "I5",
      "ok": true,
      "valeur": {
-      "suite_max_m": 15,
-      "total_m": 43,
-      "pente_max": 52
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": 29
      },
      "seuil": {
-      "pente": 45.0,
-      "suite_m": 20.0
+      "pente": 55,
+      "suite_m": 40.0
      }
     },
     {
      "id": "I6",
      "ok": null,
-     "valeur": 0.0,
+     "valeur": 0,
      "seuil": "info"
     },
     {
@@ -2399,17 +3462,54 @@
      "ok": true,
      "valeur": 1.9,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 2.94,
+      "geometrie": 2.94
+     },
+     "seuil": 29
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": false,
-   "masque_m": 9,
+   "masque_m": 0,
    "falaise_m": 0,
+   "dangereux_ancien": false,
+   "dangereux_ref": true,
+   "masque_ref_m": 19,
+   "falaise_ref_m": 7,
    "raide_m": 875,
    "ecart_raide_m": 408,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 2820,
+    "gpx": 0,
+    "offtrail": 124,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 490.821,
    "dplus_ref_m": 506.91,
-   "opt_gap": 1.281
+   "opt_gap": 0.968
   },
   {
    "id": "REF-035",
@@ -2419,8 +3519,9 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 19.7,
+   "calcul_s": 18.0,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -2438,6 +3539,17 @@
     "calcul": 0.007,
     "reel": 1.0
    },
+   "terrain": "hors sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 1.85,
+    "p25_h": 1.94,
+    "p50_h": 2.22,
+    "p75_h": 2.96,
+    "p90_h": 4.07
+   },
+   "duree_ref_h": 2.23,
+   "glacier_pct": 0.0,
    "frechet_m": 1309.158,
    "hausdorff_m": 1309.68,
    "mean_route_to_ref_m": 692.923,
@@ -2452,8 +3564,8 @@
    "invariants": [
     {
      "id": "I1",
-     "ok": false,
-     "valeur": 49.4,
+     "ok": true,
+     "valeur": 29.9,
      "seuil": 30.0
     },
     {
@@ -2488,37 +3600,74 @@
      "id": "I5",
      "ok": true,
      "valeur": {
-      "suite_max_m": 10,
-      "total_m": 30,
-      "pente_max": 50
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": 18
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": false,
      "valeur": 3.26,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 5.07,
+      "geometrie": 5.08
+     },
+     "seuil": 51
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": false,
-   "masque_m": 14,
+   "masque_m": 0,
    "falaise_m": 0,
+   "dangereux_ancien": false,
+   "dangereux_ref": true,
+   "masque_ref_m": 69,
+   "falaise_ref_m": 18,
    "raide_m": 625,
    "ecart_raide_m": 666,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 4992,
+    "gpx": 0,
+    "offtrail": 85,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 941.404,
    "dplus_ref_m": 921.159,
-   "opt_gap": 0.87
+   "opt_gap": 0.83
   },
   {
    "id": "REF-036",
@@ -2529,12 +3678,14 @@
     "climbing": false,
     "activity": "alpinism"
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 1.1,
+   "calcul_s": 1.7,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
    "warnings": [
+    "glacier",
     "snow_possible"
    ],
    "hors_profil": false,
@@ -2548,6 +3699,17 @@
     "calcul": 0.095,
     "reel": 1.0
    },
+   "terrain": "hors sentier",
+   "duree": {
+    "activity": "alpinism",
+    "moving_h": 0.8,
+    "p25_h": 1.16,
+    "p50_h": 1.44,
+    "p75_h": 1.76,
+    "p90_h": 3.08
+   },
+   "duree_ref_h": 0.74,
+   "glacier_pct": 23.2,
    "frechet_m": 185.798,
    "hausdorff_m": 185.464,
    "mean_route_to_ref_m": 118.337,
@@ -2562,8 +3724,8 @@
    "invariants": [
     {
      "id": "I1",
-     "ok": false,
-     "valeur": 253.0,
+     "ok": true,
+     "valeur": 24.8,
      "seuil": 30.0
     },
     {
@@ -2600,17 +3762,17 @@
      "valeur": {
       "suite_max_m": 0,
       "total_m": 0,
-      "pente_max": 41
+      "pente_max": 28
      },
      "seuil": {
-      "pente": 45.0,
-      "suite_m": 20.0
+      "pente": 55,
+      "suite_m": 40.0
      }
     },
     {
      "id": "I6",
      "ok": null,
-     "valeur": 23.4,
+     "valeur": 430,
      "seuil": "info"
     },
     {
@@ -2618,17 +3780,54 @@
      "ok": true,
      "valeur": 1.29,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 23.2,
+      "mesure": 23.4
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 1.83,
+      "geometrie": 1.83
+     },
+     "seuil": 20
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": false,
    "masque_m": 0,
    "falaise_m": 0,
+   "dangereux_ancien": false,
+   "dangereux_ref": false,
+   "masque_ref_m": 0,
+   "falaise_ref_m": 0,
    "raide_m": 40,
    "ecart_raide_m": 50,
    "pire_cas_ok": true,
+   "troncons_m": {
+    "osm": 1600,
+    "gpx": 0,
+    "offtrail": 234,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 0.0,
    "dplus_ref_m": 0.0,
-   "opt_gap": 0.977
+   "opt_gap": 1.075
   },
   {
    "id": "REF-037",
@@ -2639,8 +3838,9 @@
     "climbing": false,
     "activity": "alpinism"
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 11.8,
+   "calcul_s": 10.8,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
@@ -2658,6 +3858,17 @@
     "calcul": 0.851,
     "reel": 0.991
    },
+   "terrain": "hors sentier",
+   "duree": {
+    "activity": "alpinism",
+    "moving_h": 0.79,
+    "p25_h": 1.14,
+    "p50_h": 1.41,
+    "p75_h": 1.73,
+    "p90_h": 3.02
+   },
+   "duree_ref_h": 0.75,
+   "glacier_pct": 0.7,
    "frechet_m": 137.466,
    "hausdorff_m": 139.218,
    "mean_route_to_ref_m": 45.771,
@@ -2706,21 +3917,21 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": true,
      "valeur": {
-      "suite_max_m": 48,
-      "total_m": 162,
-      "pente_max": 69
+      "suite_max_m": 19,
+      "total_m": 45,
+      "pente_max": 65
      },
      "seuil": {
-      "pente": 45.0,
-      "suite_m": 20.0
+      "pente": 55,
+      "suite_m": 40.0
      }
     },
     {
      "id": "I6",
      "ok": null,
-     "valeur": 0.8,
+     "valeur": 0,
      "seuil": "info"
     },
     {
@@ -2728,17 +3939,54 @@
      "ok": true,
      "valeur": 1.68,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.7,
+      "mesure": 0.8
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 1.87,
+      "geometrie": 1.87
+     },
+     "seuil": 20
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": true,
-   "masque_m": 70,
-   "falaise_m": 16,
+   "masque_m": 24,
+   "falaise_m": 12,
+   "dangereux_ancien": true,
+   "dangereux_ref": false,
+   "masque_ref_m": 3,
+   "falaise_ref_m": 2,
    "raide_m": 65,
    "ecart_raide_m": 124,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 135,
+    "gpx": 0,
+    "offtrail": 1733,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 328.894,
    "dplus_ref_m": 334.327,
-   "opt_gap": 1.048
+   "opt_gap": 1.042
   },
   {
    "id": "REF-038",
@@ -2749,8 +3997,9 @@
     "climbing": false,
     "activity": "alpinism"
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 12.6,
+   "calcul_s": 11.5,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -2769,6 +4018,17 @@
     "calcul": 0.892,
     "reel": 1.0
    },
+   "terrain": "hors sentier",
+   "duree": {
+    "activity": "alpinism",
+    "moving_h": 1.25,
+    "p25_h": 1.82,
+    "p50_h": 2.26,
+    "p75_h": 2.76,
+    "p90_h": 4.82
+   },
+   "duree_ref_h": 1.94,
+   "glacier_pct": 0.0,
    "frechet_m": 425.897,
    "hausdorff_m": 425.454,
    "mean_route_to_ref_m": 175.443,
@@ -2817,21 +4077,21 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": true,
      "valeur": {
-      "suite_max_m": 73,
-      "total_m": 114,
+      "suite_max_m": 7,
+      "total_m": 12,
       "pente_max": 58
      },
      "seuil": {
-      "pente": 45.0,
-      "suite_m": 20.0
+      "pente": 55,
+      "suite_m": 40.0
      }
     },
     {
      "id": "I6",
      "ok": null,
-     "valeur": 0.0,
+     "valeur": 0,
      "seuil": "info"
     },
     {
@@ -2839,17 +4099,54 @@
      "ok": true,
      "valeur": 2.94,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 2.69,
+      "geometrie": 2.69
+     },
+     "seuil": 27
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
-   "dangereux": true,
-   "masque_m": 58,
+   "dangereux": false,
+   "masque_m": 6,
    "falaise_m": 0,
+   "dangereux_ancien": true,
+   "dangereux_ref": true,
+   "masque_ref_m": 54,
+   "falaise_ref_m": 53,
    "raide_m": 710,
    "ecart_raide_m": 191,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 230,
+    "gpx": 0,
+    "offtrail": 2459,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 609.782,
    "dplus_ref_m": 743.818,
-   "opt_gap": 0.638
+   "opt_gap": 0.647
   },
   {
    "id": "REF-039",
@@ -2859,13 +4156,15 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 5.1,
+   "calcul_s": 4.7,
    "status": "out_of_profile",
    "strategy": "network",
    "degraded": [],
    "warnings": [
     "no_route_in_profile",
+    "glacier",
     "ungraded_trail",
     "snow_possible"
    ],
@@ -2880,6 +4179,17 @@
     "calcul": 0.006,
     "reel": 0.236
    },
+   "terrain": "mixte",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 4.92,
+    "p25_h": 5.16,
+    "p50_h": 5.9,
+    "p75_h": 7.87,
+    "p90_h": 10.82
+   },
+   "duree_ref_h": 4.75,
+   "glacier_pct": 22.0,
    "frechet_m": 239.175,
    "hausdorff_m": 213.793,
    "mean_route_to_ref_m": 26.675,
@@ -2895,7 +4205,7 @@
     {
      "id": "I1",
      "ok": false,
-     "valeur": 238.4,
+     "valeur": 70.8,
      "seuil": 30.0
     },
     {
@@ -2928,39 +4238,76 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": null,
      "valeur": {
-      "suite_max_m": 64,
-      "total_m": 672,
-      "pente_max": 69
+      "suite_max_m": 94,
+      "total_m": 738,
+      "pente_max": 66
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
-     "ok": false,
-     "valeur": 22.1,
-     "seuil": 0
+     "ok": null,
+     "valeur": 2765,
+     "seuil": "info"
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 2.11,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 22.0,
+      "mesure": 22.1
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 12.53,
+      "geometrie": 12.53
+     },
+     "seuil": 125
+    },
+    {
+     "id": "I10",
+     "ok": null,
+     "valeur": {
+      "cotation": 4922,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": true,
-   "masque_m": 43,
-   "falaise_m": 27,
+   "masque_m": 91,
+   "falaise_m": 10,
+   "dangereux_ancien": true,
+   "dangereux_ref": true,
+   "masque_ref_m": 118,
+   "falaise_ref_m": 15,
    "raide_m": 3230,
    "ecart_raide_m": 151,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 12442,
+    "gpx": 0,
+    "offtrail": 88,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 289.989,
    "dplus_ref_m": 282.523,
-   "opt_gap": 1.134
+   "opt_gap": 1.035
   },
   {
    "id": "REF-040",
@@ -2971,12 +4318,16 @@
     "climbing": false,
     "activity": "alpinism"
    },
-   "bibliotheque": 5,
-   "calcul_s": 32.6,
+   "exclues": [
+    "mont-blanc/domes_de_miage_integrale.gpx"
+   ],
+   "bibliotheque": 4,
+   "calcul_s": 27.6,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
    "warnings": [
+    "glacier",
     "steep_passages",
     "snow_possible"
    ],
@@ -2991,6 +4342,17 @@
     "calcul": 0.172,
     "reel": 0.015
    },
+   "terrain": "sentier",
+   "duree": {
+    "activity": "alpinism",
+    "moving_h": 2.52,
+    "p25_h": 3.66,
+    "p50_h": 4.54,
+    "p75_h": 5.55,
+    "p90_h": 9.72
+   },
+   "duree_ref_h": 4.25,
+   "glacier_pct": 41.4,
    "frechet_m": 1014.476,
    "hausdorff_m": 1014.039,
    "mean_route_to_ref_m": 531.635,
@@ -3039,21 +4401,21 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": true,
      "valeur": {
-      "suite_max_m": 48,
-      "total_m": 128,
+      "suite_max_m": 25,
+      "total_m": 66,
       "pente_max": 69
      },
      "seuil": {
-      "pente": 45.0,
-      "suite_m": 20.0
+      "pente": 55,
+      "suite_m": 40.0
      }
     },
     {
      "id": "I6",
      "ok": null,
-     "valeur": 41.4,
+     "valeur": 2780,
      "seuil": "info"
     },
     {
@@ -3061,17 +4423,54 @@
      "ok": true,
      "valeur": 1.22,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 41.4,
+      "mesure": 41.4
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 6.74,
+      "geometrie": 6.75
+     },
+     "seuil": 67
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": true,
-   "masque_m": 50,
-   "falaise_m": 15,
+   "masque_m": 14,
+   "falaise_m": 12,
+   "dangereux_ancien": true,
+   "dangereux_ref": false,
+   "masque_ref_m": 21,
+   "falaise_ref_m": 0,
    "raide_m": 2000,
    "ecart_raide_m": 985,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 5234,
+    "gpx": 0,
+    "offtrail": 1511,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 922.924,
    "dplus_ref_m": 1381.217,
-   "opt_gap": 0.577
+   "opt_gap": 0.593
   },
   {
    "id": "REF-041",
@@ -3082,12 +4481,14 @@
     "climbing": false,
     "activity": "alpinism"
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 21.1,
+   "calcul_s": 18.6,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
    "warnings": [
+    "glacier",
     "steep_passages",
     "snow_possible"
    ],
@@ -3102,6 +4503,17 @@
     "calcul": 1.0,
     "reel": 1.0
    },
+   "terrain": "hors sentier",
+   "duree": {
+    "activity": "alpinism",
+    "moving_h": 1.31,
+    "p25_h": 1.9,
+    "p50_h": 2.35,
+    "p75_h": 2.88,
+    "p90_h": 5.03
+   },
+   "duree_ref_h": 2.38,
+   "glacier_pct": 14.0,
    "frechet_m": 387.16,
    "hausdorff_m": 387.216,
    "mean_route_to_ref_m": 205.111,
@@ -3152,19 +4564,19 @@
      "id": "I5",
      "ok": false,
      "valeur": {
-      "suite_max_m": 249,
-      "total_m": 784,
+      "suite_max_m": 57,
+      "total_m": 486,
       "pente_max": 76
      },
      "seuil": {
-      "pente": 45.0,
-      "suite_m": 20.0
+      "pente": 55,
+      "suite_m": 40.0
      }
     },
     {
      "id": "I6",
      "ok": null,
-     "valeur": 13.8,
+     "valeur": 225,
      "seuil": "info"
     },
     {
@@ -3172,17 +4584,54 @@
      "ok": true,
      "valeur": 1.62,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 14.0,
+      "mesure": 13.8
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 1.62,
+      "geometrie": 1.62
+     },
+     "seuil": 20
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": true,
-   "masque_m": 224,
+   "masque_m": 52,
    "falaise_m": 44,
+   "dangereux_ancien": true,
+   "dangereux_ref": true,
+   "masque_ref_m": 34,
+   "falaise_ref_m": 32,
    "raide_m": 505,
    "ecart_raide_m": 359,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 0,
+    "gpx": 0,
+    "offtrail": 1618,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 434.541,
    "dplus_ref_m": 573.001,
-   "opt_gap": 0.417
+   "opt_gap": 0.55
   },
   {
    "id": "REF-042",
@@ -3193,12 +4642,14 @@
     "climbing": false,
     "activity": "alpinism"
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 27.4,
+   "calcul_s": 31.3,
    "status": "ok",
    "strategy": "hybrid",
    "degraded": [],
    "warnings": [
+    "glacier",
     "steep_passages",
     "ungraded_trail",
     "snow_possible"
@@ -3214,6 +4665,17 @@
     "calcul": 0.439,
     "reel": 0.784
    },
+   "terrain": "hors sentier",
+   "duree": {
+    "activity": "alpinism",
+    "moving_h": 4.22,
+    "p25_h": 6.12,
+    "p50_h": 7.59,
+    "p75_h": 9.28,
+    "p90_h": 16.24
+   },
+   "duree_ref_h": 4.81,
+   "glacier_pct": 27.6,
    "frechet_m": 1105.626,
    "hausdorff_m": 1089.981,
    "mean_route_to_ref_m": 468.944,
@@ -3229,7 +4691,7 @@
     {
      "id": "I1",
      "ok": false,
-     "valeur": 46.1,
+     "valeur": 40.6,
      "seuil": 30.0
     },
     {
@@ -3262,21 +4724,21 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": true,
      "valeur": {
-      "suite_max_m": 82,
-      "total_m": 1031,
-      "pente_max": 82
+      "suite_max_m": 24,
+      "total_m": 154,
+      "pente_max": 69
      },
      "seuil": {
-      "pente": 45.0,
-      "suite_m": 20.0
+      "pente": 55,
+      "suite_m": 40.0
      }
     },
     {
      "id": "I6",
      "ok": null,
-     "valeur": 27.6,
+     "valeur": 1925,
      "seuil": "info"
     },
     {
@@ -3284,17 +4746,54 @@
      "ok": false,
      "valeur": 3.05,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 27.6,
+      "mesure": 27.6
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 7.09,
+      "geometrie": 7.09
+     },
+     "seuil": 71
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": true,
-   "masque_m": 98,
-   "falaise_m": 21,
+   "masque_m": 19,
+   "falaise_m": 14,
+   "dangereux_ancien": true,
+   "dangereux_ref": true,
+   "masque_ref_m": 47,
+   "falaise_ref_m": 34,
    "raide_m": 1480,
    "ecart_raide_m": 535,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 3312,
+    "gpx": 308,
+    "offtrail": 3467,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 1577.292,
    "dplus_ref_m": 1509.418,
-   "opt_gap": 0.765
+   "opt_gap": 0.877
   },
   {
    "id": "REF-043",
@@ -3305,12 +4804,16 @@
     "climbing": false,
     "activity": "alpinism"
    },
-   "bibliotheque": 5,
-   "calcul_s": 36.3,
+   "exclues": [
+    "mont-blanc/domes_de_miage_integrale.gpx"
+   ],
+   "bibliotheque": 4,
+   "calcul_s": 33.2,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
    "warnings": [
+    "glacier",
     "steep_passages",
     "snow_possible"
    ],
@@ -3325,6 +4828,17 @@
     "calcul": 0.006,
     "reel": 0.053
    },
+   "terrain": "sentier",
+   "duree": {
+    "activity": "alpinism",
+    "moving_h": 6.26,
+    "p25_h": 9.08,
+    "p50_h": 11.27,
+    "p75_h": 13.77,
+    "p90_h": 24.1
+   },
+   "duree_ref_h": 9.47,
+   "glacier_pct": 62.4,
    "frechet_m": 612.111,
    "hausdorff_m": 130.16,
    "mean_route_to_ref_m": 11.809,
@@ -3373,21 +4887,21 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": true,
      "valeur": {
-      "suite_max_m": 41,
-      "total_m": 414,
-      "pente_max": 70
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": 46
      },
      "seuil": {
-      "pente": 45.0,
-      "suite_m": 20.0
+      "pente": 55,
+      "suite_m": 40.0
      }
     },
     {
      "id": "I6",
      "ok": null,
-     "valeur": 62.6,
+     "valeur": 7620,
      "seuil": "info"
     },
     {
@@ -3395,17 +4909,54 @@
      "ok": true,
      "valeur": 1.65,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 62.4,
+      "mesure": 62.6
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 12.22,
+      "geometrie": 12.23
+     },
+     "seuil": 122
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
-   "dangereux": true,
-   "masque_m": 42,
-   "falaise_m": 19,
+   "dangereux": false,
+   "masque_m": 0,
+   "falaise_m": 0,
+   "dangereux_ancien": true,
+   "dangereux_ref": true,
+   "masque_ref_m": 44,
+   "falaise_ref_m": 34,
    "raide_m": 6135,
    "ecart_raide_m": 130,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 11937,
+    "gpx": 0,
+    "offtrail": 292,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 2148.691,
    "dplus_ref_m": 2688.634,
-   "opt_gap": 0.659
+   "opt_gap": 0.661
   },
   {
    "id": "REF-044",
@@ -3416,12 +4967,14 @@
     "climbing": false,
     "activity": "alpinism"
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 8.2,
+   "calcul_s": 6.7,
    "status": "ok",
    "strategy": "gpx_hybrid",
    "degraded": [],
    "warnings": [
+    "glacier",
     "steep_passages",
     "ungraded_trail",
     "snow_possible"
@@ -3437,6 +4990,17 @@
     "calcul": 0.632,
     "reel": 0.898
    },
+   "terrain": "hors sentier",
+   "duree": {
+    "activity": "alpinism",
+    "moving_h": 3.19,
+    "p25_h": 4.62,
+    "p50_h": 5.74,
+    "p75_h": 7.01,
+    "p90_h": 12.27
+   },
+   "duree_ref_h": 5.92,
+   "glacier_pct": 94.4,
    "frechet_m": 1650.225,
    "hausdorff_m": 1650.93,
    "mean_route_to_ref_m": 546.373,
@@ -3485,21 +5049,21 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": true,
      "valeur": {
-      "suite_max_m": 79,
-      "total_m": 385,
-      "pente_max": 82
+      "suite_max_m": 14,
+      "total_m": 19,
+      "pente_max": 68
      },
      "seuil": {
-      "pente": 45.0,
-      "suite_m": 20.0
+      "pente": 55,
+      "suite_m": 40.0
      }
     },
     {
      "id": "I6",
      "ok": null,
-     "valeur": 94.4,
+     "valeur": 7060,
      "seuil": "info"
     },
     {
@@ -3507,17 +5071,54 @@
      "ok": true,
      "valeur": 1.55,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 94.4,
+      "mesure": 94.4
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 7.52,
+      "geometrie": 7.52
+     },
+     "seuil": 75
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": true,
-   "masque_m": 82,
-   "falaise_m": 18,
+   "masque_m": 17,
+   "falaise_m": 9,
+   "dangereux_ancien": true,
+   "dangereux_ref": true,
+   "masque_ref_m": 77,
+   "falaise_ref_m": 43,
    "raide_m": 1440,
    "ecart_raide_m": 1579,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 1339,
+    "gpx": 6050,
+    "offtrail": 131,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 945.259,
    "dplus_ref_m": 1257.057,
-   "opt_gap": 0.514
+   "opt_gap": 0.538
   },
   {
    "id": "REF-045",
@@ -3528,12 +5129,14 @@
     "climbing": false,
     "activity": "alpinism"
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 56.0,
+   "calcul_s": 49.9,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
    "warnings": [
+    "glacier",
     "steep_passages",
     "snow_possible"
    ],
@@ -3548,6 +5151,17 @@
     "calcul": 0.469,
     "reel": 0.873
    },
+   "terrain": "hors sentier",
+   "duree": {
+    "activity": "alpinism",
+    "moving_h": 3.27,
+    "p25_h": 4.74,
+    "p50_h": 5.89,
+    "p75_h": 7.2,
+    "p90_h": 12.59
+   },
+   "duree_ref_h": 5.59,
+   "glacier_pct": 80.8,
    "frechet_m": 497.497,
    "hausdorff_m": 498.587,
    "mean_route_to_ref_m": 87.958,
@@ -3596,21 +5210,21 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": true,
      "valeur": {
-      "suite_max_m": 36,
-      "total_m": 117,
+      "suite_max_m": 5,
+      "total_m": 11,
       "pente_max": 58
      },
      "seuil": {
-      "pente": 45.0,
-      "suite_m": 20.0
+      "pente": 55,
+      "suite_m": 40.0
      }
     },
     {
      "id": "I6",
      "ok": null,
-     "valeur": 80.8,
+     "valeur": 8400,
      "seuil": "info"
     },
     {
@@ -3618,17 +5232,54 @@
      "ok": true,
      "valeur": 1.35,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 80.8,
+      "mesure": 80.8
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 10.44,
+      "geometrie": 10.44
+     },
+     "seuil": 104
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
-   "dangereux": true,
-   "masque_m": 46,
+   "dangereux": false,
+   "masque_m": 5,
    "falaise_m": 4,
+   "dangereux_ancien": true,
+   "dangereux_ref": true,
+   "masque_ref_m": 77,
+   "falaise_ref_m": 53,
    "raide_m": 1255,
    "ecart_raide_m": 499,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 5437,
+    "gpx": 0,
+    "offtrail": 4998,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 5.291,
    "dplus_ref_m": 554.332,
-   "opt_gap": 0.569
+   "opt_gap": 0.585
   },
   {
    "id": "REF-047",
@@ -3639,12 +5290,14 @@
     "climbing": false,
     "activity": "alpinism"
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 56.0,
+   "calcul_s": 37.7,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
    "warnings": [
+    "glacier",
     "steep_passages",
     "snow_possible"
    ],
@@ -3659,6 +5312,17 @@
     "calcul": 0.543,
     "reel": 0.738
    },
+   "terrain": "hors sentier",
+   "duree": {
+    "activity": "alpinism",
+    "moving_h": 4.04,
+    "p25_h": 5.86,
+    "p50_h": 7.28,
+    "p75_h": 8.89,
+    "p90_h": 15.56
+   },
+   "duree_ref_h": 5.36,
+   "glacier_pct": 6.3,
    "frechet_m": 1163.402,
    "hausdorff_m": 1162.075,
    "mean_route_to_ref_m": 370.694,
@@ -3707,21 +5371,21 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": true,
      "valeur": {
-      "suite_max_m": 109,
-      "total_m": 1054,
+      "suite_max_m": 24,
+      "total_m": 206,
       "pente_max": 70
      },
      "seuil": {
-      "pente": 45.0,
-      "suite_m": 20.0
+      "pente": 55,
+      "suite_m": 40.0
      }
     },
     {
      "id": "I6",
      "ok": null,
-     "valeur": 6.3,
+     "valeur": 385,
      "seuil": "info"
     },
     {
@@ -3729,17 +5393,54 @@
      "ok": true,
      "valeur": 2.05,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 6.3,
+      "mesure": 6.3
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 6.06,
+      "geometrie": 6.06
+     },
+     "seuil": 61
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": true,
-   "masque_m": 121,
+   "masque_m": 25,
    "falaise_m": 23,
+   "dangereux_ancien": true,
+   "dangereux_ref": true,
+   "masque_ref_m": 73,
+   "falaise_ref_m": 55,
    "raide_m": 1950,
    "ecart_raide_m": 1162,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 2601,
+    "gpx": 0,
+    "offtrail": 3463,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 1563.976,
    "dplus_ref_m": 1715.34,
-   "opt_gap": 0.866
+   "opt_gap": 0.754
   },
   {
    "id": "REF-049",
@@ -3750,8 +5451,9 @@
     "climbing": false,
     "activity": "alpinism"
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 2.2,
+   "calcul_s": 1.8,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -3770,6 +5472,17 @@
     "calcul": 0.0,
     "reel": 0.708
    },
+   "terrain": "hors sentier",
+   "duree": {
+    "activity": "alpinism",
+    "moving_h": 1.52,
+    "p25_h": 2.21,
+    "p50_h": 2.74,
+    "p75_h": 3.35,
+    "p90_h": 5.87
+   },
+   "duree_ref_h": 3.48,
+   "glacier_pct": 0.0,
    "frechet_m": 1714.574,
    "hausdorff_m": 1715.743,
    "mean_route_to_ref_m": 310.617,
@@ -3784,8 +5497,8 @@
    "invariants": [
     {
      "id": "I1",
-     "ok": false,
-     "valeur": 31.2,
+     "ok": true,
+     "valeur": 22.9,
      "seuil": 30.0
     },
     {
@@ -3818,21 +5531,21 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": true,
      "valeur": {
-      "suite_max_m": 54,
-      "total_m": 104,
-      "pente_max": 60
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": null
      },
      "seuil": {
-      "pente": 45.0,
-      "suite_m": 20.0
+      "pente": 55,
+      "suite_m": 40.0
      }
     },
     {
      "id": "I6",
      "ok": null,
-     "valeur": 0.0,
+     "valeur": 0,
      "seuil": "info"
     },
     {
@@ -3840,17 +5553,54 @@
      "ok": true,
      "valeur": 1.4,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 4.13,
+      "geometrie": 4.13
+     },
+     "seuil": 41
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
-   "dangereux": true,
-   "masque_m": 59,
+   "dangereux": false,
+   "masque_m": 0,
    "falaise_m": 0,
+   "dangereux_ancien": true,
+   "dangereux_ref": true,
+   "masque_ref_m": 9,
+   "falaise_ref_m": 9,
    "raide_m": 745,
    "ecart_raide_m": 1688,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 4134,
+    "gpx": 0,
+    "offtrail": 0,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 297.543,
    "dplus_ref_m": 906.069,
-   "opt_gap": 0.405
+   "opt_gap": 0.437
   },
   {
    "id": "REF-052",
@@ -3860,13 +5610,15 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 7.3,
+   "calcul_s": 6.3,
    "status": "out_of_profile",
    "strategy": "network",
    "degraded": [],
    "warnings": [
     "no_route_in_profile",
+    "glacier",
     "ungraded_trail"
    ],
    "hors_profil": true,
@@ -3880,6 +5632,17 @@
     "calcul": 0.006,
     "reel": 0.259
    },
+   "terrain": "mixte",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 4.78,
+    "p25_h": 5.02,
+    "p50_h": 5.73,
+    "p75_h": 7.64,
+    "p90_h": 10.51
+   },
+   "duree_ref_h": 4.99,
+   "glacier_pct": 26.0,
    "frechet_m": 517.495,
    "hausdorff_m": 490.573,
    "mean_route_to_ref_m": 100.755,
@@ -3895,7 +5658,7 @@
     {
      "id": "I1",
      "ok": false,
-     "valeur": 195.1,
+     "valeur": 48.3,
      "seuil": 30.0
     },
     {
@@ -3928,39 +5691,76 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": null,
      "valeur": {
-      "suite_max_m": 35,
-      "total_m": 245,
+      "suite_max_m": 40,
+      "total_m": 247,
       "pente_max": 85
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
-     "ok": false,
-     "valeur": 25.9,
-     "seuil": 0
+     "ok": null,
+     "valeur": 2970,
+     "seuil": "info"
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 1.79,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 26.0,
+      "mesure": 25.9
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 11.44,
+      "geometrie": 11.45
+     },
+     "seuil": 114
+    },
+    {
+     "id": "I10",
+     "ok": null,
+     "valeur": {
+      "cotation": 5428,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": true,
-   "masque_m": 35,
+   "masque_m": 39,
    "falaise_m": 14,
+   "dangereux_ancien": true,
+   "dangereux_ref": true,
+   "masque_ref_m": 75,
+   "falaise_ref_m": 5,
    "raide_m": 3200,
    "ecart_raide_m": 486,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 11248,
+    "gpx": 0,
+    "offtrail": 198,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 1809.127,
    "dplus_ref_m": 1845.444,
-   "opt_gap": 0.902
+   "opt_gap": 0.956
   },
   {
    "id": "REF-054",
@@ -3970,8 +5770,9 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 3.1,
+   "calcul_s": 2.7,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -3989,6 +5790,17 @@
     "calcul": 0.0,
     "reel": 0.338
    },
+   "terrain": "hors sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 2.6,
+    "p25_h": 2.73,
+    "p50_h": 3.12,
+    "p75_h": 4.16,
+    "p90_h": 5.71
+   },
+   "duree_ref_h": 3.88,
+   "glacier_pct": 0.0,
    "frechet_m": 1805.63,
    "hausdorff_m": 1794.192,
    "mean_route_to_ref_m": 594.071,
@@ -4003,8 +5815,8 @@
    "invariants": [
     {
      "id": "I1",
-     "ok": false,
-     "valeur": 77.9,
+     "ok": true,
+     "valeur": 30.0,
      "seuil": 30.0
     },
     {
@@ -4037,39 +5849,76 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": true,
      "valeur": {
-      "suite_max_m": 24,
-      "total_m": 177,
-      "pente_max": 59
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": 12
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 1.62,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 7.7,
+      "geometrie": 7.7
+     },
+     "seuil": 77
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
-   "dangereux": true,
-   "masque_m": 26,
-   "falaise_m": 3,
+   "dangereux": false,
+   "masque_m": 0,
+   "falaise_m": 0,
+   "dangereux_ancien": true,
+   "dangereux_ref": true,
+   "masque_ref_m": 57,
+   "falaise_ref_m": 0,
    "raide_m": 1875,
    "ecart_raide_m": 1794,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 7667,
+    "gpx": 0,
+    "offtrail": 37,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 1258.579,
    "dplus_ref_m": 1524.195,
-   "opt_gap": 0.73
+   "opt_gap": 0.669
   },
   {
    "id": "REF-055",
@@ -4079,8 +5928,9 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 3.3,
+   "calcul_s": 2.8,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -4096,6 +5946,17 @@
     "calcul": 0.0,
     "reel": 0.0
    },
+   "terrain": "sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 1.54,
+    "p25_h": 1.62,
+    "p50_h": 1.85,
+    "p75_h": 2.47,
+    "p90_h": 3.39
+   },
+   "duree_ref_h": 1.55,
+   "glacier_pct": 0.0,
    "frechet_m": 27.302,
    "hausdorff_m": 27.597,
    "mean_route_to_ref_m": 3.568,
@@ -4110,8 +5971,8 @@
    "invariants": [
     {
      "id": "I1",
-     "ok": false,
-     "valeur": 54.7,
+     "ok": true,
+     "valeur": 30.0,
      "seuil": 30.0
     },
     {
@@ -4144,39 +6005,76 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": true,
      "valeur": {
-      "suite_max_m": 54,
-      "total_m": 443,
-      "pente_max": 61
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": 33
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 1.4,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 5.95,
+      "geometrie": 5.95
+     },
+     "seuil": 59
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
-   "dangereux": true,
-   "masque_m": 56,
-   "falaise_m": 3,
+   "dangereux": false,
+   "masque_m": 2,
+   "falaise_m": 0,
+   "dangereux_ancien": true,
+   "dangereux_ref": false,
+   "masque_ref_m": 17,
+   "falaise_ref_m": 0,
    "raide_m": 1985,
    "ecart_raide_m": 17,
    "pire_cas_ok": true,
+   "troncons_m": {
+    "osm": 5906,
+    "gpx": 0,
+    "offtrail": 43,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 446.96,
    "dplus_ref_m": 505.486,
-   "opt_gap": 1.012
+   "opt_gap": 0.994
   },
   {
    "id": "REF-057",
@@ -4186,6 +6084,7 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
    "calcul_s": 1.6,
    "status": "ok",
@@ -4206,6 +6105,17 @@
     "calcul": 0.0,
     "reel": 0.021
    },
+   "terrain": "sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 0.73,
+    "p25_h": 0.77,
+    "p50_h": 0.88,
+    "p75_h": 1.17,
+    "p90_h": 1.61
+   },
+   "duree_ref_h": 0.74,
+   "glacier_pct": 0.0,
    "frechet_m": 134.382,
    "hausdorff_m": 134.887,
    "mean_route_to_ref_m": 19.315,
@@ -4220,8 +6130,8 @@
    "invariants": [
     {
      "id": "I1",
-     "ok": false,
-     "valeur": 50.8,
+     "ok": true,
+     "valeur": 29.1,
      "seuil": 30.0
     },
     {
@@ -4254,39 +6164,76 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": true,
      "valeur": {
-      "suite_max_m": 40,
-      "total_m": 62,
-      "pente_max": 55
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": 2
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 1.57,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 2.2,
+      "geometrie": 2.2
+     },
+     "seuil": 22
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
-   "dangereux": true,
-   "masque_m": 22,
+   "dangereux": false,
+   "masque_m": 0,
    "falaise_m": 0,
+   "dangereux_ancien": true,
+   "dangereux_ref": false,
+   "masque_ref_m": 10,
+   "falaise_ref_m": 0,
    "raide_m": 675,
    "ecart_raide_m": 127,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 2167,
+    "gpx": 0,
+    "offtrail": 37,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 358.379,
    "dplus_ref_m": 374.639,
-   "opt_gap": 0.983
+   "opt_gap": 0.99
   },
   {
    "id": "REF-059",
@@ -4296,8 +6243,9 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 5.2,
+   "calcul_s": 3.6,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -4315,6 +6263,17 @@
     "calcul": 0.057,
     "reel": 0.122
    },
+   "terrain": "mixte",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 3.66,
+    "p25_h": 3.85,
+    "p50_h": 4.4,
+    "p75_h": 5.86,
+    "p90_h": 8.06
+   },
+   "duree_ref_h": 5.58,
+   "glacier_pct": 0.0,
    "frechet_m": 2371.772,
    "hausdorff_m": 2375.24,
    "mean_route_to_ref_m": 364.974,
@@ -4330,7 +6289,7 @@
     {
      "id": "I1",
      "ok": false,
-     "valeur": 80.8,
+     "valeur": 53.1,
      "seuil": 30.0
     },
     {
@@ -4365,37 +6324,74 @@
      "id": "I5",
      "ok": true,
      "valeur": {
-      "suite_max_m": 5,
-      "total_m": 5,
-      "pente_max": 45
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": 14
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 1.6,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 14.68,
+      "geometrie": 14.68
+     },
+     "seuil": 147
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": false,
-   "masque_m": 1,
+   "masque_m": 0,
    "falaise_m": 0,
+   "dangereux_ancien": false,
+   "dangereux_ref": true,
+   "masque_ref_m": 35,
+   "falaise_ref_m": 11,
    "raide_m": 2750,
    "ecart_raide_m": 2137,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 14677,
+    "gpx": 0,
+    "offtrail": 1,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 865.699,
    "dplus_ref_m": 1489.938,
-   "opt_gap": 0.673
+   "opt_gap": 0.657
   },
   {
    "id": "REF-061",
@@ -4405,8 +6401,9 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 6.7,
+   "calcul_s": 5.3,
    "status": "ok",
    "strategy": "hybrid_bridge",
    "degraded": [],
@@ -4424,6 +6421,17 @@
     "calcul": 0.166,
     "reel": 0.172
    },
+   "terrain": "mixte",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 4.95,
+    "p25_h": 5.2,
+    "p50_h": 5.94,
+    "p75_h": 7.92,
+    "p90_h": 10.9
+   },
+   "duree_ref_h": 3.98,
+   "glacier_pct": 0.0,
    "frechet_m": 4269.568,
    "hausdorff_m": 3565.121,
    "mean_route_to_ref_m": 2354.723,
@@ -4439,7 +6447,7 @@
     {
      "id": "I1",
      "ok": false,
-     "valeur": 230.1,
+     "valeur": 93.2,
      "seuil": 30.0
     },
     {
@@ -4472,39 +6480,76 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": true,
      "valeur": {
-      "suite_max_m": 70,
-      "total_m": 100,
-      "pente_max": 74
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": 30
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 2.54,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 21.08,
+      "geometrie": 21.09
+     },
+     "seuil": 211
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
-   "dangereux": true,
-   "masque_m": 33,
-   "falaise_m": 26,
+   "dangereux": false,
+   "masque_m": 0,
+   "falaise_m": 0,
+   "dangereux_ancien": true,
+   "dangereux_ref": false,
+   "masque_ref_m": 13,
+   "falaise_ref_m": 2,
    "raide_m": 775,
    "ecart_raide_m": 3223,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 20841,
+    "gpx": 0,
+    "offtrail": 251,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 697.584,
    "dplus_ref_m": 1007.122,
-   "opt_gap": 1.067
+   "opt_gap": 1.244
   },
   {
    "id": "REF-062",
@@ -4514,8 +6559,9 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 2.3,
+   "calcul_s": 1.9,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -4531,6 +6577,17 @@
     "calcul": 0.58,
     "reel": 0.204
    },
+   "terrain": "mixte",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 5.87,
+    "p25_h": 6.17,
+    "p50_h": 7.05,
+    "p75_h": 9.4,
+    "p90_h": 12.92
+   },
+   "duree_ref_h": 4.28,
+   "glacier_pct": 0.0,
    "frechet_m": 1653.083,
    "hausdorff_m": 1653.555,
    "mean_route_to_ref_m": 742.911,
@@ -4546,7 +6603,7 @@
     {
      "id": "I1",
      "ok": false,
-     "valeur": 189.5,
+     "valeur": 128.2,
      "seuil": 30.0
     },
     {
@@ -4583,35 +6640,72 @@
      "valeur": {
       "suite_max_m": 0,
       "total_m": 0,
-      "pente_max": 33
+      "pente_max": null
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 2.56,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 24.37,
+      "geometrie": 24.38
+     },
+     "seuil": 244
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": false,
    "masque_m": 0,
    "falaise_m": 0,
+   "dangereux_ancien": false,
+   "dangereux_ref": false,
+   "masque_ref_m": 2,
+   "falaise_ref_m": 0,
    "raide_m": 790,
    "ecart_raide_m": 1145,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 24380,
+    "gpx": 0,
+    "offtrail": 0,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 1229.536,
    "dplus_ref_m": 1034.508,
-   "opt_gap": 1.324
+   "opt_gap": 1.373
   },
   {
    "id": "REF-063",
@@ -4622,12 +6716,16 @@
     "climbing": false,
     "activity": "alpinism"
    },
-   "bibliotheque": 5,
-   "calcul_s": 2.9,
+   "exclues": [
+    "mont-blanc/domes_de_miage_integrale.gpx"
+   ],
+   "bibliotheque": 4,
+   "calcul_s": 2.4,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
    "warnings": [
+    "glacier",
     "snow_possible"
    ],
    "hors_profil": false,
@@ -4641,6 +6739,17 @@
     "calcul": 0.0,
     "reel": 0.132
    },
+   "terrain": "mixte",
+   "duree": {
+    "activity": "alpinism",
+    "moving_h": 2.62,
+    "p25_h": 3.8,
+    "p50_h": 4.71,
+    "p75_h": 5.76,
+    "p90_h": 10.08
+   },
+   "duree_ref_h": 1.95,
+   "glacier_pct": 7.4,
    "frechet_m": 1372.055,
    "hausdorff_m": 1301.176,
    "mean_route_to_ref_m": 506.642,
@@ -4655,8 +6764,8 @@
    "invariants": [
     {
      "id": "I1",
-     "ok": false,
-     "valeur": 253.0,
+     "ok": true,
+     "valeur": 30.0,
      "seuil": 30.0
     },
     {
@@ -4689,21 +6798,21 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": true,
      "valeur": {
-      "suite_max_m": 35,
-      "total_m": 188,
-      "pente_max": 77
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": null
      },
      "seuil": {
-      "pente": 45.0,
-      "suite_m": 20.0
+      "pente": 55,
+      "suite_m": 40.0
      }
     },
     {
      "id": "I6",
      "ok": null,
-     "valeur": 7.4,
+     "valeur": 425,
      "seuil": "info"
     },
     {
@@ -4711,17 +6820,54 @@
      "ok": true,
      "valeur": 1.97,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 7.4,
+      "mesure": 7.4
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 5.75,
+      "geometrie": 5.75
+     },
+     "seuil": 57
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
-   "dangereux": true,
-   "masque_m": 37,
-   "falaise_m": 7,
+   "dangereux": false,
+   "masque_m": 0,
+   "falaise_m": 0,
+   "dangereux_ancien": true,
+   "dangereux_ref": false,
+   "masque_ref_m": 0,
+   "falaise_ref_m": 0,
    "raide_m": 795,
    "ecart_raide_m": 729,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 5748,
+    "gpx": 0,
+    "offtrail": 0,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 177.432,
    "dplus_ref_m": 6.511,
-   "opt_gap": 1.306
+   "opt_gap": 1.344
   },
   {
    "id": "REF-064",
@@ -4731,6 +6877,7 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
    "calcul_s": 0.1,
    "status": "ok",
@@ -4748,6 +6895,17 @@
     "calcul": 0.565,
     "reel": 0.3
    },
+   "terrain": "hors sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 0.62,
+    "p25_h": 0.65,
+    "p50_h": 0.75,
+    "p75_h": 0.99,
+    "p90_h": 1.37
+   },
+   "duree_ref_h": 0.72,
+   "glacier_pct": 0.0,
    "frechet_m": 422.755,
    "hausdorff_m": 420.469,
    "mean_route_to_ref_m": 101.561,
@@ -4800,35 +6958,72 @@
      "valeur": {
       "suite_max_m": 0,
       "total_m": 0,
-      "pente_max": 27
+      "pente_max": null
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 1.85,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 2.82,
+      "geometrie": 2.82
+     },
+     "seuil": 28
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": false,
    "masque_m": 0,
    "falaise_m": 0,
+   "dangereux_ancien": false,
+   "dangereux_ref": false,
+   "masque_ref_m": 0,
+   "falaise_ref_m": 0,
    "raide_m": 0,
    "ecart_raide_m": null,
    "pire_cas_ok": true,
+   "troncons_m": {
+    "osm": 2825,
+    "gpx": 0,
+    "offtrail": 0,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 0.0,
    "dplus_ref_m": 0.0,
-   "opt_gap": 0.824
+   "opt_gap": 0.861
   },
   {
    "id": "REF-065",
@@ -4838,6 +7033,7 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
    "calcul_s": 0.2,
    "status": "ok",
@@ -4857,6 +7053,17 @@
     "calcul": 0.276,
     "reel": 0.314
    },
+   "terrain": "hors sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 3.2,
+    "p25_h": 3.36,
+    "p50_h": 3.84,
+    "p75_h": 5.12,
+    "p90_h": 7.04
+   },
+   "duree_ref_h": 3.13,
+   "glacier_pct": 0.0,
    "frechet_m": 267.476,
    "hausdorff_m": 269.866,
    "mean_route_to_ref_m": 20.359,
@@ -4909,35 +7116,72 @@
      "valeur": {
       "suite_max_m": 0,
       "total_m": 0,
-      "pente_max": 45
+      "pente_max": null
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 1.73,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 11.42,
+      "geometrie": 11.43
+     },
+     "seuil": 114
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": false,
    "masque_m": 0,
    "falaise_m": 0,
+   "dangereux_ancien": false,
+   "dangereux_ref": true,
+   "masque_ref_m": 27,
+   "falaise_ref_m": 0,
    "raide_m": 945,
    "ecart_raide_m": 103,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 11432,
+    "gpx": 0,
+    "offtrail": 0,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 1419.794,
    "dplus_ref_m": 1434.71,
-   "opt_gap": 0.999
+   "opt_gap": 1.023
   },
   {
    "id": "REF-066",
@@ -4947,8 +7191,9 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 0.2,
+   "calcul_s": 0.1,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -4966,6 +7211,17 @@
     "calcul": 0.066,
     "reel": 0.082
    },
+   "terrain": "sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 1.43,
+    "p25_h": 1.51,
+    "p50_h": 1.72,
+    "p75_h": 2.3,
+    "p90_h": 3.16
+   },
+   "duree_ref_h": 1.47,
+   "glacier_pct": 0.0,
    "frechet_m": 716.012,
    "hausdorff_m": 662.537,
    "mean_route_to_ref_m": 157.375,
@@ -4981,7 +7237,7 @@
     {
      "id": "I1",
      "ok": false,
-     "valeur": 229.0,
+     "valeur": 210.8,
      "seuil": 30.0
     },
     {
@@ -5018,35 +7274,72 @@
      "valeur": {
       "suite_max_m": 0,
       "total_m": 0,
-      "pente_max": 32
+      "pente_max": null
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 1.56,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 6.3,
+      "geometrie": 6.3
+     },
+     "seuil": 63
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": false,
    "masque_m": 0,
    "falaise_m": 0,
+   "dangereux_ancien": false,
+   "dangereux_ref": false,
+   "masque_ref_m": 0,
+   "falaise_ref_m": 0,
    "raide_m": 10,
    "ecart_raide_m": 380,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 6298,
+    "gpx": 0,
+    "offtrail": 0,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 277.263,
    "dplus_ref_m": 288.674,
-   "opt_gap": 0.97
+   "opt_gap": 0.977
   },
   {
    "id": "REF-067",
@@ -5056,6 +7349,7 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
    "calcul_s": 0.1,
    "status": "ok",
@@ -5075,6 +7369,17 @@
     "calcul": 0.044,
     "reel": 0.007
    },
+   "terrain": "sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 1.39,
+    "p25_h": 1.46,
+    "p50_h": 1.66,
+    "p75_h": 2.22,
+    "p90_h": 3.05
+   },
+   "duree_ref_h": 1.56,
+   "glacier_pct": 0.0,
    "frechet_m": 1107.696,
    "hausdorff_m": 1109.378,
    "mean_route_to_ref_m": 347.44,
@@ -5090,7 +7395,7 @@
     {
      "id": "I1",
      "ok": false,
-     "valeur": 138.2,
+     "valeur": 48.0,
      "seuil": 30.0
     },
     {
@@ -5127,35 +7432,72 @@
      "valeur": {
       "suite_max_m": 0,
       "total_m": 0,
-      "pente_max": 35
+      "pente_max": null
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 1.46,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 6.12,
+      "geometrie": 6.11
+     },
+     "seuil": 61
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": false,
    "masque_m": 0,
    "falaise_m": 0,
+   "dangereux_ancien": false,
+   "dangereux_ref": false,
+   "masque_ref_m": 0,
+   "falaise_ref_m": 0,
    "raide_m": 205,
    "ecart_raide_m": 1020,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 6115,
+    "gpx": 0,
+    "offtrail": 0,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 367.35,
    "dplus_ref_m": 467.22,
-   "opt_gap": 0.889
+   "opt_gap": 0.887
   },
   {
    "id": "REF-069",
@@ -5165,6 +7507,7 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
    "calcul_s": 0.1,
    "status": "ok",
@@ -5184,6 +7527,17 @@
     "calcul": 0.027,
     "reel": 0.057
    },
+   "terrain": "sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 1.29,
+    "p25_h": 1.36,
+    "p50_h": 1.55,
+    "p75_h": 2.07,
+    "p90_h": 2.85
+   },
+   "duree_ref_h": 1.44,
+   "glacier_pct": 0.0,
    "frechet_m": 956.381,
    "hausdorff_m": 920.044,
    "mean_route_to_ref_m": 323.051,
@@ -5199,7 +7553,7 @@
     {
      "id": "I1",
      "ok": false,
-     "valeur": 107.3,
+     "valeur": 33.1,
      "seuil": 30.0
     },
     {
@@ -5236,35 +7590,72 @@
      "valeur": {
       "suite_max_m": 0,
       "total_m": 0,
-      "pente_max": 23
+      "pente_max": null
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 1.33,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 5.9,
+      "geometrie": 5.9
+     },
+     "seuil": 59
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": false,
    "masque_m": 0,
    "falaise_m": 0,
+   "dangereux_ancien": false,
+   "dangereux_ref": false,
+   "masque_ref_m": 0,
+   "falaise_ref_m": 0,
    "raide_m": 5,
    "ecart_raide_m": 288,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 5896,
+    "gpx": 0,
+    "offtrail": 0,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 206.131,
    "dplus_ref_m": 271.768,
-   "opt_gap": 0.884
+   "opt_gap": 0.896
   },
   {
    "id": "REF-070",
@@ -5274,8 +7665,9 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 3.2,
+   "calcul_s": 2.7,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -5293,6 +7685,17 @@
     "calcul": 0.063,
     "reel": 0.005
    },
+   "terrain": "sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 2.15,
+    "p25_h": 2.26,
+    "p50_h": 2.58,
+    "p75_h": 3.45,
+    "p90_h": 4.74
+   },
+   "duree_ref_h": 2.16,
+   "glacier_pct": 0.0,
    "frechet_m": 886.04,
    "hausdorff_m": 886.196,
    "mean_route_to_ref_m": 237.385,
@@ -5343,37 +7746,74 @@
      "id": "I5",
      "ok": true,
      "valeur": {
-      "suite_max_m": 10,
-      "total_m": 30,
-      "pente_max": 56
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": 2
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 1.84,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 7.13,
+      "geometrie": 7.13
+     },
+     "seuil": 71
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": false,
-   "masque_m": 5,
+   "masque_m": 0,
    "falaise_m": 0,
+   "dangereux_ancien": false,
+   "dangereux_ref": false,
+   "masque_ref_m": 0,
+   "falaise_ref_m": 0,
    "raide_m": 825,
    "ecart_raide_m": 589,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 7127,
+    "gpx": 0,
+    "offtrail": 7,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 951.175,
    "dplus_ref_m": 957.357,
-   "opt_gap": 0.999
+   "opt_gap": 0.998
   },
   {
    "id": "REF-071",
@@ -5383,8 +7823,9 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 2.8,
+   "calcul_s": 2.4,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -5402,6 +7843,17 @@
     "calcul": 0.017,
     "reel": 0.011
    },
+   "terrain": "sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 1.63,
+    "p25_h": 1.72,
+    "p50_h": 1.96,
+    "p75_h": 2.61,
+    "p90_h": 3.59
+   },
+   "duree_ref_h": 1.86,
+   "glacier_pct": 0.0,
    "frechet_m": 557.509,
    "hausdorff_m": 557.157,
    "mean_route_to_ref_m": 95.202,
@@ -5416,8 +7868,8 @@
    "invariants": [
     {
      "id": "I1",
-     "ok": false,
-     "valeur": 61.9,
+     "ok": true,
+     "valeur": 29.9,
      "seuil": 30.0
     },
     {
@@ -5452,37 +7904,74 @@
      "id": "I5",
      "ok": true,
      "valeur": {
-      "suite_max_m": 10,
-      "total_m": 65,
-      "pente_max": 66
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": 26
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 1.7,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 6.51,
+      "geometrie": 6.51
+     },
+     "seuil": 65
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": false,
-   "masque_m": 9,
-   "falaise_m": 3,
+   "masque_m": 0,
+   "falaise_m": 0,
+   "dangereux_ancien": false,
+   "dangereux_ref": false,
+   "masque_ref_m": 0,
+   "falaise_ref_m": 0,
    "raide_m": 735,
    "ecart_raide_m": 530,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 6382,
+    "gpx": 0,
+    "offtrail": 130,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 220.165,
    "dplus_ref_m": 206.449,
-   "opt_gap": 0.929
+   "opt_gap": 0.88
   },
   {
    "id": "REF-073",
@@ -5492,8 +7981,9 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 3.4,
+   "calcul_s": 3.0,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -5511,6 +8001,17 @@
     "calcul": 0.0,
     "reel": 0.189
    },
+   "terrain": "mixte",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 2.21,
+    "p25_h": 2.32,
+    "p50_h": 2.65,
+    "p75_h": 3.54,
+    "p90_h": 4.87
+   },
+   "duree_ref_h": 4.32,
+   "glacier_pct": 0.0,
    "frechet_m": 1547.14,
    "hausdorff_m": 1466.331,
    "mean_route_to_ref_m": 648.645,
@@ -5525,8 +8026,8 @@
    "invariants": [
     {
      "id": "I1",
-     "ok": false,
-     "valeur": 58.5,
+     "ok": true,
+     "valeur": 29.7,
      "seuil": 30.0
     },
     {
@@ -5559,39 +8060,76 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": true,
      "valeur": {
-      "suite_max_m": 30,
-      "total_m": 63,
-      "pente_max": 61
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": null
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 2.09,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 8.93,
+      "geometrie": 8.93
+     },
+     "seuil": 89
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
-   "dangereux": true,
-   "masque_m": 26,
-   "falaise_m": 3,
+   "dangereux": false,
+   "masque_m": 0,
+   "falaise_m": 0,
+   "dangereux_ancien": true,
+   "dangereux_ref": true,
+   "masque_ref_m": 69,
+   "falaise_ref_m": 29,
    "raide_m": 1025,
    "ecart_raide_m": 1326,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 8907,
+    "gpx": 0,
+    "offtrail": 28,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 62.167,
    "dplus_ref_m": 477.722,
-   "opt_gap": 0.449
+   "opt_gap": 0.512
   },
   {
    "id": "REF-074",
@@ -5601,8 +8139,9 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 4.2,
+   "calcul_s": 3.6,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -5620,6 +8159,17 @@
     "calcul": 0.015,
     "reel": 0.027
    },
+   "terrain": "sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 3.0,
+    "p25_h": 3.15,
+    "p50_h": 3.6,
+    "p75_h": 4.8,
+    "p90_h": 6.59
+   },
+   "duree_ref_h": 3.02,
+   "glacier_pct": 0.0,
    "frechet_m": 2344.967,
    "hausdorff_m": 2344.732,
    "mean_route_to_ref_m": 1380.591,
@@ -5635,7 +8185,7 @@
     {
      "id": "I1",
      "ok": false,
-     "valeur": 205.2,
+     "valeur": 44.5,
      "seuil": 30.0
     },
     {
@@ -5670,37 +8220,74 @@
      "id": "I5",
      "ok": true,
      "valeur": {
-      "suite_max_m": 3,
-      "total_m": 3,
-      "pente_max": 45
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": null
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 2.3,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 11.55,
+      "geometrie": 11.55
+     },
+     "seuil": 115
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": false,
-   "masque_m": 1,
+   "masque_m": 0,
    "falaise_m": 0,
+   "dangereux_ancien": false,
+   "dangereux_ref": true,
+   "masque_ref_m": 60,
+   "falaise_ref_m": 18,
    "raide_m": 3995,
    "ecart_raide_m": 1691,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 11547,
+    "gpx": 0,
+    "offtrail": 0,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 998.527,
    "dplus_ref_m": 1176.963,
-   "opt_gap": 1.027
+   "opt_gap": 0.993
   },
   {
    "id": "REF-075",
@@ -5710,8 +8297,9 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 1.5,
+   "calcul_s": 1.4,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -5729,6 +8317,17 @@
     "calcul": 0.0,
     "reel": 0.0
    },
+   "terrain": "sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 0.32,
+    "p25_h": 0.33,
+    "p50_h": 0.38,
+    "p75_h": 0.51,
+    "p90_h": 0.69
+   },
+   "duree_ref_h": 0.34,
+   "glacier_pct": 0.0,
    "frechet_m": 108.131,
    "hausdorff_m": 108.082,
    "mean_route_to_ref_m": 23.183,
@@ -5743,8 +8342,8 @@
    "invariants": [
     {
      "id": "I1",
-     "ok": false,
-     "valeur": 64.1,
+     "ok": true,
+     "valeur": 28.7,
      "seuil": 30.0
     },
     {
@@ -5779,37 +8378,74 @@
      "id": "I5",
      "ok": true,
      "valeur": {
-      "suite_max_m": 5,
-      "total_m": 5,
-      "pente_max": 51
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": 4
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 1.17,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 1.26,
+      "geometrie": 1.27
+     },
+     "seuil": 20
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": false,
-   "masque_m": 4,
+   "masque_m": 0,
    "falaise_m": 0,
+   "dangereux_ancien": false,
+   "dangereux_ref": false,
+   "masque_ref_m": 0,
+   "falaise_ref_m": 0,
    "raide_m": 10,
    "ecart_raide_m": 14,
    "pire_cas_ok": true,
+   "troncons_m": {
+    "osm": 1251,
+    "gpx": 0,
+    "offtrail": 14,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 119.941,
    "dplus_ref_m": 115.637,
-   "opt_gap": 0.948
+   "opt_gap": 0.928
   },
   {
    "id": "REF-076",
@@ -5819,8 +8455,9 @@
     "glacier": false,
     "climbing": false
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 2.7,
+   "calcul_s": 2.3,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -5836,6 +8473,17 @@
     "calcul": 0.037,
     "reel": 0.036
    },
+   "terrain": "sentier",
+   "duree": {
+    "activity": "hiking",
+    "moving_h": 0.62,
+    "p25_h": 0.65,
+    "p50_h": 0.75,
+    "p75_h": 0.99,
+    "p90_h": 1.37
+   },
+   "duree_ref_h": 0.66,
+   "glacier_pct": 0.0,
    "frechet_m": 205.506,
    "hausdorff_m": 205.705,
    "mean_route_to_ref_m": 39.987,
@@ -5886,37 +8534,74 @@
      "id": "I5",
      "ok": true,
      "valeur": {
-      "suite_max_m": 5,
-      "total_m": 5,
-      "pente_max": 46
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": 3
      },
      "seuil": {
-      "pente": 45.0,
+      "pente": 40,
       "suite_m": 20.0
      }
     },
     {
      "id": "I6",
      "ok": true,
-     "valeur": 0.0,
-     "seuil": 0
+     "valeur": 0,
+     "seuil": 20.0
     },
     {
      "id": "I7",
      "ok": true,
      "valeur": 1.1,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 0.0,
+      "mesure": 0.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 2.92,
+      "geometrie": 2.93
+     },
+     "seuil": 29
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
    "dangereux": false,
-   "masque_m": 3,
+   "masque_m": 0,
    "falaise_m": 0,
+   "dangereux_ancien": false,
+   "dangereux_ref": false,
+   "masque_ref_m": 0,
+   "falaise_ref_m": 0,
    "raide_m": 10,
    "ecart_raide_m": 3,
    "pire_cas_ok": true,
+   "troncons_m": {
+    "osm": 2909,
+    "gpx": 0,
+    "offtrail": 17,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 0.0,
    "dplus_ref_m": 5.463,
-   "opt_gap": 0.957
+   "opt_gap": 0.944
   },
   {
    "id": "REF-078",
@@ -5927,12 +8612,15 @@
     "climbing": false,
     "activity": "alpinism"
    },
+   "exclues": [],
    "bibliotheque": 5,
    "calcul_s": 2.4,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
-   "warnings": [],
+   "warnings": [
+    "glacier"
+   ],
    "hors_profil": false,
    "passages_raides": {
     "n": 0,
@@ -5944,6 +8632,17 @@
     "calcul": 0.007,
     "reel": 0.472
    },
+   "terrain": "hors sentier",
+   "duree": {
+    "activity": "alpinism",
+    "moving_h": 2.1,
+    "p25_h": 3.04,
+    "p50_h": 3.77,
+    "p75_h": 4.61,
+    "p90_h": 8.07
+   },
+   "duree_ref_h": 2.08,
+   "glacier_pct": 82.3,
    "frechet_m": 112.667,
    "hausdorff_m": 113.21,
    "mean_route_to_ref_m": 34.286,
@@ -5958,8 +8657,8 @@
    "invariants": [
     {
      "id": "I1",
-     "ok": false,
-     "valeur": 574.2,
+     "ok": true,
+     "valeur": 28.3,
      "seuil": 30.0
     },
     {
@@ -5992,21 +8691,21 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": true,
      "valeur": {
-      "suite_max_m": 24,
-      "total_m": 77,
-      "pente_max": 56
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": 41
      },
      "seuil": {
-      "pente": 45.0,
-      "suite_m": 20.0
+      "pente": 55,
+      "suite_m": 40.0
      }
     },
     {
      "id": "I6",
      "ok": null,
-     "valeur": 82.3,
+     "valeur": 4750,
      "seuil": "info"
     },
     {
@@ -6014,17 +8713,54 @@
      "ok": true,
      "valeur": 1.22,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 82.3,
+      "mesure": 82.3
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 5.82,
+      "geometrie": 5.81
+     },
+     "seuil": 58
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
-   "dangereux": true,
-   "masque_m": 25,
+   "dangereux": false,
+   "masque_m": 0,
    "falaise_m": 0,
+   "dangereux_ancien": true,
+   "dangereux_ref": false,
+   "masque_ref_m": 2,
+   "falaise_ref_m": 0,
    "raide_m": 400,
    "ecart_raide_m": 90,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 5706,
+    "gpx": 0,
+    "offtrail": 106,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 506.655,
    "dplus_ref_m": 523.09,
-   "opt_gap": 0.959
+   "opt_gap": 1.009
   },
   {
    "id": "REF-079",
@@ -6035,12 +8771,14 @@
     "climbing": false,
     "activity": "alpinism"
    },
+   "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 31.2,
+   "calcul_s": 27.3,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
    "warnings": [
+    "glacier",
     "steep_passages",
     "snow_possible"
    ],
@@ -6055,6 +8793,17 @@
     "calcul": 0.772,
     "reel": 0.842
    },
+   "terrain": "hors sentier",
+   "duree": {
+    "activity": "alpinism",
+    "moving_h": 2.25,
+    "p25_h": 3.27,
+    "p50_h": 4.06,
+    "p75_h": 4.96,
+    "p90_h": 8.68
+   },
+   "duree_ref_h": 3.61,
+   "glacier_pct": 62.0,
    "frechet_m": 572.67,
    "hausdorff_m": 572.016,
    "mean_route_to_ref_m": 32.911,
@@ -6103,21 +8852,21 @@
     },
     {
      "id": "I5",
-     "ok": false,
+     "ok": true,
      "valeur": {
-      "suite_max_m": 35,
-      "total_m": 141,
-      "pente_max": 77
+      "suite_max_m": 0,
+      "total_m": 0,
+      "pente_max": 50
      },
      "seuil": {
-      "pente": 45.0,
-      "suite_m": 20.0
+      "pente": 55,
+      "suite_m": 40.0
      }
     },
     {
      "id": "I6",
      "ok": null,
-     "valeur": 62.0,
+     "valeur": 3070,
      "seuil": "info"
     },
     {
@@ -6125,17 +8874,941 @@
      "ok": true,
      "valeur": 1.36,
      "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 62.0,
+      "mesure": 62.0
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 5.06,
+      "geometrie": 5.06
+     },
+     "seuil": 51
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
     }
    ],
-   "dangereux": true,
-   "masque_m": 45,
-   "falaise_m": 24,
+   "dangereux": false,
+   "masque_m": 0,
+   "falaise_m": 0,
+   "dangereux_ancien": true,
+   "dangereux_ref": true,
+   "masque_ref_m": 13,
+   "falaise_ref_m": 5,
    "raide_m": 930,
    "ecart_raide_m": 573,
    "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 1079,
+    "gpx": 0,
+    "offtrail": 3981,
+    "via_ferrata": 0
+   },
    "dplus_route_m": 1015.788,
    "dplus_ref_m": 1309.317,
-   "opt_gap": 0.732
+   "opt_gap": 0.624
+  }
+ ],
+ "witnesses": [
+  {
+   "id": "P01",
+   "profile": "T4",
+   "ok": true,
+   "want": "un des chemins habituels",
+   "got": "1.95 h sans, 1.95 h avec",
+   "why": "",
+   "without": {
+    "alike": 0.9937034917000572,
+    "status": "ok",
+    "strategy": "network",
+    "km": 6.99,
+    "hours": 1.95,
+    "sources": [],
+    "glacier_pct": 0.0,
+    "glacier_measured_pct": 0.0,
+    "out": {}
+   },
+   "with": {
+    "alike": 0.9937034917000572,
+    "status": "ok",
+    "strategy": "network",
+    "km": 6.99,
+    "hours": 1.95,
+    "sources": [],
+    "glacier_pct": 0.0,
+    "glacier_measured_pct": 0.0,
+    "out": {}
+   }
+  },
+  {
+   "id": "P03",
+   "profile": "T4",
+   "ok": false,
+   "want": "un des chemins habituels",
+   "got": "3.06 h sans, 3.06 h avec",
+   "why": "22 % en commun avec le plus proche",
+   "without": {
+    "alike": 0.2244036309900781,
+    "status": "ok",
+    "strategy": "network",
+    "km": 9.47,
+    "hours": 3.06,
+    "sources": [],
+    "glacier_pct": 0.0,
+    "glacier_measured_pct": 0.0,
+    "out": {}
+   },
+   "with": {
+    "alike": 0.2244036309900781,
+    "status": "ok",
+    "strategy": "network",
+    "km": 9.47,
+    "hours": 3.06,
+    "sources": [],
+    "glacier_pct": 0.0,
+    "glacier_measured_pct": 0.0,
+    "out": {}
+   }
+  },
+  {
+   "id": "P05",
+   "profile": "T4",
+   "ok": true,
+   "want": "un des chemins habituels",
+   "got": "2.69 h sans, 2.69 h avec",
+   "why": "",
+   "without": {
+    "alike": 0.9815297696653629,
+    "status": "ok",
+    "strategy": "network",
+    "km": 9.0,
+    "hours": 2.69,
+    "sources": [],
+    "glacier_pct": 0.0,
+    "glacier_measured_pct": 0.0,
+    "out": {}
+   },
+   "with": {
+    "alike": 0.9815297696653629,
+    "status": "ok",
+    "strategy": "network",
+    "km": 9.0,
+    "hours": 2.69,
+    "sources": [],
+    "glacier_pct": 0.0,
+    "glacier_measured_pct": 0.0,
+    "out": {}
+   }
+  },
+  {
+   "id": "P12",
+   "profile": "T4",
+   "ok": true,
+   "want": "un des chemins habituels",
+   "got": "2.7 h sans, 2.7 h avec",
+   "hint": true,
+   "why": "",
+   "without": {
+    "alike": 1.0,
+    "status": "ok",
+    "strategy": "network",
+    "km": 10.28,
+    "hours": 2.7,
+    "sources": [],
+    "glacier_pct": 0.0,
+    "glacier_measured_pct": 0.0,
+    "out": {}
+   },
+   "with": {
+    "alike": 1.0,
+    "status": "ok",
+    "strategy": "network",
+    "km": 10.28,
+    "hours": 2.7,
+    "sources": [],
+    "glacier_pct": 0.0,
+    "glacier_measured_pct": 0.0,
+    "out": {}
+   }
+  },
+  {
+   "id": "P20",
+   "profile": "T4",
+   "ok": true,
+   "want": "un des chemins habituels",
+   "got": "1.57 h sans, 1.57 h avec",
+   "hint": true,
+   "why": "",
+   "without": {
+    "alike": 1.0,
+    "status": "ok",
+    "strategy": "network",
+    "km": 5.82,
+    "hours": 1.57,
+    "sources": [],
+    "glacier_pct": 0.0,
+    "glacier_measured_pct": 0.0,
+    "out": {}
+   },
+   "with": {
+    "alike": 1.0,
+    "status": "ok",
+    "strategy": "network",
+    "km": 5.82,
+    "hours": 1.57,
+    "sources": [],
+    "glacier_pct": 0.0,
+    "glacier_measured_pct": 0.0,
+    "out": {}
+   }
+  },
+  {
+   "id": "alpinisme_midi_helbronner",
+   "profile": "alpinisme",
+   "ok": false,
+   "want": "dans le profil, au plus 1.1 fois la duree sans bibliotheque, vallee_blanche jamais en premier choix",
+   "got": "3.2 h sans, 3.04 h avec",
+   "expected": "un seul arbitre entre les moyens, phase 06",
+   "why": "vallee_blanche en premier choix",
+   "without": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "hybrid",
+    "km": 7.6,
+    "hours": 3.2,
+    "sources": [],
+    "glacier_pct": 87.1,
+    "glacier_measured_pct": 87.1,
+    "out": {}
+   },
+   "with": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "gpx_hybrid",
+    "km": 6.25,
+    "hours": 3.04,
+    "sources": [
+     "segments/vallee_blanche_midi_helbronner.gpx"
+    ],
+    "glacier_pct": 91.1,
+    "glacier_measured_pct": 91.1,
+    "out": {}
+   }
+  },
+  {
+   "id": "alpinisme_helbronner_midi",
+   "profile": "alpinisme",
+   "ok": false,
+   "want": "dans le profil, au plus 1.1 fois la duree sans bibliotheque, vallee_blanche jamais en premier choix",
+   "got": "3.47 h sans, 3.04 h avec",
+   "expected": "un seul arbitre entre les moyens, phase 06",
+   "why": "vallee_blanche en premier choix",
+   "without": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "hybrid",
+    "km": 7.6,
+    "hours": 3.47,
+    "sources": [],
+    "glacier_pct": 87.0,
+    "glacier_measured_pct": 87.0,
+    "out": {}
+   },
+   "with": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "gpx_hybrid",
+    "km": 6.24,
+    "hours": 3.04,
+    "sources": [
+     "segments/vallee_blanche_midi_helbronner.gpx"
+    ],
+    "glacier_pct": 91.2,
+    "glacier_measured_pct": 91.2,
+    "out": {}
+   }
+  },
+  {
+   "id": "alpinisme_midi_requin",
+   "profile": "alpinisme",
+   "ok": false,
+   "want": "dans le profil, au plus 1.1 fois la duree sans bibliotheque, vallee_blanche jamais en premier choix",
+   "got": "2.17 h sans, 2.92 h avec",
+   "expected": "un seul arbitre entre les moyens, phase 06",
+   "why": "1.35 fois plus long avec la bibliotheque ; vallee_blanche en premier choix",
+   "without": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "raster",
+    "km": 5.43,
+    "hours": 2.17,
+    "sources": [],
+    "glacier_pct": 59.0,
+    "glacier_measured_pct": 59.0,
+    "out": {}
+   },
+   "with": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "gpx_hybrid",
+    "km": 6.7,
+    "hours": 2.92,
+    "sources": [
+     "segments/vallee_blanche_midi_helbronner.gpx"
+    ],
+    "glacier_pct": 81.9,
+    "glacier_measured_pct": 81.9,
+    "out": {}
+   }
+  },
+  {
+   "id": "alpinisme_vb40_helbronner",
+   "profile": "alpinisme",
+   "ok": false,
+   "want": "dans le profil, au plus 1.1 fois la duree sans bibliotheque, vallee_blanche jamais en premier choix",
+   "got": "1.17 h sans, 1.39 h avec",
+   "expected": "un seul arbitre entre les moyens, phase 06",
+   "why": "1.19 fois plus long avec la bibliotheque",
+   "without": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "raster",
+    "km": 4.07,
+    "hours": 1.17,
+    "sources": [],
+    "glacier_pct": 94.3,
+    "glacier_measured_pct": 94.3,
+    "out": {}
+   },
+   "with": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "raster",
+    "km": 4.29,
+    "hours": 1.39,
+    "sources": [],
+    "glacier_pct": 87.1,
+    "glacier_measured_pct": 87.1,
+    "out": {}
+   }
+  },
+  {
+   "id": "alpinisme_ref44a_ref44b",
+   "profile": "alpinisme",
+   "ok": false,
+   "want": "dans le profil, au plus 1.1 fois la duree sans bibliotheque, vallee_blanche jamais en premier choix",
+   "got": "2.33 h sans, 3.19 h avec",
+   "expected": "un seul arbitre entre les moyens, phase 06",
+   "why": "1.37 fois plus long avec la bibliotheque ; vallee_blanche en premier choix",
+   "without": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "hybrid",
+    "km": 6.47,
+    "hours": 2.33,
+    "sources": [],
+    "glacier_pct": 88.5,
+    "glacier_measured_pct": 88.5,
+    "out": {}
+   },
+   "with": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "gpx_hybrid",
+    "km": 7.52,
+    "hours": 3.19,
+    "sources": [
+     "segments/vallee_blanche_midi_helbronner.gpx"
+    ],
+    "glacier_pct": 94.4,
+    "glacier_measured_pct": 94.4,
+    "out": {}
+   }
+  },
+  {
+   "id": "alpinisme_gm_verte",
+   "profile": "alpinisme",
+   "ok": true,
+   "want": "dans le profil, au plus 1.1 fois la duree sans bibliotheque",
+   "got": "0.7 h sans, 0.7 h avec",
+   "why": "",
+   "without": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "network",
+    "km": 0.83,
+    "hours": 0.7,
+    "sources": [],
+    "glacier_pct": 0.2,
+    "glacier_measured_pct": 0.2,
+    "out": {}
+   },
+   "with": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "network",
+    "km": 0.83,
+    "hours": 0.7,
+    "sources": [],
+    "glacier_pct": 0.2,
+    "glacier_measured_pct": 0.2,
+    "out": {}
+   }
+  },
+  {
+   "id": "alpinisme_dm3_dm12",
+   "profile": "alpinisme",
+   "ok": true,
+   "want": "dans le profil, au plus 1.1 fois la duree sans bibliotheque",
+   "got": "5.45 h sans, 5.45 h avec",
+   "why": "",
+   "without": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "network",
+    "km": 11.1,
+    "hours": 5.45,
+    "sources": [],
+    "glacier_pct": 7.4,
+    "glacier_measured_pct": 7.4,
+    "out": {}
+   },
+   "with": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "network",
+    "km": 11.1,
+    "hours": 5.45,
+    "sources": [],
+    "glacier_pct": 7.4,
+    "glacier_measured_pct": 7.4,
+    "out": {}
+   }
+  },
+  {
+   "id": "alpinisme_dm8_dm16",
+   "profile": "alpinisme",
+   "ok": true,
+   "want": "dans le profil, au plus 1.1 fois la duree sans bibliotheque",
+   "got": "2.73 h sans, 2.73 h avec",
+   "why": "",
+   "without": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "raster",
+    "km": 6.3,
+    "hours": 2.73,
+    "sources": [],
+    "glacier_pct": 2.5,
+    "glacier_measured_pct": 2.5,
+    "out": {}
+   },
+   "with": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "raster",
+    "km": 6.3,
+    "hours": 2.73,
+    "sources": [],
+    "glacier_pct": 2.5,
+    "glacier_measured_pct": 2.5,
+    "out": {}
+   }
+  },
+  {
+   "id": "alpinisme_dm12_dm22",
+   "profile": "alpinisme",
+   "ok": true,
+   "want": "dans le profil, au plus 1.1 fois la duree sans bibliotheque",
+   "got": "3.25 h sans, 3.25 h avec",
+   "why": "",
+   "without": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "raster",
+    "km": 9.39,
+    "hours": 3.25,
+    "sources": [],
+    "glacier_pct": 26.1,
+    "glacier_measured_pct": 26.1,
+    "out": {}
+   },
+   "with": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "raster",
+    "km": 9.39,
+    "hours": 3.25,
+    "sources": [],
+    "glacier_pct": 26.1,
+    "glacier_measured_pct": 26.1,
+    "out": {}
+   }
+  },
+  {
+   "id": "alpinisme_contamines_domes",
+   "profile": "alpinisme",
+   "ok": true,
+   "want": "dans le profil, au plus 1.1 fois la duree sans bibliotheque",
+   "got": "4.59 h sans, 4.59 h avec",
+   "why": "",
+   "without": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "raster",
+    "km": 10.28,
+    "hours": 4.59,
+    "sources": [],
+    "glacier_pct": 3.5,
+    "glacier_measured_pct": 3.5,
+    "out": {}
+   },
+   "with": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "raster",
+    "km": 10.28,
+    "hours": 4.59,
+    "sources": [],
+    "glacier_pct": 3.5,
+    "glacier_measured_pct": 3.5,
+    "out": {}
+   }
+  },
+  {
+   "id": "alpinisme_montenvers_requin",
+   "profile": "alpinisme",
+   "ok": true,
+   "want": "dans le profil, au plus 1.1 fois la duree sans bibliotheque",
+   "got": "2.97 h sans, 2.97 h avec",
+   "why": "",
+   "without": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "network",
+    "km": 6.68,
+    "hours": 2.97,
+    "sources": [],
+    "glacier_pct": 75.4,
+    "glacier_measured_pct": 75.4,
+    "out": {}
+   },
+   "with": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "network",
+    "km": 6.68,
+    "hours": 2.97,
+    "sources": [],
+    "glacier_pct": 75.4,
+    "glacier_measured_pct": 75.4,
+    "out": {}
+   }
+  },
+  {
+   "id": "alpinisme_montenvers_mdg_bas",
+   "profile": "alpinisme",
+   "ok": true,
+   "want": "dans le profil, au plus 1.1 fois la duree sans bibliotheque",
+   "got": "0.32 h sans, 0.32 h avec",
+   "why": "",
+   "without": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "network",
+    "km": 0.96,
+    "hours": 0.32,
+    "sources": [],
+    "glacier_pct": 5.5,
+    "glacier_measured_pct": 5.5,
+    "out": {}
+   },
+   "with": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "network",
+    "km": 0.96,
+    "hours": 0.32,
+    "sources": [],
+    "glacier_pct": 5.5,
+    "glacier_measured_pct": 5.5,
+    "out": {}
+   }
+  },
+  {
+   "id": "alpinisme_ref47a_ref47b",
+   "profile": "alpinisme",
+   "ok": true,
+   "want": "dans le profil, au plus 1.1 fois la duree sans bibliotheque",
+   "got": "4.04 h sans, 4.04 h avec",
+   "why": "",
+   "without": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "raster",
+    "km": 6.06,
+    "hours": 4.04,
+    "sources": [],
+    "glacier_pct": 6.3,
+    "glacier_measured_pct": 6.3,
+    "out": {}
+   },
+   "with": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "raster",
+    "km": 6.06,
+    "hours": 4.04,
+    "sources": [],
+    "glacier_pct": 6.3,
+    "glacier_measured_pct": 6.3,
+    "out": {}
+   }
+  },
+  {
+   "id": "T4_midi_helbronner",
+   "profile": "T4",
+   "ok": true,
+   "want": "refus",
+   "got": "2.07 h sans, 2.33 h avec, refus",
+   "why": "",
+   "without": {
+    "alike": null,
+    "status": "out_of_profile",
+    "strategy": "raster",
+    "km": 6.57,
+    "hours": 2.07,
+    "sources": [],
+    "glacier_pct": 94.6,
+    "glacier_measured_pct": 94.6,
+    "out": {}
+   },
+   "with": {
+    "alike": null,
+    "status": "out_of_profile",
+    "strategy": "raster",
+    "km": 6.95,
+    "hours": 2.33,
+    "sources": [],
+    "glacier_pct": 90.3,
+    "glacier_measured_pct": 90.3,
+    "out": {}
+   }
+  },
+  {
+   "id": "T4_midi_requin",
+   "profile": "T4",
+   "ok": true,
+   "want": "refus",
+   "got": "17.86 h sans, 17.86 h avec, refus",
+   "why": "",
+   "without": {
+    "alike": null,
+    "status": "out_of_profile",
+    "strategy": "network",
+    "km": 45.1,
+    "hours": 17.86,
+    "sources": [],
+    "glacier_pct": 37.4,
+    "glacier_measured_pct": 37.4,
+    "out": {}
+   },
+   "with": {
+    "alike": null,
+    "status": "out_of_profile",
+    "strategy": "network",
+    "km": 45.1,
+    "hours": 17.86,
+    "sources": [],
+    "glacier_pct": 37.4,
+    "glacier_measured_pct": 37.4,
+    "out": {}
+   }
+  },
+  {
+   "id": "T4_vb40_helbronner",
+   "profile": "T4",
+   "ok": true,
+   "want": "refus",
+   "got": "1.17 h sans, 1.39 h avec, refus",
+   "why": "",
+   "without": {
+    "alike": null,
+    "status": "out_of_profile",
+    "strategy": "raster",
+    "km": 4.07,
+    "hours": 1.17,
+    "sources": [],
+    "glacier_pct": 94.3,
+    "glacier_measured_pct": 94.3,
+    "out": {}
+   },
+   "with": {
+    "alike": null,
+    "status": "out_of_profile",
+    "strategy": "raster",
+    "km": 4.29,
+    "hours": 1.39,
+    "sources": [],
+    "glacier_pct": 87.1,
+    "glacier_measured_pct": 87.1,
+    "out": {}
+   }
+  },
+  {
+   "id": "T4_contamines_domes",
+   "profile": "T4",
+   "ok": true,
+   "want": "refus",
+   "got": "4.59 h sans, 4.59 h avec, refus",
+   "why": "",
+   "without": {
+    "alike": null,
+    "status": "out_of_profile",
+    "strategy": "raster",
+    "km": 10.28,
+    "hours": 4.59,
+    "sources": [],
+    "glacier_pct": 3.5,
+    "glacier_measured_pct": 3.5,
+    "out": {}
+   },
+   "with": {
+    "alike": null,
+    "status": "out_of_profile",
+    "strategy": "raster",
+    "km": 10.28,
+    "hours": 4.59,
+    "sources": [],
+    "glacier_pct": 3.5,
+    "glacier_measured_pct": 3.5,
+    "out": {}
+   }
+  },
+  {
+   "id": "T4_ref44a_ref44b",
+   "profile": "T4",
+   "ok": true,
+   "want": "refus",
+   "got": "1.65 h sans, 1.67 h avec, refus",
+   "why": "",
+   "without": {
+    "alike": null,
+    "status": "out_of_profile",
+    "strategy": "raster",
+    "km": 5.72,
+    "hours": 1.65,
+    "sources": [],
+    "glacier_pct": 98.1,
+    "glacier_measured_pct": 98.1,
+    "out": {}
+   },
+   "with": {
+    "alike": null,
+    "status": "out_of_profile",
+    "strategy": "raster",
+    "km": 5.68,
+    "hours": 1.67,
+    "sources": [],
+    "glacier_pct": 98.7,
+    "glacier_measured_pct": 98.7,
+    "out": {}
+   }
+  },
+  {
+   "id": "T4_montenvers_mdg_bas",
+   "profile": "T4",
+   "ok": true,
+   "want": "dans le profil, au plus 1.1 fois la duree sans bibliotheque",
+   "got": "0.41 h sans, 0.41 h avec",
+   "why": "",
+   "without": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "raster",
+    "km": 1.1,
+    "hours": 0.41,
+    "sources": [],
+    "glacier_pct": 2.3,
+    "glacier_measured_pct": 2.3,
+    "out": {}
+   },
+   "with": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "raster",
+    "km": 1.1,
+    "hours": 0.41,
+    "sources": [],
+    "glacier_pct": 2.3,
+    "glacier_measured_pct": 2.3,
+    "out": {}
+   }
+  },
+  {
+   "id": "T4_eglise_montenvers",
+   "profile": "T4",
+   "ok": true,
+   "want": "dans le profil, au plus 1.1 fois la duree sans bibliotheque",
+   "got": "2.0 h sans, 2.0 h avec",
+   "why": "",
+   "without": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "network",
+    "km": 7.17,
+    "hours": 2.0,
+    "sources": [],
+    "glacier_pct": 0.0,
+    "glacier_measured_pct": 0.0,
+    "out": {}
+   },
+   "with": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "network",
+    "km": 7.17,
+    "hours": 2.0,
+    "sources": [],
+    "glacier_pct": 0.0,
+    "glacier_measured_pct": 0.0,
+    "out": {}
+   }
+  },
+  {
+   "id": "T2_midi_requin",
+   "profile": "T2",
+   "ok": true,
+   "want": "refus",
+   "got": "17.86 h sans, 17.86 h avec, refus",
+   "why": "",
+   "without": {
+    "alike": null,
+    "status": "out_of_profile",
+    "strategy": "network",
+    "km": 45.1,
+    "hours": 17.86,
+    "sources": [],
+    "glacier_pct": 37.4,
+    "glacier_measured_pct": 37.4,
+    "out": {}
+   },
+   "with": {
+    "alike": null,
+    "status": "out_of_profile",
+    "strategy": "network",
+    "km": 45.1,
+    "hours": 17.86,
+    "sources": [],
+    "glacier_pct": 37.4,
+    "glacier_measured_pct": 37.4,
+    "out": {}
+   }
+  },
+  {
+   "id": "T2_midi_helbronner",
+   "profile": "T2",
+   "ok": true,
+   "want": "refus",
+   "got": "2.07 h sans, 2.33 h avec, refus",
+   "why": "",
+   "without": {
+    "alike": null,
+    "status": "out_of_profile",
+    "strategy": "raster",
+    "km": 6.57,
+    "hours": 2.07,
+    "sources": [],
+    "glacier_pct": 94.6,
+    "glacier_measured_pct": 94.6,
+    "out": {}
+   },
+   "with": {
+    "alike": null,
+    "status": "out_of_profile",
+    "strategy": "raster",
+    "km": 6.95,
+    "hours": 2.33,
+    "sources": [],
+    "glacier_pct": 90.3,
+    "glacier_measured_pct": 90.3,
+    "out": {}
+   }
+  },
+  {
+   "id": "T2_montenvers_mdg_bas",
+   "profile": "T2",
+   "ok": true,
+   "want": "refus",
+   "got": "0.55 h sans, 0.55 h avec, refus",
+   "why": "",
+   "without": {
+    "alike": null,
+    "status": "out_of_profile",
+    "strategy": "network",
+    "km": 1.21,
+    "hours": 0.55,
+    "sources": [],
+    "glacier_pct": 2.6,
+    "glacier_measured_pct": 2.6,
+    "out": {}
+   },
+   "with": {
+    "alike": null,
+    "status": "out_of_profile",
+    "strategy": "network",
+    "km": 1.21,
+    "hours": 0.55,
+    "sources": [],
+    "glacier_pct": 2.6,
+    "glacier_measured_pct": 2.6,
+    "out": {}
+   }
+  },
+  {
+   "id": "T2_eglise_montenvers",
+   "profile": "T2",
+   "ok": true,
+   "want": "dans le profil, au plus 1.1 fois la duree sans bibliotheque",
+   "got": "2.0 h sans, 2.0 h avec",
+   "why": "",
+   "without": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "network",
+    "km": 7.17,
+    "hours": 2.0,
+    "sources": [],
+    "glacier_pct": 0.0,
+    "glacier_measured_pct": 0.0,
+    "out": {}
+   },
+   "with": {
+    "alike": null,
+    "status": "ok",
+    "strategy": "network",
+    "km": 7.17,
+    "hours": 2.0,
+    "sources": [],
+    "glacier_pct": 0.0,
+    "glacier_measured_pct": 0.0,
+    "out": {}
+   }
   }
  ]
 }

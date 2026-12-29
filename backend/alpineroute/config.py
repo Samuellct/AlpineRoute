@@ -104,8 +104,9 @@ HILLSLOPE_ON_TRAIL = 0.00389
 # ---- resume de l'itineraire (affichage) ----
 DPLUS_THRESHOLD_M = 5.0             # variation d'altitude plus petite : bruit du relief
 # duree ecoulee (pauses comprises) / duree de marche du modele : P25, mediane, P75, P90
-# 26 traces horodatees, chacune pese autant ; P90 arrondi au-dessus, il sert a l'heure limite de depart
-DURATION_FACTORS = {"hiking": (1.05, 1.2, 1.6, 2.0), "alpinism": (1.45, 1.8, 2.2, 3.5)}
+# 26 traces horodatees, chacune pese autant. P90 sert a l'heure limite de depart : arrondi au-dessus, plus 10 %
+# (choix d'auteur) pour ne jamais passer sous la DIN 33466, qui ne compte pourtant aucune pause
+DURATION_FACTORS = {"hiking": (1.05, 1.2, 1.6, 2.2), "alpinism": (1.45, 1.8, 2.2, 3.85)}
 # sans acclimatation, bornes hautes allongees : VO2max -6,3 % par 1000 m (Wehrlin et Hallen 2006)
 # choix d'auteur : appliquee telle quelle a la duree, et seulement au-dessus de 2500 m
 HYPOXIA_PER_KM = 0.063

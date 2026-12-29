@@ -90,7 +90,7 @@ def test_range_by_activity():
     r = summary.duration_range(4.0, "hiking")
     assert r["moving_h"] < r["p25_h"] < r["p50_h"] < r["p75_h"] < r["p90_h"]
     alp = summary.duration_range(4.0, "alpinism")
-    assert alp["p25_h"] > r["p50_h"] and alp["p90_h"] == 14
+    assert alp["p25_h"] > r["p50_h"] and alp["p90_h"] == 15.4
     high = summary.duration_range(4.0, "alpinism", hypoxia=0.1)
     assert high["p25_h"] == alp["p25_h"] and high["p50_h"] == alp["p50_h"] and high["p90_h"] > alp["p90_h"]
 
@@ -109,3 +109,13 @@ def test_daylight_without_edition(no_layers):
     summary.summarize([f], 12)
     d = f["properties"]["daylight"]
     assert d["month"] == 12 and 7.5 < d["sunrise_h"] < 8.5 and 16.5 < d["sunset_h"] < 17.2
+
+
+@pytest.mark.parametrize("km,up,down,moving_h", [
+    (7.18, 858, 12, 2.0),       # eglise de Chamonix vers le Montenvers, calcul de l'app
+    (6.0, 887, 86, 1.92),
+])
+def test_high_duration_of_a_hike_is_not_under_the_signpost_rule(km, up, down, moving_h):
+    # DIN 33466 : 4 km/h, 300 m/h en montee, 500 en descente, la plus petite duree compte pour moitie, sans pause
+    flat, climb = km / 4, up / 300 + down / 500
+    assert summary.duration_range(moving_h)["p90_h"] >= max(flat, climb) + min(flat, climb) / 2

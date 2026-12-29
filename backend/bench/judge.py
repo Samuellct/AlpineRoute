@@ -197,13 +197,16 @@ def judge(base, last, check_hash=True, expected=None, human=None):
     f, n, validity = _validity(rows, expected)
     fails += f
     notes += n
-    for w in last.get("witnesses") or []:
+    # un temoin peut aussi etre attendu en echec dans expected.json, sans refaire la mesure
+    told = [{"expected": expected[w["id"]]["temoin"], **w} if "temoin" in expected.get(w["id"], {}) else w
+            for w in last.get("witnesses") or []]
+    for w in told:
         if not w["ok"] and w.get("hint"):
             notes.append(f"temoin {w['id']} (avis indicatif) : {w['why']}")
         elif not w["ok"] and not w.get("expected"):
             fails.append(f"temoin {w['id']} : {w['why']}")
         elif w["ok"] and w.get("expected"):
-            notes.append(f"temoin {w['id']} passe maintenant : retirer expected_failure")
+            notes.append(f"temoin {w['id']} passe maintenant : a retirer des echecs attendus")
 
     med = [statistics.median(r["frechet_m"] for r in q) if q else None for q in ([r for r in B.values() if _ok(r)], rows)]
     head = [f"## Banc de reference : {'ECHEC' if fails else 'OK'}", "",
@@ -221,7 +224,7 @@ def judge(base, last, check_hash=True, expected=None, human=None):
         validity += ["", "### Trajets temoins", "", "| trajet | attendu | obtenu | verdict |", "|---|---|---|---|"]
         validity += [f"| {w['id']} | {w['want']} | {w['got']} | "
                      f"{'ok' if w['ok'] else 'echec attendu : ' + w['expected'] if w.get('expected') else 'indicatif, ' + w['why'] if w.get('hint') else 'ECHEC'} |"
-                     for w in last["witnesses"]]
+                     for w in told]
     md = head + validity + [""] + _likeness(rows, human) + [
         "", "### Couple par couple", "",
         "| couple | classe | terrain | strategie | Frechet m (ref -> actuel) | P60 / R60 | passe | validite |",
@@ -234,7 +237,10 @@ def published():
     import tomllib
     with open(os.path.join(BACKEND, "pyproject.toml"), "rb") as f:
         tag = "v" + tomllib.load(f)["project"]["version"]
-    r = subprocess.run(["git", "show", f"{tag}:backend/bench/results/latest.json"], cwd=BACKEND, capture_output=True)
+    try:
+        r = subprocess.run(["git", "show", f"{tag}:backend/bench/results/latest.json"], cwd=BACKEND, capture_output=True)
+    except OSError:     # pas de git ici
+        return None
     if r.returncode:
         return None
     out = json.loads(r.stdout.decode("utf-8"))

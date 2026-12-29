@@ -123,6 +123,8 @@ def test_witness_fails_unless_expected(base):
     assert any("temoin midi_helbronner" in f for f in judge.judge(base, last, check_hash=False)[0])
     last["witnesses"] = [{**w, "expected": "arbitre a venir"}]
     assert not judge.judge(base, last, check_hash=False)[0]
+    last["witnesses"] = [w]
+    assert not judge.judge(base, last, check_hash=False, expected={w["id"]: {"temoin": "arbitre a venir"}})[0]
 
 
 # ---- empreintes ----
