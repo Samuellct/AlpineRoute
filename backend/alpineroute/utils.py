@@ -43,6 +43,10 @@ class ValhallaError(_CodedError, RuntimeError):
 class RouteNotFoundError(_CodedError, RuntimeError):
     code = "no_route"
 
+    def __init__(self, *args, blocked=None):
+        super().__init__(*args)
+        self.blocked = blocked      # {reason, km} : ce qui barre le passage, si on le sait
+
 
 #--- raster I/O ---
 
@@ -188,7 +192,8 @@ def compute_path_stats(path_coords, dem, transform, glacier_mask=None,
     rows = path_coords[:, 0]
     cols = path_coords[:, 1]
 
-    elevations = dem[rows, cols].astype(np.float64)
+    r, c = np.rint(path_coords).astype(int).T      # un trace lisse passe entre les centres des cellules
+    elevations = dem[r, c].astype(np.float64)
     # NODATA -> nan : pas d'altitude inventee, D+ ignore sur ces pas
     elevations = np.where(elevations == NODATA_VALUE, np.nan, elevations)
     x_l93, y_l93 = pixel_to_l93(rows, cols, transform)
@@ -222,7 +227,7 @@ def compute_path_stats(path_coords, dem, transform, glacier_mask=None,
     # % glacier
     glacier_pct = 0.0
     if glacier_mask is not None:
-        on_glacier = glacier_mask[rows, cols]
+        on_glacier = glacier_mask[r, c]
         glacier_pct = float(on_glacier.sum() / len(rows) * 100)
 
     stats = {

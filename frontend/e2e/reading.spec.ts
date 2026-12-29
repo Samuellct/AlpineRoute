@@ -5,7 +5,7 @@ import { calcMocks, calculate, open, result } from './calc'
 
 const GLACIER = { code: 'glacier', message: 'Glacier sur 3,4 km, contours de 2024. Crevasses non connues.' }
 const STEEP = [
-  { from_km: 1, to_km: 1.1, length_m: 100, max_deg: 61, on_trail: false, very_steep: [[1.04, 1.06]] },
+  { from_km: 1, to_km: 1.1, length_m: 100, max_deg: 61, on_trail: false, very_steep: [[1.04, 1.06]], heights_m: [38] },
   { from_km: 2, to_km: 2.02, length_m: 20, max_deg: 47, on_trail: true, very_steep: [] },
 ]
 const rich = result({
@@ -23,6 +23,7 @@ test('passages, motifs, glacier et heure', async ({ page }) => {
   const row = page.getByRole('listitem').filter({ hasText: 'km 1,0' })
   await expect(row).toContainText('100 m')
   await expect(row).toContainText('61°')
+  await expect(row).toContainText('38 m de haut')
   await expect(page.getByRole('listitem').filter({ hasText: 'pente trop raide' })).toContainText('40 m')
   await expect(page.getByRole('listitem').filter({ hasText: 'glacier' })).toContainText('3,4 km')
   await expect(page.getByText(GLACIER.message)).toBeVisible()

@@ -9,6 +9,7 @@ from alpineroute.cost.steep import slope_limits, steep_passages
 from alpineroute.routing import check
 from alpineroute.routing.hybrid import assemble_gpx_route, assemble_route, shift_passage
 from alpineroute.routing.profile import MAX_GRADE
+from alpineroute.routing.pathfinding import cells
 from alpineroute.stages.context import _reasons_text
 from alpineroute.stages.features import _build_route_feature, _path_origins
 
@@ -74,10 +75,10 @@ def _layers_used(plan, terrain):
 def _describe_raster(ctx, feature, path, terrain):
     """Passages raides du trace et, hors profil, longueurs par motif."""
     props, res = feature["properties"], ctx.resolution
-    props["steep_passages"] = steep_passages(path, terrain.slope, STEEP_DEG, res, terrain.on_trail)
+    props["steep_passages"] = steep_passages(path, terrain.slope, terrain.dem, STEEP_DEG, res, terrain.on_trail)
     if not ctx.free:
         return
-    beyond = [x for x in steep_passages(path, terrain.slope, slope_limits(ctx.profile)[0], res, terrain.on_trail)
+    beyond = [x for x in steep_passages(path, terrain.slope, terrain.dem, slope_limits(ctx.profile)[0], res, terrain.on_trail)
               if not x["on_trail"]]
     found = {"slope": sum(x["length_m"] for x in beyond) / 1000}
     if terrain.glacier_mask is not None and not getattr(ctx.profile, "glacier", False):
@@ -85,7 +86,7 @@ def _describe_raster(ctx, feature, path, terrain):
     if ctx.max_diff is not None and ctx.max_diff < MAX_GRADE:
         found["grade"] = check.hard_trail_km(feature, ctx.max_diff)
     if terrain.ferrata is not None:
-        on = terrain.ferrata[path[1:, 0], path[1:, 1]]
+        on = terrain.ferrata[tuple(cells(path)[1:].T)]
         found["via_ferrata"] = float(np.hypot(*np.diff(path, axis=0).T)[on].sum()) * res / 1000
     props["out_of_profile"] = [{"reason": k, "km": round(v, 2)} for k, v in sorted(found.items()) if v >= 0.005]
 

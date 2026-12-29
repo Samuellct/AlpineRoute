@@ -110,14 +110,41 @@ Hors sentier, une pente au-delà de la limite du profil est un mur. Un sentier c
 | `CLIMB_LIMIT_DEG` | 60 | degrés, ressauts en randonnée avec escalade | choix |
 | `ALPINE_FREE_DEG` | 55 | degrés, libre en alpinisme | choix |
 | `ALPINE_LIMIT_DEG` | 75 | degrés, ressauts en alpinisme | choix |
-| `CLIMB_STEP_M` | 40 | m, épaisseur maximale d'un ressaut | choix |
+| `CLIMB_HEIGHT_M` | 60 | m, dénivelé maximal d'un ressaut | choix |
+| `STEP_FACTOR` | 4 | facteur au-delà de 55°, hors sentier | choix |
 | `ENDPOINT_CLEAR_M` | 30 | m ouverts autour du départ et de l'arrivée | choix |
 
-Le tracé peut rester plus de 40 m dans un ressaut s'il le longe. Chaque passage signalé est listé dans `steep_passages` (position, longueur, pente maximale, sur sentier ou non).
+La hauteur d'un ressaut se mesure dans la ligne de pente, donc de la même façon à 55 et à 75°. Une barre plus haute est fermée en entier, bords compris ; une vire de quelques mètres ne la coupe pas en deux. Un ressaut coûte plus cher à parcourir, pour que le tracé le franchisse au plus court au lieu de le longer. Chaque passage signalé est listé dans `steep_passages` (position, longueur, pente maximale, sur sentier ou non), avec la hauteur de chaque partie à plus de 55° dans `heights_m`.
 
 Si rien ne passe dans le profil, la réponse a le statut `out_of_profile` : pas d'itinéraire principal, les tracés calculés avec les limites de l'alpinisme et glacier ouvert sont rendus en alternatives.
 
 Source : `backend/alpineroute/cost/steep.py`
+
+## Lacets et lissage
+
+Sur la grille à 1 ou 2 m, le tracé est refait à 16 directions dans une bande autour de lui, et tourner coûte du temps. Au-delà de 23° de versant environ, des lacets montent plus vite que la ligne droite ; sans ce coût, ils se réduiraient à des dents de scie de 2 m. En pente trop raide, au-dessus d'une barre et sur un relief à 30 m, le demi-tour est assez cher pour que le tracé monte tout droit.
+
+Le tracé rendu est ensuite lissé. Il ne quitte jamais les cellules ouvertes : là où il le ferait, le tracé de la grille reste. Distance, glacier, zones et passages raides sont relus sur le tracé lissé.
+
+| paramètre | valeur | unité | origine |
+|---|---|---|---|
+| `HALF_TURN_S` | 10 | s par demi-tour, une part selon l'angle | choix, forme comparée aux traces |
+| `TURN_LANE_M` | 40 | m de part et d'autre du tracé | choix |
+| `TURN_STEEP_DEG` | 40 | degrés, versant où l'on monte tout droit | choix |
+| `TURN_STEEP_FACTOR` | 30 | facteur du demi-tour sur ce terrain | choix |
+| `TURN_DROP_M` | 50 | m dans la pente, distance à la barre du dessous | choix |
+| `SMOOTH_M` | 9 | m, fenêtre du lissage | choix |
+
+Source : `backend/alpineroute/routing/engine.py`, `backend/alpineroute/routing/pathfinding.py`
+
+## Quand rien ne passe
+
+Un passage étroit peut se fermer sur la grille à 5 m. Le calcul cherche alors où les murs sont les plus minces, et y refait un couloir large à maille fine, deux endroits au plus. S'il échoue, l'erreur `no_route` nomme le premier obstacle et son kilomètre.
+
+| paramètre | valeur | unité | origine |
+|---|---|---|---|
+| `WIDE_WALL_M` | 150 | m de murs à traverser au plus pour essayer | choix |
+| `WIDE_TRIES` | 2 | endroits essayés | choix |
 
 ## Relief à 30 m et espaces protégés
 

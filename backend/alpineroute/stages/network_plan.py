@@ -27,6 +27,7 @@ from alpineroute.routing.network import is_detour_excessive, valhalla_available,
 from alpineroute.routing.profile import MAX_GRADE, route_with_profile, unchecked_km, via_ferrata_way_ids
 from alpineroute.routing.summary import moving_hours
 from alpineroute.routing.trail_graph import route_via_trail_graph
+from alpineroute.routing.pathfinding import cells
 from alpineroute.stages.context import (
     HybridLeg, NetworkPlan, ProgressReporter, _forbidden, _fr, _in_forbidden, _reasons_text, _user_zones,
 )
@@ -220,7 +221,7 @@ def _off_trail_m(path, p):
     if p.terrain.on_trail is None:
         off = np.ones(len(path) - 1, bool)
     else:
-        off = ~p.terrain.on_trail[path[1:, 0], path[1:, 1]]
+        off = ~p.terrain.on_trail[tuple(cells(path)[1:].T)]
     return float(np.hypot(*np.diff(path, axis=0).T)[off].sum()) * p.resolution
 
 
@@ -238,7 +239,7 @@ def _access_leg(p, path, start, end):
         "distance_km": max(props["distance_km"], round(haversine_km(*start, *end), 3)),
         "duration_s": props["time_tobler_h"] * 3600,
         "glacier_km": props["distance_km"] * props["glacier_pct"] / 100,
-        "passages": steep_passages(path, t.slope, STEEP_DEG, p.resolution, t.on_trail),
+        "passages": steep_passages(path, t.slope, t.dem, STEEP_DEG, p.resolution, t.on_trail),
         "off_m": _off_trail_m(path, p),
         "origins": props["origins"][:1] + (props["origins"] if inner else []) + props["origins"][-1:],
         "beyond_m": 0,
@@ -247,7 +248,7 @@ def _access_leg(p, path, start, end):
 
 def _slope_beyond_m(ctx, path, p):
     """Metres hors sentier plus raides que le profil."""
-    found = steep_passages(path, p.terrain.slope, slope_limits(ctx.profile)[0], p.resolution, p.terrain.on_trail)
+    found = steep_passages(path, p.terrain.slope, p.terrain.dem, slope_limits(ctx.profile)[0], p.resolution, p.terrain.on_trail)
     return sum(x["length_m"] for x in found if not x["on_trail"])
 
 

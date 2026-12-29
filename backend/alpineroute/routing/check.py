@@ -125,6 +125,7 @@ def _sampled(xy):
 
 
 MENTION_M = 10.0        # plus court, on n'en parle pas
+DRAWN_MIN_M = 50.0      # une trace dessinee juste croisee n'est pas suivie
 
 
 def _off_trail(feature, xy, pts, s):
@@ -204,7 +205,7 @@ def drawn_spans(feature, drawn):
             spans[-1][1] = b
         else:
             spans.append([a, b])
-    return [[round(a / 1000, 3), round(b / 1000, 3)] for a, b in spans if b - a >= MENTION_M]
+    return [[round(a / 1000, 3), round(b / 1000, 3)] for a, b in spans if b - a >= DRAWN_MIN_M]
 
 
 def ungraded_steep_m(feature):
@@ -267,7 +268,8 @@ def trace_check(gpx, profile, max_grade, clear, forbidden=None):
     else:
         hard = [f"trail_t{g}" for g in range((max_grade or 6) + 1, 7)]
         on_trail = trail_speed(pts, trails[~trails["trail_class"].isin(hard)]) > 0
-    passages = passages_along(s / 1000, np.nan_to_num(slope), STEEP_DEG, on_trail)
+    passages = passages_along(s / 1000, np.nan_to_num(slope), STEEP_DEG, on_trail,
+                              np.full(len(s), np.nan) if relief is None else relief.get("dem", np.full(len(s), np.nan)))
     if forbidden is not None:
         found["zone"] = _inside_m(xy, forbidden) / 1000
     if profile is None:

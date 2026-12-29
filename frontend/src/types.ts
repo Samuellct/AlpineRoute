@@ -59,6 +59,7 @@ export interface SteepPassage {
   max_deg: number
   on_trail: boolean
   very_steep: [number, number][]
+  heights_m?: (number | null)[]   // denivele de chaque partie de very_steep
 }
 
 export interface RouteFeature {

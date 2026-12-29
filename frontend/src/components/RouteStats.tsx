@@ -3,6 +3,7 @@ import { useApp, departureOf, isStale } from '../context'
 import { REASON_LABELS, STALE_TEXT, warningsOf } from '../gpx'
 import { formatDuration, formatHour, latestDeparture } from '../sun'
 import { getSelectedRoute } from '../types'
+import type { SteepPassage } from '../types'
 
 const STRATEGY_LABELS: Record<string, { label: string; color: string }> = {
   network: { label: 'Sentiers', color: 'bg-green-600' },
@@ -13,6 +14,8 @@ const STRATEGY_LABELS: Record<string, { label: string; color: string }> = {
 }
 
 const formatKm = (km: number) => km.toFixed(1).replace('.', ',')
+
+const highest = (s: SteepPassage) => Math.max(0, ...(s.heights_m ?? []).map(h => h ?? 0))
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -139,10 +142,12 @@ export default function RouteStats() {
       {steep.length > 0 && (
         <Section title="Passages raides">
           {steep.map(s => (
-            <li key={s.from_km} className="grid grid-cols-3">
+            <li key={s.from_km} className="grid grid-cols-[4rem_3.5rem_2.5rem_1fr]">
               <span>{`km ${formatKm(s.from_km)}`}</span>
               <span className="text-right">{`${s.length_m} m`}</span>
               <span className="text-right font-medium">{`${s.max_deg}°`}</span>
+              {/* ressaut de plus de 55 deg : le plus haut du passage */}
+              {!!highest(s) && <span className="text-right">{`${highest(s)} m de haut`}</span>}
             </li>
           ))}
         </Section>

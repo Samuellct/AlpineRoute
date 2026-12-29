@@ -5,16 +5,18 @@ import math
 
 import numpy as np
 
-from alpineroute.config import BRIDGE_BBOX_MARGIN_M, CORRIDOR_BUFFERS_M, FINE_RESOLUTIONS, NODATA_VALUE
+from alpineroute.config import (
+    BRIDGE_BBOX_MARGIN_M, CORRIDOR_BUFFERS_M, FINE_RESOLUTIONS, NODATA_VALUE, WIDE_BUFFERS_M, WIDE_TRIES, WIDE_WALL_M,
+)
 from alpineroute.cost.steep import slope_limits
 from alpineroute.dem.grid import fine_resolution, window_around, window_bboxes
 from alpineroute.routing.hybrid import (
     apply_bridges, compute_raster_bridge, detect_detour_segments, valhalla_to_geojson_feature,
 )
 from alpineroute.routing.network import is_detour_excessive
-from alpineroute.routing.pathfinding import corridor, run_alternatives, run_pathfinding
+from alpineroute.routing.pathfinding import corridor, run_alternatives, run_pathfinding, smooth, with_turns
 from alpineroute.stages.context import RasterPass
-from alpineroute.stages.surface import _block_glaciers, _block_steep, _close_unverified, build_cost
+from alpineroute.stages.surface import _block_glaciers, _block_steep, _close_unverified, build_cost, name_walls
 from alpineroute.stages.terrain import build_terrain
 from alpineroute.utils import RouteNotFoundError, haversine_km, wgs84_to_pixel
 
@@ -58,6 +60,7 @@ def raster_pass(ctx, bboxes, resolution, start, end):
 def find_path(p, n_alternatives):
     """Etage 4 : chemin et variantes sur une grille. Consomme le cout. -> [(coords, cout, dt), ...]"""
     cost, p.cost = p.cost, None
+    p.is_open = np.isfinite(cost)
     return run_alternatives(p.terrain.dem, cost, p.start_rc, p.end_rc, p.resolution, n_alternatives)
 
 
@@ -73,14 +76,14 @@ def _finer(window, origin, size, ratio):
 COARSE_BYTES_PER_PX = 12
 
 
-def _refine(ctx, coarse, paths, start, end):
-    """Refait chaque trace a maille fine dans un couloir autour du trace grossier.
+def _refine(ctx, coarse, paths, start, end, buffers=CORRIDOR_BUFFERS_M):
+    """Refait chaque trace a maille fine dans un couloir autour du trace grossier, avec ses lacets, puis le lisse.
     -> (RasterPass, chemins), None si la maille fine ne tient pas ou n'apporte rien.
     Leve RouteNotFoundError si les murs vus de pres ferment tous les couloirs."""
     if coarse.terrain.dem_res > coarse.resolution:
         return None     # relief source plus grossier que la grille, rien a gagner
     shape = coarse.terrain.dem.shape
-    for buffer_m in CORRIDOR_BUFFERS_M:
+    for buffer_m in buffers:
         lanes = [corridor(c, shape, int(buffer_m / coarse.resolution)) for c, _, _ in paths]
         r0, c0 = (min(w[i].start for w, _ in lanes) for i in (0, 1))
         r1, c1 = (max(w[i].stop for w, _ in lanes) for i in (0, 1))
@@ -90,6 +93,8 @@ def _refine(ctx, coarse, paths, start, end):
         bboxes = window_bboxes(np.s_[r0:r1, c0:c1], coarse.terrain.transform)
         res = fine_resolution(bboxes["bbox_l93"], held_mb=COARSE_BYTES_PER_PX * shape[0] * shape[1] / 1e6)
         if res is None:
+            if buffer_m != buffers[-1] and buffers[0] > buffers[-1]:
+                continue        # couloirs du plus large au plus etroit : le suivant tiendra peut-etre
             return None
         fine = raster_pass(ctx, bboxes, res, start, end)
         out = []
@@ -104,10 +109,16 @@ def _refine(ctx, coarse, paths, start, end):
                                               tuple(fine.end_rc - off), res)
             except RouteNotFoundError:
                 continue
-            out.append((c + off, cost, dt))
+            out.append(((fr, fc), lane, c, cost, dt))
         # tout le monde passe, ou dernier essai : on garde ce qui passe
-        if len(out) == len(paths) or (out and buffer_m == CORRIDOR_BUFFERS_M[-1]):
-            return fine, sorted(out, key=lambda x: x[1])
+        if len(out) == len(paths) or (out and buffer_m == buffers[-1]):
+            # un relief a 30 m ne dit pas ou poser des lacets
+            t = fine.terrain
+            bent = with_turns([(t.dem[w], t.slope[w], lane, c, None if t.coarse is None else t.coarse[w])
+                               for w, lane, c, _, _ in out], res)
+            found = [(smooth(c, np.isfinite(lane), res) + (w[0].start, w[1].start), cost, dt)
+                     for c, (w, lane, _, cost, dt) in zip(bent, out)]
+            return fine, sorted(found, key=lambda x: x[1])
         logger.info("couloir de %d m: %d traces sur %d", buffer_m, len(out), len(paths))
     raise RouteNotFoundError("couloirs fermes a maille fine")
 
@@ -178,14 +189,38 @@ def _solve(ctx, bboxes, resolution, start, end, layers_out=None):
         if fine is not None:
             return fine
         ctx.resolution = p.resolution
-        return p, paths
+        return p, [(smooth(c, p.is_open, p.resolution), cost, dt) for c, cost, dt in paths]
     except RouteNotFoundError:
-        # un passage etroit se perd a 5 m : derniere chance, toute la zone a maille fine
         # deja tente avec le terrain verifie : le refaire rouvert doublait l'attente pour une alternative
-        again = ctx.opened and not ctx.free
-        res = fine_resolution(bboxes["bbox_l93"]) if two_passes and not again else None
-        if res is None:
+        if not two_passes or ctx.opened and not ctx.free:
             raise
-        logger.info("rien a %g m, zone entiere a %g m", resolution, res)
-        p = raster_pass(ctx, bboxes, res, start, end)
-        return p, find_path(p, n_alt)
+        return _through_walls(ctx, bboxes, resolution, start, end)
+
+
+WALL_S_PER_M = 100.0    # un metre de mur vaut un detour de plus de 100 m
+
+
+def _through_walls(ctx, bboxes, resolution, start, end):
+    """Un passage etroit se perd sur la grille grossiere : on cherche ou les murs sont les plus minces, et on
+    regarde la a maille fine. Leve RouteNotFoundError, avec l'obstacle, si c'est ferme pour de bon."""
+    p = raster_pass(ctx, bboxes, resolution, start, end)
+    shut = ~np.isfinite(p.cost)
+    soft = np.where(shut, np.float32(WALL_S_PER_M), p.cost)
+    blocked = None
+    for _ in range(WIDE_TRIES):
+        path, cost, dt = run_pathfinding(p.terrain.dem, soft, p.start_rc, p.end_rc, resolution)
+        wall = path[shut[tuple(path.T)]]
+        blocked = blocked or name_walls(ctx, p, path, shut)
+        if len(wall) * resolution > WIDE_WALL_M:
+            break       # rien d'etroit la-dedans
+        logger.info("rien a %g m, couloir large autour de %d m de murs", resolution, len(wall) * resolution)
+        try:
+            fine = _refine(ctx, p, [(path, cost, dt)], start, end, WIDE_BUFFERS_M)
+        except RouteNotFoundError:
+            fine = None
+        if fine is not None:
+            return fine
+        # ailleurs, la prochaine fois. Sans mur a 5 m, c'est tout le couloir qui trompe
+        win, near = corridor(wall if len(wall) else path, shut.shape, int(WIDE_BUFFERS_M[-1] / resolution))
+        soft[win][near & shut[win] if len(wall) else near] *= 10
+    raise RouteNotFoundError("murs fermes a maille fine", blocked=blocked)

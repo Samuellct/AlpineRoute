@@ -2,6 +2,7 @@
 
 import numpy as np
 
+from alpineroute.routing.pathfinding import cells
 from alpineroute.config import MAX_ROUTE_POINTS_API
 from alpineroute.routing.hybrid import thin_origins, valhalla_to_geojson_feature
 from alpineroute.routing.profile import summarize as summarize_violations
@@ -69,7 +70,7 @@ def _build_route_feature(path_coords, dem, transform, glacier_mask,
 
 def _path_origins(path, terrain):
     """Origine de chaque cellule du chemin : le sentier qui l'a ouverte, sinon hors sentier."""
-    r, c = path[:, 0], path[:, 1]
+    r, c = cells(path).T
     kinds = np.full(len(path), "offtrail", dtype=object)
     for mask, kind in ((terrain.on_trail, "osm"), (terrain.segment_cells, "gpx"), (terrain.ferrata, "via_ferrata")):
         if mask is not None:

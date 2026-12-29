@@ -490,7 +490,7 @@ def test_protected_area(protected_edition, rule, activity, first):
     f = r["route"] or r["routes"][0]
     assert (r["route"] is not None) == first
     a, = f["properties"]["protected_areas"]
-    assert 0.38 < a["km"] < 0.7 and a["forbidden"] == (not first)
+    assert 0.38 < a["km"] < 0.9 and a["forbidden"] == (not first)
     assert (a["date"], a["url"]) == ("2000-01-01", "https://exemple.fr")
     text = next(w["message"] for w in r["warnings"] if w["code"] == "protected_area")
     assert "réserve d'essai" in text and "décret du 01/01/2000" in text

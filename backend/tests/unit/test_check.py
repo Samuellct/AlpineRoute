@@ -309,6 +309,8 @@ def test_drawn_part_is_told():
     drawn = shapely.linestrings([(X0 + 900, Y0), (X0 + 2500, Y0)])
     assert check.drawn_spans(f, drawn) == [pytest.approx([1.0, 2.5], abs=0.02)]        # pas le sentier OSM a cote
     assert check.drawn_spans(f, None) == []
+    crossed = shapely.linestrings([(X0 + 1500, Y0), (X0 + 1520, Y0)])
+    assert check.drawn_spans(f, crossed) == []      # sinon l'ecran annonce 0,0 km
     f["properties"]["drawn_km"] = 1.5
     assert control._drawn_text(None, f) == "Trace dessinée sur 1,5 km, non relevée sur le terrain."
 

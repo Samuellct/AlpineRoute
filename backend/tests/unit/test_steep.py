@@ -3,13 +3,19 @@ import numpy as np
 import pytest
 
 from alpineroute.api.models import HikerProfile
-from alpineroute.config import CLIMB_STEP_M, ENDPOINT_CLEAR_M
-from alpineroute.cost.steep import slope_limits, steep_passages, steep_walls
+from alpineroute.config import CLIMB_HEIGHT_M, ENDPOINT_CLEAR_M
+from alpineroute.cost.steep import above_bar, slope_limits, steep_passages, steep_walls as _walls
 
 HIKE_T3 = HikerProfile(max_grade=3)
 HIKE_T6 = HikerProfile(max_grade=6)
 CLIMB = HikerProfile(max_grade=6, climbing=True)
 ALPINE = HikerProfile(max_grade=6, climbing=True, glacier=True, activity="alpinism")
+
+
+def steep_walls(slope, profile, res, *more):
+    """Relief qui a bien cette pente, du nord au sud."""
+    s = np.where(slope > 0, slope, 20)
+    return _walls(slope, (-np.cumsum(np.tan(np.radians(s)), axis=0) * res).astype(np.float32), profile, res, *more)
 
 
 def _band(deg, width, n=200):
@@ -29,12 +35,29 @@ def test_short_step_by_profile(deg, profile, closed):
 
 
 @pytest.mark.parametrize("res", [1.0, 2.0])
-@pytest.mark.parametrize("profile,deg", [(CLIMB, 50), (ALPINE, 60)])
-def test_step_length_rule(profile, deg, res):
-    px = int(CLIMB_STEP_M / res)
-    ok = steep_walls(_band(deg, px), profile, res)
-    assert not ok.any()
-    assert steep_walls(_band(deg, px + 6), profile, res).any(axis=0).all()     # le mur barre toute la largeur
+@pytest.mark.parametrize("profile,deg", [(CLIMB, 50), (ALPINE, 56), (ALPINE, 65), (ALPINE, 74)])
+def test_step_is_a_height_whatever_the_slope(profile, deg, res):
+    px = CLIMB_HEIGHT_M / np.tan(np.radians(deg)) / res
+    assert not steep_walls(_band(deg, int(px - 1)), profile, res).any()
+    high = _band(deg, int(px + 2))
+    assert (steep_walls(high, profile, res) == (high > 0)).all()      # fermee en entier, bords compris
+
+
+def test_a_ledge_does_not_split_a_bar():
+    s = _band(65, 20)
+    s[100:102] = 30
+    s[102:122] = 65         # deux fois 43 m, 2 m de vire entre les deux
+    assert steep_walls(s, ALPINE, 1.0)[80:122].all()
+    s[100:112] = 30         # 12 m de replat : deux ressauts
+    s[112:132], s[132:] = 65, 0
+    assert not steep_walls(s, ALPINE, 1.0).any()
+
+
+def test_above_a_bar():
+    s = _band(65, 20)
+    z = (-np.cumsum(np.tan(np.radians(np.where(s > 0, s, 20))), axis=0)).astype(np.float32)
+    near = above_bar(z, s, np.ones_like(s, bool), 1.0, 50)[:, 100]
+    assert near[35:100].all() and not near[:28].any() and not near[101:].any()
 
 
 def test_alpinism_opens_long_steep_snow():
@@ -58,6 +81,8 @@ def test_old_client_profile_is_hiking():
 
 def test_passages_typed_and_measured():
     s = np.zeros((1, 200), np.float32)
+    z = np.zeros((1, 200), np.float32)
+    z[0, 30:] = np.minimum(np.arange(170) * 2, 12)
     s[0, 20:50] = 50
     s[0, 30:35] = 62
     s[0, 53:60] = 48        # 3 m de repit : meme passage
@@ -66,7 +91,8 @@ def test_passages_typed_and_measured():
     trail = np.zeros_like(s, bool)
     trail[0, 140:] = True
     path = np.c_[np.zeros(200, int), np.arange(200)]
-    a, b = steep_passages(path, s, 45, 1.0, trail)
+    a, b = steep_passages(path, s, z, 45, 1.0, trail)
     assert (a["length_m"], a["max_deg"], a["on_trail"]) == (40, 62, False)
     assert a["very_steep"] == [[0.03, 0.035]]
+    assert a["heights_m"] == [10]
     assert (b["length_m"], b["on_trail"], b["very_steep"]) == (20, True, [])

@@ -428,7 +428,7 @@ def compute_raster_bridge(start_wgs84, end_wgs84, cost_surface,
                           transform, dem, resolution):
     """Pathfinding local entre 2 points proches sur une grille de cout (inf = mur).
     Crop la zone pour eviter de recalculer. Retourne dict ou None."""
-    from alpineroute.routing.pathfinding import run_pathfinding
+    from alpineroute.routing.pathfinding import cells, run_pathfinding, smooth
 
     try:
         s_row, s_col, _, _ = wgs84_to_pixel(
@@ -459,6 +459,7 @@ def compute_raster_bridge(start_wgs84, end_wgs84, cost_surface,
     except RouteNotFoundError:
         return None
 
+    path_coords = smooth(path_coords, np.isfinite(crop), resolution)
     # reconvertir coords locales -> globales -> WGS84
     global_rows = path_coords[:, 0] + r_min
     global_cols = path_coords[:, 1] + c_min
@@ -472,7 +473,7 @@ def compute_raster_bridge(start_wgs84, end_wgs84, cost_surface,
         (round(float(wgs84[j, 1]), 6), round(float(wgs84[j, 0]), 6))
         for j in range(len(wgs84))
     ]
-    elevations = _dem_values(dem, global_rows, global_cols)
+    elevations = _dem_values(dem, *cells(np.c_[global_rows, global_cols]).T)
 
     return {
         "coords_wgs84": coords_wgs84,

@@ -150,6 +150,111 @@ def _walk_back(came, offs, er, ec):
 
 
 @njit(cache=True, nogil=True)
+def _turn_costs(offs, half_turn):
+    """Cout pour passer d'un cap a l'autre : 0 tout droit, half_turn pour un demi-tour."""
+    K = offs.shape[0]
+    out = np.empty((K, K))
+    for a in range(K):
+        for b in range(K):
+            dot = offs[a, 0] * offs[b, 0] + offs[a, 1] * offs[b, 1]
+            n = math.hypot(offs[a, 0], offs[a, 1]) * math.hypot(offs[b, 0], offs[b, 1])
+            out[a, b] = half_turn * (1 - dot / n) / 2
+    return out
+
+
+@njit(cache=True, nogil=True)
+def _search_turns(z, mult, res, sr, sc, er, ec, offs, hmin, half_turn_s):
+    """_search dont l'etat garde le cap d'arrivee, pour qu'un virage coute du temps.
+    Seules les cellules ouvertes ont des etats : 6 octets par cap."""
+    H, W = mult.shape
+    K = offs.shape[0]
+    ids = np.full((H, W), -1, dtype=np.int32)
+    n_open = 0
+    for r in range(H):
+        for c in range(W):
+            if mult[r, c] < np.inf:
+                ids[r, c] = n_open
+                n_open += 1
+    cells = np.empty(n_open, dtype=np.int64)
+    for r in range(H):
+        for c in range(W):
+            if ids[r, c] >= 0:
+                cells[ids[r, c]] = r * W + c
+    empty = np.empty((0, 2), dtype=np.int64)
+    if ids[sr, sc] < 0 or ids[er, ec] < 0:
+        return np.inf, empty
+    dist = np.full(n_open * K, np.float32(np.inf), dtype=np.float32)
+    prev = np.full(n_open * K, -1, dtype=np.int8)
+    done = np.zeros(n_open * K, dtype=np.bool_)
+    best = np.full(n_open, np.float32(np.inf), dtype=np.float32)
+    turn = _turn_costs(offs, 1.0)
+    step = np.empty(K)
+    for k in range(K):
+        step[k] = res * math.hypot(offs[k, 0], offs[k, 1])
+    # tas en 32 bits : il grossit bien plus que la grille
+    hk = np.empty(1 << 16, dtype=np.float32)
+    hv = np.empty(1 << 16, dtype=np.int32)
+    n, last = 0, -1
+    r, c, k0, d0 = sr, sc, -1, 0.0      # depart : tous les caps, sans virage
+    while True:
+        for k in range(K):
+            r2, c2 = r + offs[k, 0], c + offs[k, 1]
+            if r2 < 0 or r2 >= H or c2 < 0 or c2 >= W or ids[r2, c2] < 0:
+                continue
+            v = ids[r2, c2] * K + k
+            if done[v]:
+                continue
+            m = _mean_mult(mult, r, c, offs[k, 0], offs[k, 1])
+            if not m < np.inf:
+                continue
+            nd = d0 + step[k] * m * pace((z[r2, c2] - z[r, c]) / step[k])
+            if k0 >= 0:
+                nd += half_turn_s[r, c] * turn[k0, k]
+            # tourner sur place depuis le meilleur cap coute au plus un demi-tour : au-dela, inutile
+            if nd < dist[v] and nd < best[ids[r2, c2]] + half_turn_s[r2, c2]:
+                dist[v] = nd
+                prev[v] = k0
+                best[ids[r2, c2]] = min(best[ids[r2, c2]], nd)
+                if n == hk.size:
+                    hk = np.concatenate((hk, np.empty(n // 2, dtype=np.float32)))
+                    hv = np.concatenate((hv, np.empty(n // 2, dtype=np.int32)))
+                _push(hk, hv, n, np.float32(nd + hmin * res * math.hypot(r2 - er, c2 - ec)), np.int32(v))
+                n += 1
+        while n > 0:
+            u = hv[0]
+            n -= 1
+            _pop(hk, hv, n)
+            if not done[u]:
+                break
+        else:
+            return np.inf, empty
+        done[u] = True
+        k0, d0 = u % K, dist[u]
+        r, c = cells[u // K] // W, cells[u // K] % W
+        if r == er and c == ec:
+            last = u
+            break
+    m, u = 1, last
+    while True:         # longueur, puis chemin
+        m += 1
+        p = prev[u]
+        if p < 0:
+            break
+        r, c = cells[u // K] // W - offs[u % K, 0], cells[u // K] % W - offs[u % K, 1]
+        u = ids[r, c] * K + p
+    path = np.empty((m, 2), dtype=np.int64)
+    u = last
+    for i in range(m - 1, 0, -1):
+        r, c = cells[u // K] // W, cells[u // K] % W
+        path[i, 0], path[i, 1] = r, c
+        r, c = r - offs[u % K, 0], c - offs[u % K, 1]
+        path[i - 1, 0], path[i - 1, 1] = r, c
+        if prev[u] >= 0:
+            u = ids[r, c] * K + prev[u]
+    return dist[last], path
+
+
+@njit(cache=True, nogil=True)
 def _flood(z, mult, res, sr, sc, sign, offs):
     """Dijkstra sans arrivee. sign = -1 : durees de chaque cellule vers la source."""
     H, W = mult.shape
@@ -220,6 +325,18 @@ def shortest_path(dem, mult, start_rc, end_rc, resolution, connectivity=8):
                    neighborhood(connectivity), float(low) * MIN_PACE * 0.999)
 
 
+def shortest_path_turns(dem, mult, start_rc, end_rc, resolution, half_turn_s):
+    """shortest_path a 16 directions, ou tourner coute du temps : lacets larges en pente raide.
+    half_turn_s : secondes d'un demi-tour, par cellule.
+    Environ 100 octets par cellule ouverte, a borner par l'appelant."""
+    z, m = _grids(dem, mult, start_rc, end_rc)
+    low = _min_finite(m)
+    if not np.isfinite(low):
+        return np.inf, np.empty((0, 2), dtype=np.int64)
+    return _search_turns(z, m, float(resolution), int(start_rc[0]), int(start_rc[1]), int(end_rc[0]), int(end_rc[1]),
+                         neighborhood(16), float(low) * MIN_PACE * 0.999, np.ascontiguousarray(half_turn_s, dtype=np.float32))
+
+
 def flood(dem, mult, rc, resolution, backward=False):
     """Durees (s) de rc vers toutes les cellules, ou de toutes les cellules vers rc si backward.
     -> (secondes, inf si inaccessible ; directions pour path_to)"""
@@ -237,4 +354,5 @@ def warm_up():
     """Compile le noyau et le met en cache."""
     flat = np.zeros((4, 4), dtype=np.float32)
     shortest_path(flat, flat + 1, (0, 0), (3, 3), 1.0)
+    shortest_path_turns(flat, flat + 1, (0, 0), (3, 3), 1.0, flat + 10)
     path_to(flood(flat, flat + 1, (0, 0), 1.0)[1], (3, 3))

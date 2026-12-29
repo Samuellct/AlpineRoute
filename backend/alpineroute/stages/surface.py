@@ -4,11 +4,11 @@ import logging
 
 import numpy as np
 
-from alpineroute.config import CLOSED_FACTOR, STREAM_CROSSING_PENALTY
+from alpineroute.config import ALPINE_FREE_DEG, CLOSED_FACTOR, NODATA_VALUE, STEP_FACTOR, STREAM_CROSSING_PENALTY
 from alpineroute.cost.protected import forbidden_mask
-from alpineroute.cost.steep import open_ends, steep_walls
+from alpineroute.cost.steep import open_ends, slope_limits, steep_walls
 from alpineroute.cost.surface import compose_cost
-from alpineroute.cost.zones import rasterize_user_zones
+from alpineroute.cost.zones import is_forbidden, rasterize_user_zones
 from alpineroute.stages.context import _optional_layer, _user_zones
 
 logger = logging.getLogger(__name__)
@@ -57,9 +57,11 @@ def _block_steep(ctx, cost, terrain, start_rc, end_rc):
     """Hors sentier, la pente au-dela du profil devient un mur. Hors profil, restent les limites de l'alpinisme."""
     if ctx.profile is None:
         return
-    walls = steep_walls(terrain.slope, None if ctx.free else ctx.profile, ctx.resolution,
+    walls = steep_walls(terrain.slope, terrain.dem, None if ctx.free else ctx.profile, ctx.resolution,
                         terrain.on_trail, (start_rc, end_rc))
     logger.info("pente hors profil: %.1f%% de la zone", 100 * walls.mean())
+    step = terrain.slope > ALPINE_FREE_DEG
+    cost[step if terrain.on_trail is None else step & ~terrain.on_trail] *= STEP_FACTOR
     cost[walls] = np.inf
 
 
@@ -80,3 +82,45 @@ def _close_unverified(ctx, cost, terrain, start_rc, end_rc):
     shut = open_ends(shut.copy(), (start_rc, end_rc), ctx.resolution)
     ctx.closed = ctx.closed or bool(shut.any())
     cost[shut] = np.inf
+
+
+BLOCK_TEXT = {
+    "cliff": "une falaise",
+    "water": "un cours d'eau, un lac ou une voie rapide",
+    "slope": "une pente trop raide",
+    "glacier": "un glacier",
+    "protected": "un espace où le hors sentier est interdit, ou au relief mal connu",
+    "zone": "une zone interdite",
+    "relief": "un relief inconnu",
+}
+
+
+def name_walls(ctx, p, path, shut):
+    """Premier obstacle d'un trace qui traverse des murs. -> {reason, km} ou None"""
+    t, r, c = p.terrain, *path.T
+    on = shut[r, c]
+    if not on.any():
+        return None
+    i = int(np.argmax(on))
+    here = r[i], c[i]
+    km = float(np.hypot(*np.diff(path[:i + 1], axis=0).T).sum()) * p.resolution / 1000
+
+    def at(mask):
+        return mask is not None and bool(mask[here])
+    bars = t.barrier_masks or {}
+    zones = [z for z in _user_zones(ctx) if is_forbidden(z)]
+    if t.dem[here] == NODATA_VALUE:
+        reason = "relief"
+    elif at(bars.get("cliff_mask")):
+        reason = "cliff"
+    elif at(bars.get("barrier_mask")):
+        reason = "water"
+    elif not ctx.free and not getattr(ctx.profile, "glacier", False) and at(t.glacier_mask):
+        reason = "glacier"
+    elif at(rasterize_user_zones(zones, t.transform, shut.shape, walls=True) == np.inf if zones else None):
+        reason = "zone"
+    elif t.slope[here] > slope_limits(None if ctx.free else ctx.profile)[0]:
+        reason = "slope"
+    else:
+        reason = "protected"
+    return {"reason": reason, "km": round(km, 1)}

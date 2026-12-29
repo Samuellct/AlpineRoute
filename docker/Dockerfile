@@ -40,7 +40,8 @@ WORKDIR /app/backend
 # moteur compile ici, sinon le premier calcul attend ; generic : l'image tourne sur un autre processeur
 RUN python -c "import numpy as np; from alpineroute.routing.engine import warm_up; \
 from alpineroute.dem.edition import _block_mean, compute_roughness; \
-warm_up(); a = np.ones((20, 20), np.float32); compute_roughness(a, 1.0); _block_mean(a, 5)"
+from alpineroute.cost.steep import high_bars, above_bar; \
+warm_up(); a = np.ones((20, 20), np.float32); high_bars(a, a > 0, 1.0); above_bar(a, a, a > 0, 1.0, 50); compute_roughness(a, 1.0); _block_mean(a, 5)"
 
 CMD ["uvicorn", "alpineroute.api.main:app", \
      "--host", "0.0.0.0", "--port", "8000", \

@@ -28,6 +28,7 @@ from alpineroute.api.layers import render_layer
 from alpineroute import geocode
 from alpineroute.pipeline import run_pipeline
 from alpineroute.stages.context import PROFILE_REASON_TEXT
+from alpineroute.stages.surface import BLOCK_TEXT
 from alpineroute.utils import (
     PointOutOfBoundsError, DownloadError, DataNotFoundError, ValhallaError, GridTooLargeError,
     RouteNotFoundError,
@@ -126,6 +127,9 @@ def _error_info(e):
     if isinstance(e, PointOutOfBoundsError):
         return 400, e.code, _ERROR_TEXT[e.code]
     if isinstance(e, RouteNotFoundError):
+        if e.blocked:
+            km = str(e.blocked["km"]).replace(".", ",")
+            return 422, e.code, f"Aucun itinéraire trouvé entre ces deux points. Bloqué par {BLOCK_TEXT[e.blocked['reason']]} au km {km}."
         return 422, e.code, _ERROR_TEXT[e.code]
     if isinstance(e, (DownloadError, DataNotFoundError, ValhallaError)):
         return 502, code, _ERROR_TEXT.get(code, _ERROR_TEXT["download_failed"])

@@ -1,11 +1,15 @@
 # ce qui ne vit que le temps d'un calcul : reponses du moteur deja recues, fichiers de relief ouverts
 # propre a un fil et a un calcul : un fichier rasterio partage entre fils rend des altitudes fausses sans erreur
 
+import os
 from collections import OrderedDict
 from contextlib import contextmanager
 from contextvars import ContextVar
 
-import rasterio
+# fichiers gardes ouverts : leurs blocs aussi. GDAL prend sinon 5 % de la memoire du PC (Mo)
+os.environ.setdefault("GDAL_CACHEMAX", "96")
+
+import rasterio  # noqa: E402
 
 MAX_OPEN = 400      # une zone de 30 km a 1 m en demande 900 : au-dela, le moins recent est ferme
 

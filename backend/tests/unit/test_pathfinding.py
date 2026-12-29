@@ -8,7 +8,7 @@ from scipy.sparse.csgraph import dijkstra
 
 from alpineroute.routing import engine
 from alpineroute.routing.pathfinding import (
-    _apply_penalty, corridor, run_alternatives, run_pathfinding,
+    _apply_penalty, cells, corridor, run_alternatives, run_pathfinding, smooth, with_turns,
 )
 from alpineroute.utils import RouteNotFoundError
 
@@ -117,3 +117,81 @@ def test_penalty_leaves_walls_and_far_pixels():
     _apply_penalty(cost, np.array([[30, 30], [30, 32]]), 1.0, multiplier=5.0, buffer_px=3)
     assert np.isinf(cost[30, 31])
     assert cost[30, 30] == 5.0 and cost[0, 0] == 1.0
+
+
+# --- lacets et lissage ---
+
+def _slope(deg, n=151, res=2.0):
+    down = np.arange(n)[::-1][:, None] * np.ones((1, n)) * res * np.tan(np.radians(deg))
+    return down.astype(np.float32), np.full((n, n), float(deg), np.float32)
+
+
+def _legs(path, res):
+    """Largeur de chaque aller en travers de la pente."""
+    x = path[:, 1] * res
+    s = np.sign(np.diff(x))
+    i = np.flatnonzero(s)
+    if not len(i):
+        return np.array([])
+    turns = i[np.flatnonzero(np.diff(s[i])) + 1]
+    return np.abs(np.diff(np.r_[x[0], x[turns], x[-1]]))
+
+
+@pytest.mark.parametrize("deg", [30, 35, 40])
+def test_wide_zigzags_on_a_steep_slope(deg):
+    dem, slope = _slope(deg)
+    mult, up = np.ones_like(dem), ((150, 75), (0, 75))
+    straight, _, _ = run_pathfinding(dem, mult, *up, 2.0)
+    bent, = with_turns([(dem, slope, mult, straight, None)], 2.0)
+    out = smooth(bent, np.isfinite(mult), 2.0)
+    legs = _legs(out, 2.0)
+    assert len(legs) >= 2 and legs.min() >= 20
+    assert _legs(smooth(straight, np.isfinite(mult), 2.0), 2.0).max(initial=0) < 5     # avant : des dents de scie
+
+
+def test_straight_up_when_too_steep_above_a_bar_or_told_so():
+    dem, slope = _slope(43)
+    mult, up = np.ones_like(dem), ((150, 75), (0, 75))
+    path = run_pathfinding(dem, mult, *up, 2.0)[0]
+    assert len(_legs(with_turns([(dem, slope, mult, path, None)], 2.0)[0], 2.0)) <= 1
+    dem, slope = _slope(35)
+    told = with_turns([(dem, slope, mult, path, np.ones_like(mult, bool))], 2.0)[0]
+    assert len(_legs(told, 2.0)) <= 1
+    bar = slope.copy()
+    bar[100:104] = 65       # le pied d'une barre juste dessous
+    out = with_turns([(dem, bar, mult, path, None)], 2.0)[0]
+    above = out[(out[:, 0] < 99) & (out[:, 0] > 80)]
+    assert len(_legs(above, 2.0)) <= 1 and len(_legs(out, 2.0)) >= 2      # tout droit au-dessus, des lacets ailleurs
+
+
+def test_turns_skipped_when_too_big(monkeypatch):
+    dem, slope = _slope(35)
+    mult = np.ones_like(dem)
+    path = run_pathfinding(dem, mult, (150, 75), (0, 75), 2.0)[0]
+    monkeypatch.setattr("alpineroute.routing.pathfinding.TURN_MAX_CELLS", 10)
+    assert with_turns([(dem, slope, mult, path, None)], 2.0)[0] is path
+
+
+def test_smooth_stays_close_and_out_of_walls():
+    flat = np.zeros((80, 80), np.float32)
+    mult = np.ones_like(flat)
+    mult[40, :60] = np.inf          # il faut faire le tour du bout du mur
+    path = run_pathfinding(flat, mult, (20, 20), (60, 20), 1.0)[0]
+    out = smooth(path, np.isfinite(mult), 1.0)
+    assert np.isfinite(mult[tuple(cells(out).T)]).all()
+    assert (out[0] == path[0]).all() and (out[-1] == path[-1]).all()
+    away = np.hypot(*(out[:, None] - path[None]).transpose(2, 0, 1)).min(axis=1)
+    assert away.max() < 5
+    length = lambda p: np.hypot(*np.diff(p, axis=0).T).sum()
+    assert length(out) < length(path)
+
+
+def test_free_turns_give_the_plain_answer():
+    rng = np.random.default_rng(3)
+    dem = np.cumsum(rng.normal(0, 1, (40, 40)), axis=0).astype(np.float32)
+    mult = rng.uniform(0.5, 3, dem.shape).astype(np.float32)
+    mult[rng.random(dem.shape) < 0.15] = np.inf
+    mult[0, 0] = mult[-1, -1] = 1
+    want, _ = engine.shortest_path(dem, mult, (0, 0), (39, 39), 2.0, 16)
+    got, path = engine.shortest_path_turns(dem, mult, (0, 0), (39, 39), 2.0, np.zeros_like(dem))
+    assert got == pytest.approx(want, rel=1e-4) and tuple(path[0]) == (0, 0) and tuple(path[-1]) == (39, 39)

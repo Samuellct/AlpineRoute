@@ -315,3 +315,11 @@ Envoyés par le backend et affichés tels quels. `{}` tient la place d'une valeu
 | {file} : extrémité à {m} m de {other}, pas raccordée. Il faut {limit} m au plus | message de l'import des traces | oui |
 | {file} : poids {value} ramené à {used} (bornes {low} à {high}) | message de l'import des traces | oui |
 | Trace dessinée | légende du tracé en pointillé | oui |
+| m de haut | dénivelé d'un ressaut de plus de 55° | oui |
+| une falaise | obstacle nommé quand rien ne passe | oui |
+| un cours d'eau, un lac ou une voie rapide | obstacle nommé quand rien ne passe | oui |
+| une pente trop raide | obstacle nommé quand rien ne passe | oui |
+| un glacier | obstacle nommé quand rien ne passe | oui |
+| un espace où le hors sentier est interdit, ou au relief mal connu | obstacle nommé quand rien ne passe | oui |
+| une zone interdite | obstacle nommé quand rien ne passe | oui |
+| un relief inconnu | obstacle nommé quand rien ne passe | oui |

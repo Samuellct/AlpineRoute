@@ -175,6 +175,7 @@ class RasterPass:
     start_rc: tuple
     end_rc: tuple
     resolution: float
+    is_open: Optional[np.ndarray] = None    # cellules franchissables, gardees quand le cout est consomme
 
 
 # --- zones personnelles ---

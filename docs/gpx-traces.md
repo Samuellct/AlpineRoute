@@ -77,7 +77,7 @@ Quatre champs sont obligatoires pour toute trace, sinon elle est refusée :
 
 Un fichier peut contenir une trace ou une route (`<rte>`). Il est coupé là où il manque des points : entre deux segments GPX à plus de 30 m l'un de l'autre, et à chaque saut de plus de 200 m dans une trace relevée. Une trace dessinée garde ses longs traits droits. Une extrémité à plus de 12 m et moins de 50 m d'une autre trace est annoncée, elle n'est pas raccordée.
 
-La partie d'un itinéraire qui suit une trace dessinée est en pointillé sur la carte, avec une alerte reprise dans le GPX exporté.
+La partie d'un itinéraire qui suit une trace dessinée sur 50 m ou plus est en pointillé sur la carte, avec une alerte reprise dans le GPX exporté.
 
 En randonnée, une trace de cotation alpine n'est jamais dans le profil. L'accès à une via ferrata dépend de l'escalade du profil, pas de sa cotation K.
 

@@ -152,6 +152,10 @@ soit le moyen qui l'a produit. Un tracé hors profil n'est jamais dans `route` ;
 profil, `status` vaut `out_of_profile` et `route` est nul. Une cotation alpine (F, PD...) est hors profil en randonnée.
 Le glacier ne compte pas à moins de 30 m du départ et de l'arrivée, ni sous 20 m au total.
 `properties.glacier_pct` est la part de la géométrie finale à l'intérieur des contours, nulle (`null`) s'ils manquent. Au-delà de 20 m, `glacier_km` donne la longueur et `glacier_years` la plus ancienne et la plus récente année des contours traversés.
+`properties.steep_passages` liste les passages à plus de 45° : `from_km`, `to_km`, `length_m`, `max_deg`, `on_trail`, `very_steep` (parties à plus de 55°, `[[de, à], ...]` en km) et `heights_m` (dénivelé de chacune, en m).
+
+Quand rien ne passe, l'erreur `no_route` (422) nomme le premier obstacle et son kilomètre dans `detail`, s'il est connu.
+
 `properties.drawn_km` et `drawn_spans` (`[[de, à], ...]` en km) donnent les parties qui suivent une trace dessinée et non relevée, signalées par `drawn_trace`.
 
 `properties.ungraded_km` compte les sentiers sans cotation dans OSM : permis, signalés par `ungraded_trail` à partir de

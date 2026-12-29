@@ -130,6 +130,7 @@ Optionnelles, valeurs par défaut adaptées au dev local.
 | `ALPINEROUTE_EDITION_DIR` | `<data>/edition` | Édition de données préparée sur le PC, lue sans réseau |
 | `ALPINEROUTE_LOCAL_GPX_DIR` | vide | Traces privées de ce PC, même format que `data/gpx` ; jamais publiées |
 | `ALPINEROUTE_CALC_MAX_MB` | `1400` | Mémoire prévue pour un calcul ; fixe la maille et la marge |
+| `GDAL_CACHEMAX` | `96` | Cache de lecture du relief (Mo) ; sans réglage, GDAL prendrait 5 % de la mémoire du PC |
 | `ALPINEROUTE_CORS_ORIGINS` | ports 3000, 5173 et 8000 de `localhost` et `127.0.0.1` | Pages autorisées à appeler l'API, séparées par des virgules. Une écriture venue d'ailleurs est refusée. |
 | `ALPINEROUTE_ALLOWED_HOSTS` | `localhost,127.0.0.1` | Noms sous lesquels l'API répond |
 | `ALPINEROUTE_VALHALLA_URL` | `http://127.0.0.1:8002` | URL du service Valhalla |

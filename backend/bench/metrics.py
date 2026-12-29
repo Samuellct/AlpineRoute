@@ -24,6 +24,7 @@ THRESH = dict(
     pass_min=0.8,
 )
 REF_TRAIL_M = 15.0         # le GPS d'une trace reelle ne colle pas au sentier
+CLIMB_RUN_M = 40.0         # alpinisme : metres d'affilee toleres dans un ressaut, fixe pour comparer les versions
 GLACIER_TOUCH_M = 20.0     # precision des contours, comme l'app
 
 
@@ -124,11 +125,9 @@ def _outside(origin, profile):
 def profile_slope(prof):
     """Regle de pente de l'app pour ce profil. -> (pente, longueur toleree au-dela)"""
     from alpineroute.api.models import HikerProfile
-    from alpineroute.config import CLIMB_STEP_M
     from alpineroute.cost.steep import slope_limits
     free, limit = slope_limits(HikerProfile(**prof))
-    # alpinisme : au-dela de la pente libre, des ressauts de 40 m sont acceptes
-    return (free, float(CLIMB_STEP_M)) if limit > free else (limit, THRESH["smax_run_m"])
+    return (free, CLIMB_RUN_M) if limit > free else (limit, THRESH["smax_run_m"])
 
 
 def _slope_rule(profile):

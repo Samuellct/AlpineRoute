@@ -85,7 +85,8 @@ STEEP_DEG = 45                  # passage signale, et limite de la marche sans e
 CLIMB_LIMIT_DEG = 60            # randonnee avec escalade : ressauts entre STEEP_DEG et ici
 ALPINE_FREE_DEG = 55            # alpinisme (crampons, piolets, corde) : libre jusque la
 ALPINE_LIMIT_DEG = 75           # alpinisme : ressauts jusque la, mur au-dela
-CLIMB_STEP_M = 40               # epaisseur max d'un ressaut
+CLIMB_HEIGHT_M = 60             # denivele max d'un ressaut ; plus haut, la barre entiere est fermee
+STEP_FACTOR = 4                 # a plus de ALPINE_FREE_DEG : un ressaut se franchit au plus court, on ne le longe pas
 STEEP_GAP_M = 5                 # passages plus proches que ca : un seul
 ENDPOINT_CLEAR_M = 30           # rien n'est ferme si pres du depart et de l'arrivee
 
@@ -244,6 +245,9 @@ VALID_RESOLUTIONS = (0.5, 1.0, 2.0, 5.0, 10.0)  # resolutions acceptees par l'AP
 
 # ---- grille du calcul raster (cf dem/grid.py) ----
 COARSE_RESOLUTIONS = (5.0, 10.0)   # premiere passe sur toute la zone : la plus fine qui tient
+WIDE_BUFFERS_M = (1000, 600, 300)  # rien ne passe : couloir large la ou les murs sont les plus minces
+WIDE_TRIES = 2                     # endroits essayes
+WIDE_WALL_M = 150                  # murs a traverser au plus ; davantage, c'est ferme pour de bon
 FINE_RESOLUTIONS = (1.0, 2.0)      # deuxieme passe, dans un couloir autour des traces grossiers
 CORRIDOR_BUFFERS_M = (100, 300)    # demi-largeur du couloir, elargie si rien ne passe
 BBOX_MARGINS_M = (4000, 3000, 2000, 1500, 1000)   # marge essayee, de la plus large a la plus courte
@@ -255,6 +259,13 @@ CALC_MB_PER_MPX = 45
 CALC_MARGIN_MB = 150        # le modele tombait jusqu'a 8 % trop bas
 
 # ---- pathfinding ----
+HALF_TURN_S = 10                # un demi-tour coute ce temps : des lacets larges, pas des dents de scie
+TURN_LANE_M = 40                # demi-largeur ou les lacets se cherchent, autour du trace fin
+TURN_STEEP_DEG = 40             # versant plus raide, ou au-dessus d'une barre : presque pas de lacet
+TURN_STEEP_FACTOR = 30          # le demi-tour y coute tant de fois plus
+TURN_DROP_M = 50                # "au-dessus d'une barre" : elle commence a moins que ca dans la pente
+TURN_MAX_CELLS = 3_000_000      # environ 100 octets par cellule ; au-dela, on garde le trace a 8 directions
+SMOOTH_M = 9                    # lissage du trace rendu (m)
 MAX_ROUTE_POINTS_API = 5000  # sous-echantillonnage si plus
 
 # ---- routes alternatives (penalty method) ----
