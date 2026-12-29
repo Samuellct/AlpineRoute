@@ -5,7 +5,11 @@
         "massif": "Grand-Paradis",
         "summit": "Grand Paradis",
         "voie": "glacier du Grand Paradis",
-        "grade": "F"
+        "grade": "F",
+        "author": "Samuellct",
+        "added": "2026-03-13",
+        "source": "créé avec calculitineraires.fr",
+        "license": "CC-BY-SA-4.0"
     },
     {
         "type": "route",
@@ -14,7 +18,11 @@
         "summit": "Petite Aiguille Verte",
         "voie": "depuis les Grands Montets",
         "grade": "PD+",
-        "notes": "passages en 3b, descente possible en rappel"
+        "notes": "passages en 3b, descente possible en rappel",
+        "author": "Samuellct",
+        "added": "2026-03-13",
+        "source": "créé avec calculitineraires.fr",
+        "license": "CC-BY-SA-4.0"
     },
     {
         "type": "route",
@@ -23,7 +31,11 @@
         "summit": "Domes de Miage",
         "voie": "traversee integrale E-W",
         "grade": "PD+",
-        "notes": "depuis les Contamines, faisable en 1j, refuges possibles sur le parcours"
+        "notes": "depuis les Contamines, faisable en 1j, refuges possibles sur le parcours",
+        "author": "Samuellct",
+        "added": "2026-03-13",
+        "source": "créé avec calculitineraires.fr",
+        "license": "CC-BY-SA-4.0"
     },
     {
         "type": "segment",
@@ -31,8 +43,12 @@
         "start_name": "Montenvers (gare)",
         "end_name": "Mer de Glace (pied des echelles)",
         "segment_type": "via_ferrata",
-        "trail_cost": 0.40,
-        "notes": "succession d'echelles metalliques type via ferrata, connecte reseau OSM vallee Chamonix <-> Mer de Glace"
+        "trail_cost": 0.4,
+        "notes": "succession d'echelles metalliques type via ferrata, connecte reseau OSM vallee Chamonix <-> Mer de Glace",
+        "author": "Samuellct",
+        "added": "2026-03-13",
+        "source": "créé avec calculitineraires.fr",
+        "license": "CC-BY-SA-4.0"
     },
     {
         "type": "segment",
@@ -40,7 +56,11 @@
         "start_name": "Aiguille du Midi (sommet)",
         "end_name": "Pointe Helbronner",
         "segment_type": "glacier",
-        "trail_cost": 0.40,
-        "notes": "traversee Vallee Blanche sur glacier"
+        "trail_cost": 0.4,
+        "notes": "traversee Vallee Blanche sur glacier",
+        "author": "Samuellct",
+        "added": "2026-03-13",
+        "source": "créé avec calculitineraires.fr",
+        "license": "CC-BY-SA-4.0"
     }
 ]

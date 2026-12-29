@@ -31,7 +31,11 @@ L'index est une liste d'entrées JSON. Deux types :
     "summit": "Aiguille du Midi",
     "voie": "Arête des Cosmiques",
     "grade": "AD",
-    "notes": "optionnel"
+    "notes": "optionnel",
+    "author": "Samuellct",
+    "added": "2026-03-13",
+    "source": "créé avec calculitineraires.fr",
+    "license": "CC-BY-SA-4.0"
 }
 ```
 
@@ -45,9 +49,19 @@ L'index est une liste d'entrées JSON. Deux types :
     "end_name": "Mer de Glace (pied des echelles)",
     "segment_type": "via_ferrata",
     "trail_cost": 0.40,
-    "notes": "optionnel"
+    "notes": "optionnel",
+    "author": "Samuellct",
+    "added": "2026-03-13",
+    "source": "créé avec calculitineraires.fr",
+    "license": "CC-BY-SA-4.0"
 }
 ```
+
+### Origine et licence
+
+Quatre champs obligatoires pour chaque trace : `author`, `added` (date d'ajout au dépôt, `AAAA-MM-JJ`), `source` et `license`. Un test refuse une entrée incomplète et un fichier GPX absent de l'index. Les traces du dépôt sont sous [CC BY-SA 4.0](../data/gpx/LICENSE), distincte de la licence MIT du code : ne pas ajouter ici une trace d'une autre origine sans l'accord de son auteur.
+
+### Coût
 
 Le `trail_cost` est le multiplicateur appliqué sur la surface de cout (meme échelle que les sentiers OSM t1-t6), ramené entre 0,5 et 0,95. Sur glacier, l'évitement du glacier s'y ajoute.
 

@@ -96,4 +96,4 @@ Voir les details dans la [documentation technique](docs/README.md).
 
 ## Licence
 
-[MIT](LICENSE)
+Code : [MIT](LICENSE). Traces GPX de `data/gpx/` : [CC BY-SA 4.0](data/gpx/LICENSE).
