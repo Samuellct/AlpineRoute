@@ -1,5 +1,17 @@
 # Changelog
 
+# [2.11.0](https://github.com/Samuellct/AlpineRoute/compare/v2.10.1...v2.11.0) (2026-12-29)
+
+
+### Bug Fixes
+
+* relief incomplet signalé et jamais mis en cache ([c04d85d](https://github.com/Samuellct/AlpineRoute/commit/c04d85d28687246fdc4becdd1cec87389ba236c4))
+
+
+### Features
+
+* relief continu, sentiers complets et espaces protégés ([e9598ea](https://github.com/Samuellct/AlpineRoute/commit/e9598ea4d05838dd0f0d43081de800206115b678))
+
 ## [2.10.1](https://github.com/Samuellct/AlpineRoute/compare/v2.10.0...v2.10.1) (2026-12-29)
 
 
