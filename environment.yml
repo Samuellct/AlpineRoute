@@ -7,7 +7,7 @@ platforms:
 # versions figees dans conda-lock.yml, a refaire apres un changement ici (docs/installation.md)
 dependencies:
   # geospatial, tout depuis conda-forge : un seul gdal
-  - python=3.11
+  - python=3.12
   - rasterio>=1.4
   - numpy>=2.4
   - scipy>=1.17

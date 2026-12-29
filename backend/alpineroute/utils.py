@@ -111,7 +111,7 @@ def wgs84_to_pixel(lat, lon, transform, shape):
     x_l93, y_l93 = wgs84_to_l93(lon, lat)
 
     # floor : la cellule qui contient le point (round donnait le coin le plus proche)
-    col, row = ~transform * (x_l93, y_l93)
+    col, row = ~transform @ (x_l93, y_l93)
     row, col = int(math.floor(row)), int(math.floor(col))
 
     h, w = shape
@@ -123,7 +123,7 @@ def wgs84_to_pixel(lat, lon, transform, shape):
 
 def pixel_to_l93(rows, cols, transform):
     # centre de cellule, pas le coin haut-gauche
-    coords = np.array([transform * (c + 0.5, r + 0.5) for r, c in zip(rows, cols)])
+    coords = np.array([transform @ (c + 0.5, r + 0.5) for r, c in zip(rows, cols)])
     return coords[:, 0], coords[:, 1]
 
 

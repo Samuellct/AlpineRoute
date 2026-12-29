@@ -44,7 +44,7 @@ docker compose down          # garde les data
 
 ### Pré-requis
 
-- Python 3.11+ (via [Miniforge](https://github.com/conda-forge/miniforge))
+- Python 3.12+ (via [Miniforge](https://github.com/conda-forge/miniforge))
 - Node.js 22+ et npm
 - Git
 - ~2 Go d'espace disque pour les tuiles Lidar (varie selon la zone)

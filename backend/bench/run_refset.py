@@ -52,7 +52,7 @@ def _glacier_fn(b93, mnt):
         return lambda xy: np.zeros(len(xy), bool)
 
     def f(xy):
-        c, r = mnt.inv * (xy[:, 0], xy[:, 1])
+        c, r = mnt.inv @ (xy[:, 0], xy[:, 1])
         r, c = np.floor(r).astype(int), np.floor(c).astype(int)
         ok = (r >= 0) & (r < mask.shape[0]) & (c >= 0) & (c < mask.shape[1])
         out = np.zeros(len(xy), bool)

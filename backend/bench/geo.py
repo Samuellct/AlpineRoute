@@ -88,7 +88,7 @@ class Mnt:
 
     def z(self, xy):
         xy = np.asarray(xy, float).reshape(-1, 2)
-        c, r = self.inv * (xy[:, 0], xy[:, 1])
+        c, r = self.inv @ (xy[:, 0], xy[:, 1])
         r = np.floor(r).astype(int)
         c = np.floor(c).astype(int)
         out = np.full(len(xy), np.nan)

@@ -52,8 +52,8 @@ def fine_resolution(bbox_l93, held_mb=0):
 def window_bboxes(window, transform):
     """Fenetre (lignes, colonnes) d'une grille -> bboxes au format de compute_bbox."""
     rows, cols = window
-    x0, y1 = transform * (cols.start, rows.start)
-    x1, y0 = transform * (cols.stop, rows.stop)
+    x0, y1 = transform @ (cols.start, rows.start)
+    x1, y0 = transform @ (cols.stop, rows.stop)
     lon0, lat0 = l93_to_wgs84(x0, y0)
     lon1, lat1 = l93_to_wgs84(x1, y1)
     return {"bbox_l93": {"xmin": x0, "ymin": y0, "xmax": x1, "ymax": y1},

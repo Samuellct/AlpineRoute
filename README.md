@@ -17,7 +17,7 @@ Calcul d'itinéraires optimaux pour l'alpinisme dans les Alpes. Générer des tr
 
 ## Stack technique
 
-**Backend** : Python 3.11 (Miniforge), FastAPI, NumPy, SciPy, Rasterio, GDAL, numba, GeoPandas, Shapely
+**Backend** : Python 3.12 (Miniforge), FastAPI, NumPy, SciPy, Rasterio, GDAL, numba, GeoPandas, Shapely
 
 **Frontend** : Vite, React, MapLibreGL, TailwindCSS
 

@@ -28,32 +28,21 @@ jobs:
           create-args: --category main --category dev
           cache-environment: true
 
-      # exceptions, toutes revues avant la date limite : au-dela l'audit echoue
+      # exception a revoir avant la date limite : au-dela l'audit echoue
       # pillow <= 13.0.0 : ImageMath, sans correctif publie, on n'utilise que PIL.Image
-      # gdal < 3.13.1 : lecteurs HDF4 et netCDF, pas installes (controle dessous). 3.13 demande python 3.12
-      - name: Exceptions encore valables
+      - name: Exception encore valable
         env:
           UNTIL: "2027-03-01"
         run: |
           if [[ "$(date +%F)" > "$UNTIL" ]]; then
-            echo "::error::exceptions de l'audit a revoir (pillow, gdal)"
+            echo "::error::exception de l'audit a revoir (pillow)"
             exit 1
           fi
-          python - <<'EOF'
-          import sys
-          import pyogrio
-          import rasterio
-          with rasterio.Env() as env:
-              found = {k for k in [*env.drivers(), *pyogrio.list_drivers()] if "hdf" in k.lower() or "netcdf" in k.lower()}
-          sys.exit(f"::error::lecteur GDAL vulnerable installe : {found}" if found else 0)
-          EOF
 
       - name: pip-audit
         run: |
           site=$(python -c "import site; print(site.getsitepackages()[0])")
-          ignore=(GHSA-rr9w-vmjp-9cg9 CVE-2026-137940)
-          ignore+=(PYSEC-2026-4 PYSEC-2026-193 PYSEC-2026-2153 PYSEC-2026-2154 PYSEC-2026-2155 PYSEC-2026-2156 PYSEC-2026-2157)
-          pipx run pip-audit==2.10.1 --path "$site" "${ignore[@]/#/--ignore-vuln=}"
+          pipx run pip-audit==2.10.1 --path "$site" --ignore-vuln=CVE-2026-137940
 
   npm:
     runs-on: ubuntu-latest

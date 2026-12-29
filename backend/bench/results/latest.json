@@ -1,7 +1,7 @@
 {
  "meta": {
-  "date": "2026-12-29T15:56:41",
-  "code_hash": "abd26a93cb4a8d3d",
+  "date": "2026-12-29T17:27:41",
+  "code_hash": "22a5d7052adec290",
   "valhalla": "http://localhost:8012",
   "inject_z0": false,
   "edition": "04dd3de75d79",
@@ -29,7 +29,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 2.5,
+   "calcul_s": 3.2,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -136,7 +136,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 1.4,
+   "calcul_s": 2.2,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -243,7 +243,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 2.1,
+   "calcul_s": 2.9,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -350,7 +350,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 2.3,
+   "calcul_s": 2.6,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -459,7 +459,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 2.3,
+   "calcul_s": 2.7,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -569,7 +569,7 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 1.5,
+   "calcul_s": 2.0,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -676,7 +676,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 5.6,
+   "calcul_s": 6.2,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -783,7 +783,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 4.0,
+   "calcul_s": 4.4,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -892,7 +892,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 1.8,
+   "calcul_s": 2.3,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -999,7 +999,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 1.7,
+   "calcul_s": 2.3,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1106,7 +1106,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 24.7,
+   "calcul_s": 31.0,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1216,7 +1216,7 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 2.6,
+   "calcul_s": 2.9,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1328,7 +1328,7 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 1.7,
+   "calcul_s": 2.2,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1440,7 +1440,7 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 49.4,
+   "calcul_s": 49.8,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
@@ -1552,7 +1552,7 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 41.9,
+   "calcul_s": 52.8,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
@@ -1663,7 +1663,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 3.8,
+   "calcul_s": 4.2,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1772,7 +1772,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 2.3,
+   "calcul_s": 2.8,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1879,7 +1879,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 1.6,
+   "calcul_s": 1.9,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1988,7 +1988,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 14.9,
+   "calcul_s": 19.3,
    "status": "out_of_profile",
    "strategy": "raster",
    "degraded": [],
@@ -2098,7 +2098,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 10.7,
+   "calcul_s": 24.9,
    "status": "out_of_profile",
    "strategy": "raster",
    "degraded": [],
@@ -2209,7 +2209,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 6.6,
+   "calcul_s": 12.5,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -2319,7 +2319,7 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 1.5,
+   "calcul_s": 2.2,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -2426,7 +2426,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 19.9,
+   "calcul_s": 22.4,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -2536,7 +2536,7 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 1.3,
+   "calcul_s": 1.9,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -2647,7 +2647,7 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 5.8,
+   "calcul_s": 10.6,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
@@ -2757,7 +2757,7 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 7.1,
+   "calcul_s": 12.0,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -2867,7 +2867,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 5.4,
+   "calcul_s": 5.3,
    "status": "out_of_profile",
    "strategy": "network",
    "degraded": [],
@@ -2980,7 +2980,7 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 24.4,
+   "calcul_s": 27.7,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
@@ -3092,7 +3092,7 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 14.0,
+   "calcul_s": 18.6,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -3204,7 +3204,7 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 30.5,
+   "calcul_s": 33.1,
    "status": "ok",
    "strategy": "hybrid",
    "degraded": [],
@@ -3317,7 +3317,7 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 30.0,
+   "calcul_s": 32.1,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
@@ -3429,7 +3429,7 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 7.1,
+   "calcul_s": 8.2,
    "status": "ok",
    "strategy": "gpx_hybrid",
    "degraded": [],
@@ -3542,7 +3542,7 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 47.1,
+   "calcul_s": 53.3,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
@@ -3654,7 +3654,7 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 45.1,
+   "calcul_s": 49.6,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
@@ -3766,7 +3766,7 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 1.6,
+   "calcul_s": 2.0,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -3876,7 +3876,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 6.3,
+   "calcul_s": 6.1,
    "status": "out_of_profile",
    "strategy": "network",
    "degraded": [],
@@ -3987,7 +3987,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 2.6,
+   "calcul_s": 2.8,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -4096,7 +4096,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 2.9,
+   "calcul_s": 2.8,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -4203,7 +4203,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 1.0,
+   "calcul_s": 1.6,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -4313,7 +4313,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 4.3,
+   "calcul_s": 4.5,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -4422,7 +4422,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 6.1,
+   "calcul_s": 5.8,
    "status": "ok",
    "strategy": "hybrid_bridge",
    "degraded": [],
@@ -4531,7 +4531,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 3.0,
+   "calcul_s": 2.2,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -4639,7 +4639,7 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 2.2,
+   "calcul_s": 2.6,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -4965,7 +4965,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 0.2,
+   "calcul_s": 0.1,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -5292,7 +5292,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 2.8,
+   "calcul_s": 2.5,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -5401,7 +5401,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 2.2,
+   "calcul_s": 2.5,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -5510,7 +5510,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 3.1,
+   "calcul_s": 2.9,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -5728,7 +5728,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 1.3,
+   "calcul_s": 1.4,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -5837,7 +5837,7 @@
     "climbing": false
    },
    "bibliotheque": 5,
-   "calcul_s": 2.1,
+   "calcul_s": 2.4,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -5945,7 +5945,7 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 2.4,
+   "calcul_s": 2.5,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -6055,7 +6055,7 @@
     "activity": "alpinism"
    },
    "bibliotheque": 5,
-   "calcul_s": 25.0,
+   "calcul_s": 28.4,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
