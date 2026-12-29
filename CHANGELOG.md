@@ -1,5 +1,19 @@
 # Changelog
 
+# [2.9.0](https://github.com/Samuellct/AlpineRoute/compare/v2.8.0...v2.9.0) (2026-12-29)
+
+
+### Bug Fixes
+
+* **route:** plus aucun trace hors du profil en premier choix ([72927b1](https://github.com/Samuellct/AlpineRoute/commit/72927b19b3ec86f15d9acf771f42edbd9dbd0d9c))
+* **route:** zones interdites et part de glacier justes sur tous les traces ([4e61cc0](https://github.com/Samuellct/AlpineRoute/commit/4e61cc0e0b35a0faf905ef357d4f34af2b271b1d))
+
+
+### Features
+
+* **db:** avertissements gardes avec chaque itineraire enregistre ([6968904](https://github.com/Samuellct/AlpineRoute/commit/69689045c23e6b614e4220ec20511e9234c0a248))
+* **ui:** profil prudent d'office, avertissements gardes jusqu'au GPX ([26c41eb](https://github.com/Samuellct/AlpineRoute/commit/26c41eba4533466a5839fc11669b31e454829892))
+
 # [2.8.0](https://github.com/Samuellct/AlpineRoute/compare/v2.7.0...v2.8.0) (2026-12-27)
 
 
