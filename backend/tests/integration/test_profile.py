@@ -36,9 +36,9 @@ def _no_checks(coords):
 
 
 class TestModel:
-    def test_default_profile_t4(self):
+    def test_default_profile_t2(self):
         req = RouteRequest(start_lat=45.9, start_lon=6.87, end_lat=45.93, end_lon=6.92)
-        assert req.profile.max_grade == 4
+        assert req.profile.max_grade == 2
         assert req.profile.glacier is False and req.profile.climbing is False
 
     def test_grade_out_of_range(self):
@@ -201,7 +201,7 @@ class TestPipelineProfile:
         alt = r["routes"][0]
         assert alt["properties"]["out_of_profile"] == [{"reason": "grade", "km": 2.34}]
         assert alt["properties"]["is_optimal"] is False
-        assert [w["code"] for w in r["warnings"]] == ["no_route_in_profile"]
+        assert [w["code"] for w in r["warnings"]] == ["no_route_in_profile", "snow_possible"]
         fx.assert_not_called()  # pas de bascule raster / hybride
 
     def test_network_with_flagged_alternative(self, _va, _pc):

@@ -43,3 +43,12 @@ export async function waitMapIdle(page: Page) {
     return !!m && m.loaded()
   })
 }
+
+// premier passage en alpinisme : tout est a choisir
+export async function chooseAlpinism(page: Page) {
+  const dialog = page.getByRole('dialog', { name: "Profil d'alpinisme" })
+  await dialog.getByRole('radio', { name: /^T6/ }).click()
+  await dialog.getByRole('radiogroup', { name: 'Glacier' }).getByRole('radio', { name: 'Oui' }).click()
+  await dialog.getByRole('radiogroup', { name: 'Escalade et via ferrata' }).getByRole('radio', { name: 'Oui' }).click()
+  await dialog.getByRole('button', { name: 'Valider' }).click()
+}

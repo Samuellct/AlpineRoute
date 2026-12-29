@@ -1,6 +1,6 @@
 // state global - context + useReducer
 import { createContext, useContext, useReducer, type ReactNode } from 'react'
-import { DEFAULT_PROFILES } from './types'
+import { DEFAULT_HIKING } from './types'
 import { DEFAULT_DEPARTURE_H } from './sun'
 import type {
   Activity, MarkerPoint, RouteParams, RouteResult, HikerProfile,
@@ -25,25 +25,36 @@ function readStore() {
   }
 }
 
-// profil garde dans le navigateur ; null = jamais choisi -> demande avant le 1er calcul
-function loadHikerProfile(): HikerProfile | null {
-  return parseProfile(readStore())
+// avant la version 2, un clic sur Alpinisme enregistrait T6, glacier et escalade sans rien demander
+const STORE_VERSION = 2
+
+function confirmedProfile(activity: Activity): HikerProfile | null {
+  const store = readStore()
+  if (!store || (activity === 'alpinism' && store.version !== STORE_VERSION)) return null
+  return parseProfile(store.by_activity?.[activity])
+    ?? ((store.activity ?? 'hiking') === activity ? parseProfile(store) : null)
 }
 
-// dernier profil regle pour cette activite, sinon celui par defaut
+// profil garde dans le navigateur ; null = jamais choisi -> demande avant le 1er calcul
+function loadHikerProfile(): HikerProfile | null {
+  const current = parseProfile(readStore())
+  return current && (confirmedProfile(current.activity) ?? confirmedProfile('hiking'))
+}
+
+// dernier profil regle pour cette activite ; null = alpinisme jamais regle, a demander
 // eslint-disable-next-line react-refresh/only-export-components
-export function profileFor(activity: Activity): HikerProfile {
-  const store = readStore()
-  const saved = parseProfile(store?.by_activity?.[activity])
-    ?? (store && (store.activity ?? 'hiking') === activity ? parseProfile(store) : null)
-  return saved ?? DEFAULT_PROFILES[activity]
+export function profileFor(activity: Activity): HikerProfile | null {
+  return confirmedProfile(activity) ?? (activity === 'hiking' ? DEFAULT_HIKING : null)
 }
 
 // le profil courant a la racine, et un par activite a cote
 // eslint-disable-next-line react-refresh/only-export-components
 export function saveHikerProfile(p: HikerProfile) {
-  const others = { hiking: profileFor('hiking'), alpinism: profileFor('alpinism') }
-  localStorage.setItem(PROFILE_KEY, JSON.stringify({ ...p, by_activity: { ...others, [p.activity]: p } }))
+  const kept = Object.fromEntries((['hiking', 'alpinism'] as const)
+    .map(a => [a, confirmedProfile(a)]).filter(([, v]) => v))
+  localStorage.setItem(PROFILE_KEY, JSON.stringify({
+    ...p, version: STORE_VERSION, by_activity: { ...kept, [p.activity]: p },
+  }))
 }
 
 // -- state --
@@ -73,7 +84,7 @@ export interface AppState {
   activeOverlays: OverlayId[]
   profileVisible: boolean
   hikerProfile: HikerProfile | null
-  hikerDialogOpen: boolean
+  hikerDialog: Activity | null // activite dont on regle le profil, null = ferme
   calcAfterProfile: boolean // le dialogue a ete ouvert par le bouton Calculer
   calcRequest: number       // incremente pour relancer le calcul apres le dialogue
 }
@@ -110,7 +121,7 @@ const initialState: AppState = {
   activeOverlays: [],
   profileVisible: true,
   hikerProfile: loadHikerProfile(),
-  hikerDialogOpen: false,
+  hikerDialog: null,
   calcAfterProfile: false,
   calcRequest: 0,
 }
@@ -148,7 +159,7 @@ type Action =
   | { type: 'SET_ZONE_FORM_OPEN'; open: boolean }
   | { type: 'TOGGLE_OVERLAY'; overlay: OverlayId }
   | { type: 'TOGGLE_PROFILE' }
-  | { type: 'OPEN_HIKER_DIALOG'; thenCalc: boolean }
+  | { type: 'OPEN_HIKER_DIALOG'; activity: Activity; thenCalc: boolean }
   | { type: 'CLOSE_HIKER_DIALOG' }
   | { type: 'SET_HIKER_PROFILE'; profile: HikerProfile }
   | { type: 'RESET' }
@@ -202,6 +213,7 @@ function reducer(state: AppState, action: Action): AppState {
         status: 'ok',
         route: feat,
         computation_time_s: action.detail.computation_time_s,
+        warnings: action.detail.warnings,
       }
       return {
         ...state, loadedHistoryRoute: action.detail,
@@ -226,12 +238,12 @@ function reducer(state: AppState, action: Action): AppState {
     case 'TOGGLE_PROFILE':
       return { ...state, profileVisible: !state.profileVisible }
     case 'OPEN_HIKER_DIALOG':
-      return { ...state, hikerDialogOpen: true, calcAfterProfile: action.thenCalc }
+      return { ...state, hikerDialog: action.activity, calcAfterProfile: action.thenCalc }
     case 'CLOSE_HIKER_DIALOG':
-      return { ...state, hikerDialogOpen: false, calcAfterProfile: false }
+      return { ...state, hikerDialog: null, calcAfterProfile: false }
     case 'SET_HIKER_PROFILE':
       return {
-        ...state, hikerProfile: action.profile, hikerDialogOpen: false,
+        ...state, hikerProfile: action.profile, hikerDialog: null,
         calcAfterProfile: false,
         calcRequest: state.calcAfterProfile ? state.calcRequest + 1 : state.calcRequest,
       }

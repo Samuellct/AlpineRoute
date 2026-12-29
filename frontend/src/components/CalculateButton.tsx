@@ -32,7 +32,7 @@ export default function CalculateButton() {
     if (!state.startPoint || !state.endPoint) return
     // pas de profil -> on le demande, le calcul repart a la validation
     if (!state.hikerProfile) {
-      dispatch({ type: 'OPEN_HIKER_DIALOG', thenCalc: true })
+      dispatch({ type: 'OPEN_HIKER_DIALOG', activity: 'hiking', thenCalc: true })
       return
     }
     const profile = state.hikerProfile

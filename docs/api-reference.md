@@ -156,6 +156,11 @@ Le glacier ne compte pas à moins de 30 m du départ et de l'arrivée, ni sous 2
 100 m. Une zone `forbidden` ferme le passage à tous les moyens ; `user_zone` nomme les autres zones traversées.
 `profile_check_incomplete` dit ce qui n'a pas pu être contrôlé.
 
+`snow_possible` : le calcul suppose un terrain sans neige, et le mois et l'altitude rendent la neige plausible (seuils
+larges, `SNOW_POSSIBLE_ABOVE_M`). `properties.warnings` porte les avertissements propres à chaque tracé ; ceux du premier
+sont aussi dans `warnings`. Ils sont enregistrés avec l'itinéraire, rendus par `GET /routes/{id}` et écrits dans le GPX,
+où un tracé hors profil porte « HORS PROFIL » et son motif dans le nom et la description.
+
 **Erreurs** :
 - 400 : coordonnées hors zone valide, résolution invalide, paramètres incohérents
 - 429 : file de calcul pleine (`code: busy`), réessayer plus tard
@@ -600,7 +605,7 @@ Recharge l'index des traces GPX depuis `data/gpx/index.json` et synchronise la b
 | `n_alternatives` | int | 2 | Nombre de routes alternatives (0-5) |
 | `save` | bool | true | Sauvegarder automatiquement la route en DB |
 | `name` | string | null | Nom optionnel pour la route |
-| `profile` | object | T4, sans glacier ni escalade | `max_grade` (1-6), `glacier`, `climbing`, `activity` : `hiking` (défaut) ou `alpinism`. Fixe les pentes acceptées hors sentier, voir `cost-function.md` |
+| `profile` | object | T2, sans glacier ni escalade | `max_grade` (1-6), `glacier`, `climbing`, `activity` : `hiking` (défaut) ou `alpinism`. Fixe les pentes acceptées hors sentier, voir `cost-function.md` |
 | `anisotropic` | bool | null | Ignoré : le sens de marche compte toujours. Accepté pour les anciens clients |
 
 ### ZoneCreate

@@ -53,7 +53,7 @@ def test_trail_and_endpoints_stay_open():
 
 
 def test_old_client_profile_is_hiking():
-    assert slope_limits(HikerProfile()) == (40, 40)
+    assert slope_limits(HikerProfile()) == (30, 30)
 
 
 def test_passages_typed_and_measured():

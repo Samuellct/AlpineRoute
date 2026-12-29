@@ -150,7 +150,7 @@ def _closed_in_profile(ctx, p):
 
 
 def test_access_beyond_the_profile_makes_the_route_out_of_profile():
-    r = _run(_closed_in_profile)       # 300 m a 42 deg pour un profil T4 (40 deg)
+    r = _run(_closed_in_profile)       # 300 m a 42 deg pour un profil T2 (30 deg)
     assert r["status"] == "out_of_profile" and r["route"] is None
     assert [x["reason"] for x in r["routes"][0]["properties"]["out_of_profile"]] == ["slope"]
 

@@ -18,6 +18,7 @@ from alpineroute.config import (
     VALHALLA_COVERAGE_BBOX, JUNCTION_RADIUS_M, JUNCTION_RESOLUTION_M, JUNCTION_TRACED_M,
     DETOUR_MAX_SLOWDOWN, DETOUR_HIKING_SLOWDOWN, DETOUR_SERVED_M, DETOUR_CHECK_RATIO, JUNCTION_STEEP_FACTOR,
     JUNCTION_STEEP_MAX_M, ENDPOINT_CLEAR_M, GLACIER_TOUCH_M, UNGRADED_STEEP_DEG, UNGRADED_WARN_KM,
+    SNOW_POSSIBLE_ABOVE_M,
 )
 from alpineroute.utils import (
     compute_bbox, load_dem, wgs84_to_pixel,
@@ -345,7 +346,7 @@ def _profile_checker(profile):
     return checks
 
 
-_PROFILE_REASON_TEXT = {
+PROFILE_REASON_TEXT = {
     "grade": "cotation au-dessus du profil",
     "via_ferrata": "via ferrata",
     "glacier": "glacier",
@@ -367,7 +368,7 @@ def _fr(v):
 
 
 def _reasons_text(reasons):
-    return ", ".join(_PROFILE_REASON_TEXT[r] for r in reasons)
+    return ", ".join(PROFILE_REASON_TEXT[r] for r in reasons)
 
 
 # couches optionnelles : panne = calcul sans elle + avertissement, et pas de cache
@@ -797,7 +798,6 @@ def _network_route_done(ctx, plan):
     vr = plan.valhalla_result
     feature = valhalla_to_geojson_feature(vr)
     _warn_untraced(ctx, vr)
-    _steep_warning(ctx, [feature])
     extra = {"snap_start_m": round(vr.get("snap_start_m", 0), 1),
              "snap_end_m": round(vr.get("snap_end_m", 0), 1)}
     if plan.oop is not None:
@@ -835,7 +835,6 @@ def _gpx_done(ctx, approach, gpx_result, egress, trail=False):
         feature["properties"].update(is_optimal=False, out_of_profile=gpx_result["reasons"])
     if gpx_result.get("unchecked"):
         _warn_unchecked(ctx, gpx_result["unchecked"])
-    _steep_warning(ctx, [feature])
     if trail:
         feature["properties"]["strategy"] = "gpx_trail_hybrid"
         return _network_done(ctx, feature, "gpx_trail_hybrid",
@@ -1406,7 +1405,6 @@ def _raster_bridges(ctx, plan):
 def _bridge_done(ctx, terrain, feature):
     ctx.progress("pathfinding", 1.0)
     ctx.progress("result", 0)
-    _steep_warning(ctx, [feature])
     layers_used = ["dem", "terrain", "valhalla"]
     if terrain.trail_cost is not None:
         layers_used.append("osm_trails")
@@ -1500,17 +1498,6 @@ def _describe_raster(ctx, feature, path, terrain):
     props["out_of_profile"] = [{"reason": k, "km": round(v, 2)} for k, v in sorted(found.items()) if v >= 0.005]
 
 
-def _steep_warning(ctx, routes):
-    found = routes[0]["properties"].get("steep_passages") if routes else []
-    if found:
-        lengths = [x["length_m"] for x in found]
-        ctx.warnings.append({
-            "code": "steep_passages",
-            "message": f"Pente de plus de {STEEP_DEG}° : {sum(lengths)} m au total, {max(lengths)} m d'affilée, "
-                       f"{max(x['max_deg'] for x in found)}° au plus raide.",
-        })
-
-
 def assemble(ctx, plan, terrain, paths):
     """Etage 5 : features, raccord hybride, stats, avertissements. -> resultat"""
     ctx.progress("result", 0)
@@ -1539,7 +1526,6 @@ def assemble(ctx, plan, terrain, paths):
                                        + [shift_passage(x, 0 if shift else raster["distance_km"]) for x in net])
         if ctx.free:
             props["out_of_profile"] = raster["out_of_profile"]
-    _steep_warning(ctx, routes)
     ctx.progress("result", 0.5)
 
     if ctx.degraded:
@@ -1636,15 +1622,37 @@ def _control(ctx, result):
             if w["code"] == "no_route_in_profile" and reasons:
                 w["message"] = w["message"].split(" : ")[0] + " : " + _reasons_text(reasons) + "."
                 w["reasons"] = reasons
-    _warn_ungraded(ctx, routes[0])
-    _warn_zones(ctx, routes[0])
     return result
 
 
+# --- avertissements propres a un trace ---
+
 _ZONE_TEXT = {"crevasse": "crevasse", "serac": "sérac", "cornice": "corniche", "rockfall": "chute de pierres"}
+_MONTHS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
+           "novembre", "décembre")
 
 
-def _warn_zones(ctx, feature):
+def _steep_text(ctx, feature):
+    found = feature["properties"].get("steep_passages")
+    if not found:
+        return None
+    lengths = [x["length_m"] for x in found]
+    return (f"Pente de plus de {STEEP_DEG}° : {sum(lengths)} m au total, {max(lengths)} m d'affilée, "
+            f"{max(x['max_deg'] for x in found)}° au plus raide.")
+
+
+def _ungraded_text(ctx, feature):
+    km = feature["properties"].get("ungraded_km") or 0
+    if km < UNGRADED_WARN_KM:
+        return None
+    steep = 0
+    if (ctx.max_diff or MAX_GRADE) <= 2 and getattr(ctx.profile, "activity", "hiking") == "hiking":
+        steep = check.ungraded_steep_m(feature)
+    return f"{_fr(km)} km sans cotation connue" + (
+        f", dont {steep:.0f} m sur un versant de plus de {UNGRADED_STEEP_DEG}°." if steep else ".")
+
+
+def _zones_text(ctx, feature):
     """Zones de danger traversees ; une zone interdite passe par les motifs hors profil."""
     found = []
     for z in _user_zones(ctx):
@@ -1652,21 +1660,30 @@ def _warn_zones(ctx, feature):
         if m >= 1:
             kind = _ZONE_TEXT.get(z["zone_type"])
             found.append(f"{z['name']}{f' ({kind})' if kind else ''} sur {m:.0f} m")
-    if found:
-        ctx.warnings.append({"code": "user_zone", "message": "Passe dans vos zones : " + " ; ".join(found) + "."})
+    return "Passe dans vos zones : " + " ; ".join(found) + "." if found else None
 
 
-def _warn_ungraded(ctx, feature):
-    km = feature["properties"].get("ungraded_km") or 0
-    if km < UNGRADED_WARN_KM:
-        return
-    text = f"{_fr(km)} km sans cotation connue"
-    steep = 0
-    if (ctx.max_diff or MAX_GRADE) <= 2 and getattr(ctx.profile, "activity", "hiking") == "hiking":
-        steep = check.ungraded_steep_m(feature)
-    if steep:
-        text += f", dont {steep:.0f} m sur un versant de plus de {UNGRADED_STEEP_DEG}°"
-    ctx.warnings.append({"code": "ungraded_trail", "message": text + "."})
+def _snow_text(ctx, feature):
+    z = [c[2] for c in feature["geometry"]["coordinates"] if len(c) > 2 and c[2] is not None]
+    month = ctx.req.month
+    limit = SNOW_POSSIBLE_ABOVE_M[month]
+    if not z or max(z) < limit:
+        return None
+    return f"Terrain supposé sans neige : en {_MONTHS[month - 1]}, il peut y en avoir dès {limit} m."
+
+
+_ROUTE_WARNINGS = (("steep_passages", _steep_text), ("ungraded_trail", _ungraded_text), ("user_zone", _zones_text),
+                   ("snow_possible", _snow_text))
+
+
+def _route_warnings(ctx, result):
+    """Chaque itineraire porte les siens (l'export en a besoin), la reponse montre ceux du premier."""
+    routes = [f for f in result.get("routes") or [result.get("route")] if f]
+    for f in routes:
+        found = [(code, text(ctx, f)) for code, text in _ROUTE_WARNINGS]
+        f["properties"]["warnings"] = [{"code": c, "message": m} for c, m in found if m]
+    if routes:
+        ctx.warnings.extend(routes[0]["properties"]["warnings"])
 
 
 def _summarize(ctx, result):
@@ -1700,6 +1717,7 @@ def persist(ctx, result):
         "cost_total": props.get("cost_total"),
         "computation_time_s": result.get("computation_time_s", 0),
         "geojson": json.dumps(route),
+        "warnings": ctx.warnings,
     }
     try:
         result["saved_route_id"] = save_route(DB_PATH, route_data)
@@ -1831,6 +1849,7 @@ def _run_pipeline(req, progress_callback=None, layers_out=None):
     if all(_route_is_usable(f) for f in result.get("routes") or [result.get("route")]):
         _control(ctx, result)
     _summarize(ctx, result)
+    _route_warnings(ctx, result)
     persist(ctx, result)
     ctx.progress("result", 1.0)
     if ctx.warnings:

@@ -66,7 +66,7 @@ L'onglet "Historique" dans le panneau lateral liste les routes calculées préc�
 
 | Paramètre | Valeurs | Effet |
 |-----------|---------|-------|
-| Randonnée / Alpinisme | - | Fixe les pentes acceptées hors sentier et garde un profil par activité. En alpinisme, le calcul passe jusqu'à 55°, et par des passages courts jusqu'à 75°. |
+| Randonnée / Alpinisme | Randonnée, T2 | Le premier passage en alpinisme demande la cotation, le glacier et l'escalade. Fixe les pentes acceptées hors sentier et garde un profil par activité. En alpinisme, le calcul passe jusqu'à 55°, et par des passages courts jusqu'à 75°. |
 | Mois | Janvier - Décembre | Fixe la course du soleil : ensoleillement et heure limite de départ. Sans effet sur le tracé. |
 | Heure de départ | 8 h en randonnée, 5 h en alpinisme par défaut | Décale les heures de passage et l'ensoleillement, sans relancer le calcul. |
 | Routes alternatives | 0-5 (2 par défaut) | Nombre de traces supplémentaires calculées via la méthode de pénalité. |

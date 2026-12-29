@@ -22,7 +22,7 @@ from alpineroute.api.models import RouteRequest, ZoneCreate, ZoneUpdate
 from alpineroute.api.jobs import JobStore, BusyError
 from alpineroute.api.layers import render_layer
 from alpineroute import geocode
-from alpineroute.pipeline import run_pipeline
+from alpineroute.pipeline import PROFILE_REASON_TEXT, run_pipeline
 from alpineroute.utils import (
     PointOutOfBoundsError, DownloadError, DataNotFoundError, ValhallaError, GridTooLargeError,
     RouteNotFoundError,
@@ -318,6 +318,10 @@ async def api_route_gpx(route_id: int):
     # construire le GPX en memoire
     gpx = gpxpy.gpx.GPX()
     route_name = row.get("name") or f"Route #{route_id}"
+    reasons = [PROFILE_REASON_TEXT.get(v["reason"], v["reason"])
+               for v in geojson_data.get("properties", {}).get("out_of_profile") or []]
+    if reasons:
+        route_name = f"HORS PROFIL - {route_name}"
     gpx.name = route_name
     gpx.creator = "AlpineRoute Optimizer"
 
@@ -325,10 +329,14 @@ async def api_route_gpx(route_id: int):
     # les itineraires d'avant la fourchette n'ont que la duree de Tobler
     dur = geojson_data.get("properties", {}).get("duration")
     span = f"{dur['p25_h']:.1f}-{dur['p75_h']:.1f}h" if dur else f"~{row.get('time_tobler_h', 0):.1f}h"
-    gpx.description = f"Route {dist_km:.1f}km D+{row.get('dplus_m', 0):.0f}m {span}"
+    # ce qui concerne une autre trace que celle-ci n'a rien a faire dans le fichier
+    notes = [w["message"] for w in row["warnings"] if w["code"] not in ("out_of_profile_alternative", "no_route_in_profile")]
+    head = [f"HORS PROFIL : {', '.join(reasons)}."] if reasons else []
+    gpx.description = "\n".join(head + [f"Route {dist_km:.1f}km D+{row.get('dplus_m') or 0:.0f}m {span}"] + notes)
 
     track = gpxpy.gpx.GPXTrack()
     track.name = route_name
+    track.description = gpx.description
     gpx.tracks.append(track)
 
     segment = gpxpy.gpx.GPXTrackSegment()

@@ -1,4 +1,5 @@
 # tests API FastAPI (TestClient)
+import json
 import threading
 import time
 
@@ -234,3 +235,20 @@ class TestAlpineRoutes:
         r = client.post("/admin/reload-index")
         assert r.status_code == 200
         assert r.json()["status"] == "ok"
+
+
+def test_gpx_says_out_of_profile_and_keeps_warnings(client):
+    import gpxpy
+    from alpineroute.db.crud import save_route
+    geo = {"type": "Feature", "geometry": {"type": "LineString", "coordinates": [[6.8, 45.9, 1000], [6.9, 45.8, 1100]]},
+           "properties": {"out_of_profile": [{"reason": "glacier", "km": 1.2}, {"reason": "zone", "km": 0.1}]}}
+    rid = save_route(main.DB_PATH, {"name": "A & B", "start_lat": 45.9, "start_lon": 6.8, "end_lat": 45.8, "end_lon": 6.9,
+                                    "geojson": json.dumps(geo), "distance_m": 1000, "dplus_m": 100, "time_tobler_h": 1.0,
+                                    "warnings": [{"code": "snow_possible", "message": "Terrain supposé sans neige."},
+                                                 {"code": "out_of_profile_alternative", "message": "autre trace"}]})
+    assert client.get(f"/routes/{rid}").json()["warnings"][0]["code"] == "snow_possible"
+    gpx = gpxpy.parse(client.get(f"/routes/{rid}/gpx").text)
+    assert gpx.tracks[0].name == "HORS PROFIL - A & B"
+    for text in (gpx.description, gpx.tracks[0].description):
+        assert "HORS PROFIL : glacier, zone interdite." in text and "sans neige" in text
+        assert "autre trace" not in text

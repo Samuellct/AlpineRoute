@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { mockNetwork, waitMapIdle } from './mocks'
+import { chooseAlpinism, mockNetwork, waitMapIdle } from './mocks'
 import routeDetail from './fixtures/route.json' with { type: 'json' }
 
 // soleil de 10 h a 16 h seulement, sur les deux troncons
@@ -31,6 +31,7 @@ test('la bande de soleil suit l\'heure de depart, sans nouveau calcul', async ({
   await waitMapIdle(page)
   await expect(page.getByLabel('Heure de départ')).toHaveValue('08:00')
   await page.getByRole('radio', { name: 'Alpinisme' }).click()
+  await chooseAlpinism(page)
   await expect(page.getByLabel('Heure de départ')).toHaveValue('05:00')
 
   await page.getByRole('button', { name: 'Historique' }).click()

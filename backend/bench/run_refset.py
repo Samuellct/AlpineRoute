@@ -23,7 +23,7 @@ from bench.codehash import code_hash
 HERE = os.path.dirname(os.path.abspath(__file__))
 RESULTS = os.path.join(HERE, "results")
 
-# profil par classe : rando = defaut de l'app, alpi = glacier autorise
+# profil par classe : rando = T4 (l'app propose T2 depuis la 2.9), alpi = glacier autorise
 PROFILES = {"rando": dict(max_grade=4, glacier=False, climbing=False),
             "alpinisme": dict(max_grade=6, glacier=True, climbing=False, activity="alpinism"),
             "autre": dict(max_grade=4, glacier=False, climbing=False)}

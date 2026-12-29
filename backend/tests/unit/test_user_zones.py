@@ -106,5 +106,7 @@ def test_other_zones_only_warn(_isolated_db):
     save_zone(_isolated_db, _zone(400, 600, "serac", "Géant"))
     save_zone(_isolated_db, {**_zone(100, 200, "custom", "Éboulis"), "active": False})
     ctx = _ctx(T4)
-    assert pipeline._control(ctx, _result(_feature([0, 1000])))["status"] == "ok"
-    assert [w["message"] for w in ctx.warnings] == ["Passe dans vos zones : Géant (sérac) sur 200 m."]
+    r = pipeline._control(ctx, _result(_feature([0, 1000])))
+    pipeline._route_warnings(ctx, r)
+    assert r["status"] == "ok"
+    assert [w["message"] for w in ctx.warnings if w["code"] == "user_zone"] == ["Passe dans vos zones : Géant (sérac) sur 200 m."]

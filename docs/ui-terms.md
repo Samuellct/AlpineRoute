@@ -81,6 +81,21 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | Escalade et via ferrata autorisées | état de l'option du profil | oui |
 | Escalade et via ferrata exclues | état de l'option du profil | oui |
 | Cotation | cotation d'une course, vocabulaire montagne | oui |
+| Profil de randonnée | titre de la fenêtre du profil, activité randonnée | oui |
+| Profil d'alpinisme | titre de la fenêtre du profil, activité alpinisme | oui |
+| Oui | réponse à une option du profil | oui |
+| Non | réponse à une option du profil | oui |
+| Chemin bien tracé | T1, résumé de l'échelle de randonnée du Club alpin suisse (2023) | oui |
+| Sentier continu, parfois raide | T2, même source | oui |
+| Passages exposés, mains parfois utiles | T3, même source | oui |
+| Souvent sans sentier, escalade facile (I) | T4, même source | oui |
+| Terrain exposé, escalade facile (I-II) | T5, même source | oui |
+| Très exposé, escalade plus longue (II) | T6, même source | oui |
+| cotation au-dessus du profil | motif hors profil, écrit dans le GPX | oui |
+| via ferrata | motif hors profil, écrit dans le GPX | oui |
+| glacier | motif hors profil, écrit dans le GPX | oui |
+| pente trop raide | motif hors profil, écrit dans le GPX | oui |
+| zone interdite | motif hors profil, écrit dans le GPX | oui |
 | Cotation maximale | plafond de l'échelle SAC choisi dans le profil | oui |
 | T | préfixe de l'échelle de randonnée SAC (T1 à T6, `sac_scale` OSM) | oui |
 | F | cotation alpine française, facile | oui |

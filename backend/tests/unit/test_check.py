@@ -150,9 +150,8 @@ def test_ungraded_warning_is_stronger_for_beginners(profile, steep):
     ctx = _ctx(profile)
     f = _feature([0, 1000], ungraded_km=1.0, sac_scale_segments=[{"from_km": 0, "to_km": 1, "sac_scale": 0, "ungraded": True}])
     with patch.object(check, "sample_line", _relief(42)):
-        pipeline._warn_ungraded(ctx, f)
-    assert ctx.warnings[0]["message"].startswith("1,0 km sans cotation connue")
-    assert ("40°" in ctx.warnings[0]["message"]) is steep
+        text = pipeline._ungraded_text(ctx, f)
+    assert text.startswith("1,0 km sans cotation connue") and ("40°" in text) is steep
 
 
 class _Reply:
@@ -233,10 +232,48 @@ def test_refused_trace_is_kept_aside(no_glacier, profile, main):
         done = pipeline._gpx_choice(ctx, plan)
     if main:
         assert done["status"] == "ok" and plan.refused is None
-        assert [w["code"] for w in ctx.warnings] == ["steep_passages"]
+        pipeline._route_warnings(ctx, done)
+        assert ctx.warnings[0]["code"] == "steep_passages"
         return
     assert done is None and plan.gpx_result is None and ctx.warnings == []
     assert _reasons(plan.refused) == ["glacier", "grade", "slope"]
     r = pipeline._control(ctx, pipeline._only_refused(plan))
     assert r["status"] == "out_of_profile" and r["route"] is None
     assert r["routes"][0]["properties"]["glacier_pct"] > 80
+
+
+# --- neige plausible, avertissements gardes ---
+
+@pytest.mark.parametrize("month, top, said", [(1, 1000, True), (1, 700, False), (8, 1500, False), (8, 3800, True), (6, 2500, True)])
+def test_snow_message(month, top, said):
+    ctx = _ctx(T4)
+    ctx.req.month = month
+    f = _feature([0, 1000])
+    f["geometry"]["coordinates"][1][2] = top
+    f["geometry"]["coordinates"][0][2] = None
+    text = pipeline._snow_text(ctx, f)
+    assert (text is not None) is said
+    if month == 1 and said:
+        assert text == "Terrain supposé sans neige : en janvier, il peut y en avoir dès 800 m."
+
+
+def test_saved_warnings_are_those_of_the_answer(_isolated_db):
+    from alpineroute.db.crud import get_route
+    ctx = _ctx(T4)
+    ctx.req.save, ctx.req.month = True, 1
+    ctx.warnings.append({"code": "dem_fallback", "message": "Relief 30 m."})
+    r = pipeline._control(ctx, _result(_feature([0, 1000], dplus_m=0, dminus_m=0, time_tobler_h=1)))
+    pipeline._route_warnings(ctx, r)
+    pipeline.persist(ctx, r)
+    row = get_route(_isolated_db, r["saved_route_id"])
+    assert row["warnings"] == ctx.warnings
+    assert [w["code"] for w in row["warnings"]] == ["dem_fallback", "snow_possible"]
+
+
+def test_each_route_carries_its_own_warnings():
+    ctx = _ctx(T4)
+    steep = [{"length_m": 30, "max_deg": 50}]
+    r = _result(_feature([0, 1000]), _feature([0, 1000], y=50, steep_passages=steep))
+    pipeline._route_warnings(ctx, r)
+    assert [w["code"] for w in r["routes"][1]["properties"]["warnings"]] == ["steep_passages", "snow_possible"]
+    assert [w["code"] for w in ctx.warnings] == ["snow_possible"]

@@ -113,6 +113,10 @@ export default function ParamsForm() {
             <button key={id} role="radio" aria-checked={on}
               onClick={() => {
                 const profile = profileFor(id)
+                if (!profile) {
+                  dispatch({ type: 'OPEN_HIKER_DIALOG', activity: id, thenCalc: false })
+                  return
+                }
                 saveHikerProfile(profile)
                 dispatch({ type: 'SET_HIKER_PROFILE', profile })
               }}
@@ -159,7 +163,9 @@ export default function ParamsForm() {
       <div>
         <label className="text-gray-400 text-xs">Profil</label>
         <button
-          onClick={() => dispatch({ type: 'OPEN_HIKER_DIALOG', thenCalc: false })}
+          onClick={() => dispatch({
+            type: 'OPEN_HIKER_DIALOG', activity: state.hikerProfile?.activity ?? 'hiking', thenCalc: false,
+          })}
           className="w-full flex items-center gap-2 bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white hover:border-gray-500 cursor-pointer"
         >
           <span className="font-medium">{state.hikerProfile ? `T${state.hikerProfile.max_grade}` : '?'}</span>

@@ -13,6 +13,7 @@ export interface RouteProperties {
   ungraded_km?: number
   cost_total: number
   n_points: number
+  warnings?: RouteWarning[]    // propres a ce trace
   resolution_m: number
   strategy?: string
   elevation_source?: string | null
@@ -115,9 +116,12 @@ export interface HikerProfile {
   climbing: boolean
 }
 
-export const DEFAULT_PROFILES: Record<Activity, HikerProfile> = {
-  hiking: { activity: 'hiking', max_grade: 4, glacier: false, climbing: false },
-  alpinism: { activity: 'alpinism', max_grade: 6, glacier: true, climbing: true },
+// prudent d'office ; rien pour l'alpinisme, le marcheur choisit
+export const DEFAULT_HIKING: HikerProfile = { activity: 'hiking', max_grade: 2, glacier: false, climbing: false }
+
+// profil en cours de saisie, null = pas encore choisi
+export type ProfileDraft = Pick<HikerProfile, 'activity'> & {
+  [K in 'max_grade' | 'glacier' | 'climbing']: HikerProfile[K] | null
 }
 
 export interface RouteParams {
@@ -156,6 +160,7 @@ export interface RouteSummary {
 
 export interface RouteDetail extends RouteSummary {
   geojson: RouteFeature
+  warnings?: RouteWarning[]
 }
 
 // -- zones --

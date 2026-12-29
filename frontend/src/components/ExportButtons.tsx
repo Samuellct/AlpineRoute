@@ -1,7 +1,7 @@
 // export GPX + GeoJSON
 import { useApp } from '../context'
 import { getSelectedRoute } from '../types'
-import type { Coord3D } from '../types'
+import { toGPX } from '../gpx'
 
 function downloadFile(content: string, filename: string, mime: string) {
   const blob = new Blob([content], { type: mime })
@@ -11,25 +11,6 @@ function downloadFile(content: string, filename: string, mime: string) {
   a.download = filename
   a.click()
   URL.revokeObjectURL(url)
-}
-
-function toGPX(coords: Coord3D[], trackName: string): string {
-  // pas de <ele> qd l'altitude est inconnue (mieux que 0)
-  const trkpts = coords.map(([lon, lat, ele]) =>
-    typeof ele === 'number'
-      ? `      <trkpt lat="${lat}" lon="${lon}"><ele>${ele}</ele></trkpt>`
-      : `      <trkpt lat="${lat}" lon="${lon}"></trkpt>`
-  ).join('\n')
-
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="AlpineRoute">
-  <trk>
-    <name>${trackName}</name>
-    <trkseg>
-${trkpts}
-    </trkseg>
-  </trk>
-</gpx>`
 }
 
 export default function ExportButtons() {
@@ -44,7 +25,7 @@ export default function ExportButtons() {
   const baseName = `AlpineRoute_${p.distance_km}km_D+${p.dplus_m}m${suffix}`
 
   function exportGPX() {
-    const gpx = toGPX(route!.geometry.coordinates, baseName)
+    const gpx = toGPX(state.routeResult!, route!, baseName)
     downloadFile(gpx, `${baseName}.gpx`, 'application/gpx+xml')
   }
 

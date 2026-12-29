@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import type { Page, Route } from '@playwright/test'
-import { mockNetwork, waitMapIdle } from './mocks'
+import { chooseAlpinism, mockNetwork, waitMapIdle } from './mocks'
 import routeDetail from './fixtures/route.json' with { type: 'json' }
 
 const JOB = 'b3f1c2d4e5b60718293a4b5c6d7e8f91'
@@ -37,6 +37,7 @@ test('alpinisme : profil envoye, passages raides colores', async ({ page }) => {
   const bodies: { profile: Record<string, unknown> }[] = []
   await calculate(page, bodies)
   await page.getByRole('radio', { name: 'Alpinisme' }).click()
+  await chooseAlpinism(page)
   await page.getByRole('button', { name: 'Calculer' }).click()
   await expect(page.getByText('Passages raides')).toBeVisible()
   expect(bodies[0].profile).toMatchObject({ activity: 'alpinism', max_grade: 6, glacier: true, climbing: true })
@@ -56,6 +57,7 @@ test('chaque activite garde ses reglages', async ({ page }) => {
   // un profil d'avant cette version est un profil de randonnee
   await expect(page.getByRole('radio', { name: 'Randonnée' })).toHaveAttribute('aria-checked', 'true')
   await page.getByRole('radio', { name: 'Alpinisme' }).click()
+  await chooseAlpinism(page)
   await page.getByRole('radio', { name: 'Randonnée' }).click()
   await page.getByRole('button', { name: 'Calculer' }).click()
   await expect.poll(() => bodies.length).toBe(1)

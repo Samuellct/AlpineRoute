@@ -110,6 +110,10 @@ DURATION_FACTORS = {"hiking": (1.05, 1.2, 1.6, 2.0), "alpinism": (1.45, 1.8, 2.2
 # choix d'auteur : appliquee telle quelle a la duree, et seulement au-dessus de 2500 m
 HYPOXIA_PER_KM = 0.063
 HYPOXIA_ABOVE_M = 2500
+# neige plausible au-dessus de cette altitude (m), par mois : large et provisoire, choix d'auteur.
+# seulement pour dire que le calcul suppose un terrain sec. TODO: caler sur les sorties datees du banc
+SNOW_POSSIBLE_ABOVE_M = {1: 800, 2: 800, 3: 900, 4: 1200, 5: 1600, 6: 2200,
+                         7: 2700, 8: 3000, 9: 2700, 10: 2000, 11: 1400, 12: 900}
 SUN_SEGMENT_M = 100                 # longueur des troncons d'ensoleillement
 
 # ---- cost function : occupation du sol ----

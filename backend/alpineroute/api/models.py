@@ -12,7 +12,7 @@ from alpineroute.config import (
 
 class HikerProfile(BaseModel):
     # cotation max T1-T6 (= sac_scale osm), glacier, escalade (via ferrata)
-    max_grade: int = 4
+    max_grade: int = 2      # prudent d'office, comme dans l'interface
     glacier: bool = False
     climbing: bool = False
     activity: Literal["hiking", "alpinism"] = "hiking"     # l'alpinisme ouvre les pentes raides
