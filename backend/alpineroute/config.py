@@ -14,7 +14,7 @@ COST_CACHE_DIR = os.path.join(CACHE_DIR, "cost")     # surfaces de cout serialis
 COST_CACHE_MAX_AGE_DAYS = 90    # TTL cache en jours
 # plafond disque du cache de cout (Mo), eviction LRU au-dela ; 171 a 437 Mo par grosse entree
 COST_CACHE_MAX_MB = int(os.environ.get("ALPINEROUTE_COST_CACHE_MAX_MB", "5000"))
-COST_CACHE_VERSION = "2.7.0"    # bump pour invalider les anciens caches
+COST_CACHE_VERSION = "2.11.0"    # bump pour invalider les anciens caches
 # donnees preparees sur le PC et datees (cf backend/scripts/build_*.py), lecture seule
 EDITION_DIR = os.environ.get("ALPINEROUTE_EDITION_DIR", os.path.join(DATA_DIR, "edition"))
 RGI_DIR = os.path.join(DATA_DIR, "rgi")         # shapefiles glaciers RGI 7.0
@@ -83,6 +83,10 @@ ALPINE_LIMIT_DEG = 75           # alpinisme : ressauts jusque la, mur au-dela
 CLIMB_STEP_M = 40               # epaisseur max d'un ressaut
 STEEP_GAP_M = 5                 # passages plus proches que ca : un seul
 ENDPOINT_CLEAR_M = 30           # rien n'est ferme si pres du depart et de l'arrivee
+
+# ---- hors sentier non verifie (relief a 30 m) ou interdit (espace protege) ----
+OFFTRAIL_TOUCH_M = 100          # cumul tolere et signale ; au-dela, alternative seulement (choix d'auteur)
+CLOSED_FACTOR = 5               # rouvert faute de mieux, ce terrain coute plus cher : en faire le moins possible
 
 # ---- glacier ----
 # choix d'auteur : evite s'il existe un passage hors glacier au plus 2 fois plus long en temps
@@ -170,7 +174,7 @@ CLIFF_BUFFER_M = 2.0              # falaises OSM, ouvertes la ou passe un sentie
 STREAM_CROSSING_PENALTY = 2.0     # penalite traversee torrent hors pont (avant 6, detours de plusieurs km)
 
 # ---- Valhalla (routage reseau) ----
-VALHALLA_BASE_URL = os.environ.get("ALPINEROUTE_VALHALLA_URL", "http://localhost:8002")  # conteneur Docker
+VALHALLA_BASE_URL = os.environ.get("ALPINEROUTE_VALHALLA_URL", "http://127.0.0.1:8002")  # conteneur Docker
 VALHALLA_TIMEOUT_S = 30           # timeout appel /route (sec)
 VALHALLA_RETRY_DELAYS_S = (1, 2, 4, 6)   # reprise sur coupure : 13 s en tout, un redemarrage passe
 VALHALLA_STATE_TTL_S = 30         # duree de vie du dernier etat connu (up / down)

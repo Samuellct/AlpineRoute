@@ -1,5 +1,6 @@
 # edition de donnees : lecture du manifeste, emprise, couches OSM sans reseau
 import json
+import os
 
 import geopandas as gpd
 import numpy as np
@@ -378,3 +379,174 @@ def test_osm_underground_ways_skipped():
     assert bo.underground({"waterway": "stream", "tunnel": "culvert"})
     assert not bo.underground({"highway": "path"})
     assert not bo.underground({"highway": "path", "tunnel": "building_passage"})
+
+
+# ---- relief a 30 m et espaces proteges ----
+
+def test_blend_has_no_step_and_forgets_far_away():
+    b = _script("build_edition")
+    far = np.full((700, 700), 1000.0)
+    lidar = np.full((700, 700), np.nan)
+    lidar[:, :200] = 1040 + 5 * np.sin(np.arange(700) / 30)[:, None]
+    z, hole = b.blend(lidar, far)
+    assert np.isfinite(z).all() and (hole == np.isnan(lidar)).all()
+    assert np.abs(z[:, 200] - z[:, 199]).max() < 1.5          # 40 m d'ecart entre les deux sources
+    assert np.array_equal(z[:, :200], lidar[:, :200]) and np.allclose(z[:, 505:], 1000)
+    z, hole = b.blend(np.full((50, 50), np.nan), far[:50, :50])
+    assert hole.all() and (z == 1000).all()
+
+
+@pytest.fixture
+def coarse_edition(mnt_edition):
+    """1002 vient de Copernicus, 1001 a un coin a 30 m."""
+    import rasterio
+    from rasterio.transform import from_origin
+    p = mnt_edition / "v1" / "manifest.json"
+    m = json.loads(p.read_text())
+    m["mnt"].update(coarse_tiles=["1002-6542"], mixed_tiles=["1001-6542"])
+    p.write_text(json.dumps(m))
+    a = np.zeros((1000, 1000), np.uint8)
+    a[:7, :13] = 1
+    with rasterio.open(mnt_edition / "v1" / "mnt" / "1001-6542_coarse.tif", "w", driver="GTiff", width=1000, height=1000,
+                       count=1, dtype="uint8", crs="EPSG:2154", transform=from_origin(1001000, 6542000, 1, 1)) as ds:
+        ds.write(a, 1)
+    return mnt_edition
+
+
+def test_coarse_cells_follow_the_relief(coarse_edition):
+    b = _b(1001000, 6541000, 1003000, 6542000)
+    fine = edition.read_terrain(b, 1.0)["coarse"]
+    assert fine[:, 1000:].all() and fine[:, :1000].sum() == 7 * 13
+    wide = edition.read_terrain(b, 5.0)["coarse"]
+    assert wide.shape == (200, 400) and wide[:, 200:].all() and wide[:, :200].sum() == 2 * 3
+    got = edition.sample_line(np.array([[1001005.5, 6541995.5], [1001500.5, 6541500.5], [1002500.5, 6541500.5]]))
+    assert got["coarse"].tolist() == [True, False, True]
+
+
+def _across(profile=None, start=1001300, end=1002700, trails=None):
+    from alpineroute import pipeline
+    from alpineroute.utils import l93_to_wgs84
+    from tests._synth import fake_req, pipeline_patches
+    (a_lon, a_lat), (b_lon, b_lat) = l93_to_wgs84(start, 6541500), l93_to_wgs84(end, 6541500)
+    layers = {} if trails is None else {"get_trail_cost": {"side_effect": trails}}
+    with pipeline_patches(None, compute_bbox=None, wgs84_to_pixel=None, **layers,
+                          get_dem={"side_effect": AssertionError("appel IGN")}):
+        return pipeline.run_pipeline(fake_req(start_lat=a_lat, start_lon=a_lon, end_lat=b_lat, end_lon=b_lon,
+                                              resolution=None, profile=profile))
+
+
+def test_off_trail_on_30m_relief_is_never_first(coarse_edition):
+    r = _across(dict(max_grade=4))
+    assert r["status"] == "out_of_profile" and r["route"] is None
+    p = r["routes"][0]["properties"]
+    # 700 m a vol d'oiseau, un peu plus avec les lacets
+    assert p["out_of_profile"] == [{"reason": "unverified_slope", "km": p["unverified_km"]}]
+    assert 0.7 <= p["unverified_km"] < p["distance_km"] - 0.7
+    text = next(w["message"] for w in r["warnings"] if w["code"] == "coarse_relief")
+    assert "à la pente non vérifiée" in text
+    assert [f["to"] for f in r["decision"]["fallbacks"]][-2:] == ["unverified", "out_of_profile"]
+
+
+def test_trail_on_30m_relief_stays_first(coarse_edition):
+    def trail(bbox, tr, shape, max_grade=None):
+        out = np.ones(shape, np.float32)
+        r = int((tr.f - 6541500) / -tr.e)
+        out[r - 3:r + 4] = 0.85
+        return out
+    r = _across(dict(max_grade=4), trails=trail)
+    assert r["status"] == "ok" and "out_of_profile" not in r["route"]["properties"]
+    assert "coarse_relief" in [w["code"] for w in r["warnings"]]
+
+
+def test_short_bit_on_30m_relief_is_told_not_refused(coarse_edition):
+    r = _across(dict(max_grade=4), end=1002050)
+    assert r["status"] == "ok"
+    assert 0.04 < r["route"]["properties"]["unverified_km"] <= 0.1
+
+
+@pytest.fixture
+def protected_edition(mnt_edition):
+    """Bande protegee de 400 m entre les deux dalles : (regle) -> pose la couche."""
+    import geopandas as gpd
+    from shapely.geometry import box
+
+    def put(rule):
+        d = mnt_edition / "v1" / "protected"
+        d.mkdir(exist_ok=True)
+        gpd.GeoDataFrame({"id": ["X1"], "name": ["réserve d'essai"], "rule": [rule], "act": ["décret du 01/01/2000"],
+                          "date": ["2000-01-01"], "url": ["https://exemple.fr"]},
+                         geometry=[box(1001800, 6530000, 1002200, 6550000)], crs="EPSG:2154").to_file(d / "areas.fgb", driver="FlatGeobuf")
+        p = mnt_edition / "v1" / "manifest.json"
+        p.write_text(json.dumps({**json.loads(p.read_text()), "protected": {"bbox_l93": [1001000, 6541000, 1004000, 6542000]}}))
+    return put
+
+
+@pytest.mark.parametrize("rule, activity, first", [
+    ("alpinism_only", "hiking", False), ("alpinism_only", "alpinism", True), ("advice", "hiking", True)])
+def test_protected_area(protected_edition, rule, activity, first):
+    protected_edition(rule)
+    r = _across(dict(max_grade=4, activity=activity, glacier=activity == "alpinism"))
+    f = r["route"] or r["routes"][0]
+    assert (r["route"] is not None) == first
+    a, = f["properties"]["protected_areas"]
+    assert 0.38 < a["km"] < 0.7 and a["forbidden"] == (not first)
+    assert (a["date"], a["url"]) == ("2000-01-01", "https://exemple.fr")
+    text = next(w["message"] for w in r["warnings"] if w["code"] == "protected_area")
+    assert "réserve d'essai" in text and "décret du 01/01/2000" in text
+    if not first:
+        assert [x["reason"] for x in f["properties"]["out_of_profile"]] == ["protected"]
+
+
+def test_protected_way_round_is_taken(protected_edition):
+    # un sentier traverse la reserve : on le prend, plutot que couper
+    protected_edition("alpinism_only")
+
+    def trail(bbox, tr, shape, max_grade=None):
+        out = np.ones(shape, np.float32)
+        r = int((tr.f - 6541300) / -tr.e)
+        out[r - 3:r + 4] = 0.85
+        return out
+    r = _across(dict(max_grade=4), trails=trail)
+    assert r["status"] == "ok" and "protected_areas" not in r["route"]["properties"]
+
+
+def test_area_without_a_written_rule_stops_the_build():
+    import geopandas as gpd
+    from shapely.geometry import box
+    b = _script("build_protected")
+    out = gpd.GeoDataFrame({"id": ["FR1", "FR1", "FR3800786"]}, geometry=[box(0, 0, 1, 1), box(1, 0, 2, 1), box(5, 5, 6, 6)], crs="EPSG:2154")
+    rule = {"id": "FR1", "name": "n", "rule": "advice", "act": "a", "date": "2000-01-01", "url": "u"}
+    got = b.attach(out, [rule])
+    assert len(got) == 1 and got.geometry[0].area == 2
+    with pytest.raises(SystemExit, match="FR1"):
+        b.attach(out, [])
+
+
+def test_different_osm_dates_are_told(edition_dir):
+    from unittest.mock import patch
+    from alpineroute.routing import network
+    d = edition_dir / "v1" / "osm"
+    d.mkdir(parents=True)
+    (edition_dir / "current.txt").write_text("v1")
+
+    def put(vf="a.pbf", osm="a.pbf"):
+        (d / "via_ferrata_ids.json").write_text(json.dumps({"source_pbf": vf, "way_ids": []}))
+        (edition_dir / "v1" / "manifest.json").write_text(json.dumps({
+            "osm": {"source_pbf": osm}, "network": {"source_pbf": "a.pbf", "tileset_last_modified": 5}, "n": [vf, osm]}))
+    for tiles, kw, want in ((5, {}, []), (None, {}, []), (6, {}, ["tiles"]), (5, {"vf": "b.pbf"}, ["via_ferrata"]),
+                            (5, {"osm": "b.pbf"}, ["trails"])):
+        put(**kw)
+        with patch.object(network.valhalla_client, "tiles_date", return_value=tiles):
+            assert network.data_mismatch() == want
+
+
+def test_reused_blocks_are_links(edition_dir):
+    from unittest.mock import patch
+    e = _script("_edition")
+    with patch.object(e, "EDITION_DIR", str(edition_dir)):
+        (edition_dir / "a" / "glaciers").mkdir(parents=True)
+        (edition_dir / "a" / "glaciers" / "g.fgb").write_text("glace")
+        e.write_component("a", "glaciers", {}, ["glaciers/g.fgb"])
+        e.reuse("b", "a", ["glaciers"])
+        assert e.verify("b") == [] and e.load_manifest("b")["glaciers"]["from"] == "a"
+        assert os.path.samefile(edition_dir / "a" / "glaciers" / "g.fgb", edition_dir / "b" / "glaciers" / "g.fgb")

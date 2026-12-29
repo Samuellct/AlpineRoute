@@ -8,40 +8,53 @@ sans réseau. `ALPINEROUTE_EDITION_DIR` donne le dossier ; `current.txt` y nomme
 ```
 edition/
 ├── current.txt
-└── 2026-12-24/
+└── 2026-12-29/
     ├── manifest.json    # sources, dates, licences, SHA-256 de chaque fichier
     ├── osm/             # trails.fgb, barriers.fgb, via_ferrata_ids.json
     ├── mnt/             # 1001-6544_dem.tif, _slope.tif, _aspect.tif (tuiles de 1 km, 1 m)
     ├── glaciers/        # glaciers.fgb
     ├── landcover/       # landcover.tif (2 m)
+    ├── protected/       # areas.fgb
     └── horizon/         # horizon.tif (10 m, 36 directions)
 ```
 
 | bloc | emprise | si on en sort |
 |---|---|---|
-| `mnt`, `landcover` | Mont-Blanc français, rectangle Lambert-93 de 31 x 34 km (728 dalles Lidar) | MNT de l'IGN à la requête, WorldCover en ligne |
+| `mnt`, `landcover` | Mont-Blanc français, rectangle Lambert-93 de 31 x 34 km (728 dalles Lidar, le reste à 30 m) | MNT de l'IGN à la requête, WorldCover en ligne |
 | `horizon` | même rectangle ; relief jusqu'à 20 km autour, Copernicus 30 m au-delà du Lidar | pas de bande d'ensoleillement |
 | `osm` | Alpes françaises et bordure (5,3 à 8,0 E, 43,6 à 46,6 N) | calcul sans sentiers ni obstacles, avec avertissement |
+| `protected` | espaces qui touchent ce rectangle | aucun espace connu, et rien ne le dit |
 | `glaciers` | arc alpin | shapefiles RGI de `data/rgi/` |
 
 Quand le départ et l'arrivée sont dans le périmètre, la zone de calcul s'arrête à son bord. À 0,5 m, plus fin
 que l'édition, le MNT vient toujours de l'IGN.
 
+Le relief du rectangle est complet : là où le Lidar HD s'arrête (Italie, Suisse, 31 % de la surface), il vient de
+Copernicus à 30 m. L'écart entre les deux est repris tel quel au bord puis s'efface sur 300 m, et chaque cellule garde
+son origine (`coarse_tiles` et `mixed_tiles` du manifeste, masques `*_coarse.tif`).
+
 ### Construire une version
 
 ```bash
 cd backend
-conda run -n alpineroute python scripts/build_osm.py <alps-AAMMJJ.osm.pbf> --version 2026-12-24
-conda run -n alpineroute python scripts/build_edition.py --version 2026-12-24     # ~15 min, 11 Go lus à l'IGN
-conda run -n alpineroute python scripts/build_glaciers.py --version 2026-12-24    # RGI requis dans data/rgi/
-conda run -n alpineroute python scripts/build_landcover.py --version 2026-12-24
-conda run -n alpineroute python scripts/build_horizons.py --version 2026-12-24    # ~2 min, 150 Mo
-conda run -n alpineroute python scripts/_edition.py activate 2026-12-24           # vérifie les empreintes, puis bascule
+conda run -n alpineroute python scripts/build_osm.py <alps-AAMMJJ.osm.pbf> --version <v>
+conda run -n alpineroute python scripts/build_edition.py --version <lidar>              # ~15 min, 11 Go lus à l'IGN
+conda run -n alpineroute python scripts/build_edition.py --version <v> --base <lidar>   # trous comblés, quelques minutes
+conda run -n alpineroute python scripts/build_glaciers.py --version <v>                 # RGI requis dans data/rgi/
+conda run -n alpineroute python scripts/build_landcover.py --version <v>
+conda run -n alpineroute python scripts/build_horizons.py --version <v>                 # ~2 min, 150 Mo
+conda run -n alpineroute python scripts/build_protected.py --version <v> --n2000 <zip>  # adresse du zip en tête du script
+conda run -n alpineroute python scripts/_edition.py tiles <v> http://localhost:8002 <dossier valhalla>
+conda run -n alpineroute python scripts/_edition.py activate <v>                        # vérifie les empreintes, puis bascule
 ```
 
+`_edition.py reuse <v> <ancienne> glaciers landcover horizon` reprend des blocs inchangés sans les recalculer.
 `scripts/build_edition.py --version <v> --check` liste les dalles rééditées par l'IGN depuis la construction
 (`date_edition` du WFS). Le MNT est gardé en COG LERC à 1 cm près ; la pente vient du MNT lissé à 2 m
 (`SLOPE_SMOOTH_M`), comme sur la voie IGN.
+
+Sentiers, liste des via ferrata et tuiles Valhalla doivent venir du même extrait OSM. `_edition.py tiles` le vérifie et
+note la date des tuiles ; au démarrage et à chaque calcul, une différence est signalée (`data_mismatch`).
 
 ## IGN Lidar HD MNT
 
@@ -130,6 +143,22 @@ backend:
 ```
 
 Les shapefiles dans `data/rgi/` seront accessibles au backend dans `/app/data/rgi/`.
+
+## Espaces protégés
+
+Contours : BD TOPO de l'IGN (`parc_ou_reserve`, Licence Ouverte 2.0) et réseau Natura 2000 du ministère italien de
+l'Environnement (transmission de décembre 2025, CC BY 4.0). Règles de circulation à pied lues dans les textes le
+29/12/2026, une par une, avec leur lien : `backend/scripts/protected_rules.json`.
+
+| espace | règle pour le hors-sentier | texte |
+|---|---|---|
+| réserves des Aiguilles Rouges, de Carlaveyron, du Vallon de Bérard, des Contamines-Montjoie, de Passy, de Sixt-Passy | permis et signalé : le décret laisse le préfet réglementer, aucun arrêté l'interdisant n'a été trouvé, le gestionnaire demande de rester sur les sentiers | décrets de création |
+| Mont-Blanc, site d'exception | alpinisme seulement | arrêté DDT-2020-1132 du 01/10/2020, art. 2-2-1 |
+| Natura 2000 IT1204010, Mont-Blanc italien | interdit, sauf voies d'alpinisme et leurs approches | DGR 916 du 06/08/2024 |
+
+Limites. L'arrêté du Mont-Blanc ne vise que la zone centrale (83 % du site), mais le contour public ne la distingue pas :
+la règle vaut ici pour tout le site. Le recueil des actes de la préfecture n'a pas été dépouillé. Les fermetures
+temporaires, le bivouac et les règles suisses ne sont pas couverts, ni la liste officielle des sentiers italiens.
 
 ## Occupation du sol : BD TOPO
 

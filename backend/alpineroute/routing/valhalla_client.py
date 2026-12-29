@@ -17,7 +17,7 @@ _CUT = (httpx.ConnectError, httpx.ConnectTimeout, httpx.ReadError, httpx.WriteEr
         httpx.RemoteProtocolError)
 _RETRY_STATUS = (502, 503, 504)
 
-_state = {"up": None, "t": 0.0}
+_state = {"up": None, "t": 0.0, "tiles": None}
 
 
 def _mark(up):
@@ -63,11 +63,25 @@ def available():
         r = _request(lambda: httpx.get(f"{VALHALLA_BASE_URL}/status", headers=HEADERS, timeout=5),
                      retry=_state["up"] is True)
         up = r.status_code == 200
+        if up:
+            _state["tiles"] = _tiles_date(r)
     except (httpx.HTTPError, OSError):
         up = False
     _mark(up)
     return up
 
 
+def _tiles_date(response):
+    try:
+        return response.json().get("tileset_last_modified")
+    except (ValueError, AttributeError):
+        return None
+
+
+def tiles_date():
+    """Date des tuiles au dernier /status, None si inconnue."""
+    return _state["tiles"]
+
+
 def reset_state():
-    _state.update(up=None, t=0.0)
+    _state.update(up=None, t=0.0, tiles=None)

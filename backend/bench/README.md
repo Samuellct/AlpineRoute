@@ -37,7 +37,14 @@ docker stop alpineroute-bench-valhalla
 ```
 
 Le banc interroge toujours le Valhalla du port 8012, jamais celui de l'app, et travaille sur une copie de
-`data/alpineroute.db`. Un essai sur quelques couples se fait avec `--ids REF-001 REF-002 --out essai.json`.
+`data/alpineroute.db`. Ce second moteur lit les tuiles de l'app en lecture seule, donc les mêmes sentiers. Pour le créer :
+
+```bash
+docker create --name alpineroute-bench-valhalla -p 127.0.0.1:8012:8002 -v <dossier valhalla>:/custom_files:ro \
+  --entrypoint valhalla_service <image du compose> /custom_files/valhalla.json 4
+```
+
+ Un essai sur quelques couples se fait avec `--ids REF-001 REF-002 --out essai.json`.
 
 La mesure porte cinq empreintes : le code (calcul et banc), l'édition de données, les tuiles, la bibliothèque GPX et
 les segments en base. Si l'une a changé depuis, elle est périmée et le juge échoue. Il refuse aussi de comparer deux

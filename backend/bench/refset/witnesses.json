@@ -19,7 +19,13 @@
   "ref47a": [6.88291, 45.90578],
   "ref47b": [6.887, 45.87926],
   "ref44a": [6.93361, 45.84513],
-  "ref44b": [6.88605, 45.87345]
+  "ref44b": [6.88605, 45.87345],
+  "veny_a": [6.905, 45.79],
+  "veny_b": [6.925, 45.8],
+  "miage_it_a": [6.86, 45.8],
+  "miage_it_b": [6.875, 45.805],
+  "bionnassay_a": [6.805, 45.848],
+  "bionnassay_b": [6.813, 45.856]
  },
  "witnesses": [
   {"id": "alpinisme_midi_helbronner", "profile": "alpinisme", "from": "midi", "to": "helbronner", "status": "ok", "max_slowdown": 1.1, "not_first": "vallee_blanche", "expected_failure": "un seul arbitre entre les moyens, phase 06"},
@@ -45,7 +51,11 @@
   {"id": "T2_midi_requin", "profile": "T2", "from": "midi", "to": "requin", "status": "out_of_profile"},
   {"id": "T2_midi_helbronner", "profile": "T2", "from": "midi", "to": "helbronner", "status": "out_of_profile"},
   {"id": "T2_montenvers_mdg_bas", "profile": "T2", "from": "montenvers", "to": "mdg_bas", "status": "out_of_profile"},
-  {"id": "T2_eglise_montenvers", "profile": "T2", "from": "eglise", "to": "montenvers", "status": "ok", "max_slowdown": 1.1}
+  {"id": "T2_eglise_montenvers", "profile": "T2", "from": "eglise", "to": "montenvers", "status": "ok", "max_slowdown": 1.1},
+  {"id": "T4_sentier_italien_30m", "profile": "T4", "from": "veny_a", "to": "veny_b", "status": "ok", "max_slowdown": 1.1},
+  {"id": "T4_hors_sentier_interdit_italie", "profile": "T4", "from": "miage_it_a", "to": "miage_it_b", "status": "out_of_profile"},
+  {"id": "alpinisme_hors_sentier_30m", "profile": "alpinisme", "from": "miage_it_a", "to": "miage_it_b", "status": "out_of_profile"},
+  {"id": "T4_hors_sentier_interdit_mont_blanc", "profile": "T4", "from": "bionnassay_a", "to": "bionnassay_b", "status": "out_of_profile"}
  ],
  "usual_note": "chemins habituels sur le reseau, geometrie OpenStreetMap (ODbL) ; hint : avis indicatif",
  "usual": [

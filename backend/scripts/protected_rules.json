@@ -1,0 +1,14 @@
+{
+ "read": "2026-12-29",
+ "note": "advice : aucun texte n'oblige a rester sur les sentiers, le gestionnaire le demande. alpinism_only : hors sentier reserve a l'alpinisme",
+ "areas": [
+  {"id": "FR3600018", "name": "réserve naturelle des Aiguilles Rouges", "rule": "advice", "act": "décret du 27/01/2010, art. 18", "date": "2010-01-27", "url": "https://www.cen-haute-savoie.org/wp-content/uploads/2025/12/nouveaudecretaiguillesrouges27_01_10.pdf"},
+  {"id": "FR3600103", "name": "réserve naturelle de Carlaveyron", "rule": "advice", "act": "décret du 05/03/1991, art. 16", "date": "1991-03-05", "url": "https://www.cen-haute-savoie.org/wp-content/uploads/2025/12/carlaveyron.pdf"},
+  {"id": "FR3600107", "name": "réserve naturelle du Vallon de Bérard", "rule": "advice", "act": "décret du 17/09/1992, art. 16", "date": "1992-09-17", "url": "https://www.cen-haute-savoie.org/wp-content/uploads/2025/12/decret-rn-vallon-de-berard.pdf"},
+  {"id": "FR3600038", "name": "réserve naturelle des Contamines-Montjoie", "rule": "advice", "act": "décret du 29/08/1979, art. 16", "date": "1979-08-29", "url": "https://aida.ineris.fr/reglementation/decret-ndeg-79-748-290879-portant-creation-reserve-naturelle-dite-contamines"},
+  {"id": "FR3600050", "name": "réserve naturelle de Passy", "rule": "advice", "act": "décret du 22/12/1980, art. 16", "date": "1980-12-22", "url": "https://www.cen-haute-savoie.org/wp-content/uploads/2025/12/decret-rn-passy.pdf"},
+  {"id": "FR3600035", "name": "réserve naturelle de Sixt-Passy", "rule": "advice", "act": "décret du 21/11/2019, art. 20", "date": "2019-11-21", "url": "https://reserves-naturelles.org/wp-content/uploads/2024/07/decret_rnn_sixt-fer-a-cheval-passy_20191121.pdf"},
+  {"id": "FR4300003", "name": "site protégé du Mont-Blanc", "rule": "alpinism_only", "act": "arrêté du 01/10/2020, art. 2-2-1", "date": "2020-10-01", "url": "https://www.chamoniarde.com/images/files/APHNmontblanc.pdf"},
+  {"id": "IT1204010", "name": "site Natura 2000 du Mont-Blanc italien", "rule": "alpinism_only", "act": "délibération régionale 916 du 06/08/2024", "date": "2024-08-06", "url": "https://www.regione.vda.it/territorio/ambiente/PDF/IT1204010_Ambienti_glaciali_Monte_Bianco.pdf"}
+ ]
+}

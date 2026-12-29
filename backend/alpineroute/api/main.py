@@ -40,6 +40,7 @@ from alpineroute.db.crud import (
     list_terrain_segments, get_terrain_segments_geojson,
 )
 from alpineroute.alpine.index import reload_index
+from alpineroute.routing.network import data_mismatch, valhalla_available
 
 logger = logging.getLogger(__name__)
 
@@ -65,6 +66,8 @@ async def lifespan(app):
         logger.info("alpine index: %s", result)
     except Exception as e:
         logger.warning("alpine index load: %s", e)
+    if valhalla_available() and (diff := data_mismatch()):
+        logger.warning("donnees OSM de dates differentes (%s) : refaire l'edition ou les tuiles", ", ".join(diff))
     logger.info("AlpineRoute API v2.0 ready")
     yield
     jobs.clear()

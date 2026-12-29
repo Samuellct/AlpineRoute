@@ -1,5 +1,6 @@
 # MNT de l'edition : dalles Lidar HD 0,5 m de l'IGN -> tuiles 1 km a 1 m (altitude, pente lissee, exposition)
 # usage : conda run -n alpineroute python backend/scripts/build_edition.py --version 2026-12-24
+#         ... --base 2026-12-24 : reprend les dalles d'une version precedente, seuls les trous sont construits
 #         ... --check : liste les dalles reeditees par l'IGN depuis la construction
 # relancable : une tuile deja ecrite n'est pas refaite
 
@@ -13,11 +14,13 @@ import _edition
 import numpy as np
 import rasterio
 from rasterio.transform import from_origin
+from rasterio.warp import Resampling, reproject
+from scipy.ndimage import distance_transform_edt, gaussian_filter
 
-from alpineroute.config import NODATA_VALUE, SLOPE_SMOOTH_M
+from alpineroute.config import DEM_CACHE_DIR, NODATA_VALUE, SLOPE_SMOOTH_M
 from alpineroute.dem import download, edition
 from alpineroute.dem.terrain import SMOOTH_TRUNCATE, compute_slope_aspect
-from alpineroute.utils import wgs84_to_l93
+from alpineroute.utils import l93_to_wgs84, wgs84_to_l93
 
 # mont-blanc francais (ouest, sud, est, nord)
 PERIMETER = (6.65, 45.70, 7.05, 45.98)
@@ -114,6 +117,134 @@ def build_dem(feats, out, raw_dir):
         print(f"altitude {n}/{len(rows)}", flush=True)
 
 
+# --- trous du Lidar (italie, suisse) : Copernicus a 30 m, raccorde en douceur ---
+
+TAPER_M = 300       # l'ecart au Lidar s'efface sur cette distance
+NEAR_M = 30         # tout pres du bord, l'ecart exact ; plus loin, lisse le long du bord
+SMOOTH_M = 40
+HALO = TAPER_M + 3 * SMOOTH_M
+
+
+def blend(lidar, far):
+    """Comble les nan de lidar (1 m) avec far. Le bord est continu : l'ecart entre les deux y est repris tel quel,
+    puis s'efface. -> (altitudes, masque des cellules comblees)"""
+    hole = ~np.isfinite(lidar)
+    if not hole.any() or hole.all():
+        return (far.copy() if hole.any() else lidar), hole
+    dist, near = distance_transform_edt(hole, return_indices=True)
+    gap = np.where(hole, 0, lidar - far)[tuple(near)]
+    w = np.exp(-dist / NEAR_M)
+    fade = np.clip(1 - dist / TAPER_M, 0, 1)
+    delta = (w * gap + (1 - w) * gaussian_filter(gap, SMOOTH_M)) * fade * fade * (3 - 2 * fade)
+    return np.where(hole, far + delta, lidar), hole
+
+
+def far_relief(x0, y0, x1, y1):
+    """Copernicus a 1 m (cubique) sur l'emprise."""
+    corners = [l93_to_wgs84(x, y) for x in (x0, x1) for y in (y0, y1)]
+    lons, lats = zip(*corners)
+    names = download._copernicus_tile_names({"lon_min": min(lons), "lon_max": max(lons),
+                                             "lat_min": min(lats), "lat_max": max(lats)})
+    z = np.full((y1 - y0, x1 - x0), np.nan, np.float32)
+    for name in names:
+        path = download.download_copernicus_tile(name, os.path.join(DEM_CACHE_DIR, "copernicus"))
+        if path is None:
+            raise SystemExit(f"tuile {name} absente, relancer")
+        part = np.full(z.shape, np.nan, np.float32)
+        with rasterio.open(path) as ds:
+            reproject(rasterio.band(ds, 1), part, dst_transform=from_origin(x0, y1, 1, 1), dst_crs="EPSG:2154",
+                      dst_nodata=np.nan, resampling=Resampling.cubic)
+        z = np.where(np.isfinite(z), z, part)
+    return z
+
+
+def _around(folder, key, margin, have):
+    """Altitudes Lidar d'une tuile et de ses voisines, nan ou il n'y en a pas."""
+    x, y = int(key[:4]), int(key[5:])
+    z = np.full((1000 + 2 * margin, 1000 + 2 * margin), np.nan, np.float32)
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            nk = _key(x + dx, y - dy)
+            if nk not in have:
+                continue
+            with rasterio.open(os.path.join(folder, f"{nk}_dem.tif")) as ds:
+                a = ds.read(1)
+            r0, c0 = margin + dy * 1000, margin + dx * 1000
+            rs, cs = max(r0, 0), max(c0, 0)
+            re, ce = min(r0 + 1000, z.shape[0]), min(c0 + 1000, z.shape[1])
+            z[rs:re, cs:ce] = a[rs - r0:re - r0, cs - c0:ce - c0]
+    return np.where(z == NODATA_VALUE, np.nan, z)
+
+
+def _fill_one(job):
+    key, lidar_dir, out, have = job
+    lidar = _around(lidar_dir, key, HALO, have)
+    x, y = int(key[:4]) * 1000, int(key[5:]) * 1000
+    z, hole = blend(lidar, far_relief(x - HALO, y - 1000 - HALO, x + 1000 + HALO, y + HALO))
+    z, hole = (v[HALO:-HALO, HALO:-HALO] for v in (z, hole))
+    if not np.isfinite(z).all():
+        raise SystemExit(f"{key}: il reste des trous")
+    write_tif(os.path.join(out, f"{key}_dem.tif"), z.astype(np.float32), key, NODATA_VALUE,
+              compress="LERC_DEFLATE", max_z_error=0.01)
+    if not hole.all():
+        write_tif(os.path.join(out, f"{key}_coarse.tif"), hole.astype(np.uint8), key, 0, compress="DEFLATE", level=9)
+    return key, bool(hole.all())
+
+
+def holed(folder, keys):
+    """Tuiles Lidar avec au moins une cellule vide."""
+    def one(k):
+        with rasterio.open(os.path.join(folder, f"{k}_dem.tif")) as ds:
+            return bool((ds.read(1) == NODATA_VALUE).any())
+    with cf.ThreadPoolExecutor(WORKERS) as ex:
+        return [k for k, bad in zip(keys, ex.map(one, keys)) if bad]
+
+
+def fill_gaps(bbox, lidar_dir, have, out):
+    """-> (tuiles entierement a 30 m, tuiles melangees)"""
+    every = [_key(x, y) for x in range(bbox["xmin"] // 1000, bbox["xmax"] // 1000)
+             for y in range(bbox["ymin"] // 1000 + 1, bbox["ymax"] // 1000 + 1)]
+    todo = [k for k in every if k not in have] + holed(lidar_dir, sorted(have))
+    with cf.ProcessPoolExecutor(WORKERS) as ex:
+        done = list(ex.map(_fill_one, [(k, lidar_dir, out, have) for k in todo], chunksize=4))
+    return sorted(k for k, whole in done if whole), sorted(k for k, whole in done if not whole)
+
+
+def from_base(version, base):
+    """Edition construite sur une autre : dalles Lidar reprises, trous combles, pentes refaites au bord des trous."""
+    old = _edition.load_manifest(base)["mnt"]
+    lidar_dir, out = (os.path.join(_edition.version_dir(v), "mnt") for v in (base, version))
+    os.makedirs(out, exist_ok=True)
+    have = set(old["tiles"]) - set(old.get("coarse_tiles") or ())
+    if old.get("mixed_tiles"):
+        raise SystemExit("la base doit etre une version Lidar seul")
+    x0, y0, x1, y1 = old["bbox_l93"]
+    whole, mixed = fill_gaps({"xmin": x0, "ymin": y0, "xmax": x1, "ymax": y1}, lidar_dir, have, out)
+    print(f"{len(whole)} tuiles a 30 m, {len(mixed)} melangees", flush=True)
+    changed = {*whole, *mixed}
+    for k in have - changed:
+        _link(lidar_dir, out, f"{k}_dem.tif")
+    for k in have:
+        x, y = int(k[:4]), int(k[5:])
+        if not changed & {_key(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)}:
+            for n in ("slope", "aspect"):
+                _link(lidar_dir, out, f"{k}_{n}.tif")
+    keys = sorted(have | changed)
+    build_slope(keys, out)
+    files = [f"mnt/{k}_{n}.tif" for k in keys for n in ("dem", "slope", "aspect")] + [f"mnt/{k}_coarse.tif" for k in mixed]
+    _edition.write_component(version, "mnt", {
+        **{k: v for k, v in old.items() if k not in ("files", "built")}, "from": base,
+        "tiles": {**old["tiles"], **dict.fromkeys(whole, "copernicus_30m")},
+        "coarse_tiles": whole, "mixed_tiles": mixed, "blend_m": TAPER_M,
+        "coarse_source": "Copernicus GLO-30, ESA et Airbus"}, files)
+
+
+def _link(src, dst, name):
+    to = os.path.join(dst, name)
+    if not os.path.exists(to):
+        os.link(os.path.join(src, name), to)
+
+
 def build_slope(keys, out):
     have = set(keys)
 
@@ -149,7 +280,7 @@ def check(version):
     block = _edition.load_manifest(version).get("mnt")
     if block is None:
         sys.exit("pas de MNT dans cette edition")
-    old = block["tiles"]
+    old = {k: v for k, v in block["tiles"].items() if k not in (block.get("coarse_tiles") or ())}
     x0, y0, x1, y1 = block["bbox_l93"]
     now = {f["properties"]["coordonnees_nw"]: f["properties"]["date_edition"] for f in
            download.discover_tiles({"xmin": x0, "ymin": y0, "xmax": x1, "ymax": y1})}
@@ -164,12 +295,17 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--version", required=True)
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--base", help="version Lidar a reprendre")
     ap.add_argument("--limit", type=int, help="essai sur n dalles, sans manifeste")
     ap.add_argument("--raw-dir", required=False, help="dalles brutes temporaires (2 Go au plus)")
     a = ap.parse_args()
     if a.check:
         sys.exit(1 if check(a.version) else 0)
     t0 = time.time()
+    if a.base:
+        from_base(a.version, a.base)
+        print(f"{time.time() - t0:.0f} s")
+        return
     bbox = perimeter_l93()
     feats = {f["properties"]["coordonnees_nw"]: f for f in download.discover_tiles(bbox)}
     if a.limit:

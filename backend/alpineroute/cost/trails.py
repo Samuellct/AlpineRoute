@@ -25,7 +25,8 @@ def load_trails(bbox_l93):
 # --- classification ---
 
 def classify_trails(gdf):
-    """Classification en 12 niveaux. Retourne GDF filtre (sans EXCLUDE/BARRIER/unclassified)."""
+    """Classification en 12 niveaux. Ne retire que les voies interdites au pieton, les autoroutes et les
+    via ferrata (controlees a part)."""
     if len(gdf) == 0:
         gdf = gdf.copy()
         gdf["trail_class"] = []
@@ -45,19 +46,25 @@ def classify_trails(gdf):
 
     # regles par priorite croissante (les dernieres ecrasent)
     # R12 - routes
-    mask = hw.isin(["residential", "tertiary", "secondary", "service"])
+    mask = hw.isin(["residential", "tertiary", "secondary", "primary", "service", "unclassified", "living_street", "pedestrian",
+                    "cycleway", "road", "primary_link", "secondary_link", "tertiary_link"])
     gdf.loc[mask, "trail_class"] = "road"
     gdf.loc[mask, "trail_cost"] = TRAIL_COST_MULTIPLIERS["road"]
 
     # R11 - sentiers generiques
-    mask = hw.isin(["path", "footway"])
+    mask = hw.isin(["path", "footway", "steps", "bridleway", "corridor"])
     gdf.loc[mask, "trail_class"] = "trail_default"
     gdf.loc[mask, "trail_cost"] = TRAIL_COST_MULTIPLIERS["trail_default"]
 
-    # R10 - pistes degradees
-    mask = (hw == "track") & tracktype.isin(["grade4", "grade5"])
+    # R10 - pistes, degradees ou sans indication (les dures passent plus bas)
+    mask = hw == "track"
     gdf.loc[mask, "trail_class"] = "track_soft"
     gdf.loc[mask, "trail_cost"] = TRAIL_COST_MULTIPLIERS["track_soft"]
+
+    # une echelle demande les mains : jamais mieux que T4
+    mask = hw == "ladder"
+    gdf.loc[mask, "trail_class"] = "trail_t4"
+    gdf.loc[mask, "trail_cost"] = TRAIL_COST_MULTIPLIERS["trail_t4"]
 
     # R9 - T6
     mask = sac == "difficult_alpine_hiking"
@@ -100,7 +107,13 @@ def classify_trails(gdf):
     gdf.loc[mask, "trail_cost"] = np.inf
 
     # R1 - interdit
-    mask = (foot == "no") | (access == "private")
+    # foot l'emporte sur access, comme dans valhalla
+    walk = foot.isin(["yes", "designated", "permissive", "official"])
+    # access=no : pont effondre, eboulement, travaux. Sur une arete T5 / T6 il veut plutot dire "pas un sentier"
+    # (traversee des domes de miage) : garde, choix d'auteur
+    alpine = sac.isin(["demanding_alpine_hiking", "difficult_alpine_hiking"])
+    closed = ((access == "private") | ((access == "no") & ~alpine)) & ~walk
+    mask = foot.isin(["no", "private"]) | closed | ((hw == "cycleway") & ~walk)
     gdf.loc[mask, "trail_class"] = "EXCLUDE"
     gdf.loc[mask, "trail_cost"] = np.nan
 
@@ -113,6 +126,17 @@ def classify_trails(gdf):
 
 
 # --- rasterisation ---
+
+TUNNEL_SURFACE_M = 50.0     # plus long, un tunnel n'ouvre rien en surface
+
+
+def _on_surface(gdf):
+    """Sentiers a poser sur la grille : sans les longs tunnels, qui passeraient par-dessus la montagne."""
+    if "tunnel" not in gdf.columns:
+        return gdf      # edition d'avant : aucun tunnel dedans
+    under = ~gdf["tunnel"].fillna("").isin(["", "no", "building_passage", "avalanche_protector"])
+    return gdf[~(under & (gdf.geometry.length > TUNNEL_SURFACE_M))]
+
 
 def _get_buffer_width(trail_class):
     if trail_class in ("road", "paved", "gravel"):
@@ -167,7 +191,7 @@ def get_trail_cost(bbox_l93, transform, shape, max_grade=None):
     gdf = classify_trails(gdf)
     if max_grade is not None:
         gdf = gdf[~gdf["trail_class"].isin([f"trail_t{g}" for g in range(max_grade + 1, 7)])]
-    raster = rasterize_trail_cost(gdf, transform, shape)
+    raster = rasterize_trail_cost(_on_surface(gdf), transform, shape)
     logger.info("trail cost ready: %s", raster.shape)
     return raster
 

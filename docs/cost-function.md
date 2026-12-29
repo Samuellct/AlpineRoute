@@ -80,6 +80,8 @@ Sur glacier, les traces avancent à l'allure normale du modèle. Le facteur 2 es
 
 Sur un sentier connu, seules comptent la pente et la classe : ni rugosité, ni sol, ni glacier. Le facteur est la préférence divisée par la vitesse de la classe, borné pour qu'un sentier garde toujours un avantage.
 
+Sont écartées les voies interdites au piéton (`foot=no`, ou `access=private` et `no` sans autorisation à pied), les autoroutes et les via ferrata. Exception : une voie T5 ou T6 marquée `access=no` reste, l'étiquette y dit le plus souvent « pas un sentier » (choix d'auteur). Une échelle compte comme T4. Un tunnel de plus de 50 m reste dans la couche mais n'ouvre aucun passage en surface.
+
 | paramètre | valeur | unité | origine |
 |---|---|---|---|
 | `TRAIL_PREFERENCE` | 0,85 | facteur | choix, vérifié au banc |
@@ -116,6 +118,15 @@ Le tracé peut rester plus de 40 m dans un ressaut s'il le longe. Chaque passage
 Si rien ne passe dans le profil, la réponse a le statut `out_of_profile` : pas d'itinéraire principal, les tracés calculés avec les limites de l'alpinisme et glacier ouvert sont rendus en alternatives.
 
 Source : `backend/alpineroute/cost/steep.py`
+
+## Relief à 30 m et espaces protégés
+
+Hors sentier, ce terrain est fermé, puis rouvert avec un surcoût si rien d'autre ne passe.
+
+| paramètre | valeur | unité | origine |
+|---|---|---|---|
+| `CLOSED_FACTOR` | 5 | facteur | choix |
+| `OFFTRAIL_TOUCH_M` | 100 | m tolérés et signalés au total | choix |
 
 ## Barrières
 

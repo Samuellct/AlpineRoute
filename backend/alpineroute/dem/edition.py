@@ -69,9 +69,13 @@ def covers(name, bbox_l93):
 
 def read_vector(name, rel, bbox_l93):
     """Entites d'un fichier vecteur (L93) qui touchent la bbox. Leve si non couvert."""
-    import geopandas as gpd
     if not covers(name, bbox_l93):
         raise DataNotFoundError(f"emprise hors de l'edition ({name})")
+    return read_features(rel, bbox_l93)
+
+
+def read_features(rel, bbox_l93):
+    import geopandas as gpd
     b = bbox_l93
     return gpd.read_file(file_path(rel), bbox=(b["xmin"], b["ymin"], b["xmax"], b["ymax"]))
 
@@ -105,12 +109,17 @@ def _decode(u8, step):
     return out
 
 
-def _inside_mnt(b):
-    c = component("mnt")
+def inside(name, b):
+    """La bbox tient-elle dans le rectangle L93 du bloc ?"""
+    c = component(name)
     if c is None:
         return False
     p = c["bbox_l93"]
     return p[0] <= b["xmin"] and p[1] <= b["ymin"] and b["xmax"] <= p[2] and b["ymax"] <= p[3]
+
+
+def _inside_mnt(b):
+    return inside("mnt", b)
 
 
 def has_terrain(bbox_l93):
@@ -152,6 +161,19 @@ def _read_layer(layer, b, keys, fill, dtype):
     return out
 
 
+def _read_coarse(b, keys):
+    """Cellules dont le relief vient de Copernicus a 30 m et pas du Lidar."""
+    c = component("mnt")
+    whole, mixed = set(c.get("coarse_tiles") or ()), set(c.get("mixed_tiles") or ())
+    out = np.zeros((b["ymax"] - b["ymin"], b["xmax"] - b["xmin"]), bool)
+    for key in whole.intersection(keys):
+        tx, ty = (int(v) * 1000 for v in key.split("-"))
+        out[max(b["ymax"] - ty, 0):max(b["ymax"] - ty + 1000, 0), max(tx - b["xmin"], 0):max(tx + 1000 - b["xmin"], 0)] = True
+    if mixed.intersection(keys):
+        out |= _read_layer("coarse", b, sorted(mixed.intersection(keys)), 0, np.uint8) > 0
+    return out
+
+
 @njit(cache=True, nogil=True)
 def _block_mean(a, k):
     """Moyenne par blocs de k x k, les cellules sans donnee ne comptent pas."""
@@ -176,7 +198,8 @@ def _read_reduced(b, keys, k):
     # bandes d'1 km de haut au plus, moins si la zone est large
     step = max(min(1000, READ_MAX_PX // (b["xmax"] - b["xmin"])) // k, 1) * k
     halo = int(2 * ROUGHNESS_RADIUS_M / MNT_RES)
-    dems, roughs = [], []
+    dems, roughs, coarse = [], [], []
+    w = (b["xmax"] - b["xmin"]) // k
     for r in range(0, h, step):
         r1 = min(r + step, h)
         a, z = max(r - halo, 0), min(r1 + halo, h)
@@ -185,12 +208,14 @@ def _read_reduced(b, keys, k):
         inner = slice(r - a, r1 - a)
         dems.append(_block_mean(dem[inner], k))
         roughs.append(_block_mean(compute_roughness(dem, MNT_RES)[inner], k))
-    return np.concatenate(dems), np.concatenate(roughs)
+        c = _read_coarse({**b, "ymax": b["ymax"] - r, "ymin": b["ymax"] - r1}, keys)
+        coarse.append(c[:, :w * k].reshape((r1 - r) // k, k, w, k).any(axis=(1, 3)))
+    return np.concatenate(dems), np.concatenate(roughs), np.concatenate(coarse)
 
 
 def read_terrain(bbox_l93, resolution):
     """MNT de l'edition sur la bbox, sans reseau. None si pas couvert (la voie IGN prend le relais).
-    -> dict dem, transform, roughness, slope, aspect (les deux derniers None si resolution > 1 m)."""
+    -> dict dem, transform, roughness, coarse, slope, aspect (les deux derniers None si resolution > 1 m)."""
     k = int(resolution)
     if k < MNT_RES or k != resolution or not _inside_mnt(bbox_l93):
         return None
@@ -201,29 +226,32 @@ def read_terrain(bbox_l93, resolution):
     keys = [f"{x:04d}-{y:04d}"
             for x in range(b["xmin"] // 1000, -(-b["xmax"] // 1000))
             for y in range(b["ymin"] // 1000 + 1, -(-b["ymax"] // 1000) + 1)]
-    keys = [key for key in keys if key in have]   # les absentes : pas de Lidar HD a cet endroit
+    keys = [key for key in keys if key in have]   # une absente : ni Lidar HD ni Copernicus
     if not keys:
         return None
     transform = from_origin(b["xmin"], b["ymax"], resolution, resolution)
     if k > 1:
-        dem, rough = _read_reduced(b, keys, k)
-        return {"dem": dem, "transform": transform, "roughness": rough,
+        dem, rough, coarse = _read_reduced(b, keys, k)
+        return {"dem": dem, "transform": transform, "roughness": rough, "coarse": coarse,
                 "slope": None, "aspect": None}
     dem = _read_layer("dem", b, keys, NODATA_VALUE, np.float32)
     return {"dem": dem, "transform": transform, "roughness": compute_roughness(dem, MNT_RES),
+            "coarse": _read_coarse(b, keys),
             "slope": _decode(_read_layer("slope", b, keys, U8_NODATA, np.uint8), SLOPE_STEP),
             "aspect": _decode(_read_layer("aspect", b, keys, U8_NODATA, np.uint8), ASPECT_STEP)}
 
 
 def sample_line(xy):
-    """Relief sous une suite de points L93, tuile par tuile. NaN la ou il n'y a pas de Lidar HD.
-    -> dict dem, slope, aspect, roughness (n,), None si l'edition ne couvre aucun point."""
+    """Relief sous une suite de points L93, tuile par tuile. NaN hors de l'edition.
+    -> dict dem, slope, aspect, roughness (n,) et coarse (bool, relief a 30 m), None si l'edition ne couvre
+    aucun point."""
     c = component("mnt")
     if c is None:
         return None
     tiles = np.c_[np.floor(xy[:, 0] / 1000), np.ceil(xy[:, 1] / 1000)].astype(int)
     halo = int(2 * ROUGHNESS_RADIUS_M / MNT_RES)
     out = {n: np.full(len(xy), np.nan) for n in ("dem", "slope", "aspect", "roughness")}
+    out["coarse"] = np.zeros(len(xy), bool)
     for tx, ty in np.unique(tiles, axis=0):
         if f"{tx:04d}-{ty:04d}" not in c["tiles"]:
             continue
@@ -238,6 +266,7 @@ def sample_line(xy):
         layers = {"dem": dem, "roughness": compute_roughness(dem, MNT_RES),
                   "slope": _decode(_read_layer("slope", b, keys, U8_NODATA, np.uint8), SLOPE_STEP),
                   "aspect": _decode(_read_layer("aspect", b, keys, U8_NODATA, np.uint8), ASPECT_STEP)}
+        out["coarse"][here] = _read_coarse(b, keys)[rc]
         for name, grid in layers.items():
             v = grid[rc]
             out[name][here] = np.where(v == NODATA_VALUE, np.nan, v)

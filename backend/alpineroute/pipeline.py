@@ -18,7 +18,7 @@ from alpineroute.config import (
     VALHALLA_COVERAGE_BBOX, JUNCTION_RADIUS_M, JUNCTION_RESOLUTION_M, JUNCTION_TRACED_M, JUNCTION_GAP_M,
     DETOUR_MAX_SLOWDOWN, DETOUR_HIKING_SLOWDOWN, DETOUR_SERVED_M, DETOUR_CHECK_RATIO, JUNCTION_STEEP_FACTOR,
     JUNCTION_STEEP_MAX_M, ENDPOINT_CLEAR_M, GLACIER_TOUCH_M, UNGRADED_STEEP_DEG, UNGRADED_WARN_KM,
-    SNOW_POSSIBLE_ABOVE_M,
+    SNOW_POSSIBLE_ABOVE_M, CLOSED_FACTOR,
 )
 from alpineroute.utils import (
     compute_bbox, wgs84_to_pixel,
@@ -33,13 +33,14 @@ from alpineroute.cost.landcover import get_lake_mask, get_landcover_cost
 from alpineroute.cost.glacier import get_glacier_mask, load_glaciers
 from alpineroute.cost.surface import build_terrain_base, compose_cost
 from alpineroute.cost.trails import get_trail_cost
+from alpineroute.cost.protected import forbidden_mask
 from alpineroute.cost.barriers import get_barrier_masks
 from alpineroute.cost.steep import open_ends, slope_limits, steep_passages, steep_walls
 from alpineroute.cost.zones import exclude_rings, is_forbidden, rasterize_user_zones, usable, zone_area
 from alpineroute.cost.cache import cost_cache_key, get_cached_cost, save_cost_cache
 from alpineroute.routing.pathfinding import corridor, run_alternatives, run_pathfinding
 from alpineroute.routing.network import (
-    valhalla_available, valhalla_route, is_detour_excessive, haversine_km,
+    data_mismatch, valhalla_available, valhalla_route, is_detour_excessive, haversine_km,
 )
 from alpineroute.routing.hybrid import (
     valhalla_to_geojson_feature, detect_detour_segments,
@@ -141,6 +142,9 @@ class Ctx:
     resolution: Optional[float] = None   # maille du calcul : demandee, sinon choisie par fit_grid
     beyond_factor: float = 1.0      # surcout hors sentier au-dela de la pente du profil
     free: bool = False          # vrai : le profil ne ferme plus rien, tout est signale
+    opened: bool = False        # vrai : hors sentier permis sur relief a 30 m et en espace interdit, et signale
+    closed: bool = False        # du terrain de ce genre a ete ferme pendant ce calcul
+    coarse_outside: bool = False    # hors de l'edition, le relief venait de Copernicus
     zones: Optional[list] = None    # zones actives de l'utilisateur, lues une fois par calcul
 
     def __post_init__(self):
@@ -206,6 +210,7 @@ class TerrainBundle:
     glacier_trail: Optional[np.ndarray] = None   # segment enregistre, sans sentier OSM, sur glacier
     ferrata: Optional[np.ndarray] = None    # segments de via ferrata, si le profil les exclut
     segment_cells: Optional[np.ndarray] = None   # segment enregistre, sans sentier OSM
+    coarse: Optional[np.ndarray] = None     # relief a 30 m, pente non verifiee
 
     def drop_cost_inputs(self):
         # plus utiles une fois le cout compose, on libere avant le pathfinding
@@ -359,6 +364,8 @@ PROFILE_REASON_TEXT = {
     "glacier": "glacier",
     "slope": "pente trop raide",
     "zone": "zone interdite",
+    "unverified_slope": "pente non vérifiée",
+    "protected": "hors sentier interdit",
 }
 
 
@@ -390,6 +397,7 @@ _LAYER_LABELS = {
     "osm_barriers": "obstacles OSM",
     "segments": "segments enregistrés",
     "user_zones": "zones personnelles",
+    "protected": "espaces protégés",
 }
 
 
@@ -661,7 +669,8 @@ def _hooked(prof):
 
 
 def _junctions(ctx, route_between, free=False):
-    sub = replace(ctx, progress=ProgressReporter(), free=free, beyond_factor=JUNCTION_STEEP_FACTOR if free else 1.0)
+    # opened : un refuge a 60 m du sentier garde son raccord, le controle final compte les metres
+    sub = replace(ctx, progress=ProgressReporter(), free=free, opened=True, beyond_factor=JUNCTION_STEEP_FACTOR if free else 1.0)
     try:
         a = _access_reach(sub, ctx.start)
         b = a and _access_reach(sub, ctx.end, backward=True)
@@ -1168,7 +1177,8 @@ def _terrain_from_cache(ctx, cached, cache_key):
                 "native_res_m": meta.get("dem_native_res_m")}
     return dict(dem=cached["dem"], transform=cached["transform"], dem_info=dem_info,
                 slope=cached["slope_deg"], base=cached["cached_base"],
-                nodata_mask=cached["nodata_mask"], glacier_mask=cached["glacier_mask"])
+                nodata_mask=cached["nodata_mask"], glacier_mask=cached["glacier_mask"],
+                coarse=cached.get("coarse"))
 
 
 def _load_dem(ctx, bbox_l93, bbox_wgs84):
@@ -1178,6 +1188,8 @@ def _load_dem(ctx, bbox_l93, bbox_wgs84):
     if ready is not None:
         ctx.progress("dem", 1.0)
         logger.info("MNT de l'edition: %s (%.1f MP)", ready["dem"].shape, ready["dem"].size / 1e6)
+        if ready["coarse"].all():
+            return ready, {"source": "copernicus_30m", "native_res_m": 30.0}
         return ready, {"source": "lidar_hd", "native_res_m": 1.0}
     got = get_dem(bbox_l93, resolution=ctx.resolution,
                   progress_callback=ctx.progress.dem_callback(), bbox_wgs84=bbox_wgs84)
@@ -1185,7 +1197,9 @@ def _load_dem(ctx, bbox_l93, bbox_wgs84):
     if got.missing:
         ctx.degrade("relief")
     logger.info("MNT chargé: %s (%.1f MP), source %s", got.dem.shape, got.dem.size / 1e6, got.source)
-    return ({"dem": got.dem, "transform": got.transform, "roughness": None, "slope": None, "aspect": None},
+    coarse = np.full(got.dem.shape, got.source == "copernicus_30m")
+    return ({"dem": got.dem, "transform": got.transform, "coarse": coarse,
+             "roughness": None, "slope": None, "aspect": None},
             {"source": got.source, "native_res_m": got.native_res_m})
 
 
@@ -1228,6 +1242,7 @@ def _terrain_from_scratch(ctx, bbox_l93, bbox_wgs84, cache_key):
 
     ctx.progress("cost", 0)
     base, nodata_mask = build_terrain_base(slope, roughness, glacier_mask, landcover)
+    coarse = relief["coarse"] if relief["coarse"].any() else None
     # pas de cache si une couche manque (sinon la panne reste figee 90 j)
     if ctx.degraded:
         logger.warning("cost cache non ecrit, couches degradees: %s", ctx.degraded)
@@ -1235,9 +1250,9 @@ def _terrain_from_scratch(ctx, bbox_l93, bbox_wgs84, cache_key):
         save_cost_cache(cache_key, base, slope, dem, glacier_mask,
                         nodata_mask, transform, bbox_l93, ctx.resolution,
                         extra_meta={"dem_source": dem_info["source"],
-                                    "dem_native_res_m": dem_info["native_res_m"]})
+                                    "dem_native_res_m": dem_info["native_res_m"]}, coarse=coarse)
     layers = dict(dem=dem, transform=transform, dem_info=dem_info, slope=slope, base=base,
-                  nodata_mask=nodata_mask, glacier_mask=glacier_mask)
+                  nodata_mask=nodata_mask, glacier_mask=glacier_mask, coarse=coarse)
     return layers, osm
 
 
@@ -1261,7 +1276,9 @@ def build_terrain(ctx, bbox_l93, bbox_wgs84):
     dem_info = layers["dem_info"]
     native_res = dem_info.get("native_res_m")
     dem_res = max(ctx.resolution, native_res) if native_res else ctx.resolution
-    if dem_info["source"] == "copernicus_30m" and not any(w["code"] == "dem_fallback" for w in ctx.warnings):
+    if dem_info["source"] == "copernicus_30m" and not has_terrain(bbox_l93):
+        ctx.coarse_outside = True
+    if ctx.coarse_outside and not any(w["code"] == "dem_fallback" for w in ctx.warnings):
         ctx.warnings.append({
             "code": "dem_fallback",
             "message": "Pas de Lidar HD IGN sur cette zone : relief Copernicus 30 m, bien moins détaillé.",
@@ -1325,6 +1342,25 @@ def _block_steep(ctx, cost, terrain, start_rc, end_rc):
     cost[walls] = np.inf
 
 
+def _close_unverified(ctx, cost, terrain, start_rc, end_rc):
+    """Hors sentier, ferme le relief a 30 m (il efface des barres rocheuses) et les espaces ou ce profil n'a
+    pas le droit de quitter les sentiers. Rouvert, ce terrain reste plus cher : en faire le moins possible."""
+    shut = _optional_layer("protected", ctx.degraded, forbidden_mask, terrain.bbox_l93, terrain.transform,
+                           cost.shape, ctx.profile)
+    if terrain.coarse is not None:
+        shut = terrain.coarse if shut is None else shut | terrain.coarse
+    if shut is None:
+        return
+    if terrain.on_trail is not None:
+        shut = shut & ~terrain.on_trail
+    if ctx.opened or ctx.free:
+        cost[shut] *= CLOSED_FACTOR
+        return
+    shut = open_ends(shut.copy(), (start_rc, end_rc), ctx.resolution)
+    ctx.closed = ctx.closed or bool(shut.any())
+    cost[shut] = np.inf
+
+
 def _keep_layers(layers_out, p):
     # calques dev du calcul : rattaches a l'appelant (le job), jamais en global
     if layers_out is not None:
@@ -1344,6 +1380,7 @@ def raster_pass(ctx, bboxes, resolution, start, end):
     e_rc = wgs84_to_pixel(end[0], end[1], terrain.transform, cost.shape)[:2]
     _block_glaciers(ctx, cost, terrain.glacier_mask, s_rc, e_rc)
     _block_steep(ctx, cost, terrain, s_rc, e_rc)
+    _close_unverified(ctx, cost, terrain, s_rc, e_rc)
     if ctx.beyond_factor != 1.0:
         beyond = terrain.slope > slope_limits(ctx.profile)[0]
         cost[beyond if terrain.on_trail is None else beyond & ~terrain.on_trail] *= ctx.beyond_factor
@@ -1631,6 +1668,12 @@ def _control(ctx, result):
     clear = check.around([ctx.start, ctx.end])
     forbidden = _forbidden(ctx)
     known = [check.control(f, ctx.profile, clear, forbidden) for f in routes]
+    try:
+        for f in routes:
+            check.off_trail_limits(f, ctx.profile, ctx.coarse_outside)
+    except Exception as e:
+        logger.warning("controle des espaces proteges impossible: %s", e)
+        ctx.degrade("protected")
     if not all(known) and not any(w["code"] == "profile_check_incomplete" and "glacier" in w["reasons"]
                                   for w in ctx.warnings):
         ctx.degrade("glacier")
@@ -1721,7 +1764,25 @@ def _flat_text(ctx, feature):
     return f"Altitude inconnue sur {_fr(km)} km : durée et dénivelé sous-estimés." if km else None
 
 
-_ROUTE_WARNINGS = (("elevation_unknown", _flat_text), ("glacier", _glacier_text), ("steep_passages", _steep_text), ("ungraded_trail", _ungraded_text), ("user_zone", _zones_text),
+def _coarse_text(ctx, feature):
+    km = feature["properties"].get("coarse_km")
+    if not km:
+        return None
+    off = feature["properties"].get("unverified_km")
+    return f"Relief à 30 m sur {_fr(km)} km, moins précis" + (
+        f", dont {1000 * off:.0f} m hors sentier à la pente non vérifiée." if off else ".")
+
+
+def _protected_text(ctx, feature):
+    found = []
+    for a in feature["properties"].get("protected_areas") or []:
+        rule = ("sentiers demandés par le gestionnaire" if a["rule"] == "advice" else
+                "hors sentier réservé à l'alpinisme")
+        found.append(f"{a['name']} sur {1000 * a['km']:.0f} m, {rule} ({a['act']})")
+    return "Hors sentier en espace protégé : " + " ; ".join(found) + "." if found else None
+
+
+_ROUTE_WARNINGS = (("coarse_relief", _coarse_text), ("protected_area", _protected_text), ("elevation_unknown", _flat_text), ("glacier", _glacier_text), ("steep_passages", _steep_text), ("ungraded_trail", _ungraded_text), ("user_zone", _zones_text),
                    ("snow_possible", _snow_text))
 
 
@@ -1793,17 +1854,30 @@ def _raster_route(ctx, plan, layers_out=None):
     bboxes, res = fit_grid(
         lambda margin, r: clamp_bbox(compute_bbox(start, end, margin_m=margin), start, end, r),
         req.resolution)
+    def solve():
+        return _solve(ctx, bboxes, res, start, end, layers_out)
     try:
-        p, paths = _solve(ctx, bboxes, res, start, end, layers_out)
+        p, paths = solve()
     except RouteNotFoundError:
-        if ctx.profile is None:
-            raise
         if plan.network is not None:
             plan.valhalla_result, plan.gpx_result = plan.network, None
             return _back_to_network(ctx, plan, "no_raster")
-        ctx.free = True
-        ctx.fallback(plan.strategy, "out_of_profile", "no_route_in_profile")
-        p, paths = _solve(ctx, bboxes, res, start, end, layers_out)
+        found = None
+        if ctx.closed:
+            # d'abord le terrain non verifie ou interdit, en gardant la pente du profil
+            ctx.opened = True
+            ctx.fallback(plan.strategy, "unverified", "no_verified_route")
+            try:
+                found = solve()
+            except RouteNotFoundError:
+                pass
+        if found is None:
+            if ctx.profile is None:
+                raise
+            ctx.free = True
+            ctx.fallback(plan.strategy, "out_of_profile", "no_route_in_profile")
+            found = solve()
+        p, paths = found
     ctx.progress("pathfinding", 1.0)
     if not ctx.free and _joined(plan) and _network_holds(ctx, plan, p, paths[0][0]):
         return _back_to_network(ctx, plan, "faster_than_raster")
@@ -1858,7 +1932,9 @@ def _solve(ctx, bboxes, resolution, start, end, layers_out=None):
         return p, paths
     except RouteNotFoundError:
         # un passage etroit se perd a 5 m : derniere chance, toute la zone a maille fine
-        res = fine_resolution(bboxes["bbox_l93"]) if two_passes else None
+        # deja tente avec le terrain verifie : le refaire rouvert doublait l'attente pour une alternative
+        again = ctx.opened and not ctx.free
+        res = fine_resolution(bboxes["bbox_l93"]) if two_passes and not again else None
         if res is None:
             raise
         logger.info("rien a %g m, zone entiere a %g m", resolution, res)
@@ -1903,6 +1979,9 @@ def _run_pipeline(req, progress_callback=None, layers_out=None, keep_origins=Fal
     result["degraded_layers"] = ctx.degraded
     if ctx.degraded:
         ctx.warnings.append(_layers_warning(ctx.degraded))
+    if data_mismatch():
+        ctx.warnings.append({"code": "data_mismatch",
+                             "message": "Sentiers et moteur d'itinéraire de dates différentes : résultat à vérifier."})
     _route_warnings(ctx, result)
     if not keep_origins:
         for f in result.get("routes") or [result.get("route")]:

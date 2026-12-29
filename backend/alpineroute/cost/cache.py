@@ -73,6 +73,7 @@ def get_cached_cost(cache_key):
             "dem": data["dem"],
             "glacier_mask": data["glacier_mask"].astype(bool),
             "nodata_mask": data["nodata_mask"].astype(bool),
+            "coarse": data["coarse"].astype(bool) if "coarse" in data else None,
             "transform": transform,
             "metadata": meta,
         }
@@ -90,7 +91,7 @@ def get_cached_cost(cache_key):
 
 def save_cost_cache(cache_key, cached_base, slope_deg, dem, glacier_mask,
                     nodata_mask, transform, bbox_l93, resolution,
-                    extra_meta=None):
+                    extra_meta=None, coarse=None):
     """Sauvegarde la base pre-calculee + metadata."""
     os.makedirs(COST_CACHE_DIR, exist_ok=True)
     npz_path = os.path.join(COST_CACHE_DIR, f"{cache_key}.npz")
@@ -108,6 +109,7 @@ def save_cost_cache(cache_key, cached_base, slope_deg, dem, glacier_mask,
             dem=dem.astype(np.float32),
             glacier_mask=gl.astype(np.uint8),
             nodata_mask=nodata_mask.astype(np.uint8),
+            **({} if coarse is None else {"coarse": coarse.astype(np.uint8)}),
         )
 
         # Affine -> tuple 6 floats

@@ -10,10 +10,11 @@ const IGN = { label: '© IGN', href: 'https://geoservices.ign.fr/' }
 
 const SOURCES = [
   { name: 'OpenStreetMap', title: 'Sentiers et obstacles', license: 'ODbL', href: OSM.href },
-  { name: 'IGN', title: 'Relief, glaciers, occupation du sol, fonds de carte', license: 'Etalab 2.0', href: IGN.href },
+  { name: 'IGN', title: 'Relief, glaciers, occupation du sol, espaces protégés, fonds de carte', license: 'Etalab 2.0', href: IGN.href },
   { name: 'ESA WorldCover', title: 'Occupation du sol hors de France', license: 'CC BY 4.0', href: 'https://esa-worldcover.org/' },
   { name: 'Copernicus GLO-30', title: 'Relief hors de France', license: '© DLR, Airbus, UE, ESA', href: 'https://doi.org/10.5270/ESA-c5d3d65' },
   { name: 'RGI 7.0', title: 'Glaciers hors de France', license: 'CC BY 4.0', href: 'https://doi.org/10.5067/f6jmovy5navz' },
+  { name: 'Natura 2000, MASE', title: 'Espaces protégés en Italie', license: 'CC BY 4.0', href: 'https://www.mase.gov.it/pagina/schede-e-cartografie' },
   { name: 'Nominatim', title: 'Recherche de lieu', license: 'ODbL', href: 'https://nominatim.org/' },
 ]
 

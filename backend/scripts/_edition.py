@@ -32,6 +32,14 @@ def load_manifest(version):
         return json.load(f)
 
 
+def _write_manifest(version, m):
+    d = version_dir(version)
+    tmp = os.path.join(d, "manifest.json.tmp")
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(m, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, os.path.join(d, "manifest.json"))
+
+
 def write_component(version, name, meta, files):
     """Met a jour un bloc du manifeste. files : chemins relatifs au dossier de version."""
     d = version_dir(version)
@@ -39,10 +47,37 @@ def write_component(version, name, meta, files):
     m[name] = {**meta, "built": dt.datetime.now().isoformat(timespec="seconds"),
                "files": {rel: {"sha256": sha256(os.path.join(d, rel)),
                                "bytes": os.path.getsize(os.path.join(d, rel))} for rel in sorted(files)}}
-    tmp = os.path.join(d, "manifest.json.tmp")
-    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(m, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, os.path.join(d, "manifest.json"))
+    _write_manifest(version, m)
+
+
+def reuse(version, base, names, skip=()):
+    """Reprend des blocs d'une version precedente, par liens physiques (rien n'est recopie).
+    Les scripts ecrivent a cote puis remplacent : l'ancienne version ne bouge pas."""
+    src, dst = version_dir(base), version_dir(version)
+    old, m = load_manifest(base), load_manifest(version)
+    for name in names:
+        for rel in old[name]["files"]:
+            to = os.path.join(dst, rel)
+            if rel in skip or os.path.exists(to):
+                continue
+            os.makedirs(os.path.dirname(to), exist_ok=True)
+            os.link(os.path.join(src, rel), to)
+        m[name] = {**old[name], "from": base}
+    _write_manifest(version, m)
+
+
+def tie_tiles(version, url, valhalla_dir):
+    """Note quelles tuiles Valhalla vont avec l'edition. Le nom du PBF qui les a produites est verifie :
+    l'image garde l'empreinte de son chemin dans file_hashes.txt."""
+    import urllib.request
+    pbf = load_manifest(version)["osm"]["source_pbf"]
+    with open(os.path.join(valhalla_dir, "file_hashes.txt"), encoding="utf-8") as f:
+        if hashlib.sha256(f"/custom_files/{pbf}".encode()).hexdigest() not in f.read():
+            sys.exit(f"ces tuiles ne viennent pas de {pbf}")
+    with urllib.request.urlopen(url + "/status", timeout=10) as r:
+        s = json.load(r)
+    write_component(version, "network", {"source_pbf": pbf, "tileset_last_modified": s["tileset_last_modified"],
+                                         "valhalla": s["version"]}, [])
 
 
 def verify(version):
@@ -68,9 +103,14 @@ def activate(version):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3 or sys.argv[1] not in ("verify", "activate"):
-        sys.exit("usage: _edition.py verify|activate <version>")
-    if sys.argv[1] == "activate":
+    usage = "usage: _edition.py verify|activate <version> | reuse <version> <base> <bloc>... | tiles <version> <url> <dossier valhalla>"
+    if len(sys.argv) < 3 or sys.argv[1] not in ("verify", "activate", "reuse", "tiles"):
+        sys.exit(usage)
+    if sys.argv[1] == "reuse":
+        reuse(sys.argv[2], sys.argv[3], sys.argv[4:])
+    elif sys.argv[1] == "tiles":
+        tie_tiles(*sys.argv[2:5])
+    elif sys.argv[1] == "activate":
         activate(sys.argv[2])
         print("active :", sys.argv[2])
     else:

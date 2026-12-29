@@ -148,13 +148,23 @@ Avertissements sur les raccords : `access_not_traced` (point à plus de 25 m du 
 
 Contrôle du profil : chaque tracé fini est relu contre les glaciers, la cotation, la via ferrata et la pente, quel que
 soit le moyen qui l'a produit. Un tracé hors profil n'est jamais dans `route` ; il reste dans `routes`, avec
-`properties.out_of_profile` (`reason` : `grade`, `via_ferrata`, `glacier`, `slope`, `zone`, et `km`). Sans aucun tracé dans le
+`properties.out_of_profile` (`reason` : `grade`, `via_ferrata`, `glacier`, `slope`, `zone`, `unverified_slope`, `protected`, et `km`). Sans aucun tracé dans le
 profil, `status` vaut `out_of_profile` et `route` est nul. Une cotation alpine (F, PD...) est hors profil en randonnée.
 Le glacier ne compte pas à moins de 30 m du départ et de l'arrivée, ni sous 20 m au total.
 `properties.glacier_pct` est la part de la géométrie finale à l'intérieur des contours, nulle (`null`) s'ils manquent. Au-delà de 20 m, `glacier_km` donne la longueur et `glacier_years` la plus ancienne et la plus récente année des contours traversés.
 `properties.ungraded_km` compte les sentiers sans cotation dans OSM : permis, signalés par `ungraded_trail` à partir de
 100 m. Une zone `forbidden` ferme le passage à tous les moyens ; `user_zone` nomme les autres zones traversées.
 `profile_check_incomplete` dit ce qui n'a pas pu être contrôlé.
+
+Hors sentier sur relief à 30 m (hors de France), ou dans un espace où ce profil n'a pas le droit de quitter les sentiers :
+toléré et signalé jusqu'à 100 m au total, alternative seulement au-delà, avec les motifs `unverified_slope` et `protected`.
+`properties.unverified_km` et `coarse_km` donnent la longueur hors sentier et la longueur totale sur ce relief
+(`coarse_relief`), `protected_areas` les espaces traversés hors sentier, avec la règle, le texte, sa date et son lien
+(`protected_area`). Le repli `no_verified_route` dit que rien ne passait sans ce terrain.
+
+`degraded_layers` liste ce qui a manqué au calcul (`layer_unavailable`), `relief` compris quand une dalle n'est pas venue.
+`elevation_unknown` : altitude inconnue sur une partie du tracé, comptée à plat. `data_mismatch` : sentiers et moteur
+tirés de deux extraits OSM différents.
 
 `snow_possible` : le calcul suppose un terrain sans neige, et le mois et l'altitude rendent la neige plausible (seuils
 larges, `SNOW_POSSIBLE_ABOVE_M`). `properties.warnings` porte les avertissements propres à chaque tracé ; ceux du premier

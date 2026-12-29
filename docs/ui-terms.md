@@ -89,6 +89,8 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | glacier | motif hors profil, écrit dans le GPX | oui |
 | pente trop raide | motif hors profil, écrit dans le GPX | oui |
 | zone interdite | motif hors profil, écrit dans le GPX | oui |
+| pente non vérifiée | motif hors profil, écrit dans le GPX : hors sentier sur relief à 30 m | oui |
+| hors sentier interdit | motif hors profil, écrit dans le GPX : espace protégé | oui |
 | Cotation maximale | plafond de l'échelle SAC choisi dans le profil | oui |
 | T | préfixe de l'échelle de randonnée SAC (T1 à T6, `sac_scale` OSM) | oui |
 | F | cotation alpine française, facile | oui |
@@ -195,8 +197,9 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | © MapTiler | mention demandée par MapTiler | oui |
 | © IGN | mention demandée par la licence Etalab | oui |
 | Sentiers et obstacles | usage d'OpenStreetMap, fenêtre Sources | oui |
-| Relief, glaciers, occupation du sol, fonds de carte | usage des données IGN, fenêtre Sources | oui |
+| Relief, glaciers, occupation du sol, espaces protégés, fonds de carte | usage des données IGN, fenêtre Sources | oui |
 | Occupation du sol hors de France | usage de WorldCover, fenêtre Sources | oui |
+| Espaces protégés en Italie | contours Natura 2000 du ministère italien de l'Environnement (MASE), fenêtre Sources | oui |
 | Relief hors de France | usage de Copernicus GLO-30, fenêtre Sources | oui |
 | Glaciers hors de France | usage de RGI 7.0, fenêtre Sources | oui |
 | Recherche de lieu | usage de Nominatim, fenêtre Sources | oui |
@@ -221,6 +224,11 @@ Envoyés par le backend et affichés tels quels. `{}` tient la place d'une valeu
 | obstacles OSM | mot inséré dans un avertissement | oui |
 | segments enregistrés | mot inséré dans un avertissement | oui |
 | zones personnelles | mot inséré dans un avertissement | oui |
+| espaces protégés | mot inséré dans un avertissement | oui |
+| une partie du relief | mot inséré dans un avertissement | oui |
+| raccords au sentier | mot inséré dans un avertissement | oui |
+| traces GPX | mot inséré dans un avertissement | oui |
+| durée et ensoleillement | mot inséré dans un avertissement | oui |
 | crevasse | mot inséré dans un avertissement | oui |
 | sérac | mot inséré dans un avertissement | oui |
 | corniche | mot inséré dans un avertissement | oui |
@@ -239,6 +247,10 @@ Envoyés par le backend et affichés tels quels. `{}` tient la place d'une valeu
 | décembre | mois, dans l'avertissement de neige | oui |
 | Pente de plus de {}° : {} m au total, {} m d'affilée, {}° au plus raide | avertissement ou motif du calcul | oui |
 | {} km sans cotation connue{} | avertissement ou motif du calcul | oui |
+| Altitude inconnue sur {} km : durée et dénivelé sous-estimés | avertissement ou motif du calcul | oui |
+| Relief à 30 m sur {} km, moins précis{} | avertissement ou motif du calcul | oui |
+| Hors sentier en espace protégé : {} | avertissement ou motif du calcul | oui |
+| Sentiers et moteur d'itinéraire de dates différentes : résultat à vérifier | avertissement ou motif du calcul | oui |
 | Passe dans vos zones : {} | avertissement ou motif du calcul | oui |
 | Terrain supposé sans neige : en {}, il peut y en avoir dès {} m | avertissement ou motif du calcul | oui |
 | Glacier sur {} km, contours {}. Crevasses non connues | avertissement ou motif du calcul | oui |

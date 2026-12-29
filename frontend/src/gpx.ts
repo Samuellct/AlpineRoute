@@ -11,6 +11,8 @@ export const REASON_LABELS: Record<Reason, string> = {
   glacier: 'glacier',
   slope: 'pente trop raide',
   zone: 'zone interdite',
+  unverified_slope: 'pente non vérifiée',
+  protected: 'hors sentier interdit',
 }
 
 function escapeXml(s: string): string {

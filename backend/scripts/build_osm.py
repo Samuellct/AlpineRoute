@@ -19,10 +19,11 @@ import shapely
 BBOX = (5.3, 43.6, 8.0, 46.6)
 
 TRAIL_HW = {"path", "footway", "track", "steps", "bridleway", "service", "residential", "tertiary",
-            "secondary", "unclassified", "living_street", "via_ferrata"}
+            "secondary", "unclassified", "living_street", "via_ferrata", "primary", "primary_link", "secondary_link",
+            "tertiary_link", "pedestrian", "cycleway", "ladder", "corridor", "road"}
 MOTOR_HW = {"motorway", "motorway_link", "trunk", "trunk_link"}
 WATER = {"river", "stream", "canal"}
-TRAIL_TAGS = ["highway", "surface", "tracktype", "sac_scale", "foot", "access"]
+TRAIL_TAGS = ["highway", "surface", "tracktype", "sac_scale", "foot", "access", "tunnel"]
 BARRIER_TAGS = ["waterway", "highway", "bridge", "ford", "natural"]
 FILTERS = ["w/highway=" + ",".join(sorted(TRAIL_HW | MOTOR_HW)), "w/via_ferrata_scale",
            "w/waterway=" + ",".join(sorted(WATER)), "w/bridge=yes", "w/ford=yes", "w/natural=cliff"]
@@ -51,7 +52,7 @@ def via_ferrata_ids(path):
 
 
 def underground(tags):
-    """Tunnel, galerie, ruisseau buse : rien en surface. Le tunnel du mont blanc coupait
+    """Tunnel, galerie, ruisseau buse : pas d'obstacle en surface. Le tunnel du mont blanc coupait
     le massif en deux (trunk = mur)."""
     return tags.get("tunnel", "no") not in ("no", "building_passage", "avalanche_protector")
 
@@ -67,7 +68,9 @@ def read_ways(path):
         is_trail = hw in TRAIL_HW
         is_barrier = (t.get("waterway") in WATER or hw in MOTOR_HW or t.get("bridge") == "yes"
                       or t.get("ford") == "yes" or t.get("natural") == "cliff")
-        if not (is_trail or is_barrier) or underground(t):
+        if underground(t):
+            is_barrier = False      # un passage sous une route reste un sentier, mais ne fait jamais un mur
+        if not (is_trail or is_barrier):
             continue
         try:
             g = wkb.create_linestring(w)

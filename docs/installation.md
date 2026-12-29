@@ -20,7 +20,7 @@ Ca lance le backend (port 8000), le frontend (port 3000) et Valhalla (port 8002)
 - API docs : http://localhost:8000/docs
 - Health check : http://localhost:8000/health
 
-**Valhalla** : le conteneur Valhalla télécharge le PBF Alps et build les tiles au premier lancement (une trentaine de minutes pour les Alpes). Tuiles et PBF restent dans `./data/valhalla` par défaut ; `valhalla_tiles/` peut être supprimé une fois `valhalla_tiles.tar` écrit. Sans Valhalla, le pipeline fonctionne en mode raster pur.
+**Valhalla** : le conteneur Valhalla télécharge le PBF Alps et build les tiles au premier lancement (une trentaine de minutes pour les Alpes). Tuiles et PBF restent dans `./data/valhalla` par défaut ; `valhalla_tiles/` peut être supprimé une fois `valhalla_tiles.tar` écrit. L'extrait OSM doit être celui de l'édition de données ; une différence est signalée. Sans Valhalla, le pipeline fonctionne en mode raster pur.
 
 La base SQLite et les traces GPX restent dans `./data`, les caches lourds (dalles Lidar, coût) dans `./data/cache` par défaut. Pour mettre ces caches sur un autre disque, créer un fichier `.env` à la racine :
 
@@ -131,7 +131,7 @@ Optionnelles, valeurs par défaut adaptées au dev local.
 | `ALPINEROUTE_CALC_MAX_MB` | `1400` | Mémoire prévue pour un calcul ; fixe la maille et la marge |
 | `ALPINEROUTE_CORS_ORIGINS` | ports 3000, 5173 et 8000 de `localhost` et `127.0.0.1` | Pages autorisées à appeler l'API, séparées par des virgules. Une écriture venue d'ailleurs est refusée. |
 | `ALPINEROUTE_ALLOWED_HOSTS` | `localhost,127.0.0.1` | Noms sous lesquels l'API répond |
-| `ALPINEROUTE_VALHALLA_URL` | `http://localhost:8002` | URL du service Valhalla |
+| `ALPINEROUTE_VALHALLA_URL` | `http://127.0.0.1:8002` | URL du service Valhalla |
 | `ALPINEROUTE_LOG_LEVEL` | `INFO` | Niveau de log backend (DEBUG, INFO, WARNING) |
 | `ALPINEROUTE_JOB_WORKERS` | `2` | Calculs menés en parallèle |
 | `ALPINEROUTE_JOB_QUEUE` | `4` | Calculs en attente au-delà ; ensuite 429 |

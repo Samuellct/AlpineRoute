@@ -1,6 +1,7 @@
 # client Valhalla -- routage reseau OSM pieton
 # utilise pour le mode hybride (sentiers OSM + hors-piste raster)
 
+import json
 import math
 import httpx
 import numpy as np
@@ -12,6 +13,7 @@ from alpineroute.config import (
     VALHALLA_DETOUR_THRESHOLD,
     VALHALLA_MIN_DIRECT_M,
 )
+from alpineroute.dem.edition import component, file_path
 from alpineroute.utils import ValhallaError, setup_logging
 from alpineroute.routing import valhalla_client
 from alpineroute.routing.profile import trace_edges
@@ -59,6 +61,27 @@ def decode_valhalla_shape(encoded):
 def valhalla_available():
     """Check si Valhalla repond. Retourne True/False, jamais d'exception."""
     return valhalla_client.available()
+
+
+def data_mismatch():
+    """Sentiers de l'edition, tuiles du moteur et liste des via ferrata tires du meme extrait OSM ?
+    -> ce qui differe, liste vide si tout va ensemble ou si rien ne permet de le dire"""
+    out = []
+    net, osm = component("network"), component("osm")
+    if net is None:
+        return out
+    tiles = valhalla_client.tiles_date()
+    if tiles is not None and tiles != net["tileset_last_modified"]:
+        out.append("tiles")
+    if osm and osm["source_pbf"] != net["source_pbf"]:
+        out.append("trails")
+    try:
+        with open(file_path("osm/via_ferrata_ids.json"), encoding="utf-8") as f:
+            if json.load(f).get("source_pbf") != net["source_pbf"]:
+                out.append("via_ferrata")
+    except (OSError, ValueError):
+        out.append("via_ferrata")
+    return out
 
 
 def valhalla_locate(point_wgs84, max_difficulty=None, radius_m=None):

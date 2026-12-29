@@ -98,7 +98,7 @@ def off_trail_share(xy):
     from alpineroute.dem.edition import sample_line
     from alpineroute.routing import summary
     ground, trails = sample_line(xy), summary.nearby_trails(xy)
-    if trails is None or ground is None or np.isfinite(ground["dem"]).mean() < 0.9:
+    if trails is None or ground is None or (np.isfinite(ground["dem"]) & ~ground["coarse"]).mean() < 0.9:
         return None
     return float((summary.trail_speed(xy, trails, OFF_TRAIL_M) == 0).mean())
 

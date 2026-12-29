@@ -45,6 +45,38 @@ class TestClassifyTrails:
         result = classify_trails(gdf)
         assert len(result) == 0
 
+    @pytest.mark.parametrize("tags, kept", [
+        ({"access": "private"}, False), ({"access": "no"}, False), ({"foot": "private"}, False),
+        ({"access": "private", "foot": "yes"}, True), ({"access": "no", "foot": "permissive"}, True),
+        ({"access": "no", "sac_scale": "difficult_alpine_hiking"}, True),
+        ({"access": "private", "sac_scale": "difficult_alpine_hiking"}, False),
+        ({"access": "no", "sac_scale": "alpine_hiking"}, False),
+        ({"highway": "cycleway"}, False), ({"highway": "cycleway", "foot": "designated"}, True),
+        ({"access": "destination"}, True), ({"access": "private", "foot": "no"}, False)])
+    def test_foot_wins_over_access(self, tags, kept):
+        assert len(classify_trails(_make_trail_gdf([{"highway": "track", **tags}]))) == kept
+
+    def test_nothing_walkable_is_lost(self):
+        # 402 km de pistes et de petites routes disparaissaient sans un mot
+        ways = [{"highway": h} for h in ("path", "footway", "steps", "bridleway", "service", "residential", "tertiary",
+                                         "secondary", "unclassified", "living_street", "track", "primary", "pedestrian", "ladder")]
+        ways += [{"highway": "track", "tracktype": f"grade{n}"} for n in range(1, 6)]
+        read = _make_trail_gdf(ways + [{"highway": "track", "foot": "no"}, {"highway": "path", "access": "private"}])
+        got = classify_trails(read)
+        assert got.set_index("highway").loc["ladder", "trail_class"] == "trail_t4"
+        assert got.length.sum() == pytest.approx(read.length.sum() - 2 * 40)
+        assert (got["trail_cost"] < 1).all()
+
+    def test_long_tunnel_opens_nothing_above(self, monkeypatch):
+        from alpineroute.cost import trails
+        read = _make_trail_gdf([{"highway": "path", "coords": [(1001010, 6541990), (1001018, 6541990)]},
+                                {"highway": "path", "coords": [(1001010, 6541950), (1001090, 6541950)]}])
+        read["tunnel"] = "yes"
+        monkeypatch.setattr(trails, "load_trails", lambda b: read)
+        assert len(trails.get_trail_gdf({})) == 2       # les deux restent dans la couche
+        grid = trails.get_trail_cost({}, from_origin(1001000, 6542000, 1, 1), (100, 100))
+        assert grid[10, 14] < 1 and (grid[45:55] == 1).all()
+
     def test_motorway_filtered(self):
         gdf = _make_trail_gdf([{"highway": "motorway"}])
         result = classify_trails(gdf)

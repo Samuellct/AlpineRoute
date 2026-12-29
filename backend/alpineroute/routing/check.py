@@ -8,13 +8,14 @@ import numpy as np
 import shapely
 
 from alpineroute.config import (
-    ENDPOINT_CLEAR_M, GLACIER_EDGE_M, GLACIER_TOUCH_M, JUNCTION_STEEP_MAX_M, STEEP_DEG, UNGRADED_STEEP_DEG,
+    OFFTRAIL_TOUCH_M, ENDPOINT_CLEAR_M, GLACIER_EDGE_M, GLACIER_TOUCH_M, JUNCTION_STEEP_MAX_M, STEEP_DEG, UNGRADED_STEEP_DEG,
 )
 from alpineroute.cost.glacier import load_glaciers
+from alpineroute.cost.protected import forbidden_for, load_areas
 from alpineroute.cost.steep import passages_along, slope_limits
 from alpineroute.dem.edition import sample_line
 from alpineroute.routing.network import haversine_km
-from alpineroute.routing.summary import STEP_M, nearby_trails, trail_speed
+from alpineroute.routing.summary import STEP_M, TRAIL_SNAP_M, nearby_trails, trail_speed
 from alpineroute.utils import wgs84_to_l93
 
 logger = logging.getLogger(__name__)
@@ -124,6 +125,68 @@ def _sampled(xy):
     return s, shapely.get_coordinates(shapely.line_interpolate_point(line, s))
 
 
+MENTION_M = 10.0        # plus court, on n'en parle pas
+
+
+def _off_trail(feature, xy, pts, s):
+    """-> (hors sentier, sur une trace GPX) par point, d'apres l'origine de chaque troncon. Une trace GPX compte hors sentier la ou aucun
+    sentier OSM ne passe."""
+    origins = feature["properties"].get("origins") or []
+    if len(origins) != len(xy):
+        logger.warning("origines absentes ou decalees (%d pour %d points) : tout compte hors sentier", len(origins), len(xy))
+        origins = ["gpx"] * len(xy)
+    at = np.r_[0, np.cumsum(np.hypot(*np.diff(xy, axis=0).T))]
+    kind = np.array(origins, dtype=object)[np.clip(np.searchsorted(at, s - 1e-6), 0, len(xy) - 1)]
+    off, gpx = kind == "offtrail", kind == "gpx"
+    if gpx.any():
+        trails = nearby_trails(pts)
+        off |= gpx if trails is None else gpx & (trail_speed(pts, trails, TRAIL_SNAP_M) == 0)
+    return off, gpx
+
+
+def off_trail_limits(feature, profile, coarse_outside=False):
+    """Hors sentier sur relief a 30 m, et en espace protege : mesure, et motif hors profil au-dela du tolere.
+    coarse_outside : hors de l'edition, le calcul s'est fait sur Copernicus."""
+    xy, props = to_l93(feature["geometry"]["coordinates"]), feature["properties"]
+    s, pts = _sampled(xy)
+    relief = sample_line(pts)
+    if relief is None:
+        coarse = np.full(len(s), coarse_outside)
+    else:
+        coarse = relief.get("coarse", np.zeros(len(s), bool)) | (np.isnan(relief["dem"]) & coarse_outside)
+    (x0, y0), (x1, y1) = xy.min(axis=0), xy.max(axis=0)
+    areas = load_areas({"xmin": x0, "ymin": y0, "xmax": x1, "ymax": y1})
+    if not coarse.any() and (areas is None or not len(areas)):
+        return
+    off, gpx = _off_trail(feature, xy, pts, s)
+    if (m := float(coarse.sum()) * STEP_M) > OFFTRAIL_TOUCH_M:
+        props["coarse_km"] = round(m / 1000, 2)
+    # une trace GPX suit un passage connu : seule la pente choisie par le calcul est en cause
+    m = float((off & coarse & ~gpx).sum()) * STEP_M
+    if m >= MENTION_M:
+        props["unverified_km"] = round(m / 1000, 2)
+        props["coarse_km"] = max(props.get("coarse_km", 0), props["unverified_km"])
+    if m > OFFTRAIL_TOUCH_M:
+        set_reason(props, "unverified_slope", m / 1000)
+    if areas is None:
+        return
+    found, shut = [], np.zeros(len(s), bool)
+    for a in areas.itertuples():
+        here = off & shapely.contains_xy(a.geometry, pts[:, 0], pts[:, 1])
+        m = float(here.sum()) * STEP_M
+        if m < MENTION_M:
+            continue
+        no = forbidden_for(a.rule, profile)
+        if no:
+            shut |= here
+        found.append({"name": a.name, "km": round(m / 1000, 2), "rule": a.rule, "forbidden": no,
+                      "act": a.act, "date": str(a.date)[:10], "url": a.url})
+    if found:
+        props["protected_areas"] = found
+    if (m := float(shut.sum()) * STEP_M) > OFFTRAIL_TOUCH_M:
+        set_reason(props, "protected", m / 1000)
+
+
 def ungraded_steep_m(feature):
     """Metres sans cotation connue sur un versant raide."""
     segs = [s for s in feature["properties"].get("sac_scale_segments") or [] if s.get("ungraded")]
@@ -174,6 +237,8 @@ def trace_check(gpx, profile, max_grade, clear, forbidden=None):
     s, pts = _sampled(xy)
     relief = sample_line(pts)
     slope = np.full(len(s), np.nan) if relief is None else relief["slope"]
+    if relief is not None and "coarse" in relief:
+        slope = np.where(relief["coarse"], np.nan, slope)       # Copernicus : pente non controlee
     trails = nearby_trails(pts)
     if trails is None:
         on_trail = np.zeros(len(s), bool)

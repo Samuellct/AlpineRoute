@@ -326,7 +326,7 @@ def cmd_control(refset_dir):
 
     def has_relief(line):
         z = sample_line(line)
-        return z is not None and bool(np.isfinite(z["dem"]).mean() > 0.99)
+        return z is not None and bool((np.isfinite(z["dem"]) & ~z["coarse"]).mean() > 0.99)
     taken = [geo.reference_xy(c) for c in geo.load_couples()]
     kept, why = select_control(docs, taken, has_relief, off_trail_share)
     with open(CONTROL, "w", encoding="utf-8", newline="\n") as f:
