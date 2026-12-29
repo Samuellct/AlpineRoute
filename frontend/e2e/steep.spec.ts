@@ -39,7 +39,7 @@ test('alpinisme : profil envoye, passages raides colores', async ({ page }) => {
   await page.getByRole('radio', { name: 'Alpinisme' }).click()
   await chooseAlpinism(page)
   await page.getByRole('button', { name: 'Calculer' }).click()
-  await expect(page.getByText('Passages raides')).toBeVisible()
+  await expect(page.getByText('Passages raides')).toHaveCount(2) // liste et legende
   expect(bodies[0].profile).toMatchObject({ activity: 'alpinism', max_grade: 6, glacier: true, climbing: true })
 
   const drawn = await page.evaluate(() => {

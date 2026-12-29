@@ -1,12 +1,26 @@
-import { useApp, departureOf } from '../context'
+import type { ReactNode } from 'react'
+import { useApp, departureOf, isStale } from '../context'
+import { REASON_LABELS, STALE_TEXT, warningsOf } from '../gpx'
 import { formatDuration, formatHour, latestDeparture } from '../sun'
 import { getSelectedRoute } from '../types'
 
 const STRATEGY_LABELS: Record<string, { label: string; color: string }> = {
-  network: { label: 'Réseau OSM', color: 'bg-green-600' },
-  hybrid: { label: 'Hybride', color: 'bg-blue-600' },
-  raster: { label: 'Raster', color: 'bg-amber-600' },
-  hybrid_bridge: { label: 'Pont raster', color: 'bg-blue-500' },
+  network: { label: 'Sentiers', color: 'bg-green-600' },
+  hybrid: { label: 'Sentiers et hors sentier', color: 'bg-blue-600' },
+  raster: { label: 'Hors sentier', color: 'bg-amber-600' },
+  gpx_hybrid: { label: 'Traces GPX', color: 'bg-blue-600' },
+  hybrid_bridge: { label: 'Sentiers reliés hors sentier', color: 'bg-blue-500' },
+}
+
+const formatKm = (km: number) => km.toFixed(1).replace('.', ',')
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mt-2 text-sm">
+      <h4 className="text-gray-400">{title}</h4>
+      <ul className="max-h-36 overflow-y-auto pr-1">{children}</ul>
+    </section>
+  )
 }
 
 export default function RouteStats() {
@@ -27,8 +41,8 @@ export default function RouteStats() {
     { label: 'Distance', value: `${p.distance_km} km` },
     { label: 'D+', value: `${p.dplus_m} m` },
     { label: 'D-', value: `${p.dminus_m} m` },
-    ...(p.glacier_pct === null ? [] : [{ label: 'Glacier', value: `${p.glacier_pct}%` }]),
-    { label: 'Résolution', value: `${p.resolution_m} m` },
+    ...(p.glacier_pct == null ? [] : [{ label: 'Glacier', value: `${p.glacier_pct} %` }]),
+    ...(p.resolution_m == null ? [] : [{ label: 'Résolution', value: `${p.resolution_m} m` }]),
     { label: 'Calcul', value: `${ct} s` },
   ]
 
@@ -37,27 +51,36 @@ export default function RouteStats() {
     { label: 'Durée', value: `${formatDuration(d.p25_h)} à ${formatDuration(d.p75_h)}` },
     { label: 'Durée prudente', value: formatDuration(d.p90_h) },
     ...(latest === null ? [] : [{
-      label: 'Départ au plus tard',
-      value: latest < 0 ? 'plus d\'un jour' : formatHour(latest),
+      label: 'Avant la nuit',
+      value: latest < 0 ? 'plus d\'un jour' : `départ avant ${formatHour(latest)}`,
       late: departureOf(state) > latest,
     }]),
   ] : [{ label: 'Durée', value: formatDuration(p.time_tobler_h) }]
 
   const strategyKey = state.routeResult.strategy
   const strategyInfo = strategyKey ? STRATEGY_LABELS[strategyKey] : null
+  const stale = isStale(state)
+  const reasons = p.out_of_profile ?? []
+  const steep = (p.steep_passages ?? []).filter(s => s.length_m > 0)
+  // le total des passages raides ferait double emploi avec leur liste
+  const warnings = warningsOf(state.routeResult, route).filter(w => w.code !== 'steep_passages' || steep.length === 0)
 
   return (
     <div>
       <h3 className="text-xs text-gray-400 mb-2 uppercase tracking-wider">
         Résultats
         {nRoutes > 1 && (
-          <span className="ml-2 normal-case text-gray-500">
+          <span className="ml-2 normal-case text-gray-400">
             Route {state.selectedRouteIndex + 1}/{nRoutes}
-            {p.is_optimal && !p.out_of_profile?.length ? ' (optimale)' : ''}
           </span>
         )}
       </h3>
 
+      {stale && (
+        <div role="status" className="bg-amber-50 border border-amber-300 text-amber-800 text-xs p-2 rounded mb-2">{STALE_TEXT}</div>
+      )}
+
+      <div className={stale ? 'opacity-60' : ''}>
       {/* strategie */}
       {strategyInfo && (
         <div className="flex items-center gap-2 mb-2">
@@ -80,7 +103,7 @@ export default function RouteStats() {
 
       {/* valhalla dispo */}
       {state.routeResult.valhalla_available === false && (
-        <div className="text-[10px] text-gray-500 mb-1">
+        <div className="text-[10px] text-gray-400 mb-1">
           Valhalla indisponible
         </div>
       )}
@@ -101,7 +124,32 @@ export default function RouteStats() {
           </div>
         ))}
       </div>
-      {state.routeResult?.warnings?.map((w) => (
+
+      {reasons.length > 0 && (
+        <Section title="Hors profil">
+          {reasons.map(r => (
+            <li key={r.reason} className="flex justify-between gap-3">
+              <span>{REASON_LABELS[r.reason]}</span>
+              <span className="shrink-0">{r.km < 0.1 ? `${Math.round(r.km * 1000)} m` : `${formatKm(r.km)} km`}</span>
+            </li>
+          ))}
+        </Section>
+      )}
+
+      {steep.length > 0 && (
+        <Section title="Passages raides">
+          {steep.map(s => (
+            <li key={s.from_km} className="grid grid-cols-3">
+              <span>{`km ${formatKm(s.from_km)}`}</span>
+              <span className="text-right">{`${s.length_m} m`}</span>
+              <span className="text-right font-medium">{`${s.max_deg}°`}</span>
+            </li>
+          ))}
+        </Section>
+      )}
+      </div>
+
+      {warnings.map((w) => (
         <div key={w.code} className="bg-amber-50 border border-amber-300 text-amber-800 text-xs p-2 rounded mt-2">
           {w.message}
         </div>

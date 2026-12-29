@@ -18,10 +18,10 @@ export default function Sidebar() {
       {/* toggle button -- toujours visible */}
       <button
         onClick={() => dispatch({ type: 'TOGGLE_SIDEBAR' })}
-        className="absolute top-3 left-3 z-20 bg-gray-900/90 text-white
-          w-9 h-9 rounded flex items-center justify-center
-          hover:bg-gray-700 cursor-pointer text-lg shadow"
-        style={{ left: state.sidebarOpen ? '330px' : '12px' }}
+        className={`absolute top-3 z-20 bg-gray-900/90 text-white
+          ${state.sidebarOpen ? 'left-[272px] sm:left-[330px]' : 'left-3'} w-9 h-9 rounded flex items-center justify-center
+          hover:bg-gray-700 cursor-pointer text-lg shadow`}
+        aria-label={state.sidebarOpen ? 'Masquer le panneau' : 'Afficher le panneau'}
       >
         {state.sidebarOpen ? '\u2039' : '\u203A'}
       </button>
@@ -43,7 +43,7 @@ export default function Sidebar() {
               className={`flex-1 py-1.5 text-xs font-medium cursor-pointer
                 ${state.activeTab === 'calcul'
                   ? 'text-white border-b-2 border-green-500'
-                  : 'text-gray-500 hover:text-gray-300'
+                  : 'text-gray-400 hover:text-gray-300'
                 }`}
             >
               Calcul
@@ -53,7 +53,7 @@ export default function Sidebar() {
               className={`flex-1 py-1.5 text-xs font-medium cursor-pointer
                 ${state.activeTab === 'historique'
                   ? 'text-white border-b-2 border-green-500'
-                  : 'text-gray-500 hover:text-gray-300'
+                  : 'text-gray-400 hover:text-gray-300'
                 }`}
             >
               Historique

@@ -1,7 +1,5 @@
 // bouton calcul + progress bar
-import { useEffect, useRef } from 'react'
 import { useApp } from '../context'
-import { calculateRouteAsync, subscribeProgress } from '../api'
 
 // noms d'etapes lisibles
 const STEP_LABELS: Record<string, string> = {
@@ -24,61 +22,13 @@ const STEP_LABELS: Record<string, string> = {
 
 export default function CalculateButton() {
   const { state, dispatch } = useApp()
-  const cleanupRef = useRef<(() => void) | null>(null)
 
   const canCalculate = state.startPoint && state.endPoint && state.calcStatus !== 'running'
 
-  async function handleClick() {
-    if (!state.startPoint || !state.endPoint) return
-    // pas de profil -> on le demande, le calcul repart a la validation
-    if (!state.hikerProfile) {
-      dispatch({ type: 'OPEN_HIKER_DIALOG', activity: 'hiking', thenCalc: true })
-      return
-    }
-    const profile = state.hikerProfile
-
-    // cleanup eventSource precedent
-    if (cleanupRef.current) {
-      cleanupRef.current()
-      cleanupRef.current = null
-    }
-
-    dispatch({ type: 'CALC_START' })
-
-    try {
-      const jobId = await calculateRouteAsync(
-        state.startPoint, state.endPoint, state.params, profile,
-      )
-
-      const cleanup = subscribeProgress(
-        jobId,
-        (msg) => {
-          if (msg.status === 'completed' && msg.result) {
-            dispatch({ type: 'CALC_DONE', result: msg.result })
-          } else if (msg.status === 'error') {
-            dispatch({ type: 'CALC_ERROR', message: msg.message })
-          } else {
-            dispatch({ type: 'CALC_PROGRESS', progress: msg.progress, step: msg.step })
-          }
-        },
-        (err) => {
-          dispatch({ type: 'CALC_ERROR', message: err })
-        },
-      )
-      cleanupRef.current = cleanup
-    } catch (e) {
-      dispatch({ type: 'CALC_ERROR', message: (e as Error).message })
-    }
+  function handleClick() {
+    // pas de profil -> on le demande, le calcul part a la validation
+    dispatch(state.hikerProfile ? { type: 'CALC_START' } : { type: 'OPEN_HIKER_DIALOG', activity: 'hiking', thenCalc: true })
   }
-
-  // relance apres validation du profil demande par ce bouton
-  const lastReq = useRef(state.calcRequest)
-  useEffect(() => {
-    if (state.calcRequest !== lastReq.current) {
-      lastReq.current = state.calcRequest
-      handleClick()
-    }
-  })
 
   return (
     <div className="flex flex-col gap-2">
@@ -111,7 +61,7 @@ export default function CalculateButton() {
 
       {/* erreur */}
       {state.calcStatus === 'error' && state.errorMessage && (
-        <div className="text-xs text-red-400 bg-red-900/30 rounded p-2">
+        <div role="alert" className="text-xs text-red-300 bg-red-900/30 rounded p-2">
           {state.errorMessage}
         </div>
       )}

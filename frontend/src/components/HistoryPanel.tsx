@@ -1,20 +1,23 @@
 // historique -liste des routes calc
-import { useEffect, useCallback } from 'react'
+import { useEffect, useCallback, useState } from 'react'
 import { useApp } from '../context'
-import { fetchRouteHistory, fetchRouteDetail, deleteRoute } from '../api'
+import { fetchRouteHistory, fetchRouteDetail, deleteRoute, errorText } from '../api'
 
 export default function HistoryPanel() {
   const { state, dispatch } = useApp()
+  const [error, setError] = useState<string | null>(null)
 
-  const loadHistory = useCallback(async () => {
+  const loadHistory = useCallback(() => {
     dispatch({ type: 'HISTORY_LOADING' })
-    try {
-      const routes = await fetchRouteHistory(50, 0)
-      dispatch({ type: 'HISTORY_LOADED', routes })
-    } catch (e) {
-      console.warn('history fetch failed', e)
-      dispatch({ type: 'HISTORY_LOADED', routes: [] })
-    }
+    return fetchRouteHistory(50, 0)
+      .then(routes => {
+        dispatch({ type: 'HISTORY_LOADED', routes })
+        setError(null)
+      })
+      .catch(e => {
+        dispatch({ type: 'HISTORY_LOADED', routes: [] })
+        setError(errorText(e))
+      })
   }, [dispatch])
 
   // charger la liste au mount et a chaque switch
@@ -28,7 +31,7 @@ export default function HistoryPanel() {
       const detail = await fetchRouteDetail(id)
       dispatch({ type: 'LOAD_HISTORY_ROUTE', detail })
     } catch (e) {
-      console.warn('route detail fetch failed', e)
+      setError(errorText(e))
     }
   }
 
@@ -38,7 +41,7 @@ export default function HistoryPanel() {
       // refresh la liste
       loadHistory()
     } catch (e) {
-      console.warn('delete route failed', e)
+      setError(errorText(e))
     }
   }
 
@@ -46,12 +49,15 @@ export default function HistoryPanel() {
     return <div className="text-gray-400 text-sm py-4">Chargement...</div>
   }
 
+  const alert = error && <div role="alert" className="text-xs text-red-300 bg-red-900/30 rounded p-2">{error}</div>
+
   if (state.historyRoutes.length === 0) {
-    return <div className="text-gray-500 text-sm py-4">Aucune route sauvegardée</div>
+    return alert || <div className="text-gray-400 text-sm py-4">Aucune route sauvegardée</div>
   }
 
   return (
     <div className="flex flex-col gap-2">
+      {alert}
       {state.historyRoutes.map(r => {
         const dist = r.distance_m ? (r.distance_m / 1000).toFixed(1) : '?'
         const dplus = r.dplus_m ? Math.round(r.dplus_m) : '?'
@@ -73,7 +79,8 @@ export default function HistoryPanel() {
               </button>
               <button
                 onClick={() => handleDelete(r.id)}
-                className="text-xs text-gray-500 hover:text-red-400 cursor-pointer ml-2 shrink-0"
+                aria-label={`Supprimer ${name}`}
+                className="text-xs text-gray-400 hover:text-red-400 cursor-pointer ml-2 shrink-0"
               >
                 suppr.
               </button>

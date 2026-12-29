@@ -2,7 +2,7 @@
 
 Chaque texte visible du frontend a une ligne ici, avec d'où vient le terme. `npm run check:terms` (job frontend de la CI) relève les chaînes de `frontend/src` et échoue sur toute chaîne absente du registre, sauf si elle n'est faite que de nombres, d'unités et de noms propres listés plus bas. `node scripts/check-ui-terms.mjs --list` donne le relevé complet avec fichier et ligne.
 
-Un nouveau texte d'interface entre au registre avec son assise avant d'être affiché. Un terme sans assise réelle (jargon du moteur, anglicisme) porte la mention « à revoir ».
+Un nouveau texte d'interface entre au registre avec son assise avant d'être affiché. Une entrée marquée « à corriger » ou « à revoir » fait échouer le contrôle, comme les mots « sûr », « optimal » et « vérifié » (« non vérifié » est permis).
 
 La colonne « relu » indique que le libellé et son assise ont été relus.
 
@@ -50,19 +50,13 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | Valider | interface courante | oui |
 | Sauvegarder | interface courante | oui |
 | Sauvegarde | interface courante (sauvegarde en cours) | oui |
-| Erreur | interface courante, préfixe des erreurs HTTP | oui |
 | Nom | interface courante (nom d'une zone) | oui |
 | Type | interface courante (type de zone ou de segment) | oui |
 | Nouvelle zone | interface courante | oui |
 | suppr | abréviation de « supprimer », bouton de l'historique | oui |
-| Reset | anglicisme pour « réinitialiser », à revoir | oui |
 | Résultats | interface courante | oui |
 | Route | itinéraire calculé, numéroté (« Route 1/3 ») | oui |
-| (optimale) | variante de coût minimal parmi les itinéraires calculés | oui |
 | Routes alternatives | variantes du calcul, nombre demandé | oui |
-| Afficher le profil | profil altimétrique, vocabulaire cartographique | oui |
-| Masquer le profil | profil altimétrique, vocabulaire cartographique | oui |
-| Profil | profil du marcheur : cotation, glacier, escalade (même mot que le profil altimétrique, à revoir) | oui |
 | Distance | grandeur de l'itinéraire | oui |
 | Dist | abréviation de « distance », popups des traces | oui |
 | D+ | dénivelé positif, usage montagne courant | oui |
@@ -71,7 +65,6 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | Durée | durée écoulée, pauses comprises : la moitié des sorties tombe dans la fourchette | oui |
 | à | borne haute d'une fourchette | oui |
 | Durée prudente | durée que neuf sorties sur dix ne dépassent pas | oui |
-| Départ au plus tard | heure de départ pour arriver avant le coucher du soleil avec la durée prudente | oui |
 | plus d'un jour | la durée prudente dépasse la journée | oui |
 | Glacier | surface glaciaire, ligne de résultat et option du profil | oui |
 | Glaciers | calque et légende des contours glaciaires (BD TOPO, RGI 7.0) | oui |
@@ -126,7 +119,6 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | Calques | couches superposées à la carte, cartographie web | oui |
 | Fond | fond de carte, cartographie | oui |
 | Plan IGN | produit IGN Plan IGN v2 | oui |
-| Satellite IGN | orthophotographies IGN (photos aériennes, pas satellite), à revoir | oui |
 | Topo | fond topographique MapTiler | oui |
 | Satellite | imagerie satellite MapTiler | oui |
 | Pentes | carte des pentes IGN (couche `SLOPES.MOUNTAIN`) | oui |
@@ -143,26 +135,16 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | Activité | randonnée ou alpinisme, texte d'accessibilité | oui |
 | Randonnée | marche en montagne, activité du calcul | oui |
 | Alpinisme | course avec crampons, piolets, corde ; activité du calcul | oui |
-| Raster | mode de calcul hors sentier sur la grille du MNT, jargon du moteur, à revoir | oui |
-| Réseau OSM | mode de calcul sur les sentiers OpenStreetMap | oui |
-| Hybride | mode de calcul raster plus réseau, jargon du moteur, à revoir | oui |
-| Pont raster | tronçon hors sentier entre deux morceaux de réseau, jargon du moteur, à revoir | oui |
 | Valhalla indisponible | moteur de routage Valhalla absent, repli raster | oui |
 | Export GPX | export au format GPX | oui |
-| Export Geojson | export au format GeoJSON (casse à corriger) | oui |
 | Export résultats | étape du calcul : écriture des résultats | oui |
 | Zones de danger | zones tracées par l'utilisateur, pénalisées dans le calcul | oui |
 | Dessiner zone | outil de dessin d'une zone | oui |
 | Annuler dessin | outil de dessin d'une zone | oui |
-| Cliquer pour placer les sommets, double-clic pour terminer | consigne de l'outil de dessin, texte d'aide à revoir | oui |
 | Crevasse | danger glaciaire, vocabulaire montagne | oui |
-| Serac | sérac, danger glaciaire (accent manquant à corriger) | oui |
 | Corniche | corniche de neige, vocabulaire montagne | oui |
 | Chute de pierres | danger objectif, vocabulaire montagne | oui |
 | Interdit | zone exclue du calcul | oui |
-| Personnalise | zone de type libre (accent manquant à corriger) | oui |
-| Multiplicateur cout | facteur appliqué au coût de la zone, jargon du moteur (accent manquant), à revoir | oui |
-| ex: Crevasses Geant | exemple de nom de zone (Géant sans accent) | oui |
 | Initialisation | étape du calcul | oui |
 | Vérification cache | étape du calcul : cache de la surface de coût | oui |
 | Calcul emprise | étape du calcul : emprise, zone géographique du calcul (SIG) | oui |
@@ -176,6 +158,136 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | Recherche de chemin | étape du calcul : plus court chemin sur la grille | oui |
 | Réseau routier | étape du calcul : routage Valhalla | oui |
 | Terminé | étape du calcul | oui |
-| Taille du pixel MNT en metres. Plus petit = plus precis mais plus lent | infobulle d'aide, retrait prévu en V4 | oui |
-| Nombre de variantes calculees par penalisation du chemin optimal | infobulle d'aide, retrait prévu en V4 | oui |
-| Prend en compte la direction de marche (montee/descente). Plus lent mais plus realiste | infobulle d'aide, retrait prévu en V4 | oui |
+| Réinitialiser | interface courante | oui |
+| Afficher le profil altimétrique | profil altimétrique, vocabulaire cartographique | oui |
+| Masquer le profil altimétrique | profil altimétrique, vocabulaire cartographique | oui |
+| Profil du marcheur | cotation, glacier et escalade acceptés ; distinct du profil altimétrique | oui |
+| Avant la nuit | heure de départ qui fait arriver avant le coucher du soleil avec la durée prudente ; ne dit rien des dangers du terrain | oui |
+| départ avant | suivi de l'heure, ligne « Avant la nuit » | oui |
+| Photos IGN | orthophotographies IGN, prises d'avion | oui |
+| Altitude du tracé | calque facultatif : le tracé du bleu clair au bleu foncé selon l'altitude | oui |
+| 30 à 35° | classe du calque des pentes, légende officielle IGN | oui |
+| 35 à 40° | classe du calque des pentes, légende officielle IGN | oui |
+| 40 à 45° | classe du calque des pentes, légende officielle IGN | oui |
+| Plus de 45° | classe du calque des pentes, légende officielle IGN | oui |
+| Sentiers | tracé entièrement sur le réseau OpenStreetMap | oui |
+| Hors sentier | tracé calculé sur le relief, sans sentier | oui |
+| Sentiers et hors sentier | tracé mixte | oui |
+| Sentiers reliés hors sentier | deux morceaux de réseau reliés à pied | oui |
+| Hors profil | ce qui dépasse le profil du marcheur, avec la longueur | oui |
+| km | position sur l'itinéraire depuis le départ | oui |
+| Réglages modifiés depuis ce calcul | résultat périmé, à l'écran et dans le GPX | oui |
+| Export GeoJSON | export au format GeoJSON | oui |
+| Export GPX périmé | export d'un résultat calculé avec d'autres réglages | oui |
+| Export GeoJSON périmé | export d'un résultat calculé avec d'autres réglages | oui |
+| Double-clic pour terminer | outil de dessin d'une zone | oui |
+| Supprimer | interface courante, texte d'accessibilité | oui |
+| Fermer | interface courante | oui |
+| Afficher le panneau | texte d'accessibilité | oui |
+| Masquer le panneau | texte d'accessibilité | oui |
+| Sérac | danger glaciaire, vocabulaire montagne | oui |
+| Personnalisé | zone de type libre | oui |
+| Multiplicateur de coût | facteur appliqué au temps de marche dans la zone, décrit dans le guide | oui |
+| Crevasses du Géant | exemple de nom de zone (glacier du Géant) | oui |
+| Relief 3D indisponible, clé MapTiler absente | le relief vient de MapTiler | oui |
+| Sources | fenêtre des données utilisées et de leurs licences | oui |
+| © OpenStreetMap | mention demandée par la licence ODbL | oui |
+| © MapTiler | mention demandée par MapTiler | oui |
+| © IGN | mention demandée par la licence Etalab | oui |
+| Sentiers et obstacles | usage d'OpenStreetMap, fenêtre Sources | oui |
+| Relief, glaciers, occupation du sol, fonds de carte | usage des données IGN, fenêtre Sources | oui |
+| Occupation du sol hors de France | usage de WorldCover, fenêtre Sources | oui |
+| Relief hors de France | usage de Copernicus GLO-30, fenêtre Sources | oui |
+| Glaciers hors de France | usage de RGI 7.0, fenêtre Sources | oui |
+| Recherche de lieu | usage de Nominatim, fenêtre Sources | oui |
+| Données : contributeurs d'OpenStreetMap (ODbL), IGN, ESA WorldCover, Copernicus GLO-30, RGI 7.0 | crédit écrit dans les GPX | oui |
+| Introuvable sur le serveur | erreur 404 | oui |
+| Demande trop volumineuse | erreur 413 | oui |
+| Saisie refusée par le serveur | erreur 422 sans détail | oui |
+| Serveur occupé, réessayer dans une minute | erreur 429, file de calcul pleine | oui |
+| Serveur injoignable. Vérifier qu'il est lancé, puis réessayer | serveur arrêté ou réseau coupé | oui |
+| Erreur du serveur. Réessayer plus tard | erreur 500 sans détail | oui |
+| Calcul perdu, le serveur a redémarré. Relancer le calcul | calcul inconnu du serveur | oui |
+
+## Textes du serveur
+
+Envoyés par le backend et affichés tels quels. `{}` tient la place d'une valeur calculée. Relevé : `python backend/scripts/list_server_texts.py`.
+
+| terme affiché | assise | relu |
+|---|---|---|
+| occupation du sol | mot inséré dans un avertissement | oui |
+| glaciers | mot inséré dans un avertissement | oui |
+| sentiers OSM | mot inséré dans un avertissement | oui |
+| obstacles OSM | mot inséré dans un avertissement | oui |
+| segments enregistrés | mot inséré dans un avertissement | oui |
+| zones personnelles | mot inséré dans un avertissement | oui |
+| crevasse | mot inséré dans un avertissement | oui |
+| sérac | mot inséré dans un avertissement | oui |
+| corniche | mot inséré dans un avertissement | oui |
+| chute de pierres | mot inséré dans un avertissement | oui |
+| janvier | mois, dans l'avertissement de neige | oui |
+| février | mois, dans l'avertissement de neige | oui |
+| mars | mois, dans l'avertissement de neige | oui |
+| avril | mois, dans l'avertissement de neige | oui |
+| mai | mois, dans l'avertissement de neige | oui |
+| juin | mois, dans l'avertissement de neige | oui |
+| juillet | mois, dans l'avertissement de neige | oui |
+| août | mois, dans l'avertissement de neige | oui |
+| septembre | mois, dans l'avertissement de neige | oui |
+| octobre | mois, dans l'avertissement de neige | oui |
+| novembre | mois, dans l'avertissement de neige | oui |
+| décembre | mois, dans l'avertissement de neige | oui |
+| Pente de plus de {}° : {} m au total, {} m d'affilée, {}° au plus raide | avertissement ou motif du calcul | oui |
+| {} km sans cotation connue{} | avertissement ou motif du calcul | oui |
+| Passe dans vos zones : {} | avertissement ou motif du calcul | oui |
+| Terrain supposé sans neige : en {}, il peut y en avoir dès {} m | avertissement ou motif du calcul | oui |
+| Glacier sur {} km, contours {}. Crevasses non connues | avertissement ou motif du calcul | oui |
+| Calcul fait sans : {} (source indisponible) | avertissement ou motif du calcul | oui |
+| Contrôle du profil incomplet : {}{} | avertissement ou motif du calcul | oui |
+| Aucun itinéraire sur sentiers dans votre profil. Itinéraire hors profil : {} | avertissement ou motif du calcul | oui |
+| Alternative hors profil : {} | avertissement ou motif du calcul | oui |
+| Aucun itinéraire hors sentier dans votre profil. Itinéraire hors profil : {} | avertissement ou motif du calcul | oui |
+| Départ ou arrivée hors de la carte des sentiers : calcul hors sentier | avertissement ou motif du calcul | oui |
+| Raccord au sentier plus raide que votre profil sur {} m | avertissement ou motif du calcul | oui |
+| {} : cette partie n'est pas tracée | avertissement ou motif du calcul | oui |
+| Pas de Lidar HD IGN sur cette zone : relief Copernicus 30 m, bien moins détaillé | avertissement ou motif du calcul | oui |
+| Zones ignorées, contour illisible : {}. À redessiner | avertissement ou motif du calcul | oui |
+| Aucun itinéraire dans votre profil. Itinéraire hors profil : {} | avertissement ou motif du calcul | oui |
+| Itinéraire calculé mais non enregistré | avertissement ou motif du calcul | oui |
+| Le modèle de terrain IGN est indisponible pour le moment. Réessayer plus tard | erreur de l'API | oui |
+| Une source de données est indisponible pour le moment. Réessayer plus tard | erreur de l'API | oui |
+| Données de terrain manquantes sur le serveur | erreur de l'API | oui |
+| Le routage sur sentiers est indisponible pour le moment | erreur de l'API | oui |
+| Point de départ ou d'arrivée hors de la zone de calcul | erreur de l'API | oui |
+| Erreur interne du calcul | erreur de l'API | oui |
+| Aucun itinéraire trouvé entre ces deux points | erreur de l'API | oui |
+| La recherche de lieu est indisponible pour le moment. Réessayer plus tard | erreur de l'API | oui |
+| Demande de calcul refusée | erreur de l'API | oui |
+| Contours des glaciers indisponibles pour le moment | erreur de l'API | oui |
+| Relecture des traces impossible, voir le journal du serveur | erreur de l'API | oui |
+| nom | champ nommé dans un refus de saisie | oui |
+| type de zone | champ nommé dans un refus de saisie | oui |
+| multiplicateur | champ nommé dans un refus de saisie | oui |
+| contour de la zone | champ nommé dans un refus de saisie | oui |
+| départ | champ nommé dans un refus de saisie | oui |
+| arrivée | champ nommé dans un refus de saisie | oui |
+| mois | champ nommé dans un refus de saisie | oui |
+| nombre d'itinéraires | champ nommé dans un refus de saisie | oui |
+| cotation | champ nommé dans un refus de saisie | oui |
+| Demande refusée : elle ne vient pas de l'application | demande refusée par l'API | oui |
+| la zone doit être un polygone | saisie refusée par l'API | oui |
+| coordonnées de la zone illisibles | saisie refusée par l'API | oui |
+| zone trop détaillée, {} sommets au plus | saisie refusée par l'API | oui |
+| coordonnées de la zone inversées, la longitude vient en premier | saisie refusée par l'API | oui |
+| zone hors des Alpes et de la France | saisie refusée par l'API | oui |
+| zone sans surface | saisie refusée par l'API | oui |
+| type de zone inconnu, attendu : {} | saisie refusée par l'API | oui |
+| cotation T{} inconnue, attendu T1 à T6 | saisie refusée par l'API | oui |
+| latitude {} hors plage [{}, {}] | saisie refusée par l'API | oui |
+| longitude {} hors plage [{}, {}] | saisie refusée par l'API | oui |
+| résolution {} inconnue, attendu : {} | saisie refusée par l'API | oui |
+| mois {} inconnu, attendu 1 à 12 | saisie refusée par l'API | oui |
+| {} variantes au plus | saisie refusée par l'API | oui |
+| contour de la zone illisible | saisie refusée par l'API | oui |
+| Départ et arrivée trop éloignés pour un calcul hors sentier : rapprocher les deux points | zone de calcul trop grande | oui |
+| Zone trop grande à {} m : essayer une résolution plus grossière, ou la laisser vide pour un choix automatique | zone de calcul trop grande | oui |

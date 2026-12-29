@@ -2,8 +2,9 @@
 import { createContext, useContext, useReducer, type ReactNode } from 'react'
 import { DEFAULT_HIKING } from './types'
 import { DEFAULT_DEPARTURE_H } from './sun'
+import { MT_KEY } from './maptiler'
 import type {
-  Activity, MarkerPoint, RouteParams, RouteResult, HikerProfile,
+  Activity, CalcInput, MarkerPoint, RouteParams, RouteResult, HikerProfile,
   BasemapId, OverlayId, SidebarTab, RouteSummary, RouteDetail, UserZone,
 } from './types'
 
@@ -86,7 +87,9 @@ export interface AppState {
   hikerProfile: HikerProfile | null
   hikerDialog: Activity | null // activite dont on regle le profil, null = ferme
   calcAfterProfile: boolean // le dialogue a ete ouvert par le bouton Calculer
-  calcRequest: number       // incremente pour relancer le calcul apres le dialogue
+  calcId: number            // calcul suivi ; les messages d'un autre sont ignores
+  calcInput: CalcInput | null // ce qui a ete envoye
+  resultKey: string | null  // reglages du resultat affiche, cf settingsKey
 }
 
 const defaultParams: RouteParams = {
@@ -108,7 +111,7 @@ const initialState: AppState = {
   hoveredIndex: null,
   basemap: 'plan',
   sidebarOpen: true,
-  is3D: true,
+  is3D: !!MT_KEY,
   selectedRouteIndex: 0,
   activeTab: 'calcul',
   historyRoutes: [],
@@ -123,12 +126,25 @@ const initialState: AppState = {
   hikerProfile: loadHikerProfile(),
   hikerDialog: null,
   calcAfterProfile: false,
-  calcRequest: 0,
+  calcId: 0,
+  calcInput: null,
+  resultKey: null,
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function departureOf(state: AppState): number {
   return state.departureHour ?? DEFAULT_DEPARTURE_H[state.hikerProfile?.activity ?? 'hiking']
+}
+
+// reglages dont depend le calcul ; l'heure de depart n'en est pas
+function settingsKey(s: AppState): string {
+  return JSON.stringify([s.startPoint, s.endPoint, s.params, s.hikerProfile, s.zones.filter(z => z.active).map(z => z.id).sort()])
+}
+
+// un reglage a bouge depuis le calcul affiche
+// eslint-disable-next-line react-refresh/only-export-components
+export function isStale(s: AppState): boolean {
+  return s.routeResult !== null && s.resultKey !== null && s.resultKey !== settingsKey(s)
 }
 
 // -- actions --
@@ -138,9 +154,9 @@ type Action =
   | { type: 'SET_PARAMS'; params: Partial<RouteParams> }
   | { type: 'SET_DEPARTURE'; hour: number }
   | { type: 'CALC_START' }
-  | { type: 'CALC_PROGRESS'; progress: number; step: string }
-  | { type: 'CALC_DONE'; result: RouteResult }
-  | { type: 'CALC_ERROR'; message: string }
+  | { type: 'CALC_PROGRESS'; calcId: number; progress: number; step: string }
+  | { type: 'CALC_DONE'; calcId: number; result: RouteResult }
+  | { type: 'CALC_ERROR'; calcId: number; message: string }
   | { type: 'SET_HOVERED_INDEX'; index: number | null }
   | { type: 'SET_BASEMAP'; basemap: BasemapId }
   | { type: 'TOGGLE_SIDEBAR' }
@@ -164,7 +180,19 @@ type Action =
   | { type: 'SET_HIKER_PROFILE'; profile: HikerProfile }
   | { type: 'RESET' }
 
+function startCalc(state: AppState): AppState {
+  const { startPoint: start, endPoint: end, params, hikerProfile: profile } = state
+  if (!start || !end || !profile) return state
+  return {
+    ...state, calcStatus: 'running', progress: 0, progressStep: 'init', errorMessage: null,
+    routeResult: null, selectedRouteIndex: 0, loadedHistoryRoute: null,
+    calcId: state.calcId + 1, calcInput: { start, end, params, profile }, resultKey: settingsKey(state),
+  }
+}
+
 function reducer(state: AppState, action: Action): AppState {
+  // message d'un calcul abandonne
+  if ('calcId' in action && (action.calcId !== state.calcId || state.calcStatus !== 'running')) return state
   switch (action.type) {
     case 'SET_START_POINT':
       return { ...state, startPoint: action.point }
@@ -175,11 +203,7 @@ function reducer(state: AppState, action: Action): AppState {
     case 'SET_DEPARTURE':
       return { ...state, departureHour: action.hour }
     case 'CALC_START':
-      return {
-        ...state, calcStatus: 'running', progress: 0,
-        progressStep: 'init', errorMessage: null, routeResult: null,
-        selectedRouteIndex: 0, loadedHistoryRoute: null,
-      }
+      return startCalc(state)
     case 'CALC_PROGRESS':
       return { ...state, progress: action.progress, progressStep: action.step }
     case 'CALC_DONE':
@@ -217,8 +241,9 @@ function reducer(state: AppState, action: Action): AppState {
       }
       return {
         ...state, loadedHistoryRoute: action.detail,
-        routeResult: fakeResult, calcStatus: 'done',
+        routeResult: fakeResult, calcStatus: 'done', errorMessage: null,
         selectedRouteIndex: 0, activeTab: 'calcul',
+        calcId: state.calcId + 1, resultKey: settingsKey(state),
       }
     }
     case 'CLEAR_HISTORY_ROUTE':
@@ -241,12 +266,10 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, hikerDialog: action.activity, calcAfterProfile: action.thenCalc }
     case 'CLOSE_HIKER_DIALOG':
       return { ...state, hikerDialog: null, calcAfterProfile: false }
-    case 'SET_HIKER_PROFILE':
-      return {
-        ...state, hikerProfile: action.profile, hikerDialog: null,
-        calcAfterProfile: false,
-        calcRequest: state.calcAfterProfile ? state.calcRequest + 1 : state.calcRequest,
-      }
+    case 'SET_HIKER_PROFILE': {
+      const next = { ...state, hikerProfile: action.profile, hikerDialog: null, calcAfterProfile: false }
+      return state.calcAfterProfile ? startCalc(next) : next
+    }
     case 'TOGGLE_OVERLAY': {
       const has = state.activeOverlays.includes(action.overlay)
       return {
@@ -261,7 +284,7 @@ function reducer(state: AppState, action: Action): AppState {
         ...initialState, basemap: state.basemap,
         is3D: state.is3D, sidebarOpen: state.sidebarOpen,
         zones: state.zones, activeOverlays: state.activeOverlays,
-        hikerProfile: state.hikerProfile,
+        hikerProfile: state.hikerProfile, calcId: state.calcId + 1,
       }
     default:
       return state

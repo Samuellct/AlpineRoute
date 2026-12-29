@@ -11,10 +11,11 @@ export interface RouteProperties {
   time_tobler_h: number
   glacier_pct: number | null   // null : contours indisponibles
   ungraded_km?: number
+  glacier_km?: number          // absent sous 20 m, la precision des contours
   cost_total: number
   n_points: number
   warnings?: RouteWarning[]    // propres a ce trace
-  resolution_m: number
+  resolution_m?: number        // absente d'un itineraire tout en sentiers
   strategy?: string
   elevation_source?: string | null
   sac_scale_segments?: { from_km: number; to_km: number; sac_scale: number }[]
@@ -135,9 +136,17 @@ export interface MarkerPoint {
   lat: number
 }
 
+// tout ce qui change le resultat d'un calcul
+export interface CalcInput {
+  start: MarkerPoint
+  end: MarkerPoint
+  params: RouteParams
+  profile: HikerProfile
+}
+
 export type BasemapId = 'plan' | 'satellite' | 'topo-global' | 'satellite-global'
 
-export type OverlayId = 'slopes' | 'cost' | 'glaciers' | 'alpine-routes' | 'segments' | 'altitude'
+export type OverlayId = 'slopes' | 'cost' | 'glaciers' | 'alpine-routes' | 'segments' | 'altitude' | 'track-altitude'
 
 // -- historique --
 
@@ -202,4 +211,10 @@ export function getSelectedRoute(
   if (!routeResult) return null
   if (routeResult.routes && routeResult.routes[idx]) return routeResult.routes[idx]
   return routeResult.route
+}
+
+// profil altimetrique a l'ecran ? (rien a tracer sans altitude)
+export function profileShown(s: { routeResult: RouteResult | null; selectedRouteIndex: number; profileVisible: boolean }): boolean {
+  const route = getSelectedRoute(s.routeResult, s.selectedRouteIndex)
+  return s.profileVisible && !!route?.geometry.coordinates.some(c => c[2] != null)
 }

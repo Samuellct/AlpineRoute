@@ -12,10 +12,12 @@ export default defineConfig({
     viewport: { width: 1280, height: 800 },
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } }],
-  webServer: {
-    command: 'npm run dev -- --port 5179 --strictPort',
-    url: 'http://localhost:5179',
+  // le deuxieme sans cle maptiler ; la fausse cle ne sort jamais, tout est simule
+  webServer: [{ port: 5179, key: 'test' }, { port: 5180, key: '' }].map(({ port, key }) => ({
+    command: `npm run dev -- --port ${port} --strictPort`,
+    url: `http://localhost:${port}`,
+    env: { VITE_MAPTILER_KEY: key, VITE_CACHE_DIR: `node_modules/.vite-${port}` },
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
-  },
+  })),
 })

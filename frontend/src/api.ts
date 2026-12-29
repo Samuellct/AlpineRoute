@@ -1,93 +1,100 @@
 // appels API backend
 import type {
-  RouteResult, RouteParams, SSEMessage, MarkerPoint, HikerProfile,
+  CalcInput, SSEMessage,
   RouteSummary, RouteDetail, UserZone, ZoneCreatePayload, PlaceResult, DevLayer,
 } from './types'
 
-function buildBody(start: MarkerPoint, end: MarkerPoint, params: RouteParams, profile: HikerProfile) {
-  return {
-    start_lat: start.lat,
-    start_lon: start.lng,
-    end_lat: end.lat,
-    end_lon: end.lng,
-    month: params.month,
-    acclimatized: params.acclimatized,
-    n_alternatives: params.n_alternatives,
-    profile,
-  }
+// echec d'un appel : le serveur donne une phrase et un code, sinon une phrase selon le statut
+export class ApiError extends Error {}
+
+const STATUS_TEXT: Record<number, string> = {
+  404: 'Introuvable sur le serveur.',
+  413: 'Demande trop volumineuse.',
+  422: 'Saisie refusée par le serveur.',
+  429: 'Serveur occupé, réessayer dans une minute.',
 }
+const FALLBACK_TEXTS = {
+  unreachable: 'Serveur injoignable. Vérifier qu\'il est lancé, puis réessayer.',
+  server: 'Erreur du serveur. Réessayer plus tard.',
+  lost: 'Calcul perdu, le serveur a redémarré. Relancer le calcul.',
+}
+
+async function failure(resp: Response): Promise<ApiError> {
+  const body = await resp.json().catch(() => null)
+  // detail n'est une phrase que si elle vient de nous (liste d'objets chez fastapi, html chez nginx)
+  if (typeof body?.detail === 'string' && body.code) return new ApiError(body.detail)
+  if (resp.status in STATUS_TEXT) return new ApiError(STATUS_TEXT[resp.status])
+  return new ApiError([502, 503, 504].includes(resp.status) ? FALLBACK_TEXTS.unreachable : FALLBACK_TEXTS.server)
+}
+
+export function errorText(e: unknown): string {
+  return e instanceof ApiError ? e.message : FALLBACK_TEXTS.unreachable
+}
+
+async function request(path: string, init?: RequestInit): Promise<Response> {
+  const resp = await fetch(`/api${path}`, init)
+  if (!resp.ok) throw await failure(resp)
+  return resp
+}
+
+const post = (body: unknown, signal?: AbortSignal): RequestInit => ({
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal,
+})
 
 // lance le calcul async
-export async function calculateRouteAsync(
-  start: MarkerPoint, end: MarkerPoint, params: RouteParams, profile: HikerProfile,
-): Promise<string> {
-  const resp = await fetch('/api/calculate-async', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(buildBody(start, end, params, profile)),
-  })
-  if (!resp.ok) {
-    const err = await resp.json().catch(() => ({ detail: resp.statusText }))
-    throw new Error(err.detail || `Erreur ${resp.status}`)
-  }
-  const data = await resp.json()
-  return data.job_id
+export async function calculateRouteAsync({ start, end, params, profile }: CalcInput, signal: AbortSignal): Promise<string> {
+  const resp = await request('/calculate-async', post({
+    start_lat: start.lat, start_lon: start.lng, end_lat: end.lat, end_lon: end.lng, ...params, profile,
+  }, signal))
+  return (await resp.json()).job_id
 }
 
-// SSE progress
+const RETRY_MS = 3000
+const RETRY_MAX = 10
+
+// suivi SSE. Une coupure ne perd rien : le serveur garde le calcul et renvoie son etat a la reconnexion
 export function subscribeProgress(
   jobId: string,
   onMessage: (msg: SSEMessage) => void,
   onError: (err: string) => void,
 ): () => void {
-  const es = new EventSource(`/api/progress/${jobId}`)
+  let es: EventSource
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let tries = 0
 
-  es.onmessage = (ev) => {
-    try {
-      const msg: SSEMessage = JSON.parse(ev.data)
-      onMessage(msg)
-      // fermer quand termine ou erreur
-      if (msg.status === 'completed' || msg.status === 'error') {
-        es.close()
-      }
-    } catch {
-      console.warn('SSE parse error', ev.data)
-    }
-  }
-
-  // event: error (job not found)
-  es.addEventListener('error', (ev) => {
-    const raw = (ev as MessageEvent).data as string | undefined
-    if (raw) {
+  const connect = () => {
+    es = new EventSource(`/api/progress/${encodeURIComponent(jobId)}`)
+    es.onmessage = ev => {
+      let msg: SSEMessage
       try {
-        const parsed = JSON.parse(raw)
-        onError(parsed.error || 'Erreur SSE')
+        msg = JSON.parse(ev.data)
       } catch {
-        onError('Connexion SSE perdue')
+        console.warn('SSE parse error', ev.data)
+        return
       }
-    } else {
-      onError('Connexion SSE perdue')
+      tries = 0
+      if (msg.status === 'completed' || msg.status === 'error') es.close()
+      onMessage(msg)
     }
-    es.close()
-  })
-
-  return () => es.close()
-}
-
-// fallback sync (pas de progress)
-export async function calculateRoute(
-  start: MarkerPoint, end: MarkerPoint, params: RouteParams, profile: HikerProfile,
-): Promise<RouteResult> {
-  const resp = await fetch('/api/calculate', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(buildBody(start, end, params, profile)),
-  })
-  if (!resp.ok) {
-    const err = await resp.json().catch(() => ({ detail: resp.statusText }))
-    throw new Error(err.detail || `Erreur ${resp.status}`)
+    es.addEventListener('error', ev => {
+      // avec des donnees, c'est le serveur qui parle : calcul inconnu
+      if ((ev as MessageEvent).data) {
+        es.close()
+        onError(FALLBACK_TEXTS.lost)
+        return
+      }
+      // CONNECTING : le navigateur se reconnecte seul. CLOSED : il a renonce, on reessaie un moment
+      if (es.readyState !== EventSource.CLOSED) return
+      if (++tries > RETRY_MAX) onError(FALLBACK_TEXTS.unreachable)
+      else timer = setTimeout(connect, RETRY_MS)
+    })
   }
-  return resp.json()
+  connect()
+
+  return () => {
+    clearTimeout(timer)
+    es.close()
+  }
 }
 
 
@@ -98,21 +105,18 @@ export async function calculateRoute(
 export async function fetchRouteHistory(
   limit = 50, offset = 0,
 ): Promise<RouteSummary[]> {
-  const resp = await fetch(`/api/routes?limit=${limit}&offset=${offset}`)
-  if (!resp.ok) throw new Error(`Erreur ${resp.status}`)
+  const resp = await request(`/routes?limit=${limit}&offset=${offset}`)
   const data = await resp.json()
   return data.routes
 }
 
 export async function fetchRouteDetail(id: number): Promise<RouteDetail> {
-  const resp = await fetch(`/api/routes/${id}`)
-  if (!resp.ok) throw new Error(`Erreur ${resp.status}`)
+  const resp = await request(`/routes/${id}`)
   return resp.json()
 }
 
 export async function deleteRoute(id: number): Promise<void> {
-  const resp = await fetch(`/api/routes/${id}`, { method: 'DELETE' })
-  if (!resp.ok) throw new Error(`Erreur ${resp.status}`)
+  await request(`/routes/${id}`, { method: 'DELETE' })
 }
 
 
@@ -121,25 +125,18 @@ export async function deleteRoute(id: number): Promise<void> {
 // =====================================================
 
 export async function fetchZones(): Promise<UserZone[]> {
-  const resp = await fetch('/api/zones')
-  if (!resp.ok) throw new Error(`Erreur ${resp.status}`)
+  const resp = await request('/zones')
   const data = await resp.json()
   return data.zones
 }
 
 export async function createZone(payload: ZoneCreatePayload): Promise<{ id: number }> {
-  const resp = await fetch('/api/zones', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
-  if (!resp.ok) throw new Error(`Erreur ${resp.status}`)
+  const resp = await request('/zones', post(payload))
   return resp.json()
 }
 
 export async function deleteZone(id: number): Promise<void> {
-  const resp = await fetch(`/api/zones/${id}`, { method: 'DELETE' })
-  if (!resp.ok) throw new Error(`Erreur ${resp.status}`)
+  await request(`/zones/${id}`, { method: 'DELETE' })
 }
 
 
@@ -151,8 +148,7 @@ export async function fetchAlpineRoutesGeoJSON(
   massif?: string,
 ): Promise<GeoJSON.FeatureCollection> {
   const params = massif ? `?massif=${encodeURIComponent(massif)}` : ''
-  const resp = await fetch(`/api/alpine-routes/geojson${params}`)
-  if (!resp.ok) throw new Error(`Erreur ${resp.status}`)
+  const resp = await request(`/alpine-routes/geojson${params}`)
   return resp.json()
 }
 
@@ -160,8 +156,7 @@ export async function fetchSegmentsGeoJSON(
   segmentType?: string,
 ): Promise<GeoJSON.FeatureCollection> {
   const params = segmentType ? `?segment_type=${encodeURIComponent(segmentType)}` : ''
-  const resp = await fetch(`/api/terrain-segments/geojson${params}`)
-  if (!resp.ok) throw new Error(`Erreur ${resp.status}`)
+  const resp = await request(`/terrain-segments/geojson${params}`)
   return resp.json()
 }
 
@@ -171,8 +166,7 @@ export async function fetchSegmentsGeoJSON(
 // =====================================================
 
 export async function fetchGlaciers(bbox: string): Promise<GeoJSON.FeatureCollection> {
-  const resp = await fetch(`/api/glaciers?bbox=${bbox}`)
-  if (!resp.ok) throw new Error(`Erreur ${resp.status}`)
+  const resp = await request(`/glaciers?bbox=${bbox}`)
   return resp.json()
 }
 
@@ -183,8 +177,7 @@ export interface CostSurfaceData {
 
 // calques dev du calcul (cout, altitude), rattaches au job
 export async function fetchJobLayer(jobId: string, kind: DevLayer): Promise<CostSurfaceData> {
-  const resp = await fetch(`/api/jobs/${encodeURIComponent(jobId)}/layers/${kind}`)
-  if (!resp.ok) throw new Error(`Erreur ${resp.status}`)
+  const resp = await request(`/jobs/${encodeURIComponent(jobId)}/layers/${kind}`)
 
   const south = parseFloat(resp.headers.get('X-Bounds-South') || '0')
   const north = parseFloat(resp.headers.get('X-Bounds-North') || '0')
@@ -202,11 +195,7 @@ export async function fetchJobLayer(jobId: string, kind: DevLayer): Promise<Cost
 
 // recherche de lieu, passe par le backend (UA du projet, 1 req/s)
 export async function searchPlace(q: string): Promise<PlaceResult[]> {
-  const resp = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`)
-  if (!resp.ok) {
-    const err = await resp.json().catch(() => ({ detail: resp.statusText }))
-    throw new Error(err.detail || `Erreur ${resp.status}`)
-  }
+  const resp = await request(`/geocode?q=${encodeURIComponent(q)}`)
   const data = await resp.json()
   return data.results
 }

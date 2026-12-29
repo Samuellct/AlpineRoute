@@ -4,6 +4,7 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
+import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
@@ -16,7 +17,7 @@ const VISIBLE_ATTRS = new Set(['title', 'placeholder', 'aria-label', 'alt', 'lab
 // cles d'objet qui portent un libelle
 const LABEL_KEYS = new Set(['label', 'title', 'message', 'text', 'placeholder'])
 // tables de libelles en tete de composant
-const LABEL_CONST = /(LABELS?|MONTHS|TEXTS?)$/
+const LABEL_CONST = /(LABELS?|MONTHS|TEXTS?|CREDIT)$/
 
 export function normalize(s) {
   return s.replace(/\s+/g, ' ').trim()
@@ -31,6 +32,7 @@ function readRegistry() {
   const md = fs.readFileSync(REGISTRY, 'utf8')
   const terms = new Set()
   const words = new Set()
+  const pending = []
   let section = ''
   for (const line of md.split(/\r?\n/)) {
     const h = line.match(/^##\s+(.*)/)
@@ -40,13 +42,14 @@ function readRegistry() {
       if (m) words.add(m[1].trim().toLowerCase())
       continue
     }
-    if (section.startsWith('registre') && line.startsWith('|')) {
+    if (/^(registre|textes du serveur)/.test(section) && line.startsWith('|')) {
       const cell = line.split('|')[1].trim()
       if (!cell || /^-+$/.test(cell) || cell === 'terme affiché') continue
+      if (/à (corriger|revoir)/i.test(line)) pending.push(cell)
       terms.add(normalize(cell.replace(/^`|`$/g, '').replace(/\\\|/g, '|')))
     }
   }
-  return { terms, words }
+  return { terms, words, pending }
 }
 
 // ---- extraction ----
@@ -119,7 +122,7 @@ function collectFile(file) {
     else if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && LABEL_CONST.test(node.name.text) && node.initializer) {
       const out = []
       const init = node.initializer
-      if (ts.isArrayLiteralExpression(init)) textParts(init, out)
+      if (ts.isArrayLiteralExpression(init) || ts.isStringLiteral(init)) textParts(init, out)
       else if (ts.isObjectLiteralExpression(init)) {
         for (const p of init.properties) if (ts.isPropertyAssignment(p)) textParts(p.initializer, out)
       }
@@ -163,6 +166,20 @@ export function collectAll() {
   return walk(SRC).flatMap(collectFile)
 }
 
+// textes envoyes par le backend, tires du code python ({} = valeur calculee)
+function collectServer() {
+  const script = path.join(here, '..', '..', 'backend', 'scripts', 'list_server_texts.py')
+  for (const py of ['python3', 'python']) {
+    const r = spawnSync(py, [script], { encoding: 'utf8' })
+    if (r.status === 0) return JSON.parse(r.stdout).map(t => ({ ...t, text: normalize(t.text) }))
+  }
+  console.error('textes du serveur illisibles : python introuvable ou list_server_texts.py en echec')
+  process.exit(1)
+}
+
+// aucune promesse sur un terrain ou un itineraire ; "non vérifié" reste permis
+const FORBIDDEN = /(?<![\p{L}])(sûre?s?|optima(?:le?s?|ux)|(?<!non |pas )vérifiée?s?)(?![\p{L}])/iu
+
 // nombre, unite ou nom propre seulement
 function onlyAllowedWords(text, words) {
   const tokens = text.toLowerCase().split(/[\s/,:;()+=<>?!·]+/).filter(Boolean)
@@ -172,7 +189,7 @@ function onlyAllowedWords(text, words) {
 // ---- main ----
 
 const list = process.argv.includes('--list')
-const found = collectAll()
+const found = [...collectAll(), ...collectServer()]
 
 if (list) {
   const seen = new Map()
@@ -182,11 +199,14 @@ if (list) {
   process.exit(0)
 }
 
-const { terms, words } = readRegistry()
+const { terms, words, pending } = readRegistry()
+const promises = found.filter(f => FORBIDDEN.test(f.text))
+for (const f of promises) console.error(`mot interdit : ${f.where}  "${f.text}"`)
+for (const p of pending) console.error(`entree a regler dans docs/ui-terms.md : "${p}"`)
 const missing = found.filter(f => !terms.has(f.text) && !onlyAllowedWords(f.text, words))
 if (missing.length) {
   console.error('termes hors registre (docs/ui-terms.md) :')
   for (const m of missing) console.error(`  ${m.where}  "${m.text}"`)
-  process.exit(1)
 }
+if (missing.length || promises.length || pending.length) process.exit(1)
 console.log(`ui-terms ok : ${found.length} chaines, ${terms.size} termes au registre`)

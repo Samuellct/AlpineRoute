@@ -14,34 +14,38 @@ Guide pour utiliser AlpineRoute.
 
 Une fois le calcul terminé :
 
-- La route optimale s'affiche sur la carte.
+- L'itinéraire s'affiche en bleu foncé. L'orange et le rouge sont réservés aux passages raides et aux tracés hors profil.
 - Si des routes alternatives ont été demandées, elles s'affichent en gris. Cliquer sur une route alternative pour la sélectionner.
-- Un **badge stratégie** indique le mode de routage utilisé : Réseau (vert, tout Valhalla), Hybride (bleu, Valhalla + raster), Raster (orange, pathfinding complet sur grille lidar).
-- Le panneau latéral affiche les **stats** : distance, dénivelé positif/négatif, temps estimé, pourcentage de glacier, coût total, temps de calcul.
+- Une étiquette dit comment le tracé est fait : « Sentiers » (réseau OpenStreetMap), « Hors sentier » (calcul sur le relief), « Sentiers et hors sentier », ou « Sentiers reliés hors sentier ».
+- Le panneau latéral affiche la distance, le dénivelé, la durée, la part de glacier et le temps de calcul, puis ce qui dépasse le profil (motif et longueur) et chaque passage raide (kilomètre, longueur, pente).
+- Si le tracé passe sur un glacier, un avertissement donne la longueur et l'année des contours. L'application ne connaît pas les crevasses.
+- Un réglage, un point ou une zone modifié après le calcul marque le résultat et les exports comme périmés, jusqu'au prochain calcul. L'heure de départ ne compte pas.
 - Le **profil altimétrique** apparaît en bas de la carte. Survoler le profil pour voir la position correspondante sur la carte.
+
+Une coupure du réseau pendant un calcul ne le perd pas : le suivi reprend dès que le serveur répond. Lancer un autre calcul, ouvrir un itinéraire de l'historique ou cliquer sur « Réinitialiser » abandonne le précédent.
 
 ## Export
 
 Deux boutons d'export sont disponibles sous les stats :
 
 - **GeoJSON** : télécharge le trace au format GeoJSON (pratique pour le debug).
-- **GPX** : télécharge le trace au format GPX, compatible avec les montres GPS notamment.
+- **GPX** : télécharge le trace au format GPX, compatible avec les montres GPS notamment. Il contient les avertissements et le crédit des données.
 
 ## Fonds de carte
 
-Le selecteur en bas a droite de la carte permet de choisir entre 4 fonds :
+Le sélecteur en bas à droite de la carte propose quatre fonds. Les crédits, juste en dessous, suivent le fond affiché, et « Sources » liste toutes les données utilisées et leurs licences.
 
 - **Plan IGN** : carte topographique IGN (sentiers, courbes de niveau).
-- **Satellite IGN** : imagerie aérienne IGN.
-- **Topo**, **Satellite** : fonds de carte MapTiler utilisée pour l'étranger.
+- **Photos IGN** : photos aériennes IGN.
+- **Topo**, **Satellite** : fonds MapTiler, pour l'étranger. Sans clé MapTiler, ces deux fonds et le relief 3D ne sont pas proposés.
 
 ## Zones de danger
 
 Les zones de danger permettent de définir des polygones où le cout de passage est augmenté, ce qui force le pathfinding à les éviter.
 
-1. Dans le panneau lateral, section "Zones de danger", cliquer sur **Ajouter une zone**.
+1. Dans le panneau lateral, section "Zones de danger", cliquer sur **Dessiner zone**.
 2. Dessiner un polygone sur la carte et double-cliquer pour fermer le polygone.
-3. Renseigner le nom, le type (crevasse, serac, corniche, chute de pierres, interdit, custom) et le multiplicateur de cout.
+3. Renseigner le nom, le type (crevasse, sérac, corniche, chute de pierres, interdit, personnalisé) et le multiplicateur de coût, de 1 à 10 000.
 4. Le multiplicateur renchérit le passage hors sentier : à 100, le calcul contourne la zone dès qu'il le peut.
 5. Une zone « Interdit » est fermée, sur sentier comme hors sentier. S'il n'y a pas d'autre passage, le tracé qui la traverse est montré en alternative hors profil, avec le motif « zone interdite ».
 6. Une zone d'un autre type ne ferme rien. Le hors-sentier l'évite selon son multiplicateur, un sentier ou une trace GPX peut la traverser, et un avertissement donne alors son nom et la longueur parcourue.
@@ -67,17 +71,18 @@ L'onglet "Historique" dans le panneau lateral liste les routes calculées préc�
 | Paramètre | Valeurs | Effet |
 |-----------|---------|-------|
 | Randonnée / Alpinisme | Randonnée, T2 | Le premier passage en alpinisme demande la cotation, le glacier et l'escalade. Fixe les pentes acceptées hors sentier et garde un profil par activité. En alpinisme, le calcul passe jusqu'à 55°, et par des passages courts jusqu'à 75°. |
-| Mois | Janvier - Décembre | Fixe la course du soleil : ensoleillement et heure limite de départ. Sans effet sur le tracé. |
+| Mois | Janvier - Décembre | Fixe la course du soleil : ensoleillement et heure du coucher. Sans effet sur le tracé. |
 | Heure de départ | 8 h en randonnée, 5 h en alpinisme par défaut | Décale les heures de passage et l'ensoleillement, sans relancer le calcul. |
 | Routes alternatives | 0-5 (2 par défaut) | Nombre de traces supplémentaires calculées via la méthode de pénalité. |
 | Acclimatation altitude | oui/non | Sans acclimatation, les durées hautes s'allongent au-dessus de 2 500 m. Sans effet sur le tracé. |
-| Terrain 3D | on/off | Active la vue en relief sur la carte. |
+| Relief 3D | on/off | Active la vue en relief sur la carte. |
 
 ## Calques
 
 Les calques sont accessibles depuis le sélecteur en bas à droite de la carte :
 
-- **Pentes** : couche de pentes coloree.
+- **Altitude du tracé** : l'itinéraire du bleu clair au bleu foncé selon l'altitude. Proposé après un calcul.
+- **Pentes** : carte des pentes de l'IGN, en quatre classes : 30 à 35° (jaune), 35 à 40° (orange), 40 à 45° (rouge), plus de 45° (mauve). Rien n'est coloré sous 30°.
 - **Glaciers** : contours glaciaires en bleu semi-transparent. Se rafraîchit au déplacement de la carte.
 - **Cout** : heatmap de la surface de cout du chemin (vert = facile, rouge = difficile). Disponible uniquement après un calcul de trace.
 - **Traces alpinisme** : courses indexées depuis les fichiers GPX, colorées par cotation. Tooltip au survol.
@@ -85,13 +90,13 @@ Les calques sont accessibles depuis le sélecteur en bas à droite de la carte :
 
 ## Durée et ensoleillement
 
-La durée compte les pauses. C'est une fourchette : la moitié des sorties réelles tombe dedans. La durée prudente est celle que neuf sorties sur dix ne dépassent pas ; elle sert à calculer l'heure de départ au plus tard, pour arriver avant le coucher du soleil. Cette heure passe en orange quand le départ choisi est plus tardif. Les bornes viennent de 26 traces du massif du Mont-Blanc, avec leurs habitudes.
+La durée compte les pauses. C'est une fourchette : la moitié des sorties réelles tombe dedans. La durée prudente est celle que neuf sorties sur dix ne dépassent pas ; la ligne « Avant la nuit » en tire l'heure de départ qui fait arriver avant le coucher du soleil, et passe en orange quand le départ choisi est plus tardif. Elle ne tient compte que de la lumière : sur neige ou glacier, le regel impose souvent de partir bien plus tôt. Les bornes viennent de 26 traces du massif du Mont-Blanc, avec leurs habitudes.
 
 Sous le profil altimétrique, une bande montre le soleil direct à l'heure de passage : jaune vif de face, sourd en lumière rasante, gris à l'ombre du relief, presque noir la nuit. Elle n'existe que dans le Mont-Blanc français.
 
 ## Passages raides
 
-Les parties de la trace à plus de 45° sont surlignées : orange de 45 à 55°, rouge au-delà. Leur longueur est indiquée sous les résultats. Un itinéraire calculé seulement sur des sentiers OSM par Valhalla n'est pas concerné.
+Les parties de la trace à plus de 45° sont surlignées : orange de 45 à 55°, rouge au-delà. Chacun est listé sous les résultats, avec son kilomètre, sa longueur et sa pente la plus forte. Un itinéraire calculé seulement sur des sentiers OSM par Valhalla n'est pas concerné.
 
 Pour écarter un passage, dessiner dessus une zone « Interdit » puis recalculer.
 

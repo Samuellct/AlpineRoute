@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ReferenceLine, ResponsiveContainer } from 'recharts'
 import { useApp, departureOf } from '../context'
 import { formatHour, sunColor, sunPassages, type SunPassage } from '../sun'
-import { getSelectedRoute } from '../types'
+import { getSelectedRoute, profileShown } from '../types'
 
 // haversine simplifiee (m) entre deux points WGS84
 function haversine(lon1: number, lat1: number, lon2: number, lat2: number): number {
@@ -77,9 +77,10 @@ export default function ElevationProfile() {
 
   // rien a tracer si aucune altitude connue
   if (!route || !data.some(d => d.alt != null)) return null
+  const shown = profileShown(state)
 
   // profil masque -> juste un petit bouton pour re-ouvrir
-  if (!state.profileVisible) {
+  if (!shown) {
     return (
       <button
         onClick={() => dispatch({ type: 'TOGGLE_PROFILE' })}
@@ -87,7 +88,7 @@ export default function ElevationProfile() {
           bg-gray-900/80 hover:bg-gray-800 text-white/80 hover:text-white
           rounded-t px-4 py-1 text-xs backdrop-blur-sm cursor-pointer
           border border-gray-700 border-b-0 transition-colors"
-        title="Afficher le profil"
+        title="Afficher le profil altimétrique"
       >
         <ChevronUp />
       </button>
@@ -115,7 +116,7 @@ export default function ElevationProfile() {
         onClick={() => dispatch({ type: 'TOGGLE_PROFILE' })}
         className="absolute top-1 right-2 z-20 text-white/50 hover:text-white
           cursor-pointer p-1 transition-colors"
-        title="Masquer le profil"
+        title="Masquer le profil altimétrique"
       >
         <ChevronDown />
       </button>
@@ -124,12 +125,10 @@ export default function ElevationProfile() {
         <AreaChart
           data={data}
           margin={{ top: 10, right: 20, left: 10, bottom: 5 }}
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          onMouseMove={(e: any) => {
-            if (e?.activePayload?.[0]) {
-              const idx = e.activePayload[0].payload.index
-              dispatch({ type: 'SET_HOVERED_INDEX', index: idx })
-            }
+          // recharts 3 : plus d'activePayload, l'indice arrive en texte
+          onMouseMove={e => {
+            const i = Number(e.activeTooltipIndex ?? NaN)
+            if (data[i]) dispatch({ type: 'SET_HOVERED_INDEX', index: data[i].index })
           }}
           onMouseLeave={() => dispatch({ type: 'SET_HOVERED_INDEX', index: null })}
         >

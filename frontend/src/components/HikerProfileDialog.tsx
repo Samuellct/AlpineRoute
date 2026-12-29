@@ -1,6 +1,7 @@
 // profil du marcheur, demande avant le 1er calcul de chaque activite puis modifiable
 import { useState } from 'react'
 import { useApp, profileFor, saveHikerProfile } from '../context'
+import { useEscape } from '../hooks/useEscape'
 import type { Activity, HikerProfile, ProfileDraft } from '../types'
 
 // une ligne par niveau, resumee de l'echelle du Club alpin suisse (version 2023)
@@ -57,6 +58,7 @@ function DialogBody({ initial, onCancel, onSave }: {
   onSave: (p: HikerProfile) => void
 }) {
   const [p, setP] = useState<ProfileDraft>(initial)
+  useEscape(onCancel)
   const { max_grade, glacier, climbing } = p
   const complete = max_grade !== null && glacier !== null && climbing !== null
 

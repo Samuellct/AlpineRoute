@@ -92,6 +92,6 @@ test('alpinisme : rien n\'est accorde sans choix', async ({ page }) => {
 test('un itineraire recharge garde ses avertissements', async ({ page }) => {
   await open(page)
   await page.getByRole('button', { name: 'Historique' }).click()
-  await page.getByRole('button', { name: 'Gardé' }).click()
+  await page.getByRole('button', { name: 'Gardé', exact: true }).click()
   await expect(page.getByText(SNOW.message)).toBeVisible()
 })

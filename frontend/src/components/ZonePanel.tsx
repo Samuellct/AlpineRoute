@@ -1,42 +1,36 @@
 /* zones de danger dans l'onglet calcul*/
-import { useEffect, useCallback } from 'react'
+import { useEffect, useState } from 'react'
 import { useApp } from '../context'
-import { fetchZones, deleteZone } from '../api'
+import { fetchZones, deleteZone, errorText } from '../api'
 import type { ZoneType } from '../types'
 
 // labels FR pour les types
 const ZONE_LABELS: Record<ZoneType, string> = {
   crevasse: 'Crevasse',
-  serac: 'Serac',
+  serac: 'Sérac',
   cornice: 'Corniche',
   rockfall: 'Chute de pierres',
   forbidden: 'Interdit',
-  custom: 'Personnalise',
+  custom: 'Personnalisé',
 }
 
 export default function ZonePanel() {
   const { state, dispatch } = useApp()
+  const [error, setError] = useState<string | null>(null)
 
-  const loadZones = useCallback(async () => {
-    try {
-      const zones = await fetchZones()
-      dispatch({ type: 'SET_ZONES', zones })
-    } catch (e) {
-      console.warn('zones fetch failed', e)
-    }
-  }, [dispatch])
-
-  // fetch au mount
   useEffect(() => {
-    loadZones()
-  }, [loadZones])
+    fetchZones()
+      .then(zones => dispatch({ type: 'SET_ZONES', zones }))
+      .catch(e => setError(errorText(e)))
+  }, [dispatch])
 
   async function handleDelete(id: number) {
     try {
       await deleteZone(id)
       dispatch({ type: 'REMOVE_ZONE', id })
+      setError(null)
     } catch (e) {
-      console.warn('delete zone failed', e)
+      setError(errorText(e))
     }
   }
 
@@ -63,12 +57,14 @@ export default function ZonePanel() {
 
       {state.drawingMode && (
         <p className="text-xs text-yellow-400/80 mb-2">
-          Cliquer pour placer les sommets, double-clic pour terminer
+          Double-clic pour terminer
         </p>
       )}
 
-      {state.zones.length === 0 && (
-        <p className="text-xs text-gray-500">Aucune zone</p>
+      {error && <div role="alert" className="text-xs text-red-300 bg-red-900/30 rounded p-2 mb-2">{error}</div>}
+
+      {state.zones.length === 0 && !error && (
+        <p className="text-xs text-gray-400">Aucune zone</p>
       )}
 
       {state.zones.map(z => (
@@ -78,13 +74,14 @@ export default function ZonePanel() {
         >
           <div className="flex-1 truncate">
             <span className="text-white">{z.name}</span>
-            <span className="text-gray-500 ml-1.5 text-xs">
+            <span className="text-gray-400 ml-1.5 text-xs">
               {ZONE_LABELS[z.zone_type] || z.zone_type}
             </span>
           </div>
           <button
             onClick={() => handleDelete(z.id)}
-            className="text-xs text-gray-500 hover:text-red-400 cursor-pointer ml-2"
+            aria-label={`Supprimer ${z.name}`}
+            className="text-xs text-gray-400 hover:text-red-400 cursor-pointer ml-2"
           >
             suppr.
           </button>

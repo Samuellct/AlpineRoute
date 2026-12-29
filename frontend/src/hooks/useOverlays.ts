@@ -108,8 +108,10 @@ export function useGlaciersOverlay(
     }
 
     const loadGlaciers = () => {
-      const bounds = map.getBounds()
-      const bbox = `${bounds.getWest()},${bounds.getSouth()},${bounds.getEast()},${bounds.getNorth()}`
+      // 5 degres au plus cote serveur ; en vue inclinee l'horizon peut aller bien plus loin
+      const b = map.getBounds(), c = map.getCenter()
+      const bbox = [Math.max(b.getWest(), c.lng - 2.4), Math.max(b.getSouth(), c.lat - 2.4),
+        Math.min(b.getEast(), c.lng + 2.4), Math.min(b.getNorth(), c.lat + 2.4)].join(',')
       fetchGlaciers(bbox)
         .then(geojson => {
           const src = map.getSource(srcId) as maplibregl.GeoJSONSource | undefined

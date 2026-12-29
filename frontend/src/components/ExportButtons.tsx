@@ -1,5 +1,5 @@
 // export GPX + GeoJSON
-import { useApp } from '../context'
+import { useApp, isStale } from '../context'
 import { getSelectedRoute } from '../types'
 import { toGPX } from '../gpx'
 
@@ -21,17 +21,19 @@ export default function ExportButtons() {
   if (!route) return null
 
   const p = route.properties
+  const stale = isStale(state)
   const suffix = p.route_index > 0 ? `_alt${p.route_index}` : ''
   const baseName = `AlpineRoute_${p.distance_km}km_D+${p.dplus_m}m${suffix}`
 
   function exportGPX() {
-    const gpx = toGPX(state.routeResult!, route!, baseName)
+    const gpx = toGPX(state.routeResult!, route!, baseName, stale)
     downloadFile(gpx, `${baseName}.gpx`, 'application/gpx+xml')
   }
 
   function exportGeoJSON() {
     const fc = {
       type: 'FeatureCollection',
+      ...(stale && { stale: true }),
       features: [route],
     }
     downloadFile(JSON.stringify(fc, null, 2), `${baseName}.geojson`, 'application/geo+json')
@@ -43,13 +45,13 @@ export default function ExportButtons() {
         onClick={exportGPX}
         className="flex-1 py-1.5 text-xs bg-gray-800 hover:bg-gray-700 rounded cursor-pointer"
       >
-        Export GPX
+        {stale ? 'Export GPX périmé' : 'Export GPX'}
       </button>
       <button
         onClick={exportGeoJSON}
         className="flex-1 py-1.5 text-xs bg-gray-800 hover:bg-gray-700 rounded cursor-pointer"
       >
-        Export Geojson
+        {stale ? 'Export GeoJSON périmé' : 'Export GeoJSON'}
       </button>
     </div>
   )

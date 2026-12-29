@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import { useApp } from '../context'
-import { createZone } from '../api'
+import { createZone, errorText } from '../api'
+import { useEscape } from '../hooks/useEscape'
 import type { ZoneType, ZoneCreatePayload } from '../types'
 
 const ZONE_TYPE_OPTIONS: { value: ZoneType; label: string }[] = [
   { value: 'crevasse', label: 'Crevasse' },
-  { value: 'serac', label: 'Serac' },
+  { value: 'serac', label: 'Sérac' },
   { value: 'cornice', label: 'Corniche' },
   { value: 'rockfall', label: 'Chute de pierres' },
   { value: 'forbidden', label: 'Interdit' },
-  { value: 'custom', label: 'Personnalise' },
+  { value: 'custom', label: 'Personnalisé' },
 ]
 
 export default function ZoneForm() {
@@ -18,12 +19,15 @@ export default function ZoneForm() {
   const [zoneType, setZoneType] = useState<ZoneType>('forbidden')
   const [multiplier, setMultiplier] = useState(100)
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  useEscape(() => { if (state.zoneFormOpen) handleClose() })
 
   if (!state.zoneFormOpen) return null
 
   async function handleSave() {
     if (!name.trim() || !state.pendingZoneGeojson) return
     setSaving(true)
+    setError(null)
     try {
       const payload: ZoneCreatePayload = {
         name: name.trim(),
@@ -39,7 +43,7 @@ export default function ZoneForm() {
       })
       handleClose()
     } catch (e) {
-      console.warn('create zone failed', e)
+      setError(errorText(e))
     } finally {
       setSaving(false)
     }
@@ -51,27 +55,32 @@ export default function ZoneForm() {
     setName('')
     setZoneType('forbidden')
     setMultiplier(100)
+    setError(null)
   }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="bg-gray-900 border border-gray-700 rounded-lg p-5 w-80 shadow-xl">
-        <h3 className="text-white font-medium mb-3">Nouvelle zone</h3>
+      <div role="dialog" aria-modal="true" aria-labelledby="zone-title" className="bg-gray-900 border border-gray-700 rounded-lg p-5 w-80 shadow-xl">
+        <h3 id="zone-title" className="text-white font-medium mb-3">Nouvelle zone</h3>
 
         <div className="flex flex-col gap-3 text-sm">
           <div>
-            <label className="text-gray-400 text-xs">Nom</label>
+            <label htmlFor="zone-name" className="text-gray-400 text-xs">Nom</label>
             <input
               value={name}
               onChange={e => setName(e.target.value)}
-              placeholder="ex: Crevasses Geant"
+              placeholder="Crevasses du Géant"
+              id="zone-name"
+              maxLength={200}
+              autoFocus
               className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white"
             />
           </div>
 
           <div>
-            <label className="text-gray-400 text-xs">Type</label>
+            <label htmlFor="zone-type" className="text-gray-400 text-xs">Type</label>
             <select
+              id="zone-type"
               value={zoneType}
               onChange={e => setZoneType(e.target.value as ZoneType)}
               className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white"
@@ -83,8 +92,9 @@ export default function ZoneForm() {
           </div>
 
           <div>
-            <label className="text-gray-400 text-xs">Multiplicateur cout</label>
+            <label htmlFor="zone-mult" className="text-gray-400 text-xs">Multiplicateur de coût</label>
             <input
+              id="zone-mult"
               type="number"
               value={multiplier}
               onChange={e => setMultiplier(parseFloat(e.target.value) || 100)}
@@ -93,6 +103,8 @@ export default function ZoneForm() {
               className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white"
             />
           </div>
+
+          {error && <div role="alert" className="text-xs text-red-300 bg-red-900/30 rounded p-2">{error}</div>}
 
           <div className="flex gap-2 mt-1">
             <button

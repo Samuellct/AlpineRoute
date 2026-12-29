@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useApp, departureOf, profileFor, saveHikerProfile } from '../context'
 import { fromTimeInput, toTimeInput } from '../sun'
 import { useGeocode } from '../hooks/useGeocode'
+import { MT_KEY } from '../maptiler'
 import type { Activity, MarkerPoint } from '../types'
 
 const MONTHS = [
@@ -47,6 +48,7 @@ function SearchField({ label, point, onSelect }: {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   const { results, loading, search, clear } = useGeocode()
+  const id = useId()
 
   // coords formatees si point defini par clic carte
   const displayValue = point && !open
@@ -55,11 +57,15 @@ function SearchField({ label, point, onSelect }: {
 
   return (
     <div className="relative">
-      <label className="text-gray-400 text-xs">{label}</label>
+      <label htmlFor={id} className="text-gray-400 text-xs">{label}</label>
       <input
+        id={id}
         value={displayValue}
         onChange={e => { setQuery(e.target.value); setOpen(true); clear() }}
-        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); setOpen(true); search(query) } }}
+        onKeyDown={e => {
+          if (e.key === 'Enter') { e.preventDefault(); setOpen(true); search(query) }
+          if (e.key === 'Escape') setOpen(false)
+        }}
         onFocus={() => { if (!point) setOpen(true) }}
         onBlur={() => setTimeout(() => setOpen(false), 200)}
         placeholder="Rechercher un lieu..."
@@ -81,7 +87,7 @@ function SearchField({ label, point, onSelect }: {
           ))}
         </div>
       )}
-      {loading && <div className="text-[10px] text-gray-500 mt-0.5">Recherche...</div>}
+      {loading && <div className="text-[10px] text-gray-400 mt-0.5">Recherche...</div>}
     </div>
   )
 }
@@ -130,8 +136,9 @@ export default function ParamsForm() {
 
       {/* mois */}
       <div>
-        <label className="text-gray-400 text-xs">Mois prévu pour la course</label>
+        <label htmlFor="month" className="text-gray-400 text-xs">Mois prévu pour la course</label>
         <select
+          id="month"
           value={state.params.month}
           onChange={e => dispatch({
             type: 'SET_PARAMS', params: { month: parseInt(e.target.value) },
@@ -161,8 +168,8 @@ export default function ParamsForm() {
 
       {/* profil marcheur */}
       <div>
-        <label className="text-gray-400 text-xs">Profil</label>
-        <button
+        <span id="hiker-label" className="text-gray-400 text-xs">Profil du marcheur</span>
+        <button aria-labelledby="hiker-label"
           onClick={() => dispatch({
             type: 'OPEN_HIKER_DIALOG', activity: state.hikerProfile?.activity ?? 'hiking', thenCalc: false,
           })}
@@ -175,9 +182,10 @@ export default function ParamsForm() {
       </div>
 
       {/* routes alternatives */}
-      <div title="Nombre de variantes calculees par penalisation du chemin optimal.">
-        <label className="text-gray-400 text-xs">Routes alternatives</label>
+      <div>
+        <label htmlFor="alternatives" className="text-gray-400 text-xs">Routes alternatives</label>
         <select
+          id="alternatives"
           value={state.params.n_alternatives}
           onChange={e => dispatch({
             type: 'SET_PARAMS', params: { n_alternatives: parseInt(e.target.value) },
@@ -208,10 +216,11 @@ export default function ParamsForm() {
         <input
           type="checkbox"
           checked={state.is3D}
+          disabled={!MT_KEY}
           onChange={() => dispatch({ type: 'TOGGLE_3D' })}
           className="accent-green-500"
         />
-        <span>Relief 3D</span>
+        <span>{MT_KEY ? 'Relief 3D' : 'Relief 3D indisponible, clé MapTiler absente'}</span>
       </label>
 
       {/* reset */}
@@ -219,7 +228,7 @@ export default function ParamsForm() {
         onClick={reset}
         className="text-xs text-gray-400 hover:text-white underline cursor-pointer self-start"
       >
-        Reset
+        Réinitialiser
       </button>
     </div>
   )

@@ -9,8 +9,11 @@ import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter'
 import { useApp } from '../context'
 import { getSelectedRoute } from '../types'
 import { steepLines } from '../steep'
-import type { BasemapId, Coord3D, RouteFeature, ZoneType } from '../types'
+import { ROUTE_COLOR, altitudeStops } from '../altitude'
+import { MT_KEY } from '../maptiler'
+import type { BasemapId, Coord3D, RouteFeature, RouteResult, ZoneType } from '../types'
 import { useSlopesOverlay, useGlaciersOverlay, useCostOverlay, useAlpineRoutesOverlay, useSegmentsOverlay, useAltitudeOverlay } from '../hooks/useOverlays'
+import Attribution from './Attribution'
 import BasemapSelector from './BasemapSelector'
 import Legend from './Legend'
 
@@ -19,8 +22,6 @@ maplibregl.setWorkerUrl(workerUrl)
 // position par defaut
 const CENTER: [number, number] = [6.87, 45.88]
 const ZOOM = 13
-
-const MT_KEY = import.meta.env.VITE_MAPTILER_KEY || ''
 
 // URLs basemaps -- IGN WMTS (France) + MapTiler (global)
 const BASEMAP_URLS: Record<BasemapId, string> = {
@@ -48,63 +49,6 @@ function to2D(f: RouteFeature): GeoJSON.Feature<GeoJSON.LineString> {
   }
 }
 
-// couleur altitude: vert bas -> jaune -> orange -> rouge haut
-function altitudeColorStops(coords: Coord3D[]): [number, string][] {
-  const eles = coords.map(c => c[2])
-  const known = eles.filter((e): e is number => e != null)
-  if (known.length === 0) return [[0, '#9ca3af'], [1, '#9ca3af']]
-  const minE = Math.min(...known)
-  const maxE = Math.max(...known)
-  if (maxE - minE < 1) return [[0, '#22c55e'], [1, '#22c55e']]
-  // altitude inconnue -> gris
-  const colorAt = (e: number | null) => e == null ? '#9ca3af' : altColor((e - minE) / (maxE - minE))
-
-  let totalDist = 0
-  const dists = [0]
-  for (let i = 1; i < coords.length; i++) {
-    const dx = coords[i][0] - coords[i - 1][0]
-    const dy = coords[i][1] - coords[i - 1][1]
-    totalDist += Math.sqrt(dx * dx + dy * dy)
-    dists.push(totalDist)
-  }
-  if (totalDist === 0) return [[0, '#22c55e'], [1, '#22c55e']]
-
-  // sous-echantillonner a 100 stops max pour perf
-  const maxStops = 100
-  const step = Math.max(1, Math.floor(coords.length / maxStops))
-
-  const stops: [number, string][] = []
-  for (let i = 0; i < coords.length; i += step) {
-    const progress = dists[i] / totalDist
-    stops.push([progress, colorAt(eles[i])])
-  }
-  // dernier point
-  const lastProgress = 1
-  if (stops[stops.length - 1][0] < 0.999) {
-    stops.push([lastProgress, colorAt(eles[eles.length - 1])])
-  }
-  return stops
-}
-
-// vert -> jaune -> orange -> rouge
-function altColor(t: number): string {
-  if (t < 0.33) {
-    const r = Math.round(34 + t / 0.33 * (234 - 34))
-    const g = Math.round(197 - t / 0.33 * (197 - 179))
-    return `rgb(${r}, ${g}, 94)`
-  } else if (t < 0.66) {
-    const s = (t - 0.33) / 0.33
-    const r = Math.round(234 + s * (249 - 234))
-    const g = Math.round(179 - s * (179 - 115))
-    return `rgb(${r}, ${g}, ${Math.round(94 - s * 72)})`
-  } else {
-    const s = (t - 0.66) / 0.34
-    const r = Math.round(249 - s * (249 - 220))
-    const g = Math.round(115 - s * (115 - 38))
-    return `rgb(${r}, ${g}, ${Math.round(22 - s * 22)})`
-  }
-}
-
 export default function RouteMap() {
   const { state, dispatch } = useApp()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -116,6 +60,8 @@ export default function RouteMap() {
   const hoverMarkerRef = useRef<maplibregl.Marker | null>(null)
   const drawRef = useRef<TerraDraw | null>(null)
 
+  const fittedRef = useRef<RouteResult | null>(null)
+
   // ref stable pour lire le state dans les callbacks map
   const stateRef = useRef(state)
   useEffect(() => { stateRef.current = state })
@@ -123,10 +69,6 @@ export default function RouteMap() {
   // -- init map --
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return
-
-    // attribution selon la source active
-    const isIGN = !state.basemap.includes('global')
-    const attr = isIGN ? '&copy; IGN' : `&copy; <a href="https://www.maptiler.com/copyright/">MapTiler</a>`
 
     const map = new maplibregl.Map({
       container: containerRef.current,
@@ -138,15 +80,16 @@ export default function RouteMap() {
             type: 'raster',
             tiles: [BASEMAP_URLS[state.basemap]],
             tileSize: 256,
-            attribution: attr,
             maxzoom: 18,
           },
-          'terrain-dem': {
-            type: 'raster-dem',
-            tiles: [`https://api.maptiler.com/tiles/terrain-rgb-v2/{z}/{x}/{y}.webp?key=${MT_KEY}`],
-            tileSize: 256,
-            maxzoom: 14,
-          },
+          ...(MT_KEY && {
+            'terrain-dem': {
+              type: 'raster-dem' as const,
+              tiles: [`https://api.maptiler.com/tiles/terrain-rgb-v2/{z}/{x}/{y}.webp?key=${MT_KEY}`],
+              tileSize: 256,
+              maxzoom: 14,
+            },
+          }),
         },
         layers: [{
           id: 'basemap-layer',
@@ -155,11 +98,12 @@ export default function RouteMap() {
           minzoom: 0,
           maxzoom: 18,
         }],
-        terrain: { source: 'terrain-dem', exaggeration: 1.2 },
+        ...(state.is3D && { terrain: { source: 'terrain-dem', exaggeration: 1.2 } }),
       },
+      attributionControl: false,    // les credits sont dans Attribution, ils suivent le fond
       center: CENTER,
       zoom: ZOOM,
-      pitch: 60,
+      pitch: state.is3D ? 60 : 0,
       bearing: -20,
       maxPitch: 75,
     })
@@ -238,9 +182,9 @@ export default function RouteMap() {
         type: 'line',
         source: 'route',
         paint: {
-          'line-color': '#000',
-          'line-width': 7,
-          'line-opacity': 0.35,
+          'line-color': '#fff',
+          'line-width': 8,
+          'line-opacity': 0.9,
         },
       })
       map.addLayer({
@@ -248,13 +192,12 @@ export default function RouteMap() {
         type: 'line',
         source: 'route',
         paint: {
-          'line-color': '#22c55e',
-          'line-width': 4,
-          'line-opacity': 0.9,
+          'line-color': ROUTE_COLOR,
+          'line-width': 4.5,
         },
       })
 
-      // -- passages raides : plus larges et lisere blanc, la trace a deja de l'orange et du rouge (altitude) --
+      // -- passages raides : par-dessus la trace, plus larges --
       map.addSource('steep', {
         type: 'geojson',
         data: { type: 'FeatureCollection', features: [] },
@@ -344,7 +287,7 @@ export default function RouteMap() {
 
   // -- terrain 3D --
   useEffect(() => {
-    if (!map) return
+    if (!map || !MT_KEY) return
     if (state.is3D) {
       map.setTerrain({ source: 'terrain-dem', exaggeration: 1.2 })
       map.easeTo({ pitch: 60, duration: 500 })
@@ -431,7 +374,7 @@ export default function RouteMap() {
     const allRoutes = (result.routes || [result.route]).filter((r): r is RouteFeature => r != null)
     const isOop = (r: RouteFeature) => (r.properties.out_of_profile?.length ?? 0) > 0
 
-    // route selectionnee dans le profil -> source 'route' (avec gradient)
+    // route selectionnee dans le profil -> source 'route'
     routeSrc.setData({ type: 'FeatureCollection', features: isOop(selected) ? [] : [to2D(selected)] })
 
     // routes alternatives dans le profil -> 'alt-routes' (gris)
@@ -446,25 +389,30 @@ export default function RouteMap() {
     })
     oopSrc.setData({ type: 'FeatureCollection', features: oopFeatures })
 
-    // line-gradient par altitude sur la route selectionnee
-    const coords = selected.geometry.coordinates as Coord3D[]
-    const stops = altitudeColorStops(coords)
-    const gradientExpr: maplibregl.ExpressionSpecification = [
-      'interpolate', ['linear'], ['line-progress'],
-      ...stops.flatMap(([p, c]) => [p, c]),
-    ]
-    map.setPaintProperty('route-line', 'line-gradient', gradientExpr)
-
-    // zoom sur toutes les routes
+    // zoom sur toutes les routes, a l'arrivee d'un resultat seulement
+    if (fittedRef.current === result) return
+    fittedRef.current = result
+    map.resize() // le profil vient de prendre le bas de l'ecran
     const allCoords = allRoutes.flatMap(r => r.geometry.coordinates as Coord3D[])
     if (allCoords.length > 0) {
       const bounds = allCoords.reduce(
         (b, c) => b.extend([c[0], c[1]]),
         new maplibregl.LngLatBounds([allCoords[0][0], allCoords[0][1]], [allCoords[0][0], allCoords[0][1]]),
       )
-      map.fitBounds(bounds, { padding: 80, pitch: state.is3D ? 60 : 0 })
+      map.fitBounds(bounds, { padding: 80, pitch: stateRef.current.is3D ? 60 : 0 })
     }
-  }, [map, state.routeResult, state.selectedRouteIndex, state.is3D])
+  }, [map, state.routeResult, state.selectedRouteIndex])
+
+  // -- altitude le long du trace, sur demande --
+  const showAltitude = state.activeOverlays.includes('track-altitude')
+  useEffect(() => {
+    if (!map) return
+    const selected = getSelectedRoute(state.routeResult, state.selectedRouteIndex)
+    const gradient: maplibregl.ExpressionSpecification | undefined = showAltitude && selected
+      ? ['interpolate', ['linear'], ['line-progress'], ...altitudeStops(selected.geometry.coordinates).flat()]
+      : undefined
+    map.setPaintProperty('route-line', 'line-gradient', gradient)
+  }, [map, showAltitude, state.routeResult, state.selectedRouteIndex])
 
   // -- hover marker (synchro profil) --
   useEffect(() => {
@@ -566,6 +514,7 @@ export default function RouteMap() {
       <div ref={containerRef} className="w-full h-full" />
       <BasemapSelector />
       <Legend />
+      <Attribution />
     </div>
   )
 }
