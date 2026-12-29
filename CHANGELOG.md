@@ -1,5 +1,18 @@
 # Changelog
 
+# [2.10.0](https://github.com/Samuellct/AlpineRoute/compare/v2.9.0...v2.10.0) (2026-12-29)
+
+
+### Bug Fixes
+
+* **api:** seule l'app peut ecrire, zones et tailles controlees ([5d4d257](https://github.com/Samuellct/AlpineRoute/commit/5d4d25762a01d12a1c7706e98f3ec8f39f4a0b4a))
+
+
+### Features
+
+* **route:** glacier signale avec la date des contours, credits dans le GPX ([5b98631](https://github.com/Samuellct/AlpineRoute/commit/5b986316934f357a6628102d1e10b166976c25a1))
+* **ui:** danger lisible, calcul suivi jusqu'au bout, resultat perime signale ([d1d464d](https://github.com/Samuellct/AlpineRoute/commit/d1d464d28696d5c3521566e9dcf7eecf3e510ccc))
+
 # [2.9.0](https://github.com/Samuellct/AlpineRoute/compare/v2.8.0...v2.9.0) (2026-12-29)
 
 
