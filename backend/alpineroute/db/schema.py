@@ -33,7 +33,8 @@ CREATE TABLE IF NOT EXISTS routes (
     cost_total REAL,
     computation_time_s REAL,
     geojson TEXT,
-    elevation_profile TEXT
+    elevation_profile TEXT,
+    warnings TEXT
 );
 
 -- zones utilisateur
@@ -127,6 +128,11 @@ def init_db(db_path=None):
             conn.execute(f"ALTER TABLE terrain_segments ADD COLUMN {col} REAL")
         except sqlite3.OperationalError:
             pass  # colonne deja presente
+    # avertissements du calcul (json), vides sur les itineraires d'avant
+    try:
+        conn.execute("ALTER TABLE routes ADD COLUMN warnings TEXT")
+    except sqlite3.OperationalError:
+        pass
     conn.commit()
 
     conn.close()

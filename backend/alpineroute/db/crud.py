@@ -18,8 +18,8 @@ def save_route(db_path, route_data):
             INSERT INTO routes (name, start_lat, start_lon, end_lat, end_lon,
                                dem_source, dem_resolution, season_month, acclimatized,
                                distance_m, dplus_m, dminus_m, time_tobler_h,
-                               glacier_pct, cost_total, computation_time_s, geojson)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                               glacier_pct, cost_total, computation_time_s, geojson, warnings)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             route_data.get("name"),
             route_data["start_lat"], route_data["start_lon"],
@@ -36,6 +36,7 @@ def save_route(db_path, route_data):
             route_data.get("cost_total"),
             route_data.get("computation_time_s"),
             route_data.get("geojson"),
+            json.dumps(route_data.get("warnings") or [], ensure_ascii=False),
         ))
         conn.commit()
         route_id = cur.lastrowid
@@ -52,6 +53,8 @@ def get_route(db_path, route_id):
         row = conn.execute(
             "SELECT * FROM routes WHERE id = ?", (route_id,)
         ).fetchone()
+        if row:
+            row["warnings"] = json.loads(row["warnings"] or "[]")
         return row
     finally:
         conn.close()

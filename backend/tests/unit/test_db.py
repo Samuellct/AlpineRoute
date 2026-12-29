@@ -108,3 +108,29 @@ class TestZonesCRUD:
         ok = delete_zone(tmp_db, zid)
         assert ok
         assert get_zone(tmp_db, zid) is None
+
+
+# ---- avertissements gardes avec l'itineraire ----
+
+_ROUTE = {"start_lat": 45.9, "start_lon": 6.8, "end_lat": 45.8, "end_lon": 6.9}
+
+
+def test_warnings_saved_and_read_back(tmp_db):
+    w = [{"code": "steep_passages", "message": "Pente de plus de 45° : 20 m."}]
+    assert get_route(tmp_db, save_route(tmp_db, {**_ROUTE, "warnings": w}))["warnings"] == w
+    assert get_route(tmp_db, save_route(tmp_db, _ROUTE))["warnings"] == []
+
+
+def test_old_database_keeps_its_routes(tmp_path):
+    import sqlite3
+    from alpineroute.db.schema import SCHEMA_SQL, init_db
+    db = str(tmp_path / "old.db")
+    conn = sqlite3.connect(db)
+    conn.executescript(SCHEMA_SQL.replace("elevation_profile TEXT,\n    warnings TEXT", "elevation_profile TEXT"))
+    conn.execute("INSERT INTO routes (name, start_lat, start_lon, end_lat, end_lon) VALUES ('vieux', 1, 2, 3, 4)")
+    conn.commit()
+    conn.close()
+    init_db(db)
+    init_db(db)     # rejouable
+    row = get_route(db, 1)
+    assert row["name"] == "vieux" and row["warnings"] == []
