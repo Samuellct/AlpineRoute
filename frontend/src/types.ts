@@ -9,14 +9,15 @@ export interface RouteProperties {
   dplus_m: number
   dminus_m: number
   time_tobler_h: number
-  glacier_pct: number
+  glacier_pct: number | null   // null : contours indisponibles
+  ungraded_km?: number
   cost_total: number
   n_points: number
   resolution_m: number
   strategy?: string
   elevation_source?: string | null
   sac_scale_segments?: { from_km: number; to_km: number; sac_scale: number }[]
-  out_of_profile?: { reason: 'grade' | 'via_ferrata' | 'glacier' | 'slope'; km: number }[]
+  out_of_profile?: { reason: 'grade' | 'via_ferrata' | 'glacier' | 'slope' | 'zone'; km: number }[]
   steep_passages?: SteepPassage[]
   duration?: DurationRange
   daylight?: { month: number; sunrise_h: number; sunset_h: number }   // heure locale, horizon degage
@@ -148,7 +149,7 @@ export interface RouteSummary {
   dplus_m: number
   dminus_m: number
   time_tobler_h: number
-  glacier_pct: number
+  glacier_pct: number | null
   cost_total: number | null
   computation_time_s: number
 }

@@ -174,9 +174,10 @@ def via_ferrata_way_ids():
 
 # --- classement ---
 
-def violations(coords, edges, profile, vf_ids=None, glaciers=None, clear=None):
+def violations(coords, edges, profile, vf_ids=None, glaciers=None, clear=None, forbidden=None):
     """Troncons hors profil. Retourne [{idx, reason, km, mid}] (mid = (lat, lon)), km = part fautive.
-    clear : abords du depart et de l'arrivee, ou le glacier n'est pas compte."""
+    clear : abords du depart et de l'arrivee, ou le glacier n'est pas compte.
+    forbidden : zones interdites de l'utilisateur (L93)."""
     from alpineroute.utils import wgs84_to_l93
 
     grade = max_difficulty(profile)
@@ -188,6 +189,9 @@ def violations(coords, edges, profile, vf_ids=None, glaciers=None, clear=None):
         if clear is not None:
             area = area.difference(clear)
         shapely.prepare(area)
+    if forbidden is not None:
+        shapely.prepare(forbidden)
+    if area is not None or forbidden is not None:
         c = np.array(coords, float)
         xy = np.c_[wgs84_to_l93(c[:, 1], c[:, 0])]
 
@@ -201,10 +205,11 @@ def violations(coords, edges, profile, vf_ids=None, glaciers=None, clear=None):
             reasons["grade"] = e["length_km"]
         if not allow_climb and vf_ids and e.get("way_id") in vf_ids:
             reasons["via_ferrata"] = e["length_km"]
-        if area is not None and b > a:
-            line = shapely.linestrings(xy[a:b + 1])
-            if area.intersects(line):
-                reasons["glacier"] = area.intersection(line).length / 1000
+        for reason, zone in (("glacier", area), ("zone", forbidden)):
+            if zone is not None and b > a:
+                line = shapely.linestrings(xy[a:b + 1])
+                if zone.intersects(line):
+                    reasons[reason] = zone.intersection(line).length / 1000
         out += [{"idx": i, "reason": r, "km": km, "mid": coords[(a + b) // 2]} for r, km in reasons.items()]
     if 1000 * sum(v["km"] for v in out if v["reason"] == "glacier") <= GLACIER_TOUCH_M:
         out = [v for v in out if v["reason"] != "glacier"]
@@ -224,9 +229,10 @@ def unchecked_km(edges):
     return sum(e["length_km"] for e in edges or [] if e["sac_scale"] is None)
 
 
-def route_with_profile(start, end, profile, route_fn, checks, clear=None):
+def route_with_profile(start, end, profile, route_fn, checks, clear=None, forbidden=None):
     """Itineraire reseau dans le profil + itineraire libre s'il en sort.
-    route_fn(start, end, max_difficulty=, exclude_locations=) -> vr (avec "edges") ou None
+    route_fn(start, end, max_difficulty=, exclude_locations=) -> vr (avec "edges") ou None ;
+        exclude_locations None = itineraire libre, liste = dans le profil
     checks(coords) -> (vf_ids ou None, glaciers ou None) ; None = controle impossible
     Retourne {route, free, free_viol, unchecked}."""
     unchecked = set()
@@ -254,7 +260,8 @@ def route_with_profile(start, end, profile, route_fn, checks, clear=None):
         if gl is None and not _get(profile, "glacier", False):
             unchecked.add("glacier")
         # sans troncons (trace_attributes en panne), le glacier se lit quand meme sur la forme
-        return violations(vr["coords"], _pieces(vr["coords"], n=50) if edges is None else edges, profile, vf, gl, clear)
+        return violations(vr["coords"], _pieces(vr["coords"], n=50) if edges is None else edges, profile, vf, gl, clear,
+                          forbidden)
 
     free = _route(MAX_GRADE)
     free_viol = _check(free) if free is not None else []
@@ -265,7 +272,7 @@ def route_with_profile(start, end, profile, route_fn, checks, clear=None):
 
     excl = []
     grade = max_difficulty(profile)
-    vr = _route(grade)
+    vr = _route(grade, excl)
     for _ in range(PROFILE_MAX_REROUTES):
         if vr is None:
             break

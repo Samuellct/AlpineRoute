@@ -73,7 +73,11 @@ def set_reason(props, reason, km):
     props["out_of_profile"] = sorted(found + [{"reason": reason, "km": round(km, 2)}], key=lambda v: v["reason"])
 
 
-def control(feature, profile, clear):
+def crossed_m(feature, area):
+    return _inside_m(to_l93(feature["geometry"]["coordinates"]), area)
+
+
+def control(feature, profile, clear, forbidden=None):
     """Mesure le trace et complete ses motifs hors profil. -> False si les contours glaciaires manquent."""
     xy = to_l93(feature["geometry"]["coordinates"])
     area = glacier_area(xy)
@@ -84,6 +88,10 @@ def control(feature, profile, clear):
         m = glacier_beyond_m(xy, area, clear, edge=0 if known else GLACIER_EDGE_M)
         if m:
             set_reason(props, "glacier", m / 1000)
+    if forbidden is not None:
+        m = _inside_m(xy, forbidden)
+        if m >= 1:
+            set_reason(props, "zone", m / 1000)
     segs = props.get("sac_scale_segments")
     if segs is not None:
         props["ungraded_km"] = round(sum(s["to_km"] - s["from_km"] for s in segs if s.get("ungraded")), 2)
@@ -132,7 +140,7 @@ def _beyond_grade(grade, profile):
     return getattr(profile, "activity", "hiking") == "hiking"
 
 
-def trace_check(gpx, profile, max_grade, clear):
+def trace_check(gpx, profile, max_grade, clear, forbidden=None):
     """Trace GPX contre le profil, memes regles que le reseau et le hors sentier.
     -> {reasons: [{reason, km}], passages, unchecked: [motif]}"""
     parts = gpx.get("parts") or []
@@ -154,8 +162,11 @@ def trace_check(gpx, profile, max_grade, clear):
         hard = [f"trail_t{g}" for g in range((max_grade or 6) + 1, 7)]
         on_trail = trail_speed(pts, trails[~trails["trail_class"].isin(hard)]) > 0
     passages = passages_along(s / 1000, np.nan_to_num(slope), STEEP_DEG, on_trail)
+    if forbidden is not None:
+        found["zone"] = _inside_m(xy, forbidden) / 1000
     if profile is None:
-        return {"reasons": [], "passages": passages, "unchecked": []}
+        return {"reasons": [{"reason": k, "km": round(v, 2)} for k, v in found.items() if v],
+                "passages": passages, "unchecked": []}
 
     add("grade", [p for p in parts if p["grade"] and _beyond_grade(p["grade"], profile)])
     if not getattr(profile, "climbing", False):

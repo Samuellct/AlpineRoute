@@ -42,15 +42,16 @@ Les zones de danger permettent de définir des polygones où le cout de passage 
 1. Dans le panneau lateral, section "Zones de danger", cliquer sur **Ajouter une zone**.
 2. Dessiner un polygone sur la carte et double-cliquer pour fermer le polygone.
 3. Renseigner le nom, le type (crevasse, serac, corniche, chute de pierres, interdit, custom) et le multiplicateur de cout.
-4. Un multiplicateur de 100 rend la zone très couteuse (la route la contournera). Un multiplicateur de 1000 la rend quasi-infranchissable.
-5. Les zones actives sont appliquées à chaque calcul.
+4. Le multiplicateur renchérit le passage hors sentier : à 100, le calcul contourne la zone dès qu'il le peut.
+5. Une zone « Interdit » est fermée, sur sentier comme hors sentier. S'il n'y a pas d'autre passage, le tracé qui la traverse est montré en alternative hors profil, avec le motif « zone interdite ».
+6. Une zone d'un autre type ne ferme rien. Le hors-sentier l'évite selon son multiplicateur, un sentier ou une trace GPX peut la traverser, et un avertissement donne alors son nom et la longueur parcourue.
 
 Tags de zone :
 - `crevasse`
 - `serac`
 - `cornice`
 - `rockfall`
-- `Interdit` : zone interdite (multiplicateur eleve par defaut)
+- `Interdit` : zone fermée, le multiplicateur n'y change rien
 - `custom` : autre danger defini par l'utilisateur
 
 ## Historique

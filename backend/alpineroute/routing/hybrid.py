@@ -69,7 +69,7 @@ def valhalla_to_geojson_feature(valhalla_result, route_index=0):
             "dplus_m": round(dplus),
             "dminus_m": round(dminus),
             "time_tobler_h": round(duration_s / 3600, 1),
-            "glacier_pct": 0,
+            "glacier_pct": None,     # mesure sur la geometrie finale, cf check.py
             "cost_total": 0,
             "n_points": len(coordinates),
             "strategy": "network",
@@ -81,8 +81,6 @@ def valhalla_to_geojson_feature(valhalla_result, route_index=0):
     if "access_m" in valhalla_result:
         props = feature["properties"]
         props["steep_passages"] = valhalla_result["passages"]
-        if dist_km:
-            props["glacier_pct"] = round(100 * valhalla_result["glacier_km"] / dist_km, 1)
     return feature
 
 
@@ -91,7 +89,7 @@ def with_access(vr, head=None, tail=None):
     head, tail : {coords, elevations, distance_km, duration_s, glacier_km, passages, off_m}."""
     legs = [x for x in (head, vr, tail) if x is not None]
     out = {"coords": [], "elevations": [], "distance_km": 0.0, "duration_s": 0.0, "edges": [], "maneuvers": [],
-           "passages": [], "glacier_km": 0.0, "snap_start_m": 0.0, "snap_end_m": 0.0, "elevation_source": "valhalla+dem"}
+           "passages": [], "snap_start_m": 0.0, "snap_end_m": 0.0, "elevation_source": "valhalla+dem"}
     for x in legs:
         at, km = len(out["coords"]), out["distance_km"]
         out["edges"] += [{**e, "from_idx": e["from_idx"] + at, "to_idx": e["to_idx"] + at} for e in x.get("edges") or []]
@@ -102,7 +100,6 @@ def with_access(vr, head=None, tail=None):
         out["elevations"] += x.get("elevations") or [None] * len(x["coords"])
         out["distance_km"] += x["distance_km"]
         out["duration_s"] += x["duration_s"]
-        out["glacier_km"] += x.get("glacier_km", 0.0)
     if vr is not None and vr.get("edges") is None:
         out["edges"] = None
     out["access_m"] = sum(x["off_m"] for x in (head, tail) if x is not None)
@@ -159,10 +156,10 @@ def assemble_route(valhalla_coords, raster_feature, transition_point_wgs84,
         v_props = {
             "distance_km": valhalla_stats.get("distance_km", 0),
             "time_tobler_h": round(valhalla_stats.get("duration_s", 0) / 3600, 1),
-            "dplus_m": v_up, "dminus_m": v_down, "glacier_pct": 0,
+            "dplus_m": v_up, "dminus_m": v_down,
         }
     else:
-        v_props = {"distance_km": 0, "time_tobler_h": 0, "dplus_m": 0, "dminus_m": 0, "glacier_pct": 0}
+        v_props = {"distance_km": 0, "time_tobler_h": 0, "dplus_m": 0, "dminus_m": 0}
     r_props = raster_feature.get("properties", {})
 
     feature = {
@@ -175,7 +172,7 @@ def assemble_route(valhalla_coords, raster_feature, transition_point_wgs84,
             "dplus_m": round(v_props["dplus_m"] + r_props.get("dplus_m", 0)),
             "dminus_m": round(v_props["dminus_m"] + r_props.get("dminus_m", 0)),
             "time_tobler_h": round(v_props["time_tobler_h"] + r_props.get("time_tobler_h", 0), 1),
-            "glacier_pct": r_props.get("glacier_pct", 0),
+            "glacier_pct": None,
             "cost_total": r_props.get("cost_total", 0),
             "n_points": len(merged_coords),
             "strategy": "hybrid",
@@ -591,7 +588,7 @@ def assemble_gpx_route(approach_vr, gpx_result, egress_vr, route_index=0):
             "dplus_m": round(gpx_result["dplus_m"] + net_up),
             "dminus_m": round(gpx_result["dminus_m"] + net_down),
             "time_tobler_h": round(total_time_h, 1),
-            "glacier_pct": 0,
+            "glacier_pct": None,     # mesure sur la geometrie finale, cf check.py
             "cost_total": 0,
             "n_points": len(merged_coords),
             "strategy": "gpx_hybrid",

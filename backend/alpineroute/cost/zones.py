@@ -3,11 +3,12 @@
 
 import logging
 import numpy as np
+import shapely
 from rasterio.features import rasterize
 from shapely.geometry import shape
 from pyproj import Transformer
 
-from alpineroute.config import CRS_WGS84, CRS_L93
+from alpineroute.config import CRS_WGS84, CRS_L93, EXCLUDE_PERIMETER_M
 
 logger = logging.getLogger(__name__)
 
@@ -22,9 +23,38 @@ def _reproject_geojson(geojson_dict):
     return shapely_transform(_wgs_to_l93.transform, geom)
 
 
-def rasterize_user_zones(zones, transform, grid_shape):
+def zone_area(zones):
+    """Emprise L93 commune a plusieurs zones ; une zone mal formee est sautee."""
+    areas = []
+    for z in zones:
+        try:
+            areas.append(shapely.make_valid(_reproject_geojson(z["geojson"])))
+        except Exception as e:
+            logger.warning("skip zone '%s': %s", z.get("name", "?"), e)
+    return shapely.union_all(areas)
+
+
+def is_forbidden(zone):
+    return zone.get("zone_type") == "forbidden"
+
+
+def exclude_rings(zones, start, end):
+    """Contours [[lon, lat], ...] des zones interdites, pour valhalla qui les borne en perimetre cumule.
+    Ce qui depasse est rattrape troncon par troncon."""
+    rings, left = [], EXCLUDE_PERIMETER_M
+    near = shapely.linestrings(np.c_[_wgs_to_l93.transform([start[1], end[1]], [start[0], end[0]])])
+    found = [g for z in zones if is_forbidden(z) for g in shapely.get_parts(zone_area([z])) if g.geom_type == "Polygon"]
+    for g in sorted(found, key=near.distance):
+        if g.exterior.length <= left:
+            left -= g.exterior.length
+            x, y = g.exterior.coords.xy
+            rings.append(np.c_[_wgs_to_l93.transform(x, y, direction="INVERSE")].tolist())
+    return rings
+
+
+def rasterize_user_zones(zones, transform, grid_shape, walls=False):
     """Rasterise les zones utilisateur en grille de multiplicateurs.
-    zones: liste de dicts avec 'geojson' (WGS84) et 'cost_multiplier'.
+    zones: liste de dicts avec 'geojson' (WGS84) et 'cost_multiplier'. walls : une zone interdite vaut inf.
     Retourne array float32 (1.0 = neutre) ou None si pas de zones."""
     if not zones:
         return None
@@ -35,7 +65,8 @@ def rasterize_user_zones(zones, transform, grid_shape):
     for z in zones:
         try:
             geom_l93 = _reproject_geojson(z["geojson"])
-            mult = float(z.get("cost_multiplier", 100.0))
+            wall = walls and is_forbidden(z)
+            mult = np.inf if wall else float(z.get("cost_multiplier", 100.0))
 
             # rasterise: 1 dans la zone, 0 dehors
             mask = rasterize(
@@ -44,6 +75,7 @@ def rasterize_user_zones(zones, transform, grid_shape):
                 transform=transform,
                 fill=0,
                 dtype=np.uint8,
+                all_touched=wall,
             )
             # les zones se multiplient entre elles
             result[mask == 1] *= mult

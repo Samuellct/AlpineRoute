@@ -121,7 +121,7 @@ def _error_code(r):
 
 
 def valhalla_route(start_wgs84, end_wgs84, max_difficulty=None, exclude_locations=None,
-                   with_edges=True):
+                   with_edges=True, exclude_polygons=None):
     """Calcule une route pieton Valhalla entre deux points WGS84 (lat, lon).
     Retourne dict {coords, distance_km, duration_s, shape_encoded} ou None si pas de route.
     Raise ValhallaError sur erreur reseau/serveur."""
@@ -144,6 +144,8 @@ def valhalla_route(start_wgs84, end_wgs84, max_difficulty=None, exclude_location
     }
     if exclude_locations:
         payload["exclude_locations"] = exclude_locations
+    if exclude_polygons:
+        payload["exclude_polygons"] = exclude_polygons
 
     try:
         r = valhalla_client.post("/route", payload)

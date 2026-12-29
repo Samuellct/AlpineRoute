@@ -148,12 +148,13 @@ Avertissements sur les raccords : `access_not_traced` (point à plus de 25 m du 
 
 Contrôle du profil : chaque tracé fini est relu contre les glaciers, la cotation, la via ferrata et la pente, quel que
 soit le moyen qui l'a produit. Un tracé hors profil n'est jamais dans `route` ; il reste dans `routes`, avec
-`properties.out_of_profile` (`reason` : `grade`, `via_ferrata`, `glacier`, `slope`, et `km`). Sans aucun tracé dans le
+`properties.out_of_profile` (`reason` : `grade`, `via_ferrata`, `glacier`, `slope`, `zone`, et `km`). Sans aucun tracé dans le
 profil, `status` vaut `out_of_profile` et `route` est nul. Une cotation alpine (F, PD...) est hors profil en randonnée.
 Le glacier ne compte pas à moins de 30 m du départ et de l'arrivée, ni sous 20 m au total.
 `properties.glacier_pct` est la part de la géométrie finale à l'intérieur des contours, nulle (`null`) s'ils manquent.
 `properties.ungraded_km` compte les sentiers sans cotation dans OSM : permis, signalés par `ungraded_trail` à partir de
-100 m. `profile_check_incomplete` dit ce qui n'a pas pu être contrôlé.
+100 m. Une zone `forbidden` ferme le passage à tous les moyens ; `user_zone` nomme les autres zones traversées.
+`profile_check_incomplete` dit ce qui n'a pas pu être contrôlé.
 
 **Erreurs** :
 - 400 : coordonnées hors zone valide, résolution invalide, paramètres incohérents

@@ -27,7 +27,7 @@ export default function RouteStats() {
     { label: 'Distance', value: `${p.distance_km} km` },
     { label: 'D+', value: `${p.dplus_m} m` },
     { label: 'D-', value: `${p.dminus_m} m` },
-    { label: 'Glacier', value: `${p.glacier_pct}%` },
+    ...(p.glacier_pct === null ? [] : [{ label: 'Glacier', value: `${p.glacier_pct}%` }]),
     { label: 'Résolution', value: `${p.resolution_m} m` },
     { label: 'Calcul', value: `${ct} s` },
   ]

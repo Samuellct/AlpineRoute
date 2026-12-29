@@ -172,6 +172,7 @@ VALHALLA_STATE_TTL_S = 30         # duree de vie du dernier etat connu (up / dow
 VALHALLA_MAX_HIKING_DIFFICULTY = 4   # echelle 1-6 = T1-T6 (sac_scale osm) ; defaut si pas de profil, avant 6 = T6 ouvert sans le dire
 PROFILE_MAX_EXCLUDE_LOCATIONS = 50   # limite valhalla par defaut (service_limits.max_exclude_locations)
 PROFILE_MAX_REROUTES = 3             # tours d'exclusion des troncons hors profil
+EXCLUDE_PERIMETER_M = 9900           # zones interdites passees a valhalla (max_exclude_polygons_length : 10 km)
 UNGRADED_WARN_KM = 0.1               # sentier sans cotation : permis, signale a partir de la
 UNGRADED_STEEP_DEG = 40              # et appuye en T1 / T2 sur un versant plus raide
 VIA_FERRATA_IDS_PATH = os.path.join(DATA_DIR, "osm", "via_ferrata_ids.json")  # repli si pas d'edition

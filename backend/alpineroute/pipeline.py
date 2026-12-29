@@ -34,7 +34,7 @@ from alpineroute.cost.surface import build_terrain_base, compose_cost
 from alpineroute.cost.trails import get_trail_cost
 from alpineroute.cost.barriers import get_barrier_masks
 from alpineroute.cost.steep import open_ends, slope_limits, steep_passages, steep_walls
-from alpineroute.cost.zones import rasterize_user_zones
+from alpineroute.cost.zones import exclude_rings, is_forbidden, rasterize_user_zones, zone_area
 from alpineroute.cost.cache import cost_cache_key, get_cached_cost, save_cost_cache
 from alpineroute.routing.pathfinding import corridor, run_alternatives, run_pathfinding
 from alpineroute.routing.network import (
@@ -140,6 +140,7 @@ class Ctx:
     resolution: Optional[float] = None   # maille du calcul : demandee, sinon choisie par fit_grid
     beyond_factor: float = 1.0      # surcout hors sentier au-dela de la pente du profil
     free: bool = False          # vrai : le profil ne ferme plus rien, tout est signale
+    zones: Optional[list] = None    # zones actives de l'utilisateur, lues une fois par calcul
 
     def __post_init__(self):
         if self.resolution is None:
@@ -273,6 +274,30 @@ def _trail_egress(from_wgs84, end):
     return {k: tr[k] for k in ("coords", "distance_km", "duration_s", "snap_start_m", "snap_end_m")}
 
 
+# --- zones personnelles ---
+
+def _user_zones(ctx):
+    if ctx.zones is None:
+        try:
+            ctx.zones = list_zones(DB_PATH, active_only=True)
+        except (sqlite3.Error, OSError) as e:
+            logger.warning("zones utilisateur echec (non bloquant): %s", e)
+            ctx.degrade("user_zones")
+            ctx.zones = []
+    return ctx.zones
+
+
+def _forbidden(ctx):
+    """Emprise des zones interdites, None s'il n'y en a pas."""
+    zones = [z for z in _user_zones(ctx) if is_forbidden(z)]
+    return zone_area(zones) if zones else None
+
+
+def _in_forbidden(ctx, point):
+    area = _forbidden(ctx)
+    return area is not None and check.around([point], 1).intersects(area)
+
+
 # --- profil : donnees de controle des troncons (via ferrata, glaciers) ---
 
 def _profile_checker(profile):
@@ -325,6 +350,7 @@ _PROFILE_REASON_TEXT = {
     "via_ferrata": "via ferrata",
     "glacier": "glacier",
     "slope": "pente trop raide",
+    "zone": "zone interdite",
 }
 
 
@@ -490,12 +516,12 @@ def _network_up(ctx):
 
 def _hybrid_leg(ctx):
     h = find_network_exit(ctx.start, ctx.end, max_difficulty=ctx.max_diff)
-    if h is not None:
+    if h is not None and not _in_forbidden(ctx, h["exit_point"]):
         leg = _walked_route(ctx, ctx.start, h["exit_point"], lambda: h["approach"])
         if leg is not None:
             return HybridLeg("exit", h["exit_point"], leg)
     h = find_network_entry(ctx.start, ctx.end, max_difficulty=ctx.max_diff)
-    if h is not None:
+    if h is not None and not _in_forbidden(ctx, h["entry_point"]):
         leg = _walked_route(ctx, h["entry_point"], ctx.end, lambda: h["continuation"])
         if leg is not None:
             return HybridLeg("entry", h["entry_point"], leg)
@@ -662,11 +688,14 @@ def _too_far_round(ctx, vr):
 
 def _router(ctx):
     checks = _profile_checker(ctx.profile)
-    return lambda a, b: route_with_profile(
-        a, b, ctx.profile,
-        lambda s, e, max_difficulty, exclude_locations=None: valhalla_route(
-            s, e, max_difficulty=max_difficulty, exclude_locations=exclude_locations),
-        checks, check.around([ctx.start, ctx.end]))
+    rings = exclude_rings(_user_zones(ctx), ctx.start, ctx.end)
+
+    def route(s, e, max_difficulty, exclude_locations=None):
+        # l'itineraire libre ignore les zones, il sert d'alternative signalee
+        more = {"exclude_polygons": rings} if rings and exclude_locations is not None else {}
+        return valhalla_route(s, e, max_difficulty=max_difficulty, exclude_locations=exclude_locations, **more)
+    return lambda a, b: route_with_profile(a, b, ctx.profile, route, checks, check.around([ctx.start, ctx.end]),
+                                           _forbidden(ctx))
 
 
 def _walked_route(ctx, a, b, without_relief):
@@ -971,7 +1000,8 @@ def _gpx_plan(ctx, plan):
     gpx = plan.gpx_result
     if gpx is None or not plan.valhalla_up:
         return None
-    gpx.update(check.trace_check(gpx, ctx.profile, ctx.max_diff, check.around([ctx.start, ctx.end])))
+    gpx.update(check.trace_check(gpx, ctx.profile, ctx.max_diff, check.around([ctx.start, ctx.end]),
+                                 _forbidden(ctx)))
     if gpx["coverage"] == "full":
         done = _gpx_full(ctx, plan)
         if done is not None:
@@ -1221,15 +1251,10 @@ def _apply_barriers(cost, barrier_masks):
 
 def _apply_zones(ctx, cost, transform):
     ctx.progress("zones", 0)
-    try:
-        user_zones = list_zones(DB_PATH, active_only=True)
-    except (sqlite3.Error, OSError) as e:
-        logger.warning("zones utilisateur echec (non bloquant): %s", e)
-        ctx.degrade("user_zones")
-        user_zones = []
-
+    user_zones = _user_zones(ctx)
     if user_zones:
-        zone_grid = rasterize_user_zones(user_zones, transform, cost.shape)
+        # sans issue autrement, une zone interdite redevient tres chere, et le trace est signale
+        zone_grid = rasterize_user_zones(user_zones, transform, cost.shape, walls=not ctx.free)
         if zone_grid is not None:
             cost *= zone_grid
             logger.info("zones appliquees: %d zones actives", len(user_zones))
@@ -1581,7 +1606,8 @@ def _control(ctx, result):
     """Dernier mot avant l'affichage : ce qui sort du profil n'est jamais l'itineraire principal."""
     routes = result.get("routes") or [result["route"]]
     clear = check.around([ctx.start, ctx.end])
-    known = [check.control(f, ctx.profile, clear) for f in routes]
+    forbidden = _forbidden(ctx)
+    known = [check.control(f, ctx.profile, clear, forbidden) for f in routes]
     if not all(known) and not any(w["code"] == "layer_unavailable" and "glacier" in w["layers"]
                                   or w["code"] == "profile_check_incomplete" and "glacier" in w["reasons"]
                                   for w in ctx.warnings):
@@ -1603,8 +1629,31 @@ def _control(ctx, result):
         for i, f in enumerate(routes):
             f["properties"].update(route_index=i, is_optimal=bool(good) and i == 0)
         result.update(route=good[0] if good else None, routes=routes, n_routes=len(routes))
+    if result["status"] == "out_of_profile":
+        # motifs relus apres le controle : une zone ou un glacier a pu s'y ajouter
+        reasons = [v["reason"] for v in routes[0]["properties"].get("out_of_profile") or []]
+        for w in ctx.warnings:
+            if w["code"] == "no_route_in_profile" and reasons:
+                w["message"] = w["message"].split(" : ")[0] + " : " + _reasons_text(reasons) + "."
+                w["reasons"] = reasons
     _warn_ungraded(ctx, routes[0])
+    _warn_zones(ctx, routes[0])
     return result
+
+
+_ZONE_TEXT = {"crevasse": "crevasse", "serac": "sérac", "cornice": "corniche", "rockfall": "chute de pierres"}
+
+
+def _warn_zones(ctx, feature):
+    """Zones de danger traversees ; une zone interdite passe par les motifs hors profil."""
+    found = []
+    for z in _user_zones(ctx):
+        m = 0 if is_forbidden(z) else check.crossed_m(feature, zone_area([z]))
+        if m >= 1:
+            kind = _ZONE_TEXT.get(z["zone_type"])
+            found.append(f"{z['name']}{f' ({kind})' if kind else ''} sur {m:.0f} m")
+    if found:
+        ctx.warnings.append({"code": "user_zone", "message": "Passe dans vos zones : " + " ; ".join(found) + "."})
 
 
 def _warn_ungraded(ctx, feature):
