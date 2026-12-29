@@ -1,17 +1,6 @@
 version: 2
 updates:
-  # environment.yml seulement : le verrou se refait a la main (docs/installation.md)
-  - package-ecosystem: conda
-    directory: /
-    schedule:
-      interval: weekly
-    commit-message:
-      prefix: chore
-      include: scope
-    groups:
-      python-deps:
-        patterns: ["*"]
-
+  # python : pas ici, dependabot ne sait pas refaire conda-lock.yml. audit.yml signale les failles chaque lundi
   - package-ecosystem: npm
     directory: /frontend
     schedule:
