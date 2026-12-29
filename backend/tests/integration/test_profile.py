@@ -70,7 +70,9 @@ class TestViolations:
         x, y = wgs84_to_l93(6.90, 45.87)
         gl = gpd.GeoDataFrame(geometry=[box(x - 50, y - 50, x + 50, y + 50)], crs="EPSG:2154")
         v = prof.violations(COORDS, _edges([2, 2, 2]), T3, glaciers=gl)
-        assert [x["reason"] for x in v] == ["glacier"]
+        # a cheval sur deux troncons : chacun compte sa part
+        assert [(x["idx"], x["reason"]) for x in v] == [(1, "glacier"), (2, "glacier")]
+        assert sum(x["km"] for x in v) == pytest.approx(0.1, abs=0.002)
         assert prof.violations(COORDS, _edges([2, 2, 2]), {**T3, "glacier": True}, glaciers=gl) == []
 
 
@@ -135,10 +137,14 @@ class TestRouteWithProfile:
             vr = _vr([2, 2, 2])
             vr["edges"] = None
             return vr
-        r = prof.route_with_profile((0, 0), (1, 1), T3, route_fn,
-                                    lambda c: pytest.fail("pas de controle sans troncons"))
+        r = prof.route_with_profile((0, 0), (1, 1), T3, route_fn, _no_checks)
         assert r["route"] is not None
-        assert r["unchecked"] == ["glacier", "grade", "via_ferrata"]
+        assert r["unchecked"] == ["grade", "via_ferrata"]
+        # le glacier se lit sur la forme, meme sans troncons
+        x, y = wgs84_to_l93(6.895, 45.87)
+        gl = gpd.GeoDataFrame(geometry=[box(x - 50, y - 50, x + 50, y + 50)], crs="EPSG:2154")
+        r = prof.route_with_profile((0, 0), (1, 1), T3, route_fn, lambda c: (set(), gl))
+        assert r["route"] is None and {v["reason"] for v in r["free_viol"]} == {"glacier"}
 
 
 class TestSacScaleSegments:
@@ -167,19 +173,21 @@ def _req(**kw):
 @patch("alpineroute.pipeline._profile_checker", return_value=_no_checks)
 @patch("alpineroute.pipeline.valhalla_available", return_value=True)
 class TestPipelineProfile:
-    def test_out_of_profile_glacier_pct(self, _va, _pc):
+    def test_out_of_profile_glacier_pct(self, _va, _pc, no_glacier):
         from alpineroute import pipeline
         x, y = wgs84_to_l93(6.90, 45.87)
         gl = gpd.GeoDataFrame(geometry=[box(x - 50, y - 50, x + 50, y + 50)], crs="EPSG:2154")
         _pc.return_value = lambda c: (set(), gl)
+        no_glacier.return_value = gl
 
         def fake(s, e, max_difficulty=None, exclude_locations=None):
             return _vr([2, 2, 2]) if max_difficulty == 6 else None
         with patch("alpineroute.pipeline.valhalla_route", side_effect=fake):
             r = pipeline.run_pipeline(_req())
         alt = r["routes"][0]["properties"]
-        assert alt["out_of_profile"] == [{"reason": "glacier", "km": 0.78}]
-        assert alt["glacier_pct"] == round(0.78 / 2.3 * 100, 1)
+        # 100 m de glacier, pas le troncon entier
+        assert alt["out_of_profile"] == [{"reason": "glacier", "km": 0.1}]
+        assert alt["glacier_pct"] == pytest.approx(100 * 0.1 / 2.32, abs=0.2)
 
     def test_out_of_profile_alone(self, _va, _pc):
         from alpineroute import pipeline
@@ -231,7 +239,7 @@ class TestPipelineProfile:
 @pytest.mark.parametrize("profile,start,blocked", [
     ({"glacier": False}, (0, 0), True),
     ({"glacier": True}, (0, 0), False),
-    ({"glacier": False}, (10, 5), False),    # on part du glacier
+    ({"glacier": False}, (10, 15), True),    # on en part : seuls les abords s'ouvrent
     (None, (0, 0), False),
 ])
 def test_raster_glacier_blocked_by_profile(profile, start, blocked):
@@ -241,7 +249,8 @@ def test_raster_glacier_blocked_by_profile(profile, start, blocked):
     gl = np.zeros((20, 20), bool)
     gl[8:12] = True
     cost = np.ones((20, 20))
-    ctx = SimpleNamespace(free=False, profile=SimpleNamespace(**profile) if profile else None)
+    ctx = SimpleNamespace(free=False, resolution=5.0, profile=SimpleNamespace(**profile) if profile else None)
     pipeline._block_glaciers(ctx, cost, gl, start, (19, 19))
     assert np.isinf(cost[10, 0]) == blocked
+    assert start[0] == 0 or np.isfinite(cost[start])
     assert cost[0, 0] == 1

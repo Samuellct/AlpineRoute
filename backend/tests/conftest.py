@@ -1,6 +1,7 @@
 # fixtures partagees pour les tests
 import os
 import tempfile
+import geopandas as gpd
 import numpy as np
 import pytest
 from unittest.mock import patch
@@ -62,6 +63,15 @@ def edition_dir(tmp_path):
     d = tmp_path / "edition"
     with patch("alpineroute.dem.edition.EDITION_DIR", str(d)):
         yield d
+
+
+@pytest.fixture(autouse=True)
+def no_glacier():
+    # pas de contours par defaut (ni RGI du PC, absent en CI), un test qui en veut remplace la couche
+    empty = gpd.GeoDataFrame(geometry=[], crs="EPSG:2154")
+    with patch("alpineroute.routing.check.load_glaciers", return_value=empty) as m, \
+         patch("alpineroute.pipeline.load_glaciers", m):
+        yield m
 
 
 @pytest.fixture(autouse=True)

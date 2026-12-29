@@ -109,6 +109,17 @@ def valhalla_matrix(sources, targets, max_difficulty):
         return None
 
 
+# 170 : reseaux separes, 171 : pas de troncon a proximite, 442 : pas de chemin
+NO_ROUTE_CODES = (170, 171, 442)
+
+
+def _error_code(r):
+    try:
+        return int(r.json()["error_code"])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
 def valhalla_route(start_wgs84, end_wgs84, max_difficulty=None, exclude_locations=None,
                    with_edges=True):
     """Calcule une route pieton Valhalla entre deux points WGS84 (lat, lon).
@@ -141,8 +152,11 @@ def valhalla_route(start_wgs84, end_wgs84, max_difficulty=None, exclude_location
     except httpx.HTTPError as e:
         raise ValhallaError(f"Valhalla HTTP error: {e}")
 
-    # 400 = pas de route trouvee (normal en montagne)
+    # 400 = pas de route trouvee (normal en montagne), ou requete que valhalla refuse
     if r.status_code == 400:
+        code = _error_code(r)
+        if code is not None and code not in NO_ROUTE_CODES:
+            raise ValhallaError(f"requete refusee par Valhalla ({code}): {r.text[:200]}")
         log.info("Pas de route Valhalla %s -> %s", start_wgs84, end_wgs84)
         return None
 

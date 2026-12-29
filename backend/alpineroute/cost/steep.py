@@ -27,15 +27,8 @@ def _thicker_than(mask, size_px):
     return distance_transform_edt(np.pad(mask, 1, mode="edge"))[1:-1, 1:-1] > size_px / 2 + 0.5
 
 
-def steep_walls(slope, profile, resolution, on_trail=None, endpoints=()):
-    """Cellules fermees par la pente. Un sentier connu reste ouvert, les abords du depart et de
-    l'arrivee aussi (on y est deja). Sans profil : les limites de l'alpinisme."""
-    free, limit = slope_limits(profile)
-    walls = slope > limit
-    if limit > free:
-        walls |= _thicker_than(slope > free, CLIMB_STEP_M / resolution)
-    if on_trail is not None:
-        walls &= ~on_trail
+def open_ends(walls, endpoints, resolution):
+    """Rouvre les abords du depart et de l'arrivee."""
     n = int(ENDPOINT_CLEAR_M / resolution)
     for r, c in endpoints:
         r0, c0 = max(r - n, 0), max(c - n, 0)
@@ -45,6 +38,18 @@ def steep_walls(slope, profile, resolution, on_trail=None, endpoints=()):
     return walls
 
 
+def steep_walls(slope, profile, resolution, on_trail=None, endpoints=()):
+    """Cellules fermees par la pente. Un sentier connu reste ouvert, les abords du depart et de
+    l'arrivee aussi (on y est deja). Sans profil : les limites de l'alpinisme."""
+    free, limit = slope_limits(profile)
+    walls = slope > limit
+    if limit > free:
+        walls |= _thicker_than(slope > free, CLIMB_STEP_M / resolution)
+    if on_trail is not None:
+        walls &= ~on_trail
+    return open_ends(walls, endpoints, resolution)
+
+
 def _runs(flag):
     """[(debut, fin exclue)] des suites de True."""
     edges = np.flatnonzero(np.diff(np.r_[0, flag.astype(np.int8), 0]))
@@ -52,13 +57,16 @@ def _runs(flag):
 
 
 def steep_passages(path, slope, limit_deg, resolution, on_trail=None):
-    """Troncons du trace au-dela de limit_deg, sur sentier ou non.
-    -> [{from_km, to_km, length_m, max_deg, on_trail, very_steep: [[from_km, to_km]]}]"""
+    """Troncons d'un chemin de la grille au-dela de limit_deg."""
     r, c = path[:, 0], path[:, 1]
     s = np.where(slope[r, c] == NODATA_VALUE, 0, slope[r, c])
     km = np.r_[0, np.cumsum(np.hypot(np.diff(r), np.diff(c)))] * resolution / 1000
-    trail = np.zeros(len(r), bool) if on_trail is None else on_trail[r, c]
+    return passages_along(km, s, limit_deg, np.zeros(len(r), bool) if on_trail is None else on_trail[r, c])
 
+
+def passages_along(km, s, limit_deg, trail):
+    """Troncons au-dela de limit_deg, sur sentier ou non. km, s, trail : abscisse, pente et sentier par point.
+    -> [{from_km, to_km, length_m, max_deg, on_trail, very_steep: [[from_km, to_km]]}]"""
     def span(a, b):
         return float(km[a]), float(km[min(b, len(km) - 1)])
 

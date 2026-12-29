@@ -87,6 +87,9 @@ ENDPOINT_CLEAR_M = 30           # rien n'est ferme si pres du depart et de l'arr
 # ---- glacier ----
 # choix d'auteur : evite s'il existe un passage hors glacier au plus 2 fois plus long en temps
 GLACIER_AVOIDANCE = 2.0
+# profil sans glacier : ce qui passe pour de l'imprecision des contours, pas pour une traversee
+GLACIER_TOUCH_M = 20            # longueur cumulee toleree sur un itineraire
+GLACIER_EDGE_M = 5              # bord ignore quand le trace suit la grille
 
 # ---- cost function : rugosite ----
 ROUGHNESS_RADIUS_M = 2.0            # voisinage de l'asperite (STRIDE, Campbell et al. 2024)
@@ -169,6 +172,8 @@ VALHALLA_STATE_TTL_S = 30         # duree de vie du dernier etat connu (up / dow
 VALHALLA_MAX_HIKING_DIFFICULTY = 4   # echelle 1-6 = T1-T6 (sac_scale osm) ; defaut si pas de profil, avant 6 = T6 ouvert sans le dire
 PROFILE_MAX_EXCLUDE_LOCATIONS = 50   # limite valhalla par defaut (service_limits.max_exclude_locations)
 PROFILE_MAX_REROUTES = 3             # tours d'exclusion des troncons hors profil
+UNGRADED_WARN_KM = 0.1               # sentier sans cotation : permis, signale a partir de la
+UNGRADED_STEEP_DEG = 40              # et appuye en T1 / T2 sur un versant plus raide
 VIA_FERRATA_IDS_PATH = os.path.join(DATA_DIR, "osm", "via_ferrata_ids.json")  # repli si pas d'edition
 VALHALLA_ELEVATION_INTERVAL_M = 30  # pas d'echantillonnage altitude le long de la route (m)
 VALHALLA_DETOUR_THRESHOLD = 3.0   # ratio dist_valhalla / vol_oiseau

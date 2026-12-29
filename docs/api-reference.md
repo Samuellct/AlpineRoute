@@ -131,7 +131,8 @@ Chaque itinéraire porte aussi, quand le calcul le permet :
 la liste des replis dans l'ordre (`from`, `to`, `reason`). Raisons : `valhalla_down`, `valhalla_error`,
 `out_of_coverage`, `detour`, `ghost`, `snap_far`, `no_route`, `no_route_in_profile`, `gpx_entry_far`, `gpx_exit_far`,
 `no_egress`, `no_approach`, `no_bridge`, `long_access` (raccord long, le hors sentier est essayé aussi),
-`faster_than_raster`, `no_raster` et `network_faster` (retour au réseau après comparaison des durées).
+`faster_than_raster`, `no_raster` et `network_faster` (retour au réseau après comparaison des durées), `gpx_out_of_profile` (trace GPX mise
+de côté) et `control` (tracé écarté au contrôle final).
 
 ```json
 "decision": {"branch": "raster", "reason": "no_bridge", "fallbacks": [
@@ -144,6 +145,15 @@ Un itinéraire réseau est comparé au hors sentier, en durée, quand il dépass
 
 Avertissements sur les raccords : `access_not_traced` (point à plus de 25 m du sentier, partie non tracée) et
 `access_beyond_profile` (raccord plus raide que le profil, sur la longueur indiquée).
+
+Contrôle du profil : chaque tracé fini est relu contre les glaciers, la cotation, la via ferrata et la pente, quel que
+soit le moyen qui l'a produit. Un tracé hors profil n'est jamais dans `route` ; il reste dans `routes`, avec
+`properties.out_of_profile` (`reason` : `grade`, `via_ferrata`, `glacier`, `slope`, et `km`). Sans aucun tracé dans le
+profil, `status` vaut `out_of_profile` et `route` est nul. Une cotation alpine (F, PD...) est hors profil en randonnée.
+Le glacier ne compte pas à moins de 30 m du départ et de l'arrivée, ni sous 20 m au total.
+`properties.glacier_pct` est la part de la géométrie finale à l'intérieur des contours, nulle (`null`) s'ils manquent.
+`properties.ungraded_km` compte les sentiers sans cotation dans OSM : permis, signalés par `ungraded_trail` à partir de
+100 m. `profile_check_incomplete` dit ce qui n'a pas pu être contrôlé.
 
 **Erreurs** :
 - 400 : coordonnées hors zone valide, résolution invalide, paramètres incohérents

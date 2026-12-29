@@ -17,7 +17,7 @@ from alpineroute.config import (
     VALHALLA_DETOUR_THRESHOLD, SNAP_MAX_DISTANCE_M, GHOST_ROUTE_MIN_DISTANCE_KM, HYBRID_BBOX_MARGIN_M,
     VALHALLA_COVERAGE_BBOX, JUNCTION_RADIUS_M, JUNCTION_RESOLUTION_M, JUNCTION_TRACED_M,
     DETOUR_MAX_SLOWDOWN, DETOUR_HIKING_SLOWDOWN, DETOUR_SERVED_M, DETOUR_CHECK_RATIO, JUNCTION_STEEP_FACTOR,
-    JUNCTION_STEEP_MAX_M,
+    JUNCTION_STEEP_MAX_M, ENDPOINT_CLEAR_M, GLACIER_TOUCH_M, UNGRADED_STEEP_DEG, UNGRADED_WARN_KM,
 )
 from alpineroute.utils import (
     compute_bbox, load_dem, wgs84_to_pixel,
@@ -33,7 +33,7 @@ from alpineroute.cost.glacier import get_glacier_mask, load_glaciers
 from alpineroute.cost.surface import build_terrain_base, compose_cost
 from alpineroute.cost.trails import get_trail_cost
 from alpineroute.cost.barriers import get_barrier_masks
-from alpineroute.cost.steep import slope_limits, steep_passages, steep_walls
+from alpineroute.cost.steep import open_ends, slope_limits, steep_passages, steep_walls
 from alpineroute.cost.zones import rasterize_user_zones
 from alpineroute.cost.cache import cost_cache_key, get_cached_cost, save_cost_cache
 from alpineroute.routing.pathfinding import corridor, run_alternatives, run_pathfinding
@@ -47,12 +47,13 @@ from alpineroute.routing.hybrid import (
     find_network_exit, find_network_entry,
     assemble_gpx_route, shift_passage, with_access,
 )
+from alpineroute.routing import check
 from alpineroute.routing.gpx_graph import route_via_gpx
 from alpineroute.routing.junction import best_pairs, reach
 from alpineroute.routing.summary import moving_hours, served_by_trails, summarize
 from alpineroute.routing.trail_graph import route_via_trail_graph
 from alpineroute.routing.profile import (
-    MAX_GRADE, route_with_profile, max_difficulty as profile_max_difficulty,
+    MAX_GRADE, route_with_profile, max_difficulty as profile_max_difficulty, unchecked_km,
     via_ferrata_way_ids, summarize as summarize_violations,
 )
 from alpineroute.cost.trails import get_trail_gdf
@@ -137,13 +138,17 @@ class Ctx:
     degraded: list = field(default_factory=list)
     fallbacks: list = field(default_factory=list)   # replis pris, dans l'ordre
     resolution: Optional[float] = None   # maille du calcul : demandee, sinon choisie par fit_grid
-    trail_max_grade: Optional[int] = None   # sentiers plus durs traites comme du terrain nu
     beyond_factor: float = 1.0      # surcout hors sentier au-dela de la pente du profil
     free: bool = False          # vrai : le profil ne ferme plus rien, tout est signale
 
     def __post_init__(self):
         if self.resolution is None:
             self.resolution = self.req.resolution
+
+    @property
+    def trail_max_grade(self):
+        """Sentiers plus durs traites comme du terrain nu."""
+        return None if self.free else self.max_diff
 
     def fallback(self, frm, to, reason):
         logger.info("repli %s -> %s : %s", frm, to, reason)
@@ -177,6 +182,7 @@ class NetworkPlan:
     gpx_result: Optional[dict] = None
     network: Optional[dict] = None   # route reseau complete, gardee pour comparer
     oop: Optional[dict] = None
+    refused: Optional[dict] = None   # trace GPX hors profil, gardee en alternative signalee
     done: Optional[dict] = None   # resultat final si le reseau suffit
 
 
@@ -196,6 +202,7 @@ class TerrainBundle:
     barrier_masks: Optional[dict]
     segments_loaded: bool
     glacier_trail: Optional[np.ndarray] = None   # segment enregistre, sans sentier OSM, sur glacier
+    ferrata: Optional[np.ndarray] = None    # segments de via ferrata, si le profil les exclut
 
     def drop_cost_inputs(self):
         # plus utiles une fois le cout compose, on libere avant le pathfinding
@@ -326,11 +333,11 @@ def _out_of_profile_feature(free, free_viol, route_index):
     props = f["properties"]
     props["is_optimal"] = False
     props["out_of_profile"] = summarize_violations(free_viol)
-    # glacier_pct vaut 0 en dur en mode reseau : ici on connait les km sur glacier
-    gl_km = sum(v["km"] for v in props["out_of_profile"] if v["reason"] == "glacier")
-    if gl_km and props["distance_km"]:
-        props["glacier_pct"] = round(min(100.0, gl_km / props["distance_km"] * 100), 1)
     return f
+
+
+def _fr(v):
+    return f"{v:.1f}".replace(".", ",")
 
 
 def _reasons_text(reasons):
@@ -566,7 +573,9 @@ def _fine_leg(ctx, r, hook):
 def _flag_access(ctx, prof, legs):
     """Raccords qui sortent du profil : quelques metres raides se signalent, au-dela tout l'itineraire est hors profil."""
     slope_m = sum(x["beyond_m"] for x in legs)
-    glacier_m = 0 if getattr(ctx.profile, "glacier", False) else 1000 * sum(x["glacier_km"] for x in legs)
+    glacier_m = sum(max(1000 * x["glacier_km"] - ENDPOINT_CLEAR_M, 0) for x in legs)
+    if getattr(ctx.profile, "glacier", False) or glacier_m <= GLACIER_TOUCH_M:
+        glacier_m = 0
     viol = [{"reason": k, "km": m / 1000} for k, m in (("slope", slope_m), ("glacier", glacier_m)) if m]
     if not viol:
         return prof
@@ -593,8 +602,7 @@ def _junction_plan(ctx, route_between):
 
 
 def _junctions(ctx, route_between, free=False):
-    sub = replace(ctx, progress=ProgressReporter(), trail_max_grade=None if free else ctx.max_diff, free=free,
-                  beyond_factor=JUNCTION_STEEP_FACTOR if free else 1.0)
+    sub = replace(ctx, progress=ProgressReporter(), free=free, beyond_factor=JUNCTION_STEEP_FACTOR if free else 1.0)
     try:
         a = _access_reach(sub, ctx.start)
         b = a and _access_reach(sub, ctx.end, backward=True)
@@ -658,7 +666,7 @@ def _router(ctx):
         a, b, ctx.profile,
         lambda s, e, max_difficulty, exclude_locations=None: valhalla_route(
             s, e, max_difficulty=max_difficulty, exclude_locations=exclude_locations),
-        checks)
+        checks, check.around([ctx.start, ctx.end]))
 
 
 def _walked_route(ctx, a, b, without_relief):
@@ -677,6 +685,15 @@ def _walked_route(ctx, a, b, without_relief):
     return {**vr, "warnings": leg.warnings}
 
 
+def _warn_unchecked(ctx, reasons, km=None):
+    where = f" (sur {_fr(km)} km)" if km else ""
+    ctx.warnings.append({
+        "code": "profile_check_incomplete",
+        "message": "Contrôle du profil incomplet : " + _reasons_text(reasons) + where + ".",
+        "reasons": reasons,
+    })
+
+
 def _valhalla_plan(ctx, plan):
     """Route Valhalla dans le profil, controles fantome et snap, choix de la strategie."""
     route_between = _router(ctx)
@@ -688,11 +705,7 @@ def _valhalla_plan(ctx, plan):
     if prof["free"] is not None:
         plan.oop = prof
     if prof["unchecked"]:
-        ctx.warnings.append({
-            "code": "profile_check_incomplete",
-            "message": "Contrôle du profil incomplet : " + _reasons_text(prof["unchecked"]) + ".",
-            "reasons": prof["unchecked"],
-        })
+        _warn_unchecked(ctx, prof["unchecked"], vr and vr.get("edges") and unchecked_km(vr["edges"]))
 
     reason = "no_route"
     if vr is not None:
@@ -789,6 +802,11 @@ def _gpx_done(ctx, approach, gpx_result, egress, trail=False):
     for leg in (approach, egress):
         ctx.warnings.extend((leg or {}).get("warnings") or [])
     feature = assemble_gpx_route(approach, gpx_result, egress)
+    if gpx_result.get("reasons"):
+        feature["properties"].update(is_optimal=False, out_of_profile=gpx_result["reasons"])
+    if gpx_result.get("unchecked"):
+        _warn_unchecked(ctx, gpx_result["unchecked"])
+    _steep_warning(ctx, [feature])
     if trail:
         feature["properties"]["strategy"] = "gpx_trail_hybrid"
         return _network_done(ctx, feature, "gpx_trail_hybrid",
@@ -953,6 +971,7 @@ def _gpx_plan(ctx, plan):
     gpx = plan.gpx_result
     if gpx is None or not plan.valhalla_up:
         return None
+    gpx.update(check.trace_check(gpx, ctx.profile, ctx.max_diff, check.around([ctx.start, ctx.end])))
     if gpx["coverage"] == "full":
         done = _gpx_full(ctx, plan)
         if done is not None:
@@ -962,6 +981,24 @@ def _gpx_plan(ctx, plan):
             return _gpx_partial_forward(ctx, plan)
         if plan.gpx_result.get("direction") == "reverse":
             return _gpx_partial_reverse(ctx, plan)
+    return None
+
+
+def _gpx_choice(ctx, plan):
+    """Trace GPX retenue, ou mise de cote si elle sort du profil. -> resultat final ou None"""
+    before, n = replace(plan), len(ctx.warnings)
+    done = _gpx_plan(ctx, plan)
+    if plan.gpx_result is None or not plan.gpx_result.get("reasons"):
+        done = _gpx_or_network(ctx, plan, done)
+        if done is None:
+            del ctx.warnings[n:]    # avertissements d'un trace abandonne
+        return done
+    logger.info("gpx hors profil: %s", plan.gpx_result["reasons"])
+    ctx.fallback("gpx_hybrid", before.strategy, "gpx_out_of_profile")
+    del ctx.warnings[n:]
+    for k in ("strategy", "hybrid", "valhalla_result", "gpx_result"):
+        setattr(plan, k, getattr(before, k))
+    plan.refused = done and done["route"]
     return None
 
 
@@ -986,10 +1023,7 @@ def plan_network(ctx):
                 h.kind if h else None)
 
     if plan.strategy != "network":
-        n = len(ctx.warnings)
-        plan.done = _gpx_or_network(ctx, plan, _gpx_plan(ctx, plan))
-        if plan.done is None:
-            del ctx.warnings[n:]    # avertissements d'un trace abandonne
+        plan.done = _gpx_choice(ctx, plan)
         if plan.done is not None:
             return plan
     if plan.strategy == "network":
@@ -1021,9 +1055,15 @@ def _osm_layers(ctx, bbox_l93, transform, shape, glacier_mask=None):
                                     bbox_l93, transform, shape)
     ctx.progress("osm", 0.8)
 
-    segments_loaded, glacier_trail = False, None
+    segments_loaded, glacier_trail, ferrata = False, None, None
     try:
         segments = load_segments_for_bbox(bbox_l93)
+        if ctx.profile is not None and not getattr(ctx.profile, "climbing", False):
+            iron = [s for s in segments if s["segment_type"] == "via_ferrata"]
+            if ctx.free and iron:
+                ferrata = rasterize_segments(iron, transform, shape, resolution=ctx.resolution) < 1.0
+            elif iron:
+                segments = [s for s in segments if s not in iron]
         if segments:
             seg_cost = rasterize_segments(segments, transform, shape, resolution=ctx.resolution)
             if glacier_mask is not None:
@@ -1050,7 +1090,7 @@ def _osm_layers(ctx, bbox_l93, transform, shape, glacier_mask=None):
             walls = walls & ~(trail_cost < 1.0)
         barrier_masks["barrier_mask"] = walls
     ctx.progress("osm", 1.0)
-    return trail_cost, barrier_masks, segments_loaded, glacier_trail
+    return trail_cost, barrier_masks, segments_loaded, glacier_trail, ferrata
 
 
 def _terrain_from_cache(ctx, cached, cache_key):
@@ -1161,10 +1201,11 @@ def build_terrain(ctx, bbox_l93, bbox_wgs84):
             "code": "dem_fallback",
             "message": "Pas de Lidar HD IGN sur cette zone : relief Copernicus 30 m, bien moins détaillé.",
         })
-    trail_cost, barrier_masks, segments_loaded, glacier_trail = osm
+    trail_cost, barrier_masks, segments_loaded, glacier_trail, ferrata = osm
     return TerrainBundle(bbox_l93=bbox_l93, bbox_wgs84=bbox_wgs84, dem_res=dem_res,
                          trail_cost=trail_cost, barrier_masks=barrier_masks,
-                         segments_loaded=segments_loaded, glacier_trail=glacier_trail, **layers)
+                         segments_loaded=segments_loaded, glacier_trail=glacier_trail, ferrata=ferrata,
+                         **layers)
 
 
 # ==== etage 3 : surface de cout ====
@@ -1208,13 +1249,10 @@ def build_cost(ctx, terrain):
 
 
 def _block_glaciers(ctx, cost, glacier_mask, start_rc, end_rc):
-    """Profil sans glacier : le glacier devient un mur, sauf si on en part ou si on y va."""
+    """Profil sans glacier : le glacier devient un mur, sauf aux abords du depart et de l'arrivee."""
     if glacier_mask is None or ctx.profile is None or ctx.free or getattr(ctx.profile, "glacier", False):
         return
-    if glacier_mask[start_rc] or glacier_mask[end_rc]:
-        logger.info("profil sans glacier mais depart ou arrivee dessus, pas de blocage")
-        return
-    cost[glacier_mask] = np.inf
+    cost[open_ends(glacier_mask.copy(), (start_rc, end_rc), ctx.resolution)] = np.inf
 
 
 def _block_steep(ctx, cost, terrain, start_rc, end_rc):
@@ -1369,11 +1407,17 @@ def _join(head, tail, assembled):
     merged = head["geometry"]["coordinates"] + tail["geometry"]["coordinates"]
     assembled["geometry"]["coordinates"] = merged
     a, r = assembled["properties"], raster["properties"]
+    head = {"properties": dict(head["properties"]), "geometry": head["geometry"]}   # avant les sommes
     a["distance_km"] = round(a["distance_km"] + r.get("distance_km", 0), 2)
     a["dplus_m"] = round(a["dplus_m"] + r.get("dplus_m", 0))
     a["dminus_m"] = round(a["dminus_m"] + r.get("dminus_m", 0))
     a["time_tobler_h"] = round(a["time_tobler_h"] + r.get("time_tobler_h", 0), 1)
-    a["glacier_pct"] = r.get("glacier_pct", 0)
+    head_km = head["properties"]["distance_km"]
+    a["steep_passages"] = (head["properties"].get("steep_passages") or []) + [
+        shift_passage(x, head_km) for x in tail["properties"].get("steep_passages") or []]
+    if assembled is tail:
+        a["sac_scale_segments"] = [{**x, "from_km": round(x["from_km"] + head_km, 3), "to_km": round(x["to_km"] + head_km, 3)}
+                                   for x in a["sac_scale_segments"]]
     a["n_points"] = len(merged)
     a["strategy"] = "gpx_hybrid"
     return assembled
@@ -1412,7 +1456,7 @@ def _layers_used(plan, terrain):
     return layers
 
 
-def _describe_steep(ctx, feature, path, terrain):
+def _describe_raster(ctx, feature, path, terrain):
     """Passages raides du trace et, hors profil, longueurs par motif."""
     props, res = feature["properties"], ctx.resolution
     props["steep_passages"] = steep_passages(path, terrain.slope, STEEP_DEG, res, terrain.on_trail)
@@ -1423,6 +1467,11 @@ def _describe_steep(ctx, feature, path, terrain):
     found = {"slope": sum(x["length_m"] for x in beyond) / 1000}
     if terrain.glacier_mask is not None and not getattr(ctx.profile, "glacier", False):
         found["glacier"] = props["distance_km"] * props["glacier_pct"] / 100
+    if ctx.max_diff is not None and ctx.max_diff < MAX_GRADE:
+        found["grade"] = check.hard_trail_km(feature, ctx.max_diff)
+    if terrain.ferrata is not None:
+        on = terrain.ferrata[path[1:, 0], path[1:, 1]]
+        found["via_ferrata"] = float(np.hypot(*np.diff(path, axis=0).T)[on].sum()) * res / 1000
     props["out_of_profile"] = [{"reason": k, "km": round(v, 2)} for k, v in sorted(found.items()) if v >= 0.005]
 
 
@@ -1451,15 +1500,18 @@ def assemble(ctx, plan, terrain, paths):
         routes.append(feature)
         total_dt += dt
 
-        _describe_steep(ctx, feature, path_coords, terrain)
+        _describe_raster(ctx, feature, path_coords, terrain)
 
     if plan.strategy == "hybrid" and plan.hybrid is not None and routes:
         raster = routes[0]["properties"]
         routes[0] = _assemble_hybrid(plan.hybrid, routes[0])
         props = routes[0]["properties"]
-        # km depuis le depart de l'itineraire complet
-        shift = props["distance_km"] - raster["distance_km"] if plan.hybrid.raster_starts_here else 0
-        props["steep_passages"] = [shift_passage(x, shift) for x in raster["steep_passages"]]
+        if plan.hybrid.gpx is None:
+            # km depuis le depart de l'itineraire complet
+            shift = props["distance_km"] - raster["distance_km"] if plan.hybrid.raster_starts_here else 0
+            net = plan.hybrid.valhalla.get("passages") or []
+            props["steep_passages"] = ([shift_passage(x, shift) for x in raster["steep_passages"]]
+                                       + [shift_passage(x, 0 if shift else raster["distance_km"]) for x in net])
         if ctx.free:
             props["out_of_profile"] = raster["out_of_profile"]
     _steep_warning(ctx, routes)
@@ -1501,6 +1553,71 @@ def assemble(ctx, plan, terrain, paths):
         result["routes"] = routes
         result["n_routes"] = len(routes)
     return result
+
+
+def _flag_alternatives(ctx, features):
+    reasons = sorted({v["reason"] for f in features for v in f["properties"]["out_of_profile"]})
+    ctx.warnings.append({"code": "out_of_profile_alternative",
+                         "message": "Alternative hors profil : " + _reasons_text(reasons) + ".", "reasons": reasons})
+
+
+def _with_refused(ctx, plan, result):
+    """Ajoute la trace GPX hors profil aux alternatives."""
+    if plan.refused is None:
+        return result
+    routes = result.get("routes") or [result["route"]]
+    plan.refused["properties"]["route_index"] = len(routes)
+    result.update(routes=[*routes, plan.refused], n_routes=len(routes) + 1)
+    return result
+
+
+def _only_refused(plan):
+    """Rien d'autre que la trace GPX hors profil."""
+    return {"status": "ok", "route": plan.refused, "computation_time_s": 0, "strategy": "gpx_hybrid",
+            "valhalla_available": True, "layers_used": ["gpx_graph", "valhalla"], "coverage": "full"}
+
+
+def _control(ctx, result):
+    """Dernier mot avant l'affichage : ce qui sort du profil n'est jamais l'itineraire principal."""
+    routes = result.get("routes") or [result["route"]]
+    clear = check.around([ctx.start, ctx.end])
+    known = [check.control(f, ctx.profile, clear) for f in routes]
+    if not all(known) and not any(w["code"] == "layer_unavailable" and "glacier" in w["layers"]
+                                  or w["code"] == "profile_check_incomplete" and "glacier" in w["reasons"]
+                                  for w in ctx.warnings):
+        ctx.warnings.append(_layers_warning(["glacier"]))
+    good = [f for f in routes if not f["properties"].get("out_of_profile")]
+    bad = [f for f in routes if f["properties"].get("out_of_profile")]
+    if result.get("route") is not None and bad:
+        ctx.warnings = [w for w in ctx.warnings if w["code"] != "out_of_profile_alternative"]
+        if good:
+            _flag_alternatives(ctx, bad)
+        else:
+            reasons = [v["reason"] for v in bad[0]["properties"]["out_of_profile"]]
+            ctx.fallback(result.get("strategy"), "out_of_profile", "control")
+            ctx.warnings.append({"code": "no_route_in_profile", "reasons": reasons,
+                                 "message": "Aucun itinéraire dans votre profil. Itinéraire hors profil : "
+                                            + _reasons_text(reasons) + "."})
+            result.update(status="out_of_profile")
+        routes = good + bad
+        for i, f in enumerate(routes):
+            f["properties"].update(route_index=i, is_optimal=bool(good) and i == 0)
+        result.update(route=good[0] if good else None, routes=routes, n_routes=len(routes))
+    _warn_ungraded(ctx, routes[0])
+    return result
+
+
+def _warn_ungraded(ctx, feature):
+    km = feature["properties"].get("ungraded_km") or 0
+    if km < UNGRADED_WARN_KM:
+        return
+    text = f"{_fr(km)} km sans cotation connue"
+    steep = 0
+    if (ctx.max_diff or MAX_GRADE) <= 2 and getattr(ctx.profile, "activity", "hiking") == "hiking":
+        steep = check.ungraded_steep_m(feature)
+    if steep:
+        text += f", dont {steep:.0f} m sur un versant de plus de {UNGRADED_STEEP_DEG}°"
+    ctx.warnings.append({"code": "ungraded_trail", "message": text + "."})
 
 
 def _summarize(ctx, result):
@@ -1654,7 +1771,16 @@ def _run_pipeline(req, progress_callback=None, layers_out=None):
               profile=profile, max_diff=profile_max_difficulty(profile),
               progress=ProgressReporter(progress_callback))
     plan = plan_network(ctx)
-    result = plan.done if plan.done is not None else _raster_route(ctx, plan, layers_out)
+    try:
+        result = plan.done if plan.done is not None else _raster_route(ctx, plan, layers_out)
+    except RouteNotFoundError:
+        if plan.refused is None:
+            raise
+        result = _only_refused(plan)
+    else:
+        result = _with_refused(ctx, plan, result)
+    if all(_route_is_usable(f) for f in result.get("routes") or [result.get("route")]):
+        _control(ctx, result)
     _summarize(ctx, result)
     persist(ctx, result)
     ctx.progress("result", 1.0)

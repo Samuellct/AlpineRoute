@@ -235,7 +235,8 @@ def build_gpx_graph(entries, gpx_dir=None):
                 # deux traces entre les memes noeuds : la plus rapide reste
                 if not G.has_edge(u, w) or seconds < G[u][w]["weight"]:
                     G.add_edge(u, w, weight=seconds, trail_cost=cost, gpx_source=trace.entry["gpx_file"],
-                               entry_type=trace.entry["type"])
+                               entry_type=trace.entry["type"], grade=trace.entry.get("grade"),
+                               segment_type=trace.entry.get("segment_type"))
     return G, node_coords
 
 
@@ -533,6 +534,7 @@ def _build_gpx_result(net, path_nodes, entry_portal, exit_portal, coverage):
     dplus = 0.0
     dminus = 0.0
     gpx_sources = set()
+    parts = []      # par trace suivie : km, cotation, type
 
     for i, nid in enumerate(path_nodes):
         c = net.node_coords[nid]
@@ -549,6 +551,13 @@ def _build_gpx_result(net, path_nodes, entry_portal, exit_portal, coverage):
             edge_data = net.graph.get_edge_data(path_nodes[i - 1], nid)
             if edge_data and "gpx_source" in edge_data:
                 gpx_sources.add(edge_data["gpx_source"])
+                part = {"source": edge_data["gpx_source"], "grade": edge_data.get("grade"),
+                        "segment_type": edge_data.get("segment_type")}
+                if parts and parts[-1]["source"] == part["source"]:
+                    parts[-1]["to_km"] = dist_total / 1000
+                else:
+                    before = parts[-1]["to_km"] if parts else 0.0
+                    parts.append({"from_km": before, "to_km": dist_total / 1000, **part})
 
     return {
         "gpx_coords": coords,
@@ -559,6 +568,7 @@ def _build_gpx_result(net, path_nodes, entry_portal, exit_portal, coverage):
         "dplus_m": round(dplus),
         "dminus_m": round(dminus),
         "gpx_sources": sorted(gpx_sources),
+        "parts": parts,
     }
 
 

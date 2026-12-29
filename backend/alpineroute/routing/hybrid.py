@@ -518,7 +518,9 @@ def assemble_gpx_route(approach_vr, gpx_result, egress_vr, route_index=0):
     approach_time_s = 0
     net_up = net_down = 0.0
     segs = []
+    passages = []
     if approach_vr is not None:
+        passages += approach_vr.get("passages") or []
         segs += sac_scale_segments(approach_vr.get("edges"), approach_vr["coords"])
         v_coords = _valhalla_xyz(approach_vr)
         up, down = _dplus_dminus(v_coords)
@@ -543,12 +545,16 @@ def assemble_gpx_route(approach_vr, gpx_result, egress_vr, route_index=0):
         for lat, lon, alt in gpx_result["gpx_coords"]
     ]
     merged_coords.extend(gpx_coords)
+    passages += [shift_passage(p, approach_dist_km) for p in gpx_result.get("passages") or []]
+    segs += [{"from_km": round(approach_dist_km + p["from_km"], 3), "to_km": round(approach_dist_km + p["to_km"], 3),
+              "sac_scale": 0, "ungraded": True} for p in gpx_result.get("parts") or [] if not p["grade"]]
 
     # troncon sortie
     egress_dist_km = 0
     egress_time_s = 0
     if egress_vr is not None:
         e_coords = _valhalla_xyz(egress_vr)
+        passages += [shift_passage(p, approach_dist_km + gpx_result["distance_km"]) for p in egress_vr.get("passages") or []]
         segs += sac_scale_segments(egress_vr.get("edges"), egress_vr["coords"],
                                    approach_dist_km + gpx_result["distance_km"])
         up, down = _dplus_dminus(e_coords)
@@ -592,6 +598,7 @@ def assemble_gpx_route(approach_vr, gpx_result, egress_vr, route_index=0):
             "sac_scale_segments": segs,
             "gpx_sources": gpx_result["gpx_sources"],
             "transition_points": transition_points,
+            "steep_passages": passages,
         },
     }
     return feature

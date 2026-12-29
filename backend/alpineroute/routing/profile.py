@@ -6,8 +6,11 @@ import os
 import json
 import logging
 
+import numpy as np
+import shapely
+
 from alpineroute.config import (
-    SNAP_MAX_DISTANCE_M,
+    GLACIER_TOUCH_M, SNAP_MAX_DISTANCE_M,
     PROFILE_MAX_EXCLUDE_LOCATIONS, PROFILE_MAX_REROUTES,
     VIA_FERRATA_IDS_PATH,
 )
@@ -18,6 +21,7 @@ from alpineroute.utils import DataNotFoundError
 log = logging.getLogger(__name__)
 
 MAX_GRADE = 6  # T6 = sac_scale difficult_alpine_hiking
+TRACE_PIECES = 10
 
 
 def _get(profile, key, default=None):
@@ -37,43 +41,83 @@ def max_difficulty(profile):
 
 # --- attributs par troncon ---
 
-def trace_edges(coords):
-    """sac_scale + way_id par troncon d'une forme deja routee (lat, lon).
-    Retourne [{from_idx, to_idx, sac_scale, way_id, length_km}] ou None si echec."""
-    if not coords or len(coords) < 2:
-        return None
+def _trace(coords, match):
+    """Un appel trace_attributes. -> (troncons ou None, faut-il insister autrement ?)"""
     payload = {
         "shape": [{"lat": la, "lon": lo} for la, lo in coords],
         "costing": "pedestrian",
         # T6 ici : on decrit la forme, on ne la refuse pas
         "costing_options": {"pedestrian": {"max_hiking_difficulty": MAX_GRADE}},
-        "shape_match": "edge_walk",
+        "shape_match": match,
         "units": "kilometers",
         "filters": {
-            "attributes": ["edge.sac_scale", "edge.way_id", "edge.length",
-                           "edge.begin_shape_index", "edge.end_shape_index"],
+            "attributes": ["edge.sac_scale", "edge.way_id", "edge.length", "edge.use",
+                           "edge.begin_shape_index", "edge.end_shape_index", "shape"],
             "action": "include",
         },
     }
     try:
         r = valhalla_client.post("/trace_attributes", payload)
         if r.status_code != 200:
-            log.warning("trace_attributes HTTP %d: %s", r.status_code, r.text[:200])
-            return None
-        edges = r.json().get("edges", [])
+            log.warning("trace_attributes %s HTTP %d: %s", match, r.status_code, r.text[:200])
+            return None, r.status_code == 400
+        data = r.json()
+        edges = data.get("edges", [])
+        at = _same_shape(coords, data.get("shape"), sum(e.get("length", 0) for e in edges)) if match != "edge_walk" else None
     except Exception as e:
         log.warning("trace_attributes echec: %s", e)
-        return None
+        return None, False
+    if at is not None and not len(at):
+        return None, True       # appariement parti ailleurs
     out = []
     for e in edges:
         out.append({
-            "from_idx": e.get("begin_shape_index", 0),
-            "to_idx": e.get("end_shape_index", 0),
+            "from_idx": e.get("begin_shape_index", 0) if at is None else int(at[e["begin_shape_index"]]),
+            "to_idx": e.get("end_shape_index", 0) if at is None else int(at[e["end_shape_index"]]),
             "sac_scale": int(e.get("sac_scale", 0) or 0),
             "way_id": e.get("way_id"),
             "length_km": float(e.get("length", 0) or 0),
+            "use": e.get("use"),
         })
-    return out
+    return out, True
+
+
+def _same_shape(coords, shape, edges_km):
+    """Forme rendue par l'appariement -> indice dans coords de chacun de ses points ; vide si ce n'est plus le meme trace."""
+    from alpineroute.routing.network import decode_valhalla_shape
+    want, got = np.array(_cum_km(coords)), np.array(_cum_km(decode_valhalla_shape(shape)))
+    if abs(edges_km - want[-1]) > max(0.02 * want[-1], 0.03) or abs(got[-1] - want[-1]) > max(0.02 * want[-1], 0.03):
+        return np.array([], int)
+    if len(got) == len(want):
+        return np.arange(len(want))
+    return np.abs(want[None] - got[:, None] * want[-1] / max(got[-1], 1e-9)).argmin(axis=1)
+
+
+def _pieces(coords, n=TRACE_PIECES):
+    """Forme coupee en morceaux de sommets, sans attribut. Un morceau en echec ne fait pas tomber les autres."""
+    cum = _cum_km(coords)
+    cuts = np.unique(np.linspace(0, len(coords) - 1, n + 1).astype(int))
+    return [{"from_idx": int(a), "to_idx": int(b), "sac_scale": None, "way_id": None, "length_km": cum[b] - cum[a],
+             "use": None} for a, b in zip(cuts[:-1], cuts[1:])]
+
+
+def trace_edges(coords):
+    """sac_scale, way_id et usage par troncon d'une forme deja routee (lat, lon).
+    -> [{from_idx, to_idx, sac_scale, way_id, length_km, use}], sac_scale None la ou rien n'a pu etre lu ; None si echec."""
+    if not coords or len(coords) < 2:
+        return None
+    for match in ("edge_walk", "walk_or_snap"):
+        edges, retry = _trace(coords, match)
+        if edges is not None or not retry:
+            return edges
+    out = []
+    for p in _pieces(coords):
+        a = p["from_idx"]
+        edges, retry = _trace(coords[a:p["to_idx"] + 1], "walk_or_snap")
+        if not retry:
+            return None     # moteur injoignable
+        out += [p] if edges is None else [{**e, "from_idx": e["from_idx"] + a, "to_idx": e["to_idx"] + a} for e in edges]
+    return out if any(e["sac_scale"] is not None for e in out) else None
 
 
 def _cum_km(coords):
@@ -86,6 +130,7 @@ def _cum_km(coords):
 
 def sac_scale_segments(edges, coords, offset_km=0.0):
     """Troncons -> [{from_km, to_km, sac_scale}], km le long de la forme (lat, lon).
+    ungraded : sentier sans cotation dans OSM (une route ou une piste n'en a pas besoin).
     En km : survit au sous-echantillonnage et a l'assemblage. Contigus de meme cotation fusionnes."""
     if not edges or not coords:
         return []
@@ -95,13 +140,15 @@ def sac_scale_segments(edges, coords, offset_km=0.0):
     for e in edges:
         a = offset_km + cum[min(max(e["from_idx"], 0), n - 1)]
         b = offset_km + cum[min(max(e["to_idx"], 0), n - 1)]
-        if b <= a:
+        if b <= a or e["sac_scale"] is None:
             continue
-        if segs and segs[-1]["sac_scale"] == e["sac_scale"] and abs(segs[-1]["to_km"] - a) < 1e-3:
+        kind = {"sac_scale": e["sac_scale"]}
+        if e["sac_scale"] == 0 and e.get("use") == "path":
+            kind["ungraded"] = True
+        if segs and {k: v for k, v in segs[-1].items() if not k.endswith("_km")} == kind and abs(segs[-1]["to_km"] - a) < 1e-3:
             segs[-1]["to_km"] = round(b, 3)
         else:
-            segs.append({"from_km": round(a, 3), "to_km": round(b, 3),
-                         "sac_scale": e["sac_scale"]})
+            segs.append({"from_km": round(a, 3), "to_km": round(b, 3), **kind})
     return segs
 
 
@@ -127,36 +174,40 @@ def via_ferrata_way_ids():
 
 # --- classement ---
 
-def violations(coords, edges, profile, vf_ids=None, glaciers=None):
-    """Troncons hors profil. Retourne [{idx, reason, km, mid}] (mid = (lat, lon))."""
+def violations(coords, edges, profile, vf_ids=None, glaciers=None, clear=None):
+    """Troncons hors profil. Retourne [{idx, reason, km, mid}] (mid = (lat, lon)), km = part fautive.
+    clear : abords du depart et de l'arrivee, ou le glacier n'est pas compte."""
     from alpineroute.utils import wgs84_to_l93
-    from shapely.geometry import Point
 
     grade = max_difficulty(profile)
     allow_glacier = bool(_get(profile, "glacier", False))
     allow_climb = bool(_get(profile, "climbing", False))
-    glacier_union = None
+    area = None
     if glaciers is not None and len(glaciers) > 0 and not allow_glacier:
-        glacier_union = glaciers.geometry.union_all() if hasattr(glaciers.geometry, "union_all") \
-            else glaciers.geometry.unary_union
+        area = shapely.union_all(glaciers.geometry.values)
+        if clear is not None:
+            area = area.difference(clear)
+        shapely.prepare(area)
+        c = np.array(coords, float)
+        xy = np.c_[wgs84_to_l93(c[:, 1], c[:, 0])]
 
     out = []
     n = len(coords)
     for i, e in enumerate(edges or []):
         a = min(max(e["from_idx"], 0), n - 1)
         b = min(max(e["to_idx"], 0), n - 1)
-        mid = coords[(a + b) // 2]
-        reasons = []
-        if e["sac_scale"] > grade:
-            reasons.append("grade")
+        reasons = {}
+        if (e["sac_scale"] or 0) > grade:
+            reasons["grade"] = e["length_km"]
         if not allow_climb and vf_ids and e.get("way_id") in vf_ids:
-            reasons.append("via_ferrata")
-        if glacier_union is not None:
-            x, y = wgs84_to_l93(mid[1], mid[0])
-            if glacier_union.contains(Point(x, y)):
-                reasons.append("glacier")
-        for r in reasons:
-            out.append({"idx": i, "reason": r, "km": e["length_km"], "mid": mid})
+            reasons["via_ferrata"] = e["length_km"]
+        if area is not None and b > a:
+            line = shapely.linestrings(xy[a:b + 1])
+            if area.intersects(line):
+                reasons["glacier"] = area.intersection(line).length / 1000
+        out += [{"idx": i, "reason": r, "km": km, "mid": coords[(a + b) // 2]} for r, km in reasons.items()]
+    if 1000 * sum(v["km"] for v in out if v["reason"] == "glacier") <= GLACIER_TOUCH_M:
+        out = [v for v in out if v["reason"] != "glacier"]
     return out
 
 
@@ -168,7 +219,12 @@ def summarize(viol):
     return [{"reason": k, "km": round(km, 2)} for k, km in sorted(acc.items())]
 
 
-def route_with_profile(start, end, profile, route_fn, checks):
+def unchecked_km(edges):
+    """Km dont ni la cotation ni la via ferrata n'ont pu etre lues."""
+    return sum(e["length_km"] for e in edges or [] if e["sac_scale"] is None)
+
+
+def route_with_profile(start, end, profile, route_fn, checks, clear=None):
     """Itineraire reseau dans le profil + itineraire libre s'il en sort.
     route_fn(start, end, max_difficulty=, exclude_locations=) -> vr (avec "edges") ou None
     checks(coords) -> (vf_ids ou None, glaciers ou None) ; None = controle impossible
@@ -187,20 +243,18 @@ def route_with_profile(start, end, profile, route_fn, checks):
         return vr
 
     def _check(vr):
-        if vr.get("edges") is None:
-            # sans troncons (trace_attributes en panne) : rien a classer, seul le plafond valhalla joue
+        edges = vr.get("edges")
+        if edges is None or unchecked_km(edges):
             unchecked.add("grade")
             if not _get(profile, "climbing", False):
                 unchecked.add("via_ferrata")
-            if not _get(profile, "glacier", False):
-                unchecked.add("glacier")
-            return []
         vf, gl = checks(vr["coords"])
         if vf is None and not _get(profile, "climbing", False):
             unchecked.add("via_ferrata")
         if gl is None and not _get(profile, "glacier", False):
             unchecked.add("glacier")
-        return violations(vr["coords"], vr.get("edges"), profile, vf, gl)
+        # sans troncons (trace_attributes en panne), le glacier se lit quand meme sur la forme
+        return violations(vr["coords"], _pieces(vr["coords"], n=50) if edges is None else edges, profile, vf, gl, clear)
 
     free = _route(MAX_GRADE)
     free_viol = _check(free) if free is not None else []
