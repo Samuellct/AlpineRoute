@@ -2,6 +2,8 @@
 
 Calcul d'itinéraires optimaux pour l'alpinisme dans les Alpes. Générer des traces GPS en tenant compte de la topographie réelle du terrain à partir de données lidar MNT haute résolution.
 
+Présentation du projet : [samuel-lecomte.fr](https://www.samuel-lecomte.fr/fr/projects/personal/alpine-route)
+
 ## Fonctionnalités
 
 - Routage adaptatif : réseau OSM (Valhalla), hybride (réseau + hors-piste), ou raster pur sur grille lidar
