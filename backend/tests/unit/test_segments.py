@@ -2,6 +2,7 @@
 
 import os
 import pytest
+import json
 import numpy as np
 from unittest.mock import patch
 from rasterio.transform import from_origin
@@ -166,3 +167,18 @@ class TestLoadSegmentsForBbox:
         bbox = {"xmin": 999000, "ymin": 6539000, "xmax": 1003000, "ymax": 6545000}
         segments = load_segments_for_bbox(bbox, db_path=seg_db)
         assert len(segments) == 0
+
+    def test_crossing_segment_with_both_ends_outside(self, seg_db):
+        from alpineroute.alpine.routes import route_to_geojson
+        from alpineroute.utils import l93_to_wgs84
+        ends = [l93_to_wgs84(x, 6542000) for x in (990000, 1010000)]
+        pts = [(lat, lon, None) for lon, lat in ends]
+        geojson = json.dumps(route_to_geojson({"grade": "PD-", "origin": "drawn"}, [pts], 0))
+        conn = get_connection(seg_db)
+        conn.execute("INSERT INTO terrain_segments (gpx_path, geojson) VALUES (?, ?)", ("x.gpx", geojson))
+        conn.commit()
+        conn.close()
+        near = {"xmin": 999000, "ymin": 6541000, "xmax": 1000000, "ymax": 6543000}
+        (s,) = load_segments_for_bbox(near, db_path=seg_db)
+        assert s["grade"] == "PD-" and s["drawn"]
+        assert load_segments_for_bbox({**near, "ymin": 6542500}, db_path=seg_db) == []

@@ -35,6 +35,7 @@ def gpx_tree(tmp_path):
             "summit": "Aiguille du Midi",
             "voie": "Cosmiques",
             "grade": "AD",
+            "activity": "alpinism", "season": "summer", "origin": "drawn",
         },
     ]
     index_path = gpx_dir / "index.json"
@@ -61,7 +62,7 @@ class TestLoadIndex:
     def test_invalid_entries_skipped(self, tmp_path):
         idx = tmp_path / "index.json"
         data = [
-            {"type": "route", "gpx_file": "ok.gpx"},
+            {"type": "route", "gpx_file": "ok.gpx", "grade": "T3", "activity": "alpinism", "season": "summer", "origin": "drawn"},
             {"nope": True},  # pas de type/gpx_file
             {"type": "badtype", "gpx_file": "x.gpx"},  # type invalide
         ]
@@ -142,3 +143,63 @@ class TestReloadIndex:
         assert "routes" in result
         assert "segments" in result
         assert "skipped" in result
+
+
+def _gpx(path, body):
+    path.write_text(f'<?xml version="1.0"?><gpx version="1.1" creator="t">{body}</gpx>', encoding="utf-8")
+
+
+def _pts(tag, lats, lon=6.87):
+    return "".join(f'<{tag} lat="{la:.5f}" lon="{lon}"/>' for la in lats)
+
+
+GOOD = {"type": "route", "gpx_file": "a.gpx", "activity": "alpinism", "season": "summer", "grade": "PD", "origin": "recorded"}
+
+
+@pytest.mark.parametrize("change, code, word", [
+    ({"activity": "ski"}, "ski", "ski"), ({"season": "winter"}, "winter", "hiver"),
+    ({"season": None}, "missing", "saison"), ({"activity": ""}, "missing", "activité"),
+    ({"grade": None}, "missing", "cotation"), ({"origin": None}, "missing", "origine"),
+    ({"grade": "XX"}, "value", "cotation"), ({"grade": "K2"}, "value", "cotation"), ({"origin": "gps"}, "value", "origine"),
+])
+def test_refused_with_a_reason(tmp_path, change, code, word):
+    (tmp_path / "index.json").write_text(json.dumps([{**GOOD, **change}, GOOD]), encoding="utf-8")
+    told = []
+    assert load_index(str(tmp_path / "index.json"), told) == [GOOD]
+    assert [(m["code"], m["file"], m["refused"]) for m in told] == [(code, "a.gpx", True)] and word in told[0]["message"]
+
+
+def test_via_ferrata_scale_and_weight_out_of_bounds(tmp_path):
+    iron = {**GOOD, "type": "segment", "segment_type": "via_ferrata", "grade": "K2", "trail_cost": 0.4}
+    (tmp_path / "index.json").write_text(json.dumps([iron]), encoding="utf-8")
+    told = []
+    assert load_index(str(tmp_path / "index.json"), told) == [iron]
+    assert told[0]["message"] == "a.gpx : poids 0,4 ramené à 0,5 (bornes 0,5 à 0,95)."
+
+
+def test_reload_tells_holes_loose_ends_and_empty_files(tmp_path, tmp_db):
+    step = 0.0002       # 22 m
+    a = [45.93 + i * step for i in range(10)]
+    _gpx(tmp_path / "a.gpx", f"<trk><trkseg>{_pts('trkpt', a[:5] + [x + 0.005 for x in a[5:]])}</trkseg></trk>")
+    _gpx(tmp_path / "b.gpx", f"<rte>{_pts('rtept', [a[0] - 0.0002 - i * step for i in range(5)])}</rte>")    # a 22 m de a
+    _gpx(tmp_path / "c.gpx", "")
+    entries = [{**GOOD, "gpx_file": f"{n}.gpx"} for n in "abc"]
+    (tmp_path / "index.json").write_text(json.dumps(entries), encoding="utf-8")
+    with patch("alpineroute.alpine.index.GPX_DIR", str(tmp_path)), patch("alpineroute.alpine.routes.GPX_DIR", str(tmp_path)), \
+         patch("alpineroute.alpine.index.GPX_INDEX_PATH", str(tmp_path / "index.json")):
+        r = reload_index(db_path=tmp_db)
+    assert (r["routes"], r["skipped"], r["gpx_graph"]["n_components"]) == (2, 1, 3)
+    assert {m["message"] for m in r["messages"]} == {
+        "a.gpx : trace coupée en 2 morceaux, il manque des points entre eux.",
+        "a.gpx : extrémité à 22 m de b.gpx, pas raccordée. Il faut 12 m au plus.",
+        "b.gpx : extrémité à 22 m de a.gpx, pas raccordée. Il faut 12 m au plus.",
+        "c.gpx : refusée, fichier GPX absent, vide ou illisible."}
+
+
+def test_private_library_is_added(gpx_tree, tmp_path):
+    (tmp_path / "index.json").write_text(json.dumps([GOOD]), encoding="utf-8")
+    from alpineroute.alpine import routes
+    with patch("alpineroute.alpine.index.GPX_INDEX_PATH", gpx_tree["index_path"]), \
+         patch("alpineroute.alpine.index.LOCAL_GPX_DIR", str(tmp_path)), patch.object(routes, "LOCAL_GPX_DIR", str(tmp_path)):
+        assert [e["gpx_file"] for e in load_index()] == ["mont-blanc/cosmiques.gpx", "local/a.gpx"]
+        assert routes.gpx_path("local/a.gpx") == str(tmp_path / "a.gpx")

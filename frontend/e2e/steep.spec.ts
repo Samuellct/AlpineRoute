@@ -13,7 +13,7 @@ const route = {
   properties: { ...routeDetail.geojson.properties, distance_km: 3.72, steep_passages: PASSAGES },
 }
 
-async function calculate(page: Page, bodies: unknown[]) {
+async function calculate(page: Page, bodies: unknown[], shown: object = route) {
   await mockNetwork(page, {
     '/calculate-async': (r: Route) => {
       bodies.push(r.request().postDataJSON())
@@ -23,7 +23,7 @@ async function calculate(page: Page, bodies: unknown[]) {
       status: 200,
       contentType: 'text/event-stream',
       body: `data: ${JSON.stringify({ progress: 100, step: 'done', message: '', status: 'completed',
-        result: { status: 'ok', route, computation_time_s: 1, strategy: 'raster', job_id: JOB } })}\n\n`,
+        result: { status: 'ok', route: shown, computation_time_s: 1, strategy: 'raster', job_id: JOB } })}\n\n`,
     }),
   })
   await page.goto('/')
@@ -47,6 +47,20 @@ test('alpinisme : profil envoye, passages raides colores', async ({ page }) => {
     return m.getSource('steep').getData()
   })
   expect(drawn.features.map(f => f.properties.color)).toEqual(['#f97316', '#f97316', '#dc2626'])
+})
+
+test('partie dessinee en pointille, avec sa legende', async ({ page }) => {
+  const drawn = { ...route, properties: { ...route.properties, steep_passages: [], drawn_km: 1.5, drawn_spans: [[1, 2.5]] } }
+  await calculate(page, [], drawn)
+  await page.getByRole('radio', { name: 'Alpinisme' }).click()
+  await chooseAlpinism(page)
+  await page.getByRole('button', { name: 'Calculer' }).click()
+  await expect(page.getByText('Trace dessinée')).toBeVisible()
+  const n = await page.evaluate(async () => {
+    const m = (window as unknown as { __map: { getSource(id: string): { getData(): Promise<{ features: unknown[] }> } } }).__map
+    return (await m.getSource('drawn').getData()).features.length
+  })
+  expect(n).toBe(1)
 })
 
 test('chaque activite garde ses reglages', async ({ page }) => {

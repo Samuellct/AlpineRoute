@@ -4,19 +4,18 @@ import os
 import json
 import logging
 
-from alpineroute.config import GPX_DIR, GPX_INDEX_PATH, DB_PATH
+from alpineroute.config import GPX_DIR, GPX_INDEX_PATH, DB_PATH, LOCAL_GPX_DIR
 from alpineroute.db.schema import get_connection
+from alpineroute.alpine import imports
+from alpineroute.alpine.grades import GRADE_ORDINAL
 from alpineroute.alpine.routes import (
-    load_gpx, compute_stats, route_to_geojson, with_relief, GRADE_ORDINAL,
+    LOCAL_PREFIX, compute_stats, gpx_path, load_gpx, route_to_geojson, with_relief,
 )
 
 logger = logging.getLogger(__name__)
 
 
-def load_index(path=None):
-    """Lit index.json, retourne la liste des entries valides."""
-    if path is None:
-        path = GPX_INDEX_PATH
+def _read_index(path, messages):
     if not os.path.isfile(path):
         logger.warning("index.json absent: %s", path)
         return []
@@ -25,29 +24,47 @@ def load_index(path=None):
             data = json.load(f)
     except (OSError, ValueError) as e:
         logger.warning("erreur lecture index.json: %s", e)
-        return []
-
+        data = None
     if not isinstance(data, list):
-        logger.warning("index.json: attendu une liste, got %s", type(data).__name__)
+        messages.append(imports.message("unreadable"))
         return []
-
     valid = []
-    for i, entry in enumerate(data):
-        if not isinstance(entry, dict):
-            logger.warning("index.json[%d]: pas un dict, skip", i)
-            continue
-        if "type" not in entry or "gpx_file" not in entry:
-            logger.warning("index.json[%d]: champs type/gpx_file manquants, skip", i)
-            continue
-        if entry["type"] not in ("route", "segment"):
-            logger.warning("index.json[%d]: type=%s invalide, skip", i, entry["type"])
-            continue
-        valid.append(entry)
+    for i, entry in enumerate(data, 1):
+        if not isinstance(entry, dict) or not entry.get("gpx_file") or entry.get("type") not in ("route", "segment"):
+            messages.append(imports.message("entry", n=i))
+        elif no := imports.refusal(entry):
+            messages.append(no)
+        else:
+            valid.append(entry)
+            if note := imports.cost_note(entry):
+                messages.append(note)
     return valid
 
 
-def sync_to_sqlite(entries, db_path=None):
+def load_index(path=None, messages=None):
+    """Entrees valides de l'index, et de la bibliotheque privee si ce PC en a une.
+    messages : liste completee par ce qui est refuse ou change, et pourquoi."""
+    messages = [] if messages is None else messages
+    start = len(messages)
+    valid = _read_index(path or GPX_INDEX_PATH, messages)
+    if path is None and LOCAL_GPX_DIR:
+        valid += [{**e, "gpx_file": LOCAL_PREFIX + e["gpx_file"]}
+                  for e in _read_index(os.path.join(LOCAL_GPX_DIR, "index.json"), messages)]
+    for m in messages[start:]:
+        logger.warning("import: %s", m["message"])
+    return valid
+
+
+def _with_relief(parts):
+    """with_relief sur chaque morceau. -> (morceaux, D+ total, None si aucune altitude)"""
+    done = [with_relief(p) for p in parts]
+    ups = [up for _, up in done if up is not None]
+    return [p for p, _ in done], sum(ups) if ups else None
+
+
+def sync_to_sqlite(entries, db_path=None, messages=None):
     """Full replace: DELETE + INSERT pour routes et segments."""
+    messages = [] if messages is None else messages
     if db_path is None:
         db_path = DB_PATH
 
@@ -62,21 +79,23 @@ def sync_to_sqlite(entries, db_path=None):
 
         for entry in entries:
             gpx_file = entry["gpx_file"]
-            gpx_path = os.path.join(GPX_DIR, gpx_file)
-            points = load_gpx(gpx_path)
-            if points is None:
+            parts = load_gpx(gpx_path(gpx_file, GPX_DIR), entry.get("origin") != "recorded")
+            if parts is None:
                 n_skipped += 1
+                messages.append(imports.message("file", file=gpx_file))
                 continue
+            if len(parts) > 1:
+                messages.append(imports.message("cut", file=gpx_file, n=len(parts)))
 
-            dist_m, _ = compute_stats(points)
-            points, dplus_m = with_relief(points)
+            dist_m = sum(compute_stats(p)[0] for p in parts)
+            parts, dplus_m = _with_relief(parts)
             if dplus_m is None:
                 logger.warning("%s : aucune altitude, ni fichier ni relief", gpx_file)
-            start = points[0]
-            end = points[-1]
+            start = parts[0][0]
+            end = parts[-1][-1]
 
             if entry["type"] == "route":
-                geojson = route_to_geojson(entry, points, dplus_m)
+                geojson = route_to_geojson(entry, parts, dplus_m)
                 grade = entry.get("grade")
                 grade_ord = GRADE_ORDINAL.get(grade)
 
@@ -96,7 +115,7 @@ def sync_to_sqlite(entries, db_path=None):
                 n_routes += 1
 
             elif entry["type"] == "segment":
-                geojson = route_to_geojson(entry, points, dplus_m)
+                geojson = route_to_geojson(entry, parts, dplus_m)
                 conn.execute("""
                     INSERT INTO terrain_segments
                         (gpx_path, start_name, end_name, segment_type,
@@ -127,11 +146,14 @@ def reload_index(db_path=None):
     """Wrapper: load_index + sync_to_sqlite + rebuild graphe GPX.
     Le graphe est construit avant de toucher a SQLite et publie apres : s'il echoue,
     la base et le graphe restent ceux d'avant, ensemble."""
-    from alpineroute.routing.gpx_graph import build_gpx_network, rebuild_gpx_graph
-    entries = load_index()
+    from alpineroute.routing.gpx_graph import build_gpx_network, loose_ends, rebuild_gpx_graph
+    messages = []
+    entries = load_index(messages=messages)
     net = build_gpx_network(entries)   # s'il plante, rien n'est touche
-    result = sync_to_sqlite(entries, db_path=db_path)
+    result = sync_to_sqlite(entries, db_path=db_path, messages=messages)
+    messages += loose_ends(entries)
     graph_info = rebuild_gpx_graph(network=net)
     logger.info("gpx graph: %s", graph_info)
     result["gpx_graph"] = graph_info
+    result["messages"] = messages
     return result

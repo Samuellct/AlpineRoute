@@ -165,7 +165,7 @@ class TestElevationsAtVertices:
         z = elevations_at_vertices([(45.0, 6.0), (45.0, 6.0001)], [-32768, -32768], 30)
         assert z == [None, None]
 
-    @patch("alpineroute.routing.network.httpx.post")
+    @patch("alpineroute.routing.valhalla_client.http.post")
     def test_valhalla_route_requests_elevation(self, mock_post):
         from alpineroute.routing.network import valhalla_route
         resp = MagicMock(status_code=200)

@@ -1,9 +1,8 @@
 # tests parsing GPX, stats, GeoJSON alpine
 import pytest
 
-from alpineroute.alpine.routes import (
-    load_gpx, compute_stats, route_to_geojson, GRADE_ORDINAL,
-)
+from alpineroute.alpine.grades import GRADE_ORDINAL
+from alpineroute.alpine.routes import compute_stats, load_gpx, route_to_geojson
 
 # 3 points pres de Chamonix, 3200-3300m
 MINI_GPX = """<?xml version="1.0" encoding="UTF-8"?>
@@ -26,7 +25,7 @@ def gpx_file(tmp_path):
 
 class TestLoadGpx:
     def test_valid(self, gpx_file):
-        pts = load_gpx(gpx_file)
+        pts = load_gpx(gpx_file)[0]
         assert pts is not None
         assert len(pts) == 3
         assert pts[0] == (45.8326, 6.8652, 3200.0)
@@ -38,7 +37,7 @@ class TestLoadGpx:
 
 class TestComputeStats:
     def test_basic(self, gpx_file):
-        pts = load_gpx(gpx_file)
+        pts = load_gpx(gpx_file)[0]
         dist, dplus = compute_stats(pts)
         assert dist > 0
         assert dplus == 100.0  # 3200 -> 3250 -> 3300
@@ -51,10 +50,10 @@ class TestComputeStats:
 
 class TestRouteToGeojson:
     def test_structure(self, gpx_file):
-        pts = load_gpx(gpx_file)
+        pts = load_gpx(gpx_file)[0]
         entry = {"massif": "Mont-Blanc", "summit": "Aiguille du Midi",
                  "voie": "Arête des Cosmiques", "grade": "AD"}
-        gj = route_to_geojson(entry, pts)
+        gj = route_to_geojson(entry, [pts])
 
         assert gj["type"] == "Feature"
         assert gj["geometry"]["type"] == "LineString"

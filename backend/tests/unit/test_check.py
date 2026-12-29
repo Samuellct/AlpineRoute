@@ -300,3 +300,18 @@ def test_a_glacier_barely_touched_says_nothing(no_glacier):
     f = _feature([0, 1000])
     check.control(f, ALPINE, CLEAR)
     assert control._glacier_text(None, f) is None
+
+
+def test_drawn_part_is_told():
+    import shapely
+    f = _feature([0, 1000, 2000, 3000])
+    f["properties"]["origins"] = ["osm", "osm", "gpx", "gpx"]
+    drawn = shapely.linestrings([(X0 + 900, Y0), (X0 + 2500, Y0)])
+    assert check.drawn_spans(f, drawn) == [pytest.approx([1.0, 2.5], abs=0.02)]        # pas le sentier OSM a cote
+    assert check.drawn_spans(f, None) == []
+    f["properties"]["drawn_km"] = 1.5
+    assert control._drawn_text(None, f) == "Trace dessinée sur 1,5 km, non relevée sur le terrain."
+
+
+def test_via_ferrata_grade_is_left_to_climbing():
+    assert not check.beyond_grade("K2", T4) and check.beyond_grade("PD-", T4) and not check.beyond_grade("PD-", ALPINE)

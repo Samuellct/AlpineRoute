@@ -7,11 +7,11 @@ import json
 import os
 
 import numpy as np
-import rasterio
 from numba import njit
 from rasterio.transform import from_origin
 from rasterio.windows import Window
 
+from alpineroute.calc_scope import open_raster
 from alpineroute.config import EDITION_DIR, NODATA_VALUE, ROUGHNESS_RADIUS_M
 from alpineroute.dem.terrain import compute_roughness
 from alpineroute.utils import DataNotFoundError, l93_to_wgs84, wgs84_to_l93
@@ -155,7 +155,7 @@ def _read_layer(layer, b, keys, fill, dtype):
         y0, y1 = max(ty - 1000, b["ymin"]), min(ty, b["ymax"])
         if x0 >= x1 or y0 >= y1:
             continue
-        with rasterio.open(file_path(f"mnt/{key}_{layer}.tif")) as ds:
+        with open_raster(file_path(f"mnt/{key}_{layer}.tif")) as ds:
             win = Window(x0 - tx, ty - y1, x1 - x0, y1 - y0)
             out[b["ymax"] - y1:b["ymax"] - y0, x0 - b["xmin"]:x1 - b["xmin"]] = ds.read(1, window=win)
     return out

@@ -152,7 +152,8 @@ class TestPortals:
                 loc[0]["edges"][0]["correlated_lon"],
             ) if loc else None
 
-            portals = _detect_portals(G, nc)
+            portals, complete = _detect_portals(G, nc)
+        assert complete
 
         assert len(portals) > 0
         for p in portals:
@@ -178,7 +179,8 @@ class TestPortals:
                 loc[0]["edges"][0]["correlated_lon"],
             ) if loc else None
 
-            portals = _detect_portals(G, nc)
+            portals, complete = _detect_portals(G, nc)
+        assert complete
 
         assert len(portals) == 0
 
@@ -310,7 +312,7 @@ class TestRebuild:
 
         original_load = mod.load_gpx
 
-        def patched_load(path):
+        def patched_load(path, drawn=True):
             fname = os.path.basename(path)
             return original_load(os.path.join(str(gpx_dir), fname))
 
@@ -393,6 +395,20 @@ class TestReloadRace:
         # le reseau courant est net2, sans portails perimes de net1
         cur = mod.current_network()
         assert cur is net2 and cur.portals is None
+
+    def test_engine_lost_on_the_way_is_asked_again(self, tmp_path):
+        import alpineroute.routing.gpx_graph as mod
+        e1, _ = self._two_zones(tmp_path)
+        net = mod.GpxNetwork(*mod.build_gpx_graph(e1, gpx_dir=str(tmp_path)))
+        mod.set_network(net)
+        found = [{"edges": [{"correlated_lat": 45.93, "correlated_lon": 6.87}]}]
+        with patch("alpineroute.routing.network.valhalla_available", return_value=True), \
+             patch("alpineroute.routing.network.valhalla_locate", return_value=None) as locate:
+            assert mod._ensure_portals(net).portals == ()
+            assert mod.current_network().portals is None        # rien de publie
+            locate.return_value = found
+            mod._ensure_portals(mod.current_network())
+            assert mod.current_network().portals is not None
 
     def test_lecture_concurrente_sans_keyerror(self, tmp_path):
         # 3 threads : calculs pendant des rechargements, aucun KeyError ni noeud orphelin

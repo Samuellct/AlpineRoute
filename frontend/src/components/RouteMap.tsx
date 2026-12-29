@@ -8,7 +8,7 @@ import { TerraDraw, TerraDrawPolygonMode } from 'terra-draw'
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter'
 import { useApp } from '../context'
 import { getSelectedRoute } from '../types'
-import { steepLines } from '../steep'
+import { drawnLines, steepLines } from '../steep'
 import { ROUTE_COLOR, altitudeStops } from '../altitude'
 import { MT_KEY } from '../maptiler'
 import type { BasemapId, Coord3D, RouteFeature, RouteResult, ZoneType } from '../types'
@@ -197,6 +197,18 @@ export default function RouteMap() {
         },
       })
 
+      // -- partie dessinee, pas relevee : le bleu passe en pointille --
+      map.addSource('drawn', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      })
+      map.addLayer({
+        id: 'drawn-line',
+        type: 'line',
+        source: 'drawn',
+        paint: { 'line-color': '#fff', 'line-width': 5, 'line-dasharray': [1, 1.6] },
+      })
+
       // -- passages raides : par-dessus la trace, plus larges --
       map.addSource('steep', {
         type: 'geojson',
@@ -359,10 +371,12 @@ export default function RouteMap() {
     const altSrc = map.getSource('alt-routes') as maplibregl.GeoJSONSource | undefined
     const oopSrc = map.getSource('oop-routes') as maplibregl.GeoJSONSource | undefined
     const steepSrc = map.getSource('steep') as maplibregl.GeoJSONSource | undefined
-    if (!routeSrc || !altSrc || !oopSrc || !steepSrc) return
+    const drawnSrc = map.getSource('drawn') as maplibregl.GeoJSONSource | undefined
+    if (!routeSrc || !altSrc || !oopSrc || !steepSrc || !drawnSrc) return
 
     const selected = getSelectedRoute(state.routeResult, state.selectedRouteIndex)
     steepSrc.setData(steepLines(selected))
+    drawnSrc.setData(drawnLines(selected))
     if (!state.routeResult || !selected) {
       routeSrc.setData({ type: 'FeatureCollection', features: [] })
       altSrc.setData({ type: 'FeatureCollection', features: [] })

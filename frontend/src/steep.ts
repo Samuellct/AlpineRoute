@@ -1,4 +1,4 @@
-// passages raides d'une trace -> morceaux de ligne a colorer
+// morceaux d'une trace a dessiner autrement : passages raides, parties dessinees
 import type { RouteFeature } from './types'
 
 // orange de 45 a 55 deg, rouge au-dela (memes seuils que le backend)
@@ -26,24 +26,41 @@ function slice(coords: number[][], km: number[], from: number, to: number): numb
   return [at(from), ...coords.filter((_, i) => km[i] > from && km[i] < to), at(to)]
 }
 
-export function steepLines(route: RouteFeature | null): GeoJSON.FeatureCollection<GeoJSON.LineString> {
-  const passages = route?.properties.steep_passages ?? []
-  if (!route || passages.length === 0) return { type: 'FeatureCollection', features: [] }
+type Line = GeoJSON.Feature<GeoJSON.LineString>
+type Lines = GeoJSON.FeatureCollection<GeoJSON.LineString>
+const NONE: Lines = { type: 'FeatureCollection', features: [] }
+
+// (de, a) en km, proprietes -> morceau de ligne
+function cutter(route: RouteFeature) {
   const coords = route.geometry.coordinates.map(c => [c[0], c[1]])
   const km = cumulativeKm(coords)
   // les km du backend sont en projection Lambert, on ramene a la longueur de la ligne dessinee
   const scale = route.properties.distance_km > 0 ? km[km.length - 1] / route.properties.distance_km : 1
-  const line = (from: number, to: number, color: string): GeoJSON.Feature<GeoJSON.LineString> => ({
+  return (from: number, to: number, properties = {}): Line => ({
     type: 'Feature',
-    properties: { color },
+    properties,
     geometry: { type: 'LineString', coordinates: slice(coords, km, from * scale, to * scale) },
   })
+}
+
+export function drawnLines(route: RouteFeature | null): Lines {
+  const spans = route?.properties.drawn_spans ?? []
+  // un itineraire hors profil est deja en pointille
+  if (!route || spans.length === 0 || route.properties.out_of_profile?.length) return NONE
+  const cut = cutter(route)
+  return { type: 'FeatureCollection', features: spans.map(([a, b]) => cut(a, b)) }
+}
+
+export function steepLines(route: RouteFeature | null): Lines {
+  const passages = route?.properties.steep_passages ?? []
+  if (!route || passages.length === 0) return NONE
+  const cut = cutter(route)
   return {
     type: 'FeatureCollection',
     // le rouge en dernier, par-dessus l'orange
     features: [
-      ...passages.map(p => line(p.from_km, p.to_km, STEEP_COLORS.steep)),
-      ...passages.flatMap(p => p.very_steep.map(([a, b]) => line(a, b, STEEP_COLORS.very))),
+      ...passages.map(p => cut(p.from_km, p.to_km, { color: STEEP_COLORS.steep })),
+      ...passages.flatMap(p => p.very_steep.map(([a, b]) => cut(a, b, { color: STEEP_COLORS.very }))),
     ],
   }
 }

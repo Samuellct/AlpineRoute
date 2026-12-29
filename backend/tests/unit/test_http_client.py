@@ -5,7 +5,7 @@ import tomllib
 
 import httpx
 import pytest
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
 from tests._synth import mock_client_factory
 
@@ -45,10 +45,8 @@ def test_copernicus_sends_ua(tmp_path):
 
 
 def test_valhalla_sends_ua():
-    import alpineroute.routing.network as net
-    with patch.object(net.httpx, "get", return_value=MagicMock(status_code=200)) as g:
-        net.valhalla_available()
-    assert g.call_args.kwargs["headers"]["User-Agent"].startswith("AlpineRoute/")
+    from alpineroute.routing import valhalla_client
+    assert valhalla_client.http.headers["User-Agent"].startswith("AlpineRoute/")
 
 
 def test_worldcover_vsicurl_sets_gdal_ua():

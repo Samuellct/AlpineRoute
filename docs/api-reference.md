@@ -152,6 +152,8 @@ soit le moyen qui l'a produit. Un tracé hors profil n'est jamais dans `route` ;
 profil, `status` vaut `out_of_profile` et `route` est nul. Une cotation alpine (F, PD...) est hors profil en randonnée.
 Le glacier ne compte pas à moins de 30 m du départ et de l'arrivée, ni sous 20 m au total.
 `properties.glacier_pct` est la part de la géométrie finale à l'intérieur des contours, nulle (`null`) s'ils manquent. Au-delà de 20 m, `glacier_km` donne la longueur et `glacier_years` la plus ancienne et la plus récente année des contours traversés.
+`properties.drawn_km` et `drawn_spans` (`[[de, à], ...]` en km) donnent les parties qui suivent une trace dessinée et non relevée, signalées par `drawn_trace`.
+
 `properties.ungraded_km` compte les sentiers sans cotation dans OSM : permis, signalés par `ungraded_trail` à partir de
 100 m. Une zone `forbidden` ferme le passage à tous les moyens ; `user_zone` nomme les autres zones traversées.
 `profile_check_incomplete` dit ce qui n'a pas pu être contrôlé.
@@ -594,8 +596,12 @@ Recharge l'index des traces GPX depuis `data/gpx/index.json` et synchronise la b
 
 **Reponse** :
 ```json
-{"status": "ok", "added": 3, "removed": 0, "segments": 12}
+{"status": "ok", "routes": 3, "segments": 2, "skipped": 0,
+ "messages": [{"file": "a.gpx", "code": "missing", "refused": true, "message": "a.gpx : refusée, champ manquant (saison)."}],
+ "gpx_graph": {"n_nodes": 1800, "n_edges": 3600, "n_components": 5, "traces": ["..."]}}
 ```
+
+`messages` : traces refusées (`refused` vrai : `missing`, `value`, `ski`, `winter`, `file`, `entry`) ou modifiées (`cut`, `loose`, `cost`), voir [gpx-traces.md](gpx-traces.md).
 
 ---
 

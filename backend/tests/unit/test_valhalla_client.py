@@ -12,7 +12,7 @@ CUT = httpx.ConnectError("refused")
 
 
 def _post(*effects):
-    return patch.object(vc.httpx, "post", side_effect=list(effects))
+    return patch.object(vc.http, "post", side_effect=list(effects))
 
 
 def test_budget_covers_10s():
@@ -40,7 +40,7 @@ def test_no_retry_on_slow_answer():
 
 def test_long_cut_waits_once():
     n = len(VALHALLA_RETRY_DELAYS_S) + 1
-    with patch.object(vc.httpx, "post", side_effect=CUT) as p:
+    with patch.object(vc.http, "post", side_effect=CUT) as p:
         for _ in range(2):
             with pytest.raises(httpx.ConnectError):
                 vc.post("/route", {})
@@ -48,7 +48,7 @@ def test_long_cut_waits_once():
 
 
 def test_state_kept_30s():
-    with patch.object(vc.httpx, "get", return_value=OK) as g, patch.object(vc.time, "monotonic") as t:
+    with patch.object(vc.http, "get", return_value=OK) as g, patch.object(vc.time, "monotonic") as t:
         t.return_value = 100.0
         assert vc.available() and vc.available()
         assert g.call_count == 1
@@ -57,13 +57,13 @@ def test_state_kept_30s():
 
 
 def test_never_seen_up_no_wait():
-    with patch.object(vc.httpx, "get", side_effect=CUT) as g:
+    with patch.object(vc.http, "get", side_effect=CUT) as g:
         assert vc.available() is False
     assert g.call_count == 1
 
 
 def test_status_retried_if_was_up():
-    with patch.object(vc.httpx, "get", side_effect=[OK, CUT, OK]) as g, \
+    with patch.object(vc.http, "get", side_effect=[OK, CUT, OK]) as g, \
          patch.object(vc.time, "monotonic") as t:
         t.return_value = 100.0
         vc.available()

@@ -21,6 +21,8 @@ export interface RouteProperties {
   sac_scale_segments?: { from_km: number; to_km: number; sac_scale: number }[]
   out_of_profile?: { reason: 'grade' | 'via_ferrata' | 'glacier' | 'slope' | 'zone' | 'unverified_slope' | 'protected'; km: number }[]
   steep_passages?: SteepPassage[]
+  drawn_km?: number            // suit une trace dessinee, pas relevee au GPS
+  drawn_spans?: [number, number][]
   duration?: DurationRange
   daylight?: { month: number; sunrise_h: number; sunset_h: number }   // heure locale, horizon degage
   sun?: SunTable | null      // null hors de l'edition de donnees

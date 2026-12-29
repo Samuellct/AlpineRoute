@@ -98,3 +98,5 @@ Thumbs.db
 # couverture locale
 .coverage
 htmlcov/
+# traces privees montees par docker
+data/gpx-local/

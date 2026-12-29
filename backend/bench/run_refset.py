@@ -219,6 +219,7 @@ def _own_db(src=DB):
         shutil.copyfile(src, path)
         os.environ.update(ALPINEROUTE_BENCH_DB=path, ALPINEROUTE_DB_PATH=path)
     os.environ.setdefault("ALPINEROUTE_VALHALLA_URL", BENCH_VALHALLA)
+    os.environ["ALPINEROUTE_LOCAL_GPX_DIR"] = ""        # la bibliotheque privee donnerait la reponse
     return os.environ["ALPINEROUTE_BENCH_DB"]
 
 

@@ -18,7 +18,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import StreamingResponse, Response, FileResponse, JSONResponse
 
 from alpineroute.config import (
-    DEM_CACHE_DIR, COST_CACHE_DIR, DB_PATH, CORS_ORIGINS, CRS_WGS84, GPX_DIR,
+    DEM_CACHE_DIR, COST_CACHE_DIR, DB_PATH, CORS_ORIGINS, CRS_WGS84,
     JOB_WORKERS, JOB_QUEUE, JOB_TTL_S, DEV_LAYERS, ALLOWED_HOSTS, MAX_BODY_BYTES, GLACIER_BBOX_MAX_DEG,
 )
 from alpineroute.api.guard import WriteGuard
@@ -40,6 +40,7 @@ from alpineroute.db.crud import (
     list_terrain_segments, get_terrain_segments_geojson,
 )
 from alpineroute.alpine.index import reload_index
+from alpineroute.alpine.routes import gpx_path as resolve_gpx
 from alpineroute.routing.network import data_mismatch, valhalla_available
 
 logger = logging.getLogger(__name__)
@@ -555,7 +556,7 @@ async def api_alpine_route_gpx(route_id: int):
     row = get_alpine_route(DB_PATH, route_id)
     if row is None:
         raise HTTPException(404, f"alpine route {route_id} not found")
-    gpx_path = os.path.join(GPX_DIR, row["gpx_path"])
+    gpx_path = resolve_gpx(row["gpx_path"])
     if not os.path.isfile(gpx_path):
         logger.warning("fichier gpx introuvable: %s", gpx_path)
         raise HTTPException(404, "fichier GPX introuvable")

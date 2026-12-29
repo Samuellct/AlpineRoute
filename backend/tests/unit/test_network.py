@@ -37,17 +37,17 @@ class TestDecodeValhallaShape:
 # ---- valhalla_available ----
 
 class TestValhallaAvailable:
-    @patch("alpineroute.routing.network.httpx.get")
+    @patch("alpineroute.routing.valhalla_client.http.get")
     def test_returns_true_on_200(self, mock_get):
         mock_get.return_value = MagicMock(status_code=200)
         assert valhalla_available() is True
 
-    @patch("alpineroute.routing.network.httpx.get")
+    @patch("alpineroute.routing.valhalla_client.http.get")
     def test_returns_false_on_500(self, mock_get):
         mock_get.return_value = MagicMock(status_code=500)
         assert valhalla_available() is False
 
-    @patch("alpineroute.routing.network.httpx.get")
+    @patch("alpineroute.routing.valhalla_client.http.get")
     def test_returns_false_on_exception(self, mock_get):
         mock_get.side_effect = ConnectionError("refused")
         assert valhalla_available() is False
@@ -73,7 +73,7 @@ class TestValhallaRoute:
             }
         }
 
-    @patch("alpineroute.routing.network.httpx.post")
+    @patch("alpineroute.routing.valhalla_client.http.post")
     def test_success(self, mock_post):
         mock_post.return_value = self._mock_response(200, self._success_json())
         result = valhalla_route((45.92, 6.87), (45.93, 6.88))
@@ -88,26 +88,26 @@ class TestValhallaRoute:
         assert isinstance(result["snap_start_m"], float)
         assert isinstance(result["snap_end_m"], float)
 
-    @patch("alpineroute.routing.network.httpx.post")
+    @patch("alpineroute.routing.valhalla_client.http.post")
     def test_no_route_returns_none(self, mock_post):
         mock_post.return_value = self._mock_response(400, text="no route")
         result = valhalla_route((45.92, 6.87), (45.93, 6.88))
         assert result is None
 
-    @patch("alpineroute.routing.network.httpx.post")
+    @patch("alpineroute.routing.valhalla_client.http.post")
     def test_server_error_raises(self, mock_post):
         mock_post.return_value = self._mock_response(500, text="internal error")
         with pytest.raises(ValhallaError):
             valhalla_route((45.92, 6.87), (45.93, 6.88))
 
-    @patch("alpineroute.routing.network.httpx.post")
+    @patch("alpineroute.routing.valhalla_client.http.post")
     def test_timeout_raises(self, mock_post):
         import httpx
         mock_post.side_effect = httpx.TimeoutException("timeout")
         with pytest.raises(ValhallaError, match="timeout"):
             valhalla_route((45.92, 6.87), (45.93, 6.88))
 
-    @patch("alpineroute.routing.network.httpx.post")
+    @patch("alpineroute.routing.valhalla_client.http.post")
     def test_max_difficulty_forwarded(self, mock_post):
         mock_post.return_value = self._mock_response(200, self._success_json())
         valhalla_route((45.92, 6.87), (45.93, 6.88), max_difficulty=3)
@@ -119,7 +119,7 @@ class TestValhallaRoute:
 # ---- valhalla_locate ----
 
 class TestValhallaLocate:
-    @patch("alpineroute.routing.network.httpx.post")
+    @patch("alpineroute.routing.valhalla_client.http.post")
     def test_success(self, mock_post):
         fake_data = [{"edges": [{"id": 123}]}]
         resp = MagicMock(status_code=200)
@@ -128,13 +128,13 @@ class TestValhallaLocate:
         result = valhalla_locate((45.92, 6.87))
         assert result == fake_data
 
-    @patch("alpineroute.routing.network.httpx.post")
+    @patch("alpineroute.routing.valhalla_client.http.post")
     def test_failure_returns_none(self, mock_post):
         mock_post.return_value = MagicMock(status_code=404)
         result = valhalla_locate((45.92, 6.87))
         assert result is None
 
-    @patch("alpineroute.routing.network.httpx.post")
+    @patch("alpineroute.routing.valhalla_client.http.post")
     def test_exception_returns_none(self, mock_post):
         mock_post.side_effect = ConnectionError("refused")
         result = valhalla_locate((45.92, 6.87))

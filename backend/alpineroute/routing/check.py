@@ -8,11 +8,11 @@ import numpy as np
 import shapely
 
 from alpineroute.config import (
-    OFFTRAIL_TOUCH_M, ENDPOINT_CLEAR_M, GLACIER_EDGE_M, GLACIER_TOUCH_M, JUNCTION_STEEP_MAX_M, STEEP_DEG, UNGRADED_STEEP_DEG,
+    GPX_DRAWN_M, OFFTRAIL_TOUCH_M, ENDPOINT_CLEAR_M, GLACIER_EDGE_M, GLACIER_TOUCH_M, JUNCTION_STEEP_MAX_M, STEEP_DEG, UNGRADED_STEEP_DEG,
 )
 from alpineroute.cost.glacier import load_glaciers
 from alpineroute.cost.protected import forbidden_for, load_areas
-from alpineroute.cost.steep import passages_along, slope_limits
+from alpineroute.cost.steep import passages_along, runs, slope_limits
 from alpineroute.dem.edition import sample_line
 from alpineroute.routing.summary import STEP_M, TRAIL_SNAP_M, nearby_trails, trail_speed
 from alpineroute.utils import haversine_km, wgs84_to_l93
@@ -186,6 +186,27 @@ def off_trail_limits(feature, profile, coarse_outside=False):
         set_reason(props, "protected", m / 1000)
 
 
+def drawn_spans(feature, drawn):
+    """[[de, a]] en km : parties qui suivent une trace dessinee et pas relevee."""
+    props = feature["properties"]
+    xy = to_l93(feature["geometry"]["coordinates"])
+    origins = props.get("origins") or []
+    if drawn is None or len(origins) != len(xy):
+        return []
+    s, pts = _sampled(xy)
+    at = np.r_[0, np.cumsum(np.hypot(*np.diff(xy, axis=0).T))]
+    kind = np.array(origins, dtype=object)[np.clip(np.searchsorted(at, s - 1e-6), 0, len(xy) - 1)]
+    on = np.isin(kind, ("gpx", "via_ferrata")) & shapely.dwithin(shapely.points(pts), drawn, GPX_DRAWN_M)
+    spans = []
+    for a, b in runs(on):
+        a, b = s[a], s[min(b, len(s) - 1)]
+        if spans and a - spans[-1][1] < MENTION_M:
+            spans[-1][1] = b
+        else:
+            spans.append([a, b])
+    return [[round(a / 1000, 3), round(b / 1000, 3)] for a, b in spans if b - a >= MENTION_M]
+
+
 def ungraded_steep_m(feature):
     """Metres sans cotation connue sur un versant raide."""
     segs = [s for s in feature["properties"].get("sac_scale_segments") or [] if s.get("ungraded")]
@@ -213,11 +234,13 @@ def hard_trail_km(feature, max_grade):
 
 # --- traces GPX ---
 
-def _beyond_grade(grade, profile):
+def beyond_grade(grade, profile):
     """Cotation d'une trace au-dessus du profil ? Une cotation alpine (F, PD+...) l'est toujours en randonnee."""
     hiking = re.fullmatch(r"T([1-6])[+-]?", grade)
     if hiking:
         return int(hiking[1]) > getattr(profile, "max_grade", 4)
+    if re.fullmatch(r"K[1-6]", grade):
+        return False        # via ferrata : c'est l'escalade du profil qui decide
     return getattr(profile, "activity", "hiking") == "hiking"
 
 
@@ -251,7 +274,7 @@ def trace_check(gpx, profile, max_grade, clear, forbidden=None):
         return {"reasons": [{"reason": k, "km": round(v, 2)} for k, v in found.items() if v],
                 "passages": passages, "unchecked": []}
 
-    add("grade", [p for p in parts if p["grade"] and _beyond_grade(p["grade"], profile)])
+    add("grade", [p for p in parts if p["grade"] and beyond_grade(p["grade"], profile)])
     if not getattr(profile, "climbing", False):
         add("via_ferrata", [p for p in parts if p["segment_type"] == "via_ferrata"])
     if not getattr(profile, "glacier", False):

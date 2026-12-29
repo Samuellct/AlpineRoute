@@ -21,9 +21,14 @@ RGI_DIR = os.path.join(DATA_DIR, "rgi")         # shapefiles glaciers RGI 7.0
 DB_PATH = os.environ.get("ALPINEROUTE_DB_PATH", os.path.join(DATA_DIR, "alpineroute.db"))  # sqlite
 GPX_DIR = os.path.join(DATA_DIR, "gpx")          # traces GPX importees
 GPX_INDEX_PATH = os.path.join(GPX_DIR, "index.json")  # index des traces
+LOCAL_GPX_DIR = os.environ.get("ALPINEROUTE_LOCAL_GPX_DIR", "")  # traces privees de ce PC, meme format, jamais publiees
 
 # graphe GPX overlay (Phase 11)
 GPX_SIMPLIFY_M = 1            # Douglas-Peucker : la trace a 1 m pres (un point tous les 10 m coupait les virages)
+GPX_HOLE_M = 200              # saut entre deux points d'un releve : au-dela, la trace est coupee la
+GPX_SEGMENT_GAP_M = 30        # deux segments d'un meme fichier plus eloignes que ca restent separes
+GPX_LOOSE_M = 50              # bout de trace pas raccorde mais si pres d'une autre : signale a l'import
+GPX_DRAWN_M = 8               # a cette distance d'une trace dessinee, l'itineraire la suit
 GPX_MERGE_TOLERANCE_M = 12    # bout de trace si pres d'une autre : raccorde
 GPX_PORTAL_SNAP_M = 350       # max dist snap pour portal Valhalla
 GPX_CORRIDOR_RATIO = 0.50     # largeur corridor = 50% de la dist start-end

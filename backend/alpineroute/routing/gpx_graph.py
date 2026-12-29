@@ -4,7 +4,6 @@
 
 import math
 import logging
-import os
 import threading
 from dataclasses import dataclass, replace
 from typing import Optional
@@ -15,7 +14,7 @@ import shapely
 from shapely.geometry import LineString, Point
 
 from alpineroute.config import (
-    GPX_DIR, GPX_SIMPLIFY_M, GPX_MERGE_TOLERANCE_M,
+    GPX_LOOSE_M, GPX_SIMPLIFY_M, GPX_MERGE_TOLERANCE_M,
     GPX_PORTAL_SNAP_M, GPX_CORRIDOR_RATIO, GPX_CORRIDOR_MIN_M,
     GPX_ROUTE_TRAIL_COST, TRAIL_COST_RANGE, TRAIL_PREFERENCE,
 )
@@ -24,7 +23,8 @@ from alpineroute.dem.edition import sample_line
 from alpineroute.routing.engine import pace
 from alpineroute.routing.summary import CHORD_M, STEP_M
 from alpineroute.utils import haversine_km, l93_to_wgs84, wgs84_to_l93
-from alpineroute.alpine.routes import load_gpx
+from alpineroute.alpine.routes import gpx_path, load_gpx
+from alpineroute.alpine.imports import message
 from alpineroute.alpine.index import load_index
 
 logger = logging.getLogger(__name__)
@@ -38,6 +38,7 @@ class GpxNetwork:
     graph: nx.DiGraph                   # jamais modifie apres construction
     node_coords: dict                   # node_id -> (lat, lon, alt)
     portals: Optional[tuple] = None     # None = pas encore detectes (Valhalla requis)
+    drawn: object = None                # traces dessinees, en une geometrie L93
 
 
 _network: Optional[GpxNetwork] = None
@@ -95,10 +96,13 @@ def _key(x, y):
     return round(float(x)), round(float(y))
 
 
-def _load_trace(entry, gpx_dir):
-    points = load_gpx(os.path.join(gpx_dir, entry["gpx_file"]))
-    if points is None or len(points) < 2:
-        return None
+def _load_traces(entry, gpx_dir=None):
+    """Un morceau de trace par suite de points sans trou."""
+    parts = load_gpx(gpx_path(entry["gpx_file"], gpx_dir), entry.get("origin") != "recorded") or []
+    return [t for t in (_trace(entry, p) for p in parts) if t is not None]
+
+
+def _trace(entry, points):
     lat, lon, z = (np.array([np.nan if v is None else v for v in c], float) for c in zip(*points))
     xy = np.c_[wgs84_to_l93(lon, lat)]
     keep = np.r_[True, np.hypot(*np.diff(xy, axis=0).T) > 0.01]
@@ -191,7 +195,7 @@ def _trail_cost(entry):
 def build_gpx_graph(entries, gpx_dir=None):
     """Graphe oriente des traces : un noeud par sommet et par croisement, poids en secondes de marche
     (vitesses du modele x trail_cost). -> (nx.DiGraph, {noeud: (lat, lon, alt)})"""
-    traces = [t for t in (_load_trace(e, gpx_dir or GPX_DIR) for e in entries) if t is not None]
+    traces = [t for e in entries for t in _load_traces(e, gpx_dir)]
     G = nx.DiGraph()
     node_coords, ids = {}, {}
     if traces:
@@ -248,7 +252,12 @@ def _ensure_portals(net):
         logger.info("gpx portals: Valhalla indisponible, retry plus tard")
         return net
 
-    ready = replace(net, portals=tuple(_detect_portals(net.graph, net.node_coords)))
+    portals, complete = _detect_portals(net.graph, net.node_coords)
+    ready = replace(net, portals=tuple(portals))
+    if not complete:
+        # le moteur est tombe en route : ce calcul fait avec, le suivant recommence
+        logger.warning("gpx portals: moteur muet en route, rien de garde")
+        return ready
     global _network
     with _lock:
         cur = _network
@@ -270,10 +279,10 @@ def _count_portal_candidates(graph):
 
 
 def _detect_portals(graph, node_coords):
-    """Detecte les portails GPX-OSM via valhalla_locate."""
+    """Portails GPX-OSM via valhalla_locate. -> (portails, faux si le moteur n'a pas repondu a tout)"""
     from alpineroute.routing.network import valhalla_locate, parse_locate_snap
 
-    portals = []
+    portals, complete = [], True
     candidates = set()
     for n in graph.nodes():
         if neighbors_count(graph, n) not in (0, 2):
@@ -282,6 +291,8 @@ def _detect_portals(graph, node_coords):
     for nid in candidates:
         lat, lon, alt = node_coords[nid]
         loc = valhalla_locate((lat, lon))
+        if loc is None:
+            complete = False
         snap_pt = parse_locate_snap(loc)
         if snap_pt is None:
             logger.debug("portal candidat node=%d (%.5f,%.5f): locate echec",
@@ -301,7 +312,7 @@ def _detect_portals(graph, node_coords):
             logger.debug("portal trop loin node=%d snap=%.0fm > %.0fm",
                          nid, snap_m, GPX_PORTAL_SNAP_M)
 
-    return portals
+    return portals, complete
 
 
 # ---- recherche par corridor ----
@@ -573,7 +584,20 @@ def build_gpx_network(entries=None):
     if entries is None:
         entries = load_index()
     graph, nc = build_gpx_graph(entries)
-    return GpxNetwork(graph=graph, node_coords=nc)
+    drawn = [t.line for e in entries if e.get("origin") == "drawn" for t in _load_traces(e)]
+    return GpxNetwork(graph=graph, node_coords=nc, drawn=shapely.multilinestrings(drawn) if drawn else None)
+
+
+def loose_ends(entries):
+    """Bouts de trace proches d'une autre mais trop loin pour y etre raccordes. -> messages d'import"""
+    traces, out = [t for e in entries for t in _load_traces(e)], []
+    for t in traces:
+        for p in (Point(t.line.coords[0]), Point(t.line.coords[-1])):
+            near = [(o.line.distance(p), o.entry["gpx_file"]) for o in traces if o.entry is not t.entry]
+            d, other = min(near, default=(np.inf, None))
+            if GPX_MERGE_TOLERANCE_M < d <= GPX_LOOSE_M:
+                out.append(message("loose", file=t.entry["gpx_file"], m=round(d), other=other, limit=GPX_MERGE_TOLERANCE_M))
+    return out
 
 
 def rebuild_gpx_graph(entries=None, network=None):

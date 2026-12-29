@@ -4,6 +4,7 @@
 
 import logging
 
+from alpineroute.calc_scope import calc_scope
 from alpineroute.config import DETOUR_HIKING_SLOWDOWN, DETOUR_MAX_SLOWDOWN, DETOUR_SERVED_M
 from alpineroute.dem.edition import clamp_bbox
 from alpineroute.dem.grid import fit_grid
@@ -147,7 +148,8 @@ def run_pipeline(req, progress_callback=None, layers_out=None, keep_origins=Fals
     layers_out: dict rempli des grilles cout et altitude (calques dev), sinon rien n'est garde
     keep_origins: laisse properties.origins (origine de chaque point), pour le banc
     """
-    result = _run_pipeline(req, progress_callback, layers_out, keep_origins)
+    with calc_scope():
+        result = _run_pipeline(req, progress_callback, layers_out, keep_origins)
     # garde-fou : jamais de status ok avec une route vide
     if result.get("status") == "ok" and not _route_is_usable(result.get("route")):
         raise RouteNotFoundError("route vide ou nulle en sortie du pipeline")

@@ -5,6 +5,7 @@ import logging
 from alpineroute.config import SNOW_POSSIBLE_ABOVE_M, STEEP_DEG, UNGRADED_STEEP_DEG, UNGRADED_WARN_KM
 from alpineroute.cost.zones import is_forbidden, zone_area
 from alpineroute.routing import check
+from alpineroute.routing.gpx_graph import current_network
 from alpineroute.routing.profile import MAX_GRADE
 from alpineroute.routing.summary import summarize
 from alpineroute.stages.context import _forbidden, _fr, _reasons_text, _user_zones
@@ -16,6 +17,13 @@ def _flag_alternatives(ctx, features):
     reasons = sorted({v["reason"] for f in features for v in f["properties"]["out_of_profile"]})
     ctx.warnings.append({"code": "out_of_profile_alternative",
                          "message": "Alternative hors profil : " + _reasons_text(reasons) + ".", "reasons": reasons})
+
+
+def _mark_drawn(feature):
+    net = current_network()
+    spans = check.drawn_spans(feature, net and net.drawn)
+    if spans:
+        feature["properties"].update(drawn_spans=spans, drawn_km=round(sum(b - a for a, b in spans), 2))
 
 
 def _control(ctx, result):
@@ -30,6 +38,8 @@ def _control(ctx, result):
     except Exception as e:
         logger.warning("controle des espaces proteges impossible: %s", e)
         ctx.degrade("protected")
+    for f in routes:
+        _mark_drawn(f)
     if not all(known) and not any(w["code"] == "profile_check_incomplete" and "glacier" in w["reasons"]
                                   for w in ctx.warnings):
         ctx.degrade("glacier")
@@ -121,6 +131,11 @@ def _flat_text(ctx, feature):
     return f"Altitude inconnue sur {_fr(km)} km : durée et dénivelé sous-estimés." if km else None
 
 
+def _drawn_text(ctx, feature):
+    km = feature["properties"].get("drawn_km")
+    return f"Trace dessinée sur {_fr(km)} km, non relevée sur le terrain." if km else None
+
+
 def _coarse_text(ctx, feature):
     km = feature["properties"].get("coarse_km")
     if not km:
@@ -139,7 +154,7 @@ def _protected_text(ctx, feature):
     return "Hors sentier en espace protégé : " + " ; ".join(found) + "." if found else None
 
 
-_ROUTE_WARNINGS = (("coarse_relief", _coarse_text), ("protected_area", _protected_text), ("elevation_unknown", _flat_text), ("glacier", _glacier_text), ("steep_passages", _steep_text), ("ungraded_trail", _ungraded_text), ("user_zone", _zones_text),
+_ROUTE_WARNINGS = (("coarse_relief", _coarse_text), ("protected_area", _protected_text), ("elevation_unknown", _flat_text), ("drawn_trace", _drawn_text), ("glacier", _glacier_text), ("steep_passages", _steep_text), ("ungraded_trail", _ungraded_text), ("user_zone", _zones_text),
                    ("snow_possible", _snow_text))
 
 

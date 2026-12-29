@@ -303,3 +303,15 @@ Envoyés par le backend et affichés tels quels. `{}` tient la place d'une valeu
 | contour de la zone illisible | saisie refusée par l'API | oui |
 | Départ et arrivée trop éloignés pour un calcul hors sentier : rapprocher les deux points | zone de calcul trop grande | oui |
 | Zone trop grande à {} m : essayer une résolution plus grossière, ou la laisser vide pour un choix automatique | zone de calcul trop grande | oui |
+| Trace dessinée sur {} km, non relevée sur le terrain | avertissement ou motif du calcul | oui |
+| Index des traces illisible | message de l'import des traces | oui |
+| Entrée {n} refusée : type ou fichier absent ou inconnu | message de l'import des traces | oui |
+| {file} : refusée, champ manquant ({fields}) | message de l'import des traces | oui |
+| {file} : refusée, trace de ski. Le calcul se fait à pied | message de l'import des traces | oui |
+| {file} : refusée, trace d'hiver. Le calcul suppose un terrain sans neige | message de l'import des traces | oui |
+| {file} : refusée, valeur inconnue ({fields}) | message de l'import des traces | oui |
+| {file} : refusée, fichier GPX absent, vide ou illisible | message de l'import des traces | oui |
+| {file} : trace coupée en {n} morceaux, il manque des points entre eux | message de l'import des traces | oui |
+| {file} : extrémité à {m} m de {other}, pas raccordée. Il faut {limit} m au plus | message de l'import des traces | oui |
+| {file} : poids {value} ramené à {used} (bornes {low} à {high}) | message de l'import des traces | oui |
+| Trace dessinée | légende du tracé en pointillé | oui |

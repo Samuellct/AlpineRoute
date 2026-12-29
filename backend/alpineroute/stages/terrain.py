@@ -14,6 +14,7 @@ from alpineroute.cost.trails import get_trail_cost
 from alpineroute.dem.download import get_dem
 from alpineroute.dem.edition import has_terrain, read_terrain
 from alpineroute.dem.terrain import compute_roughness, compute_slope_aspect
+from alpineroute.routing.check import beyond_grade
 from alpineroute.stages.context import TerrainBundle, _optional_layer
 
 logger = logging.getLogger(__name__)
@@ -34,6 +35,9 @@ def _osm_layers(ctx, bbox_l93, transform, shape, glacier_mask=None):
     segments_loaded, glacier_trail, ferrata, segment_cells = False, None, None, None
     try:
         segments = load_segments_for_bbox(bbox_l93)
+        if ctx.profile is not None and not ctx.free:
+            # une course au-dessus du profil n'attire pas le trace : elle compte comme du terrain nu
+            segments = [s for s in segments if not (s["grade"] and beyond_grade(s["grade"], ctx.profile))]
         if ctx.profile is not None and not getattr(ctx.profile, "climbing", False):
             iron = [s for s in segments if s["segment_type"] == "via_ferrata"]
             if ctx.free and iron:

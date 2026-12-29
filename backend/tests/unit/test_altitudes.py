@@ -82,7 +82,7 @@ def test_bridge_dem_nodata_is_none():
 
 def test_gpx_without_ele_is_none():
     p = _write_gpx('<trkpt lat="45.92" lon="6.87"/><trkpt lat="45.93" lon="6.88"/>')
-    pts = load_gpx(p)
+    pts = load_gpx(p)[0]
     os.remove(p)
     assert [a for _, _, a in pts] == [None, None]
 
@@ -92,7 +92,7 @@ def test_gpx_partial_ele_dplus_not_2000():
     p = _write_gpx('<trkpt lat="45.92" lon="6.87"/>'
                    '<trkpt lat="45.921" lon="6.87"><ele>2000</ele></trkpt>'
                    '<trkpt lat="45.922" lon="6.87"><ele>2010</ele></trkpt>')
-    pts = load_gpx(p)
+    pts = load_gpx(p)[0]
     os.remove(p)
     _, dplus = compute_stats(pts)
     assert dplus == pytest.approx(10)
@@ -100,7 +100,7 @@ def test_gpx_partial_ele_dplus_not_2000():
 
 def test_gpx_without_ele_dplus_zero():
     p = _write_gpx('<trkpt lat="45.92" lon="6.87"/><trkpt lat="45.93" lon="6.88"/>')
-    pts = load_gpx(p)
+    pts = load_gpx(p)[0]
     os.remove(p)
     _, dplus = compute_stats(pts)
     assert dplus == 0

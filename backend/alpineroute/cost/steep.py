@@ -50,7 +50,7 @@ def steep_walls(slope, profile, resolution, on_trail=None, endpoints=()):
     return open_ends(walls, endpoints, resolution)
 
 
-def _runs(flag):
+def runs(flag):
     """[(debut, fin exclue)] des suites de True."""
     edges = np.flatnonzero(np.diff(np.r_[0, flag.astype(np.int8), 0]))
     return list(zip(edges[::2], edges[1::2]))
@@ -73,7 +73,7 @@ def passages_along(km, s, limit_deg, trail):
     out = []
     for kind in (False, True):
         groups = []
-        for a, b in _runs((s > limit_deg) & (trail == kind)):
+        for a, b in runs((s > limit_deg) & (trail == kind)):
             # quelques metres de repit ne coupent pas un passage en deux
             if groups and km[a] - span(*groups[-1])[1] <= STEEP_GAP_M / 1000 and (trail[groups[-1][1]:a] == kind).all():
                 groups[-1] = (groups[-1][0], b)
@@ -87,5 +87,5 @@ def passages_along(km, s, limit_deg, trail):
             out.append({"from_km": round(x0, 4), "to_km": round(x1, 4), "length_m": round((x1 - x0) * 1000),
                         "max_deg": round(top), "on_trail": kind,
                         "very_steep": [[round(v, 4) for v in span(a + i, a + j)]
-                                       for i, j in _runs(s[a:b] > ALPINE_FREE_DEG)]})
+                                       for i, j in runs(s[a:b] > ALPINE_FREE_DEG)]})
     return sorted(out, key=lambda x: x["from_km"])

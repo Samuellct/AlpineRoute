@@ -1,7 +1,7 @@
 // legende des calques overlays actifs
 import { useApp } from '../context'
-import { ALTITUDE_RAMP, altitudeRange } from '../altitude'
-import { STEEP_COLORS } from '../steep'
+import { ALTITUDE_RAMP, ROUTE_COLOR, altitudeRange } from '../altitude'
+import { STEEP_COLORS, drawnLines } from '../steep'
 import { getSelectedRoute } from '../types'
 import type { OverlayId } from '../types'
 
@@ -121,14 +121,20 @@ export default function Legend() {
 
   const route = getSelectedRoute(state.routeResult, state.selectedRouteIndex)
   const steep = route?.properties.steep_passages ?? []
+  const drawn = drawnLines(route).features.length > 0
   const range = state.activeOverlays.includes('track-altitude') && route ? altitudeRange(route.geometry.coordinates) : null
 
-  if (active.length === 0 && steep.length === 0 && !range) return null
+  if (active.length === 0 && steep.length === 0 && !drawn && !range) return null
 
   return (
     // a cote du panneau, sinon cachee dessous
     <div className={`absolute left-3 z-10 ${state.sidebarOpen ? 'sm:left-[332px]' : ''}
       bottom-9 flex flex-col gap-2 bg-gray-900/90 backdrop-blur-sm rounded-lg px-3 py-2 max-w-[180px] shadow-lg`}>
+      {drawn && (
+        <LegendBlock title="Trace dessinée">
+          <div className="border-t-[3px] border-dashed bg-white" style={{ borderColor: ROUTE_COLOR }} />
+        </LegendBlock>
+      )}
       {steep.length > 0 && (
         <LegendBlock title="Passages raides">
           {[
