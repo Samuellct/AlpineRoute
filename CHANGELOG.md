@@ -1,5 +1,13 @@
 # Changelog
 
+# [2.14.0](https://github.com/Samuellct/AlpineRoute/compare/v2.13.0...v2.14.0) (2026-12-30)
+
+
+### Features
+
+* **api:** adresses /v1 décrites, état et annulation d'un calcul ([119fa5e](https://github.com/Samuellct/AlpineRoute/commit/119fa5e64cb7bcabd7d3cdd8d9b3630d2a808e18))
+* itinéraires décrits tronçon par tronçon, GPX compris ([25114d4](https://github.com/Samuellct/AlpineRoute/commit/25114d4725347ad2fc815983848e452ff126d6ac))
+
 # [2.13.0](https://github.com/Samuellct/AlpineRoute/compare/v2.12.0...v2.13.0) (2026-12-30)
 
 
