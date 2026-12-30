@@ -49,7 +49,7 @@ L'index est une liste d'entrées JSON. Deux types :
     "type": "segment",
     "gpx_file": "segments/montenvers_mer_de_glace.gpx",
     "start_name": "Montenvers (gare)",
-    "end_name": "Mer de Glace (pied des echelles)",
+    "end_name": "Mer de Glace (pied des échelles)",
     "segment_type": "via_ferrata",
     "grade": "K2",
     "trail_cost": 0.5,
