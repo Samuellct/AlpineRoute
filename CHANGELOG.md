@@ -1,5 +1,18 @@
 # Changelog
 
+# [2.13.0](https://github.com/Samuellct/AlpineRoute/compare/v2.12.0...v2.13.0) (2026-12-30)
+
+
+### Bug Fixes
+
+* calcul plus rapide près des traces, progression et cache de coût ([ee7e0fc](https://github.com/Samuellct/AlpineRoute/commit/ee7e0fc2dcee60281c3f7b49699d6b81736afc8e))
+
+
+### Features
+
+* **gpx:** entrer dans une trace là où un sentier la croise ([d249595](https://github.com/Samuellct/AlpineRoute/commit/d2495955c28a6569f61ef2bb51626205eedc8fd7))
+* un seul arbitre entre sentiers, traces GPX et hors sentier ([258723d](https://github.com/Samuellct/AlpineRoute/commit/258723dfa98df5416540bcf60ac1874caa54f242))
+
 # [2.12.0](https://github.com/Samuellct/AlpineRoute/compare/v2.11.0...v2.12.0) (2026-12-30)
 
 
