@@ -1,17 +1,17 @@
 {
  "meta": {
   "format": 2,
-  "date": "2026-12-29T21:54:06",
-  "version": "2.10.1",
+  "date": "2026-12-29T23:56:26",
+  "version": "2.11.0",
   "code_hash": "a920034ee2597720",
   "data": {
    "edition": "a9c0d2eb4929",
    "tiles": "3.9.3/1798113759",
-   "library": "2854dcc83d01e6ef",
-   "segments": "422da2bd1edc8b53"
+   "library": "41e9d1c3f9deefc6",
+   "segments": "f272429d002cb42c"
   },
   "inject_z0": false,
-  "n": 56,
+  "n": 57,
   "seuils": {
    "max_gap_m": 30.0,
    "gap_trail_m": 10.0,
@@ -40,7 +40,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 3.5,
+   "calcul_s": 4.2,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -196,7 +196,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 2.1,
+   "calcul_s": 2.6,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -352,7 +352,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 2.9,
+   "calcul_s": 3.3,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -508,7 +508,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 3.1,
+   "calcul_s": 3.5,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -666,7 +666,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 3.3,
+   "calcul_s": 3.6,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -825,7 +825,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 2.0,
+   "calcul_s": 2.6,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -981,7 +981,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 6.7,
+   "calcul_s": 8.8,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1139,7 +1139,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 5.2,
+   "calcul_s": 6.6,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1297,7 +1297,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 2.1,
+   "calcul_s": 3.1,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1453,7 +1453,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 2.6,
+   "calcul_s": 2.8,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1611,7 +1611,7 @@
     "mont-blanc/domes_de_miage_integrale.gpx"
    ],
    "bibliotheque": 4,
-   "calcul_s": 24.0,
+   "calcul_s": 26.0,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1771,7 +1771,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 3.4,
+   "calcul_s": 3.9,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -1932,7 +1932,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 2.5,
+   "calcul_s": 2.7,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -2094,7 +2094,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 56.6,
+   "calcul_s": 66.9,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
@@ -2258,7 +2258,7 @@
     "mont-blanc/domes_de_miage_integrale.gpx"
    ],
    "bibliotheque": 4,
-   "calcul_s": 39.0,
+   "calcul_s": 46.7,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
@@ -2421,7 +2421,7 @@
     "mont-blanc/domes_de_miage_integrale.gpx"
    ],
    "bibliotheque": 4,
-   "calcul_s": 5.2,
+   "calcul_s": 6.1,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -2579,7 +2579,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 3.0,
+   "calcul_s": 3.4,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -2735,7 +2735,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 2.2,
+   "calcul_s": 2.7,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -2893,7 +2893,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 18.7,
+   "calcul_s": 22.5,
    "status": "out_of_profile",
    "strategy": "raster",
    "degraded": [],
@@ -3052,7 +3052,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 2.1,
+   "calcul_s": 2.4,
    "status": "out_of_profile",
    "strategy": "network",
    "degraded": [],
@@ -3212,7 +3212,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 12.1,
+   "calcul_s": 14.1,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -3371,7 +3371,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 2.5,
+   "calcul_s": 3.2,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -3527,7 +3527,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 25.3,
+   "calcul_s": 30.1,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -3686,7 +3686,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 2.0,
+   "calcul_s": 2.5,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -3847,7 +3847,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 11.6,
+   "calcul_s": 13.8,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
@@ -4007,7 +4007,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 11.9,
+   "calcul_s": 13.7,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -4167,7 +4167,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 5.6,
+   "calcul_s": 7.5,
    "status": "out_of_profile",
    "strategy": "network",
    "degraded": [],
@@ -4331,7 +4331,7 @@
     "mont-blanc/domes_de_miage_integrale.gpx"
    ],
    "bibliotheque": 4,
-   "calcul_s": 30.1,
+   "calcul_s": 36.4,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
@@ -4493,7 +4493,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 17.1,
+   "calcul_s": 20.4,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -4654,7 +4654,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 32.5,
+   "calcul_s": 39.6,
    "status": "ok",
    "strategy": "hybrid",
    "degraded": [],
@@ -4662,7 +4662,6 @@
     "protected_area",
     "glacier",
     "steep_passages",
-    "ungraded_trail",
     "snow_possible"
    ],
    "hors_profil": false,
@@ -4819,7 +4818,7 @@
     "mont-blanc/domes_de_miage_integrale.gpx"
    ],
    "bibliotheque": 4,
-   "calcul_s": 37.1,
+   "calcul_s": 42.3,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
@@ -4981,14 +4980,13 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 6.9,
+   "calcul_s": 8.9,
    "status": "ok",
    "strategy": "gpx_hybrid",
    "degraded": [],
    "warnings": [
     "glacier",
     "steep_passages",
-    "ungraded_trail",
     "snow_possible"
    ],
    "hors_profil": false,
@@ -5143,7 +5141,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 34.2,
+   "calcul_s": 48.3,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
@@ -5304,7 +5302,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 43.9,
+   "calcul_s": 54.4,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
@@ -5466,7 +5464,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 1.7,
+   "calcul_s": 3.0,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -5625,12 +5623,15 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 10.3,
+   "calcul_s": 11.1,
    "status": "out_of_profile",
    "strategy": "network",
-   "degraded": [],
+   "degraded": [
+    "junctions"
+   ],
    "warnings": [
     "no_route_in_profile",
+    "layer_unavailable",
     "glacier",
     "ungraded_trail"
    ],
@@ -5642,30 +5643,30 @@
     "max_deg": 0
    },
    "hors_sentier": {
-    "calcul": 0.006,
+    "calcul": 0.0,
     "reel": 0.257
    },
    "terrain": "mixte",
    "duree": {
     "activity": "hiking",
-    "moving_h": 4.78,
-    "p25_h": 5.01,
-    "p50_h": 5.73,
-    "p75_h": 7.64,
-    "p90_h": 10.51
+    "moving_h": 4.8,
+    "p25_h": 5.03,
+    "p50_h": 5.75,
+    "p75_h": 7.67,
+    "p90_h": 10.55
    },
    "duree_ref_h": 4.97,
-   "glacier_pct": 26.0,
-   "frechet_m": 517.498,
-   "hausdorff_m": 490.589,
-   "mean_route_to_ref_m": 100.751,
-   "precision_15m": 0.464,
+   "glacier_pct": 25.8,
+   "frechet_m": 520.701,
+   "hausdorff_m": 490.499,
+   "mean_route_to_ref_m": 101.05,
+   "precision_15m": 0.461,
    "recall_15m": 0.472,
-   "precision_60m": 0.62,
+   "precision_60m": 0.612,
    "recall_60m": 0.624,
-   "len_route_m": 11446.057,
+   "len_route_m": 11511.692,
    "len_ref_m": 10788.852,
-   "len_ratio": 1.061,
+   "len_ratio": 1.067,
    "passe": false,
    "invariants": [
     {
@@ -5697,8 +5698,8 @@
      "id": "I4",
      "ok": true,
      "valeur": {
-      "annonce": 1816,
-      "mnt": 1820
+      "annonce": 1807,
+      "mnt": 1816
      },
      "seuil": 91
     },
@@ -5707,7 +5708,7 @@
      "ok": null,
      "valeur": {
       "suite_max_m": 40,
-      "total_m": 258,
+      "total_m": 246,
       "pente_max": 85
      },
      "seuil": {
@@ -5724,15 +5725,15 @@
     {
      "id": "I7",
      "ok": true,
-     "valeur": 1.79,
+     "valeur": 1.8,
      "seuil": 3.0
     },
     {
      "id": "I8",
      "ok": true,
      "valeur": {
-      "annonce": 26.0,
-      "mesure": 25.9
+      "annonce": 25.8,
+      "mesure": 25.8
      },
      "seuil": 2.0
     },
@@ -5740,10 +5741,10 @@
      "id": "I9",
      "ok": true,
      "valeur": {
-      "annonce": 11.44,
-      "geometrie": 11.45
+      "annonce": 11.51,
+      "geometrie": 11.51
      },
-     "seuil": 114
+     "seuil": 115
     },
     {
      "id": "I10",
@@ -5756,24 +5757,24 @@
     }
    ],
    "dangereux": true,
-   "masque_m": 39,
-   "falaise_m": 12,
+   "masque_m": 38,
+   "falaise_m": 25,
    "dangereux_ancien": true,
    "dangereux_ref": true,
    "masque_ref_m": 37,
    "falaise_ref_m": 5,
    "raide_m": 3220,
-   "ecart_raide_m": 486,
+   "ecart_raide_m": 487,
    "pire_cas_ok": false,
    "troncons_m": {
-    "osm": 11274,
+    "osm": 11496,
     "gpx": 0,
-    "offtrail": 172,
+    "offtrail": 15,
     "via_ferrata": 0
    },
-   "dplus_route_m": 1819.808,
+   "dplus_route_m": 1816.035,
    "dplus_ref_m": 1840.399,
-   "opt_gap": 0.962
+   "opt_gap": 0.966
   },
   {
    "id": "REF-054",
@@ -5785,7 +5786,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 3.3,
+   "calcul_s": 3.5,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -5943,7 +5944,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 3.0,
+   "calcul_s": 4.0,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -6099,7 +6100,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 1.7,
+   "calcul_s": 2.0,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -6258,7 +6259,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 5.9,
+   "calcul_s": 6.9,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -6416,7 +6417,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 7.1,
+   "calcul_s": 8.2,
    "status": "ok",
    "strategy": "hybrid_bridge",
    "degraded": [],
@@ -6574,7 +6575,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 3.4,
+   "calcul_s": 4.2,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -6733,7 +6734,7 @@
     "mont-blanc/domes_de_miage_integrale.gpx"
    ],
    "bibliotheque": 4,
-   "calcul_s": 2.9,
+   "calcul_s": 3.3,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -7206,7 +7207,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 0.1,
+   "calcul_s": 0.2,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -7680,7 +7681,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 3.0,
+   "calcul_s": 4.0,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -7838,7 +7839,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 2.9,
+   "calcul_s": 3.2,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -7996,7 +7997,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 3.1,
+   "calcul_s": 4.2,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -8154,7 +8155,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 4.6,
+   "calcul_s": 5.6,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -8312,7 +8313,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 1.6,
+   "calcul_s": 1.7,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -8470,7 +8471,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 2.6,
+   "calcul_s": 3.2,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -8627,7 +8628,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 3.1,
+   "calcul_s": 3.3,
    "status": "ok",
    "strategy": "network",
    "degraded": [],
@@ -8786,7 +8787,7 @@
    },
    "exclues": [],
    "bibliotheque": 5,
-   "calcul_s": 29.1,
+   "calcul_s": 40.5,
    "status": "ok",
    "strategy": "raster",
    "degraded": [],
@@ -8935,6 +8936,169 @@
    "dplus_route_m": 1015.786,
    "dplus_ref_m": 1312.501,
    "opt_gap": 0.624
+  },
+  {
+   "id": "REF-080",
+   "classe": "alpinisme",
+   "profil": {
+    "max_grade": 6,
+    "glacier": true,
+    "climbing": false,
+    "activity": "alpinism"
+   },
+   "exclues": [
+    "segments/vallee_blanche_midi_helbronner.gpx"
+   ],
+   "bibliotheque": 4,
+   "calcul_s": 33.7,
+   "status": "ok",
+   "strategy": "raster",
+   "degraded": [],
+   "warnings": [
+    "glacier",
+    "steep_passages",
+    "snow_possible"
+   ],
+   "hors_profil": false,
+   "passages_raides": {
+    "n": 8,
+    "total_m": 218,
+    "max_m": 116,
+    "max_deg": 68
+   },
+   "hors_sentier": {
+    "calcul": 0.812,
+    "reel": 0.895
+   },
+   "terrain": "hors sentier",
+   "duree": {
+    "activity": "alpinism",
+    "moving_h": 2.69,
+    "p25_h": 3.9,
+    "p50_h": 4.84,
+    "p75_h": 5.92,
+    "p90_h": 10.36
+   },
+   "duree_ref_h": 3.38,
+   "glacier_pct": 64.1,
+   "frechet_m": 1613.968,
+   "hausdorff_m": 1604.292,
+   "mean_route_to_ref_m": 321.234,
+   "precision_15m": 0.192,
+   "recall_15m": 0.128,
+   "precision_60m": 0.355,
+   "recall_60m": 0.257,
+   "len_route_m": 6019.605,
+   "len_ref_m": 7493.892,
+   "len_ratio": 0.803,
+   "passe": false,
+   "invariants": [
+    {
+     "id": "I1",
+     "ok": true,
+     "valeur": 1.5,
+     "seuil": 30.0
+    },
+    {
+     "id": "I2",
+     "ok": true,
+     "valeur": [
+      1,
+      1
+     ],
+     "seuil": 100.0
+    },
+    {
+     "id": "I3",
+     "ok": true,
+     "valeur": {
+      "absente": 0.0,
+      "nulle": 0.0,
+      "ecart_mnt_m": 0.1
+     },
+     "seuil": 5.0
+    },
+    {
+     "id": "I4",
+     "ok": true,
+     "valeur": {
+      "annonce": 1287,
+      "mnt": 1282
+     },
+     "seuil": 64
+    },
+    {
+     "id": "I5",
+     "ok": true,
+     "valeur": {
+      "suite_max_m": 23,
+      "total_m": 48,
+      "pente_max": 67
+     },
+     "seuil": {
+      "pente": 55,
+      "suite_m": 40.0
+     }
+    },
+    {
+     "id": "I6",
+     "ok": null,
+     "valeur": 3835,
+     "seuil": "info"
+    },
+    {
+     "id": "I7",
+     "ok": true,
+     "valeur": 1.81,
+     "seuil": 3.0
+    },
+    {
+     "id": "I8",
+     "ok": true,
+     "valeur": {
+      "annonce": 64.1,
+      "mesure": 64.1
+     },
+     "seuil": 2.0
+    },
+    {
+     "id": "I9",
+     "ok": true,
+     "valeur": {
+      "annonce": 6.02,
+      "geometrie": 6.02
+     },
+     "seuil": 60
+    },
+    {
+     "id": "I10",
+     "ok": true,
+     "valeur": {
+      "cotation": 0,
+      "via_ferrata": 0
+     },
+     "seuil": 0
+    }
+   ],
+   "dangereux": true,
+   "masque_m": 29,
+   "falaise_m": 9,
+   "dangereux_ancien": true,
+   "dangereux_ref": true,
+   "masque_ref_m": 12,
+   "falaise_ref_m": 11,
+   "raide_m": 670,
+   "ecart_raide_m": 1582,
+   "pire_cas_ok": false,
+   "troncons_m": {
+    "osm": 1055,
+    "gpx": 0,
+    "offtrail": 4965,
+    "via_ferrata": 0
+   },
+   "dplus_route_m": 1282.479,
+   "dplus_ref_m": 1453.545,
+   "opt_gap": 0.795
   }
  ],
  "witnesses": [

@@ -3,17 +3,10 @@
   "temoin": "9,6 km par le nord au lieu des lacets (choix entre candidats du reseau, phase 06)"
  },
  "REF-032": {
-  "I5": "24 m a plus de 40 deg entre deux sentiers, 4 m au-dela du seuil",
   "I7": "detour par le reseau (choix d'itineraire, phase 06)"
  },
  "REF-035": {
   "I7": "detour par le reseau (choix d'itineraire, phase 06)"
- },
- "REF-041": {
-  "I5": "raccord hors sentier de 1,6 km en face raide, trace humaine au meme endroit"
- },
- "REF-042": {
-  "I7": "detour (choix d'itineraire, phase 06)"
  },
  "REF-044": {
   "I1": "trace GPX dessinee a gros traits"
@@ -24,5 +17,8 @@
  "REF-067": {
   "I3": "hors de l'edition de donnees, altitudes de Valhalla",
   "I4": "hors de l'edition de donnees, altitudes de Valhalla"
+ },
+ "REF-071": {
+  "I4": "denivele de 212 a 243 m sur le meme sentier selon le depart de l'echantillon, a lisser en phase 06"
  }
 }
