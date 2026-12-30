@@ -8,7 +8,7 @@ from rasterio.transform import from_origin
 from pytest_socket import enable_socket, socket_allow_hosts
 
 from alpineroute.db.schema import init_db
-from alpineroute.routing import valhalla_client
+from alpineroute.routing import gpx_graph, valhalla_client
 
 # localhost seulement : --disable-socket casse la boucle asyncio sous windows
 # (self-pipe en tcp local), donc on filtre les connexions au lieu de couper les sockets
@@ -53,6 +53,7 @@ def _no_cost_cache(request, tmp_path):
 def _valhalla_state():
     # etat memorise d'un test a l'autre sinon ; et pas de vraie attente entre deux essais
     valhalla_client.reset_state()
+    gpx_graph.set_network(None)     # un test qui recharge la biblio laissait son graphe aux suivants
     with patch("alpineroute.routing.valhalla_client.time.sleep"), \
          patch("alpineroute.routing.valhalla_client.VALHALLA_BASE_URL", NO_VALHALLA):
         yield
