@@ -36,7 +36,7 @@ curl http://localhost:8000/health
 
 ---
 
-### GET /geocode
+### GET /v1/geocode
 
 Recherche de lieu (Nominatim, pays alpins, 5 résultats). Une requête par seconde au plus vers Nominatim pour tout le serveur, réponses gardées en cache.
 
@@ -55,7 +55,7 @@ Nominatim en panne : 502, `{"detail": "...", "code": "geocode_unavailable"}`.
 
 ---
 
-### POST /calculate
+### POST /v1/calculate
 
 Calcul de route synchrone. Bloquant, renvoie le resultat directement.
 
@@ -85,12 +85,10 @@ Calcul de route synchrone. Bloquant, renvoie le resultat directement.
       "coordinates": [[6.8875, 45.8786, 3532.1], ...]
     },
     "properties": {
-      "route_index": 0,
-      "is_optimal": true,
+      "rank": 1,
       "distance_km": 4.52,
       "dplus_m": 1203,
       "dminus_m": 487,
-      "time_tobler_h": 3.2,
       "glacier_pct": 34.5,
       "cost_total": 9823.5,
       "n_points": 4520,
@@ -123,7 +121,7 @@ Chaque itinéraire porte aussi, quand le calcul le permet :
 - `sun` : par tronçon de 100 m, `at` est la part de la durée écoulée à mi-tronçon, et `sun` l'ensoleillement direct
   (0 à 1) par demi-heure locale depuis minuit, 48 valeurs. `null` hors de l'édition de données.
 
-`time_tobler_h` reste pour les anciens clients : durée de marche seule, sans pause, à ne pas afficher comme durée de sortie.
+`rank` est la place dans la liste, 1 pour le premier. Il ne dit rien du terrain.
 `dplus_m` et `dminus_m` ignorent les variations de moins de 5 m.
 
 `decision` dit quelle branche a été prise et pourquoi : `branch` (`network`, `raster`, `hybrid`, `hybrid_bridge`,
@@ -143,8 +141,11 @@ de côté) et `control` (tracé écarté au contrôle final).
 Un itinéraire réseau est comparé au hors sentier, en durée, quand il dépasse 2,5 fois la distance à vol d'oiseau
 (au-delà de 500 m). Sans relief sur place, il est écarté au-delà de 3 fois.
 
-Avertissements sur les raccords : `access_not_traced` (point à plus de 25 m du sentier, partie non tracée) et
-`access_beyond_profile` (raccord plus raide que le profil, sur la longueur indiquée).
+`access_not_traced` : un point est à plus de 25 m du sentier, cette partie n'est pas tracée.
+
+Hors sentier plus raide que le profil, raccords compris : toujours signalé par `beyond_profile`, et mesuré dans
+`properties.too_steep` (`length_m`, `longest_m`, `max_deg`). L'itinéraire passe hors profil au-delà de 20 m d'affilée
+(40 m si le profil admet des ressauts), ou de 5 m à plus de 60° en randonnée.
 
 Contrôle du profil : chaque tracé fini est relu contre les glaciers, la cotation, la via ferrata et la pente, quel que
 soit le moyen qui l'a produit. Un tracé hors profil n'est jamais dans `route` ; il reste dans `routes`, avec
@@ -172,10 +173,32 @@ toléré et signalé jusqu'à 100 m au total, alternative seulement au-delà, av
 `elevation_unknown` : altitude inconnue sur une partie du tracé, comptée à plat. `data_mismatch` : sentiers et moteur
 tirés de deux extraits OSM différents.
 
-`snow_possible` : le calcul suppose un terrain sans neige, et le mois et l'altitude rendent la neige plausible (seuils
-larges, `SNOW_POSSIBLE_ABOVE_M`). `properties.warnings` porte les avertissements propres à chaque tracé ; ceux du premier
-sont aussi dans `warnings`. Ils sont enregistrés avec l'itinéraire, rendus par `GET /routes/{id}` et écrits dans le GPX,
+`snow_possible` : le mois et l'altitude rendent la neige probable sur la longueur indiquée. Seuils `SNOW_LIKELY_ABOVE_M`,
+calés sur des sorties datées du massif (`backend/bench/results/snow.json`). `properties.warnings` porte les avertissements propres à chaque tracé ; ceux du premier
+sont aussi dans `warnings`. Ils sont enregistrés avec l'itinéraire, rendus par `GET /v1/routes/{id}` et écrits dans le GPX,
 où un tracé hors profil porte « HORS PROFIL » et son motif dans le nom et la description.
+
+#### Tronçons
+
+`properties.segments` décrit la ligne du départ à l'arrivée, sans trou. Un changement de moins de 20 m rejoint le tronçon
+voisin.
+
+| Champ | Sens |
+|-------|------|
+| `from_km`, `to_km`, `length_m` | position le long du tracé |
+| `kind` | `trail`, `gpx` (trace de la bibliothèque), `via_ferrata`, `offtrail` |
+| `source` | `osm`, `library`, `computed`, `provided` (ligne fournie) |
+| `grade` | T1 à T6, K1 à K6, F à ED ; `null` : cotation inconnue |
+| `max_slope_deg` | `null` si le relief est à 30 m ou manque |
+| `beyond_profile_m` | mètres au-delà de la pente du profil, hors sentier |
+| `glacier`, `glacier_years` | `null` : contours indisponibles |
+| `relief` | `lidar_1m`, `copernicus_30m`, `none` ; `relief_edge` au bord d'un vide |
+| `objective_hazards` | `not_assessed` : glacier, pied de falaise (pente de plus de 60° à moins de 50 m, plus haut) ou relief insuffisant. `none_reported` : rien de relevé, ce qui ne garantit rien |
+| `snow_likely` | règle par altitude et par mois, pas une observation |
+| `observed`, `trace` | date de l'observation (`null` : inconnue), trace suivie |
+
+`validity`, dans la réponse et dans chaque itinéraire enregistré, dit sur quoi tout repose : profil, mois, édition des
+données, dates du relief, des sentiers et des contours glaciaires, source d'altitude.
 
 **Erreurs** :
 - 400 : coordonnées hors zone valide, résolution invalide, paramètres incohérents
@@ -183,23 +206,23 @@ où un tracé hors profil porte « HORS PROFIL » et son motif dans le nom et la
 - 502 : échec de téléchargement Lidar (timeout réseau, dalle IGN manquante)
 - 500 : erreur de calcul (grille trop grande)
 
-Les calculs passent par une file bornée, commune à `/calculate` et `/calculate-async` :
+Les calculs passent par une file bornée, commune à tous les calculs :
 `ALPINEROUTE_JOB_WORKERS` calculs en parallèle (2 par défaut), `ALPINEROUTE_JOB_QUEUE` en attente (4).
 
 **Exemple** :
 ```bash
-curl -X POST http://localhost:8000/calculate \
+curl -X POST http://localhost:8000/v1/calculate \
   -H "Content-Type: application/json" \
   -d '{"start_lat": 45.8786, "start_lon": 6.8875, "end_lat": 45.8527, "end_lon": 6.8943}'
 ```
 
 ---
 
-### POST /calculate-async
+### POST /v1/jobs
 
 Lance un calcul asynchrone. Retourne immediatement un `job_id` pour suivre la progression via SSE.
 
-**Body** : identique a `/calculate`.
+**Body** : identique à `/v1/calculate`. Réponse 202.
 
 **Réponse** :
 ```json
@@ -213,41 +236,68 @@ fin (900 par défaut), puis purgés. 429 si la file est pleine.
 
 **Exemple** :
 ```bash
-curl -X POST http://localhost:8000/calculate-async \
+curl -X POST http://localhost:8000/v1/jobs \
   -H "Content-Type: application/json" \
   -d '{"start_lat": 45.8786, "start_lon": 6.8875, "end_lat": 45.8527, "end_lon": 6.8943}'
 ```
 
 ---
 
-### GET /progress/{job_id}
+### GET /v1/jobs/{job_id}
 
-Stream SSE (Server-Sent Events) de la progression d'un calcul async.
-
-**Etapes** : `network` -> `gpx_graph` -> `bbox` -> `cache` -> `dem` -> `terrain` -> `worldcover` -> `glacier` -> `osm` -> `cost` -> `zones` -> `pathfinding` -> `result`
-
-En cas de cache hit, les etapes `dem` a `glacier` sont sautees (progression rapide).
-
-**Format des evenements** :
-
-Progression en cours :
-```
-data: {"progress": 45, "step": "pathfinding", "message": "pathfinding (45%)", "status": "running"}
-```
-\
-Terminé (inclut le résultat complet) :
-```
-data: {"progress": 100, "step": "done", "message": "Termine", "status": "completed", "result": {...}}
-```
-\
-Erreur :
-```
-data: {"progress": 0, "step": "init", "message": "Point hors grille", "status": "error"}
-```
+État d'un calcul, sans flux continu : `status` (`queued`, `running`, `completed`, `error`, `cancelled`), `progress`, `step`,
+`message`, `seq`, puis `result` ou `code`. 404 (`job_not_found`) si le calcul est inconnu ou expiré.
 
 ---
 
-### GET /routes
+### DELETE /v1/jobs/{job_id}
+
+Annule et rend l'état. Un calcul en attente libère sa place aussitôt, un calcul en cours à sa prochaine lecture de relief
+ou demande au moteur (2,5 s au plus, mesuré). Sans effet sur un calcul fini.
+
+---
+
+### GET /v1/jobs/{job_id}/events
+
+Flux SSE : le même objet que `GET /v1/jobs/{job_id}`, à chaque changement, jusqu'à la fin. L'`id` d'un message est son `seq`.
+
+```
+id: 7
+data: {"status": "running", "progress": 45, "step": "pathfinding", "message": "pathfinding (45%)", "seq": 7}
+```
+
+Chaque message porte tout l'état : après une coupure, le premier reçu suffit. `Last-Event-ID` évite de relire le dernier.
+Un client qui envoie un en-tête d'autorisation lit le flux avec `fetch`, `EventSource` ne sait pas en envoyer.
+Le flux n'est jamais compressé, les réponses JSON le sont. Calcul inconnu : `event: error`, avec `code` et `detail`.
+
+---
+
+### POST /v1/evaluate
+
+Relit une ligne fournie sans la recalculer : tronçons, motifs hors profil, durée, avertissements.
+
+**Body** : `gpx` (contenu du fichier) ou `line` (LineString GeoJSON), l'un des deux ; `month`, `profile`, `acclimatized`,
+et `observed`, la date du relevé de `line`. Pour un GPX, elle vient des horodatages.
+
+**Réponse** : `routes` (une par segment du fichier, géométrie inchangée), `validity`, `degraded_layers`.
+
+**Erreurs** : 422 (`invalid_line`) si le fichier est illisible ou hors zone.
+
+---
+
+### POST /v1/export/gpx
+
+Fichier GPX d'un itinéraire reçu du serveur, enregistré ou non, même si le calcul a expiré.
+
+**Body** : `route` (l'itinéraire tel que reçu), `name`, `warnings` (ceux du calcul entier), `stale` (réglages modifiés depuis).
+
+Un `trkseg` par tronçon. GPX 1.1 n'y prévoit ni nom ni type : ils sont dans ses `extensions` (`name`, `type`, `source`,
+`grade`, `hazards`, `snow`, espace de noms `urn:alpineroute:gpx:1`), et la liste des tronçons est redite dans la
+description, avec le profil, les avertissements, les dates des données et les crédits. Une partie non tracée reste absente.
+
+---
+
+### GET /v1/routes
 
 Liste les routes sauvegardes, avec filtres optionnels.
 
@@ -278,7 +328,6 @@ Liste les routes sauvegardes, avec filtres optionnels.
       "distance_m": 4520.0,
       "dplus_m": 1203.0,
       "dminus_m": 487.0,
-      "time_tobler_h": 3.2,
       "glacier_pct": 34.5,
       "cost_total": 9823.5,
       "computation_time_s": 120.3
@@ -290,12 +339,12 @@ Liste les routes sauvegardes, avec filtres optionnels.
 
 **Exemple** :
 ```bash
-curl "http://localhost:8000/routes?limit=10&offset=0"
+curl "http://localhost:8000/v1/routes?limit=10&offset=0"
 ```
 
 ---
 
-### GET /routes/{route_id}
+### GET /v1/routes/{route_id}
 
 Récupère une route par ID, avec le GeoJSON complet.
 
@@ -305,12 +354,12 @@ Récupère une route par ID, avec le GeoJSON complet.
 
 **Exemple** :
 ```bash
-curl http://localhost:8000/routes/42
+curl http://localhost:8000/v1/routes/42
 ```
 
 ---
 
-### DELETE /routes/{route_id}
+### DELETE /v1/routes/{route_id}
 
 Supprime une route.
 
@@ -323,25 +372,25 @@ Supprime une route.
 
 ---
 
-### GET /routes/{route_id}/gpx
+### GET /v1/routes/{route_id}/gpx
 
 Exporte une route au format GPX.
 
 **Content-Type** : `application/gpx+xml`
 
-Le fichier GPX contient un track avec les coordonnées 3D (lon, lat, élévation) extraites du GeoJSON. Le header `Content-Disposition` propose un nom de fichier `route_{id}.gpx`.
+Même contenu que `POST /v1/export/gpx`. Un itinéraire enregistré avant la 2.14 n'a pas de tronçons : un seul `trkseg`.
 
 **Erreurs** :
 - 404 : route inexistante ou sans GeoJSON
 
 **Exemple** :
 ```bash
-curl -o route_42.gpx http://localhost:8000/routes/42/gpx
+curl -o route_42.gpx http://localhost:8000/v1/routes/42/gpx
 ```
 
 ---
 
-### GET /zones
+### GET /v1/zones
 
 Liste les zones utilisateur.
 
@@ -372,7 +421,7 @@ Liste les zones utilisateur.
 
 ---
 
-### POST /zones
+### POST /v1/zones
 
 Crée une nouvelle zone.
 
@@ -399,7 +448,7 @@ Crée une nouvelle zone.
 
 ---
 
-### GET /zones/{zone_id}
+### GET /v1/zones/{zone_id}
 
 Récupère une zone par ID. Le champ `geojson` est parsé en objet (pas en string).
 
@@ -407,7 +456,7 @@ Récupère une zone par ID. Le champ `geojson` est parsé en objet (pas en strin
 
 ---
 
-### PUT /zones/{zone_id}
+### PUT /v1/zones/{zone_id}
 
 Mise a jour partielle d'une zone.
 
@@ -430,7 +479,7 @@ Mise a jour partielle d'une zone.
 
 ---
 
-### DELETE /zones/{zone_id}
+### DELETE /v1/zones/{zone_id}
 
 Supprime une zone.
 
@@ -443,7 +492,7 @@ Supprime une zone.
 
 ---
 
-### GET /glaciers
+### GET /v1/glaciers
 
 Retourne les contours glaciaires (BD TOPO en France, RGI 7.0 ailleurs) dans une bounding box.
 
@@ -473,12 +522,12 @@ Retourne les contours glaciaires (BD TOPO en France, RGI 7.0 ailleurs) dans une 
 
 **Exemple** :
 ```bash
-curl "http://localhost:8000/glaciers?bbox=6.85,45.85,6.95,45.92"
+curl "http://localhost:8000/v1/glaciers?bbox=6.85,45.85,6.95,45.92"
 ```
 
 ---
 
-### GET /jobs/{job_id}/layers/{kind}
+### GET /v1/jobs/{job_id}/layers/{kind}
 
 Calques de développement d'un calcul async : `kind` = `cost` (surface de coût, échelle log vert->rouge,
 infranchissable en noir) ou `altitude` (MNT coloré). Servis seulement si le serveur tourne avec
@@ -492,7 +541,7 @@ infranchissable en noir) ou `altitude` (MNT coloré). Servis seulement si le ser
 
 **Exemple** :
 ```bash
-curl -o cost.png http://localhost:8000/jobs/3f2a9c1e0b7d4e5f8a6b2c1d0e9f8a7b/layers/cost
+curl -o cost.png http://localhost:8000/v1/jobs/3f2a9c1e0b7d4e5f8a6b2c1d0e9f8a7b/layers/cost
 ```
 
 ---
@@ -544,7 +593,7 @@ curl http://localhost:8000/admin/cache-stats
 
 ---
 
-### GET /alpine-routes
+### GET /v1/alpine-routes
 
 Liste les traces alpinisme indexées.
 
@@ -574,13 +623,37 @@ Liste les traces alpinisme indexées.
 
 ---
 
-### GET /alpine-routes/geojson
+### GET /v1/alpine-routes/geojson
 
 Même filtres que `/alpine-routes`, retourne un FeatureCollection GeoJSON avec les traces en LineString.
 
 ---
 
-### GET /terrain-segments/geojson
+### GET /v1/alpine-routes/summits
+
+Sommets de la bibliothèque : `summit`, `massif`, `route_count`, `grades`.
+
+---
+
+### GET /v1/alpine-routes/{route_id}
+
+Une trace, avec son GeoJSON. 404 (`alpine_route_not_found`) si elle n'existe pas.
+
+---
+
+### GET /v1/alpine-routes/{route_id}/gpx
+
+Fichier d'origine de la trace. 404 (`gpx_file_missing`) s'il manque sur le disque.
+
+---
+
+### GET /v1/terrain-segments
+
+Tronçons de terrain de la bibliothèque, sans leur tracé. Filtre `segment_type`.
+
+---
+
+### GET /v1/terrain-segments/geojson
 
 Retourne les segments terrain (traces GPX rasterisees) en GeoJSON.
 
@@ -626,7 +699,6 @@ Recharge l'index des traces GPX depuis `data/gpx/index.json` et synchronise la b
 | `save` | bool | true | Sauvegarder automatiquement la route en DB |
 | `name` | string | null | Nom optionnel pour la route |
 | `profile` | object | T2, sans glacier ni escalade | `max_grade` (1-6), `glacier`, `climbing`, `activity` : `hiking` (défaut) ou `alpinism`. Fixe les pentes acceptées hors sentier, voir `cost-function.md` |
-| `anisotropic` | bool | null | Ignoré : le sens de marche compte toujours. Accepté pour les anciens clients |
 
 ### ZoneCreate
 
@@ -652,8 +724,10 @@ Recharge l'index des traces GPX depuis `data/gpx/index.json` et synchronise la b
 
 - Les coordonnees sont en WGS84 (EPSG:4326) en entrée/sortie. Le calcul interne se fait en Lambert-93.
 - Le GeoJSON retourné contient des coordonnees 3D (lon, lat, élévation).
+- Le contrat complet, champ par champ, est dans [openapi.json](openapi.json) : `python backend/scripts/export_openapi.py` le réécrit, un test échoue s'il ne correspond plus au code.
+- Les adresses sans `/v1` répondent encore pendant une version (`/calculate-async` et `/progress/{job_id}` compris).
 - Si la route dépasse 5000 points, elle est sous-echantillonnée coté serveur.
-- La validation des inputs (lat/lon, résolutions autorisées, types de zone) est faite par Pydantic. Les erreurs de validation retournent un 422. Toute erreur de saisie a la même forme : `{"detail": "phrase affichable", "code": "invalid_input"}`.
+- La validation des inputs (lat/lon, résolutions autorisées, types de zone) est faite par Pydantic. Les erreurs de validation retournent un 422. Toute erreur a la même forme : `{"code": "invalid_input", "detail": "phrase affichable"}`. Le code est stable.
 - Une écriture (POST, PUT, DELETE) venue d'une page d'une autre origine reçoit un 403 (`forbidden_origin`), un corps de plus de 1 Mo un 413 (`body_too_large`), un nom d'hôte inconnu un 400. Voir `ALPINEROUTE_CORS_ORIGINS` et `ALPINEROUTE_ALLOWED_HOSTS` dans [installation.md](installation.md).
-- Une zone est un polygone ou un multipolygone en WGS84, longitude d'abord, 5000 sommets au plus, avec un multiplicateur entre 0 (exclu) et 10 000. `/glaciers` accepte une emprise de 5 degrés de côté au plus.
+- Une zone est un polygone ou un multipolygone en WGS84, longitude d'abord, 5000 sommets au plus, avec un multiplicateur entre 0 (exclu) et 10 000. `/v1/glaciers` accepte une emprise de 5 degrés de côté au plus.
 - Nginx ne relaie pas `/admin` : ces adresses ne répondent que sur le port 8000 du PC.

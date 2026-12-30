@@ -208,4 +208,4 @@ Source : `backend/alpineroute/routing/summary.py`, `backend/alpineroute/cost/rad
 - Wood A., Mackaness W., Simpson T.I., Armstrong J.D. (2023), Improved prediction of hiking speeds using a data driven approach, PLOS ONE 18(12):e0295848, [doi:10.1371/journal.pone.0295848](https://doi.org/10.1371/journal.pone.0295848)
 - Campbell M.J., Cutler S.L., Dennison P.E. (2024), A singular, broadly-applicable model for estimating on- and off-path walking travel rates using airborne lidar data, Scientific Reports 14:21393, [doi:10.1038/s41598-024-71359-6](https://doi.org/10.1038/s41598-024-71359-6)
 - Wehrlin J.P., Hallén J. (2006), Linear decrease in VO2max and performance with increasing altitude in endurance athletes, European Journal of Applied Physiology 96:404-412, [doi:10.1007/s00421-005-0081-9](https://doi.org/10.1007/s00421-005-0081-9)
-- Tobler W. (1993), Three presentations on geographical analysis and modeling, NCGIA Technical Report 93-1 (ancienne durée `time_tobler_h`, gardée dans l'API)
+- Tobler W. (1993), Three presentations on geographical analysis and modeling, NCGIA Technical Report 93-1

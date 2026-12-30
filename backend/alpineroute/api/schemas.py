@@ -4,6 +4,8 @@ from typing import Annotated, Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from alpineroute.config import NAME_MAX_CHARS
+
 
 class Out(BaseModel):
     # un champ ajoute plus tard ne casse pas un ancien client
@@ -43,6 +45,12 @@ class SteepPassage(Out):
     on_trail: bool
     very_steep: list[Span]
     heights_m: list[Optional[int]] = []
+
+
+class TooSteep(Out):
+    length_m: int
+    longest_m: int
+    max_deg: int
 
 
 class GradedPart(Out):
@@ -89,6 +97,63 @@ class Sun(Out):
     segments: list[SunPart]
 
 
+class Trace(Out):
+    file: str = Field(description="Nom de la trace dans la bibliothèque")
+    origin: Literal["recorded", "drawn"]
+    added: Optional[str]
+
+
+class Segment(Out):
+    from_km: float
+    to_km: float
+    length_m: int
+    kind: Literal["trail", "gpx", "via_ferrata", "offtrail"]
+    source: Literal["osm", "library", "computed", "provided"] = Field(description="D'où vient la ligne")
+    grade: Optional[str] = Field(description="T1 à T6, K1 à K6, F à ED ; null = cotation inconnue. T1 et T2 peuvent être confondus en T2")
+    max_slope_deg: Optional[int] = Field(description="null = pente inconnue ou relief à 30 m")
+    beyond_profile_m: Optional[int] = Field(description="Mètres hors sentier au-delà de la pente du profil ; null = sans objet ou inconnu")
+    glacier: Optional[bool] = Field(description="null = contours indisponibles")
+    glacier_years: Optional[list[int]] = Field(None, description="Années des contours")
+    relief: Literal["lidar_1m", "copernicus_30m", "none"]
+    relief_edge: bool = Field(description="Au bord d'un vide du relief")
+    objective_hazards: Literal["not_assessed", "none_reported"] = Field(
+        description="not_assessed : glacier, pied de falaise ou relief insuffisant, l'app ne sait pas. none_reported : rien de relevé, pas une garantie")
+    snow_likely: bool = Field(description="Règle par altitude et par mois, pas une observation")
+    observed: Optional[str] = Field(None, description="Date de l'observation, null = inconnue ; absent d'un tronçon calculé")
+    trace: Optional[Trace] = None
+
+
+class ValidityProfile(Out):
+    activity: Activity
+    max_grade: int
+    glacier: bool
+    climbing: bool
+
+
+class Relief(Out):
+    source: Optional[str]
+    resolution_m: Optional[float]
+    dates: list[str]
+    fallback: Optional[str]
+
+
+class Outlines(Out):
+    source: str
+    dates: list[str]
+
+
+class Validity(Out):
+    """Sur quoi repose la réponse."""
+    profile: Optional[ValidityProfile]
+    month: int
+    snow_rule: str
+    edition: Optional[str] = Field(description="Version des données ; null = données en ligne")
+    relief: Optional[Relief]
+    osm_date: Optional[str]
+    glaciers: Optional[list[Outlines]]
+    elevation_source: str
+
+
 class RouteProperties(Out):
     rank: int = Field(ge=1, description="Place dans la liste, 1 = premier. Ne dit rien du terrain")
     distance_km: float
@@ -100,9 +165,12 @@ class RouteProperties(Out):
     sun: Optional[Sun] = None
     strategy: Optional[str] = None
     variant_name: Optional[str] = None
+    segments: list[Segment] = Field([], description="Tronçons typés, du départ à l'arrivée ; absents des itinéraires d'avant la 2.14")
+    validity: Optional[Validity] = None
     out_of_profile: list[ProfileReason] = []
     warnings: list[Warning] = []
     steep_passages: list[SteepPassage] = []
+    too_steep: Optional[TooSteep] = Field(None, description="Hors sentier au-delà de la pente du profil")
     sac_scale_segments: list[GradedPart] = []
     ungraded_km: Optional[float] = None
     glacier_pct: Optional[float] = Field(None, description="null : contours indisponibles")
@@ -154,6 +222,7 @@ class RouteResult(Out):
     computation_time_s: float
     strategy: str
     decision: Decision
+    validity: Validity
     coverage: Optional[str] = None
     valhalla_available: Optional[bool] = None
     layers_used: list[str] = []
@@ -166,6 +235,19 @@ class RouteResult(Out):
     snap_end_m: Optional[float] = None
     job_id: Optional[str] = None
     dev_layers: list[str] = []
+
+
+class Evaluation(Out):
+    routes: list[RouteFeature] = Field(description="Une par segment du GPX, géométrie inchangée")
+    degraded_layers: list[str]
+    validity: Validity
+
+
+class GpxRequest(BaseModel):
+    route: RouteFeature = Field(description="Itinéraire tel que reçu dans un résultat")
+    name: str = Field(min_length=1, max_length=NAME_MAX_CHARS)
+    warnings: list[Warning] = Field([], description="Avertissements du calcul entier")
+    stale: bool = Field(False, description="Les réglages ont changé depuis le calcul")
 
 
 # --- calcul suivi ---

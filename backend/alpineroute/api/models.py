@@ -2,15 +2,16 @@
 # source: T09 + extensions
 
 import math
+from datetime import date
 from typing import Annotated, Literal, Optional
 
 import shapely
-from pydantic import AfterValidator, BaseModel, Field, field_validator
+from pydantic import AfterValidator, BaseModel, Field, field_validator, model_validator
 from shapely.geometry import mapping, shape
 
 from alpineroute.config import (
     VALID_LAT_RANGE, VALID_LON_RANGE, VALID_RESOLUTIONS,
-    DEFAULT_ALTERNATIVE_ROUTES, MAX_ALTERNATIVE_ROUTES, NAME_MAX_CHARS, ZONE_MAX_POINTS, ZONE_MULT_MAX, ZONE_TYPES,
+    DEFAULT_ALTERNATIVE_ROUTES, MAX_ALTERNATIVE_ROUTES, LINE_MAX_POINTS, NAME_MAX_CHARS, ZONE_MAX_POINTS, ZONE_MULT_MAX, ZONE_TYPES,
 )
 
 
@@ -78,6 +79,35 @@ class RouteRequest(BaseModel):
         if not (0 <= v <= MAX_ALTERNATIVE_ROUTES):
             raise ValueError(f"{MAX_ALTERNATIVE_ROUTES} variantes au plus")
         return v
+
+
+class Line(BaseModel):
+    type: Literal["LineString"] = "LineString"
+    coordinates: list[Annotated[list[Optional[float]], Field(min_length=2, max_length=3)]] = Field(
+        min_length=2, max_length=LINE_MAX_POINTS)
+
+    @field_validator("coordinates")
+    @classmethod
+    def check_position(cls, v):
+        if any(c[0] is None or c[1] is None for c in v):
+            raise ValueError("coordonnées du tracé illisibles")
+        return v
+
+
+class LineRequest(BaseModel):
+    """Une ligne à relire sans la recalculer : gpx (contenu du fichier) ou line, l'un des deux."""
+    gpx: Optional[str] = None
+    line: Optional[Line] = None
+    observed: Optional[date] = Field(None, description="Date du relevé de line, si elle est connue")
+    month: int = Field(7, ge=1, le=12)
+    profile: HikerProfile = HikerProfile()
+    acclimatized: bool = True
+
+    @model_validator(mode="after")
+    def check_one(self):
+        if (self.gpx is None) == (self.line is None):
+            raise ValueError("donner gpx ou line, un seul des deux")
+        return self
 
 
 # --- zones ---

@@ -1,11 +1,11 @@
-import { readFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
 import type { Page, Route } from '@playwright/test'
 import { chooseAlpinism, mockNetwork, waitMapIdle } from './mocks'
+import { gpxFile } from './calc'
 import routeDetail from './fixtures/route.json' with { type: 'json' }
 
 const JOB = 'c3f1c2d4e5b60718293a4b5c6d7e8f92'
-const SNOW = { code: 'snow_possible', message: 'Terrain supposé sans neige : en janvier, il peut y en avoir dès 800 m.' }
+const SNOW = { code: 'snow_possible', message: 'Neige probable en janvier dès 1200 m, sur 2,1 km du tracé. Le calcul suppose un terrain sec.' }
 const STEEP = { code: 'steep_passages', message: 'Pente de plus de 45° : 30 m <au total>.' }
 const NO_ROUTE = { code: 'no_route_in_profile', message: 'Aucun itinéraire dans votre profil. Itinéraire hors profil : glacier.' }
 const oop = {
@@ -16,8 +16,9 @@ const oop = {
   },
 }
 
-async function open(page: Page, bodies: unknown[] = []) {
+async function open(page: Page, bodies: unknown[] = [], exported: unknown[] = []) {
   await mockNetwork(page, {
+    '/export/gpx': gpxFile(exported),
     '/jobs': (r: Route) => {
       bodies.push(r.request().postDataJSON())
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ job_id: JOB }) })
@@ -43,7 +44,8 @@ async function place(page: Page) {
 
 test('premier calcul : T2 propose, puis export hors profil', async ({ page }) => {
   const bodies: { profile: Record<string, unknown> }[] = []
-  await open(page, bodies)
+  const exported: { name: string; stale: boolean; route: { properties: { rank: number } }; warnings: { message: string }[] }[] = []
+  await open(page, bodies, exported)
   await place(page)
   await page.getByRole('button', { name: 'Calculer' }).click()
   const dialog = page.getByRole('dialog', { name: 'Profil de randonnée' })
@@ -54,14 +56,14 @@ test('premier calcul : T2 propose, puis export hors profil', async ({ page }) =>
 
   // le panneau du profil altimetrique recouvre les boutons a cette hauteur
   await page.getByRole('button', { name: 'Masquer le profil' }).click()
+  await expect(page.getByText('Tracé non vérifié sur le terrain')).toBeVisible()
   const wait = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Export GPX' }).click()
-  const gpx = readFileSync(await (await wait).path(), 'utf8')
-  expect(gpx).toContain('<name>HORS PROFIL - AlpineRoute_')
-  expect(gpx).toContain('HORS PROFIL : glacier, zone interdite.')
-  expect(gpx).toContain('30 m &lt;au total&gt;')
-  expect(gpx.split(SNOW.message)).toHaveLength(3) // en-tete et trace, une fois chacun
-  expect(gpx).not.toContain('Aucun itinéraire')
+  expect((await wait).suggestedFilename()).toMatch(/^AlpineRoute_.*\.gpx$/)
+  expect(exported).toHaveLength(1)
+  expect(exported[0]).toMatchObject({ stale: false, route: { properties: { rank: 1 } } })
+  expect(exported[0].warnings.map(w => w.message)).toContain(SNOW.message)
+  await expect(page.getByRole('button', { name: 'Export GeoJSON' })).toHaveCount(0)
 })
 
 test('alpinisme : rien n\'est accorde sans choix', async ({ page }) => {

@@ -13,6 +13,11 @@ export const json = (r: Route, body: unknown, status = 200) => r.fulfill({ statu
 export const sse = (r: Route, msg: Props) => r.fulfill({
   contentType: 'text/event-stream', body: `data: ${JSON.stringify(msg)}\n\n`,
 })
+// le serveur ecrit le GPX ; sent recoit les demandes
+export const gpxFile = (sent: unknown[]) => (r: Route) => {
+  sent.push(r.request().postDataJSON())
+  return r.fulfill({ contentType: 'application/gpx+xml', body: '<gpx/>' })
+}
 export const done = (res: unknown) => ({ progress: 100, step: 'done', message: '', status: 'completed', result: res })
 
 export const calcMocks = (res: unknown) => ({

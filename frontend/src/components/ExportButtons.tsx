@@ -1,10 +1,11 @@
-// export GPX + GeoJSON
+// export GPX (ecrit par le serveur), et GeoJSON en mode dev
+import { useState } from 'react'
 import { useApp, isStale } from '../context'
 import { getSelectedRoute } from '../types'
-import { toGPX } from '../gpx'
+import { errorText, exportGPX } from '../api'
+import { EXPORT_TEXT } from '../gpx'
 
-function downloadFile(content: string, filename: string, mime: string) {
-  const blob = new Blob([content], { type: mime })
+function save(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
@@ -15,44 +16,49 @@ function downloadFile(content: string, filename: string, mime: string) {
 
 export default function ExportButtons() {
   const { state } = useApp()
-  if (!state.routeResult) return null
-
-  const route = getSelectedRoute(state.routeResult, state.selectedRouteIndex)
-  if (!route) return null
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const result = state.routeResult
+  const route = getSelectedRoute(result, state.selectedRouteIndex)
+  if (!result || !route) return null
 
   const p = route.properties
   const stale = isStale(state)
   const suffix = p.rank > 1 ? `_alt${p.rank - 1}` : ''
   const baseName = `AlpineRoute_${p.distance_km}km_D+${p.dplus_m}m${suffix}`
 
-  function exportGPX() {
-    const gpx = toGPX(state.routeResult!, route!, p.variant_name ?? baseName, stale)
-    downloadFile(gpx, `${baseName}.gpx`, 'application/gpx+xml')
-  }
-
-  function exportGeoJSON() {
-    const fc = {
-      type: 'FeatureCollection',
-      ...(stale && { stale: true }),
-      features: [route],
+  async function handleGPX() {
+    setBusy(true)
+    setError(null)
+    try {
+      save(await exportGPX(result!, route!, p.variant_name ?? baseName, stale), `${baseName}.gpx`)
+    } catch (e) {
+      setError(errorText(e))
+    } finally {
+      setBusy(false)
     }
-    downloadFile(JSON.stringify(fc, null, 2), `${baseName}.geojson`, 'application/geo+json')
   }
 
+  function handleGeoJSON() {
+    const fc = { type: 'FeatureCollection', ...(stale && { stale: true }), features: [route] }
+    save(new Blob([JSON.stringify(fc, null, 2)], { type: 'application/geo+json' }), `${baseName}.geojson`)
+  }
+
+  const button = 'flex-1 py-1.5 text-xs bg-gray-800 hover:bg-gray-700 rounded cursor-pointer disabled:cursor-default disabled:text-gray-400'
   return (
-    <div className="flex gap-2">
-      <button
-        onClick={exportGPX}
-        className="flex-1 py-1.5 text-xs bg-gray-800 hover:bg-gray-700 rounded cursor-pointer"
-      >
-        {stale ? 'Export GPX périmé' : 'Export GPX'}
-      </button>
-      <button
-        onClick={exportGeoJSON}
-        className="flex-1 py-1.5 text-xs bg-gray-800 hover:bg-gray-700 rounded cursor-pointer"
-      >
-        {stale ? 'Export GeoJSON périmé' : 'Export GeoJSON'}
-      </button>
+    <div className="flex flex-col gap-2">
+      <p className="text-xs text-gray-300">{EXPORT_TEXT}</p>
+      <div className="flex gap-2">
+        <button onClick={handleGPX} disabled={busy} className={button}>
+          {stale ? 'Export GPX périmé' : 'Export GPX'}
+        </button>
+        {!!result.dev_layers?.length && (
+          <button onClick={handleGeoJSON} className={button}>
+            {stale ? 'Export GeoJSON périmé' : 'Export GeoJSON'}
+          </button>
+        )}
+      </div>
+      {error && <div role="alert" className="text-xs text-red-300 bg-red-900/30 rounded p-2">{error}</div>}
     </div>
   )
 }

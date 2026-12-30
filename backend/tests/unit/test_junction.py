@@ -12,7 +12,7 @@ from alpineroute import pipeline
 from alpineroute.stages import context, network_plan
 from alpineroute.api.models import HikerProfile, RouteRequest
 from alpineroute.stages.features import _line
-from alpineroute.routing import choice, engine, junction, summary
+from alpineroute.routing import check, choice, engine, junction, summary
 from alpineroute.routing.hybrid import with_access
 from alpineroute.utils import haversine_km
 from alpineroute.utils import l93_to_wgs84, wgs84_to_l93, wgs84_to_pixel
@@ -163,17 +163,26 @@ def _closed_in_profile(ctx, p):
     return g
 
 
+def _slope_from_start(length):
+    """42 deg sur length m a partir du depart, plat ensuite."""
+    def sample(xy, names=None):
+        z = 2000 + np.tan(np.radians(42)) * np.clip(xy[:, 0] - X0, 0, length)
+        return {"dem": z, "slope": np.zeros(len(xy)), "coarse": np.zeros(len(xy), bool)}
+    return patch.object(check, "sample_line", sample)
+
+
 def test_access_beyond_the_profile_makes_the_route_out_of_profile():
-    r = _run(_closed_in_profile)       # 300 m a 42 deg pour un profil T2 (30 deg)
+    with _slope_from_start(300):
+        r = _run(_closed_in_profile)       # 300 m a 42 deg pour un profil T2 (30 deg)
     assert r["status"] == "out_of_profile" and r["route"] is None
     assert [x["reason"] for x in r["routes"][0]["properties"]["out_of_profile"]] == ["slope"]
 
 
 def test_short_steep_access_is_only_signalled():
-    with patch.object(network_plan, "JUNCTION_STEEP_MAX_M", 400):
+    with _slope_from_start(10):
         r = _run(_closed_in_profile)
     assert r["status"] == "ok"
-    assert "access_beyond_profile" in [w["code"] for w in r["warnings"]]
+    assert "beyond_profile" in [w["code"] for w in r["warnings"]]
 
 
 def test_without_local_terrain_the_gap_is_said():

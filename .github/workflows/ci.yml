@@ -29,10 +29,11 @@ jobs:
           cache-environment: true
 
       # hors du verrou conda : l'outil ne sert qu'ici, version figee
+      # schemas.py ne fait que decrire les reponses : chaque champ y parait inutilise
       - name: Code mort
         run: |
           cd backend
-          pipx run vulture==2.16 alpineroute scripts bench vulture_whitelist.py --min-confidence 60
+          pipx run vulture==2.16 alpineroute scripts bench vulture_whitelist.py --min-confidence 60 --exclude "*/api/schemas.py"
 
       - name: Doc du cout contre config.py
         run: python backend/scripts/check_cost_doc.py

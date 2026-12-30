@@ -9,8 +9,6 @@ import math
 from contextlib import asynccontextmanager
 from typing import Optional
 
-import gpxpy
-import gpxpy.gpx
 from fastapi import APIRouter, FastAPI, Header, Query
 from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.utils import get_openapi
@@ -25,14 +23,15 @@ from alpineroute.config import (
     JOB_WORKERS, JOB_QUEUE, JOB_TTL_S, DEV_LAYERS, ALLOWED_HOSTS, MAX_BODY_BYTES, GLACIER_BBOX_MAX_DEG,
 )
 from alpineroute.api.guard import WriteGuard
-from alpineroute.api.models import RouteRequest, ZoneCreate, ZoneUpdate
+from alpineroute.api.models import LineRequest, RouteRequest, ZoneCreate, ZoneUpdate
 from alpineroute.api import schemas as out
 from alpineroute.api.jobs import FINISHED, JobStore, BusyError
 from alpineroute.api.layers import render_layer
 from alpineroute import geocode
 from alpineroute.calc_scope import checkpoint
+from alpineroute.evaluate import evaluate
+from alpineroute.gpx_export import to_gpx
 from alpineroute.pipeline import run_pipeline
-from alpineroute.stages.context import PROFILE_REASON_TEXT
 from alpineroute.stages.surface import BLOCK_TEXT
 from alpineroute.utils import (
     PointOutOfBoundsError, DownloadError, DataNotFoundError, ValhallaError, GridTooLargeError,
@@ -159,9 +158,6 @@ def _error_info(e):
     return 500, "internal_error", _ERROR_TEXT["internal_error"]
 
 
-# meme ligne que l'export du front (gpx.ts)
-DATA_CREDIT = "Données : contributeurs d'OpenStreetMap (ODbL), IGN, ESA WorldCover, Copernicus GLO-30, RGI 7.0."
-
 def _error_response(e):
     status, code, text = _error_info(e)
     return JSONResponse(status_code=status, content={"detail": text, "code": code})
@@ -231,6 +227,17 @@ async def calculate(req: RouteRequest):
             logger.info("pipeline refuse (%s): %s", code, e)
         return _error_response(e)
     return result
+
+
+@api.post("/evaluate", response_model=out.Evaluation, **_JSON)
+async def api_evaluate(req: LineRequest):
+    """Tronçons, motifs hors profil et avertissements d'une ligne fournie. Sa géométrie n'est pas recalculée."""
+    try:
+        return await asyncio.wrap_future(jobs.run(evaluate, req))
+    except ValueError as e:
+        raise Refused(422, "invalid_line", f"Saisie refusée : {e}.") from e
+    except BusyError as e:
+        return _error_response(e)
 
 
 # -- SSE async --
@@ -416,60 +423,24 @@ _GPX = {200: {"description": "Fichier GPX 1.1", "content": {"application/gpx+xml
 
 
 @api.get("/routes/{route_id}/gpx", response_class=Response, responses=_GPX)
-async def api_route_gpx(route_id: int):
+def api_route_gpx(route_id: int):
     row = _saved_route(route_id)
-    geojson_data = row["geojson"] or {}
-
-    # extraire les coordonnees du Feature
-    coords = geojson_data.get("geometry", {}).get("coordinates", [])
-    if not coords:
+    feature = row["geojson"]
+    if not feature or not feature["geometry"]["coordinates"]:
         raise Refused(404, "route_without_line", "Itinéraire enregistré sans tracé.")
+    return _gpx_file(to_gpx(feature, row["name"] or f"Itinéraire {route_id}", row["warnings"]), f"route_{route_id}.gpx")
 
-    # construire le GPX en memoire
-    gpx = gpxpy.gpx.GPX()
-    route_name = row.get("name") or f"Route #{route_id}"
-    reasons = [PROFILE_REASON_TEXT.get(v["reason"], v["reason"])
-               for v in geojson_data.get("properties", {}).get("out_of_profile") or []]
-    if reasons:
-        route_name = f"HORS PROFIL - {route_name}"
-    gpx.name = route_name
-    gpx.creator = "AlpineRoute Optimizer"
 
-    dist_km = (row.get("distance_m") or 0) / 1000
-    dur = geojson_data.get("properties", {}).get("duration")
-    span = f"{dur['p25_h']:.1f}-{dur['p75_h']:.1f}h" if dur else ""
-    # ce qui concerne une autre trace que celle-ci n'a rien a faire dans le fichier
-    notes = [w["message"] for w in row["warnings"] if w["code"] not in ("out_of_profile_alternative", "no_route_in_profile")]
-    head = [f"HORS PROFIL : {', '.join(reasons)}."] if reasons else []
-    gpx.description = "\n".join(head + [f"Route {dist_km:.1f}km D+{row.get('dplus_m') or 0:.0f}m {span}"] + notes)
+def _gpx_file(text, filename):
+    return Response(content=text, media_type="application/gpx+xml",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
-    gpx.description += f"\n{DATA_CREDIT}"
-    gpx.copyright_author = DATA_CREDIT
-    gpx.copyright_license = "https://opendatacommons.org/licenses/odbl/1-0/"
 
-    track = gpxpy.gpx.GPXTrack()
-    track.name = route_name
-    track.description = gpx.description
-    gpx.tracks.append(track)
-
-    segment = gpxpy.gpx.GPXTrackSegment()
-    track.segments.append(segment)
-
-    for pt in coords:
-        lon, lat = pt[0], pt[1]
-        elev = pt[2] if len(pt) > 2 else None
-        segment.points.append(
-            gpxpy.gpx.GPXTrackPoint(latitude=lat, longitude=lon, elevation=elev)
-        )
-
-    xml = gpx.to_xml()
-    filename = f"route_{route_id}.gpx"
-
-    return Response(
-        content=xml,
-        media_type="application/gpx+xml",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
+@api.post("/export/gpx", response_class=Response, responses=_GPX)
+def api_export_gpx(req: out.GpxRequest):
+    """GPX d'un itinéraire reçu du serveur, enregistré ou non, même si le calcul a expiré."""
+    return _gpx_file(to_gpx(req.route.model_dump(exclude_unset=True), req.name, [w.model_dump() for w in req.warnings], req.stale),
+                     "alpineroute.gpx")
 
 
 # --- Calques (overlays) ---

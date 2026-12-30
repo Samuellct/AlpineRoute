@@ -97,7 +97,7 @@ class Ctx:
 
     def __post_init__(self):
         if self.resolution is None:
-            self.resolution = self.req.resolution
+            self.resolution = getattr(self.req, "resolution", None)     # une ligne fournie n'a pas de maille
 
     @property
     def trail_max_grade(self):
@@ -236,6 +236,7 @@ _LAYER_LABELS = {
     "junctions": "raccords au sentier",
     "gpx_graph": "traces GPX",
     "summary": "durée et ensoleillement",
+    "segments_typed": "détail par tronçon",
     "landcover": "occupation du sol",
     "glacier": "glaciers",
     "osm_trails": "sentiers OSM",

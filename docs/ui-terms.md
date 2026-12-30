@@ -139,6 +139,7 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | Randonnée | marche en montagne, activité du calcul | oui |
 | Alpinisme | course avec crampons, piolets, corde ; activité du calcul | oui |
 | Valhalla indisponible | moteur de routage Valhalla absent, repli raster | oui |
+| Tracé non vérifié sur le terrain, à relire avant de partir | avertissement au-dessus de l'export | oui |
 | Export GPX | export au format GPX | oui |
 | Export résultats | étape du calcul : écriture des résultats | oui |
 | Zones de danger | zones tracées par l'utilisateur, pénalisées dans le calcul | oui |
@@ -255,7 +256,6 @@ Envoyés par le backend et affichés tels quels. `{}` tient la place d'une valeu
 | Hors sentier en espace protégé : {} | avertissement ou motif du calcul | oui |
 | Sentiers et moteur d'itinéraire de dates différentes : résultat à vérifier | avertissement ou motif du calcul | oui |
 | Passe dans vos zones : {} | avertissement ou motif du calcul | oui |
-| Terrain supposé sans neige : en {}, il peut y en avoir dès {} m | avertissement ou motif du calcul | oui |
 | Glacier sur {} km, contours {}. Crevasses non connues | avertissement ou motif du calcul | oui |
 | Calcul fait sans : {} (source indisponible) | avertissement ou motif du calcul | oui |
 | Contrôle du profil incomplet : {}{} | avertissement ou motif du calcul | oui |
@@ -263,7 +263,6 @@ Envoyés par le backend et affichés tels quels. `{}` tient la place d'une valeu
 | Alternative hors profil : {} | avertissement ou motif du calcul | oui |
 | Aucun itinéraire hors sentier dans votre profil. Itinéraire hors profil : {} | avertissement ou motif du calcul | oui |
 | Départ ou arrivée hors de la carte des sentiers : calcul hors sentier | avertissement ou motif du calcul | oui |
-| Raccord au sentier plus raide que votre profil sur {} m | avertissement ou motif du calcul | oui |
 | {} : cette partie n'est pas tracée | avertissement ou motif du calcul | oui |
 | Pas de Lidar HD IGN sur cette zone : relief Copernicus 30 m, bien moins détaillé | avertissement ou motif du calcul | oui |
 | Zones ignorées, contour illisible : {}. À redessiner | avertissement ou motif du calcul | oui |
@@ -326,3 +325,33 @@ Envoyés par le backend et affichés tels quels. `{}` tient la place d'une valeu
 | un espace où le hors sentier est interdit, ou au relief mal connu | obstacle nommé quand rien ne passe | oui |
 | une zone interdite | obstacle nommé quand rien ne passe | oui |
 | un relief inconnu | obstacle nommé quand rien ne passe | oui |
+| détail par tronçon | avertissement ou motif du calcul | oui |
+| Hors sentier plus raide que votre profil sur {} m, {}° au plus raide | avertissement ou motif du calcul | oui |
+| Neige probable en {} dès {} m, sur {} du tracé. Le calcul suppose un terrain sec | avertissement ou motif du calcul | oui |
+| Sentier | nom de tronçon dans le GPX | oui |
+| Trace GPX | nom de tronçon dans le GPX | oui |
+| Via ferrata | nom de tronçon dans le GPX | oui |
+| OSM | nom de tronçon dans le GPX | oui |
+| bibliothèque | nom de tronçon dans le GPX | oui |
+| calculé | nom de tronçon dans le GPX | oui |
+| tracé fourni | nom de tronçon dans le GPX | oui |
+| randonnée | nom de tronçon dans le GPX | oui |
+| alpinisme | nom de tronçon dans le GPX | oui |
+| fichier GPX refusé | saisie refusée par l'API | oui |
+| fichier GPX sans tracé | erreur de l'API | oui |
+| tracé hors des Alpes et de la France | saisie refusée par l'API | oui |
+| tracé trop court | saisie refusée par l'API | oui |
+| fichier GPX illisible | saisie refusée par l'API | oui |
+| Calcul inconnu ou expiré | erreur de l'API | oui |
+| Calque indisponible pour ce calcul | saisie refusée par l'API | oui |
+| Itinéraire introuvable | erreur de l'API | oui |
+| Itinéraire enregistré sans tracé | erreur de l'API | oui |
+| Emprise trop grande, {} degrés de côté au plus | saisie refusée par l'API | oui |
+| Zone introuvable | erreur de l'API | oui |
+| Rien à mettre à jour | erreur de l'API | oui |
+| Trace introuvable | erreur de l'API | oui |
+| Fichier GPX introuvable | erreur de l'API | oui |
+| Saisie refusée : {} | saisie refusée par l'API | oui |
+| Emprise invalide, attendu : xmin,ymin,xmax,ymax | saisie refusée par l'API | oui |
+| coordonnées du tracé illisibles | saisie refusée par l'API | oui |
+| donner gpx ou line, un seul des deux | saisie refusée par l'API | oui |

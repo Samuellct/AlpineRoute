@@ -19,6 +19,7 @@ absolues. Il répond à trois questions, dans trois tableaux séparés.
 | `human.py` | taux de réussite entre deux humains, écrit `results/human.json` |
 | `rules.py` | compare trois règles de choix sur les mêmes couples ; seul à lire le jeu de contrôle |
 | `judge.py` | compare la mesure à la dernière version publiée et publie les tableaux ; lancé par la CI |
+| `snow.py` | cale les altitudes de neige probable par mois, écrit `results/snow.json` |
 | `calibrate.py` | cale les vitesses du modèle sur les traces horodatées, écrit `results/calibration.json` |
 
 Les traces restent hors du dépôt (licences camptocamp CC BY-NC-ND, VisuGPX sans licence) :
@@ -103,6 +104,25 @@ hors du relief à 1 m.
 `python -m bench.calibrate` (30 s) découpe les traces listées dans `traces_horodatees.json` (dossier des
 traces, hors dépôt) en tronçons de 50 m et donne chaque réglage avec un intervalle à 95 %, tiré par trace. Un test vérifie que
 les valeurs en place dans `config.py` sont celles du fichier et qu'une valeur hors intervalle porte une note.
+
+## Neige probable
+
+`python -m bench.snow fetch` lit des sorties datées du massif sur camptocamp, une toutes les 2 s (une heure en tout), dans
+`ALPINEROUTE_SNOW_DIR`. `python -m bench.snow fit` en tire une altitude par mois : 1 200 sorties pour caler, 600 autres,
+jamais lues avant, pour vérifier. Les textes ne sont pas publiés, seuls les comptes le sont.
+
+Le seuil d'un mois signale toute la neige rapportée par neuf sorties sur dix. Choix d'auteur : d'un mois à l'autre il ne
+monte pas de plus de 500 m, car sans ski les sorties de juin et d'octobre disent mal où la neige commence.
+
+| sorties de contrôle | avec neige | neige signalée | disant « sans neige » | fausses alertes |
+|---|---|---|---|---|
+| toute l'année | 304 | 98,8 % | 45 | 56 % |
+| juin à septembre | 66 | 99,1 % | 8 | 46 % |
+| mai, octobre, novembre | 82 | 97,9 % | 12 | 44 % |
+
+La règle est donc prudente : elle dit où chercher la neige, pas qu'il y en a. Une sortie qui n'en parle pas n'est jamais
+comptée comme « sans neige », ce qui laisse peu de sorties pour mesurer les fausses alertes. Une sortie qui parle de neige
+sans dire où compte pour son point haut.
 
 ## Licences du jeu
 

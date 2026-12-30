@@ -1,8 +1,9 @@
 // appels API backend
 import type {
   CalcInput, SSEMessage,
-  RouteSummary, RouteDetail, UserZone, ZoneCreatePayload, PlaceResult, DevLayer,
+  RouteFeature, RouteResult, RouteSummary, RouteDetail, UserZone, ZoneCreatePayload, PlaceResult, DevLayer,
 } from './types'
+import { warningsOf } from './gpx'
 
 // echec d'un appel : le serveur donne une phrase et un code, sinon une phrase selon le statut
 export class ApiError extends Error {}
@@ -100,6 +101,14 @@ export function subscribeProgress(
     clearTimeout(timer)
     es.close()
   }
+}
+
+
+// fichier GPX d'un itineraire affiche, enregistre ou non : le serveur l'ecrit
+export async function exportGPX(result: RouteResult, route: RouteFeature, name: string, stale: boolean): Promise<Blob> {
+  // ceux d'un autre trace restent dehors
+  const resp = await request('/export/gpx', post({ route, name, stale, warnings: warningsOf(result, route) }))
+  return resp.blob()
 }
 
 

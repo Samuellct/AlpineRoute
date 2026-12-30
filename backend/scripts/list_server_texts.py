@@ -6,7 +6,7 @@ import pathlib
 import re
 
 ROOT = pathlib.Path(__file__).parents[1] / "alpineroute"
-FILES = ("pipeline.py", *sorted(f"stages/{p.name}" for p in (ROOT / "stages").glob("*.py")), "alpine/imports.py", "api/main.py", "api/guard.py", "api/models.py", "dem/grid.py")
+FILES = ("pipeline.py", *sorted(f"stages/{p.name}" for p in (ROOT / "stages").glob("*.py")), "alpine/imports.py", "gpx_export.py", "evaluate.py", "api/main.py", "api/guard.py", "api/models.py", "dem/grid.py")
 TABLES = re.compile(r"(_TEXT|_NAMES|_MONTHS|_LABELS?|_CREDIT)$")
 
 
@@ -50,9 +50,9 @@ def collect(path):
                 if isinstance(r, ast.Return) and r.value is not None:
                     add(r.value)
         elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
-            if node.func.id == "_refuse":
+            if node.func.id in ("_refuse", "Refused") and len(node.args) == 3:
                 add(node.args[2])
-            elif node.func.id == "ValueError" and path.name == "models.py":
+            elif node.func.id == "ValueError" and path.name in ("models.py", "evaluate.py"):
                 add(node.args[0])
             elif node.func.id == "GridTooLargeError":
                 add(node.args[0])

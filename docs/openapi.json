@@ -546,6 +546,36 @@
     "title": "Error",
     "type": "object"
    },
+   "Evaluation": {
+    "additionalProperties": true,
+    "properties": {
+     "degraded_layers": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Degraded Layers",
+      "type": "array"
+     },
+     "routes": {
+      "description": "Une par segment du GPX, géométrie inchangée",
+      "items": {
+       "$ref": "#/components/schemas/RouteFeature"
+      },
+      "title": "Routes",
+      "type": "array"
+     },
+     "validity": {
+      "$ref": "#/components/schemas/Validity"
+     }
+    },
+    "required": [
+     "routes",
+     "degraded_layers",
+     "validity"
+    ],
+    "title": "Evaluation",
+    "type": "object"
+   },
    "Fallback": {
     "additionalProperties": true,
     "properties": {
@@ -598,6 +628,41 @@
      "features"
     ],
     "title": "FeatureCollection",
+    "type": "object"
+   },
+   "GpxRequest": {
+    "properties": {
+     "name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "route": {
+      "$ref": "#/components/schemas/RouteFeature",
+      "description": "Itinéraire tel que reçu dans un résultat"
+     },
+     "stale": {
+      "default": false,
+      "description": "Les réglages ont changé depuis le calcul",
+      "title": "Stale",
+      "type": "boolean"
+     },
+     "warnings": {
+      "default": [],
+      "description": "Avertissements du calcul entier",
+      "items": {
+       "$ref": "#/components/schemas/Warning"
+      },
+      "title": "Warnings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "route",
+     "name"
+    ],
+    "title": "GpxRequest",
     "type": "object"
    },
    "GradedPart": {
@@ -772,6 +837,104 @@
     "title": "JobState",
     "type": "object"
    },
+   "Line": {
+    "properties": {
+     "coordinates": {
+      "items": {
+       "items": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "maxItems": 3,
+       "minItems": 2,
+       "type": "array"
+      },
+      "maxItems": 20000,
+      "minItems": 2,
+      "title": "Coordinates",
+      "type": "array"
+     },
+     "type": {
+      "const": "LineString",
+      "default": "LineString",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "coordinates"
+    ],
+    "title": "Line",
+    "type": "object"
+   },
+   "LineRequest": {
+    "description": "Une ligne à relire sans la recalculer : gpx (contenu du fichier) ou line, l'un des deux.",
+    "properties": {
+     "acclimatized": {
+      "default": true,
+      "title": "Acclimatized",
+      "type": "boolean"
+     },
+     "gpx": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gpx"
+     },
+     "line": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Line"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "month": {
+      "default": 7,
+      "maximum": 12.0,
+      "minimum": 1.0,
+      "title": "Month",
+      "type": "integer"
+     },
+     "observed": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Date du relevé de line, si elle est connue",
+      "title": "Observed"
+     },
+     "profile": {
+      "$ref": "#/components/schemas/HikerProfile",
+      "default": {
+       "activity": "hiking",
+       "climbing": false,
+       "glacier": false,
+       "max_grade": 2
+      }
+     }
+    },
+    "title": "LineRequest",
+    "type": "object"
+   },
    "LineString": {
     "additionalProperties": true,
     "properties": {
@@ -806,6 +969,28 @@
      "coordinates"
     ],
     "title": "LineString",
+    "type": "object"
+   },
+   "Outlines": {
+    "additionalProperties": true,
+    "properties": {
+     "dates": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Dates",
+      "type": "array"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "source",
+     "dates"
+    ],
+    "title": "Outlines",
     "type": "object"
    },
    "Place": {
@@ -920,6 +1105,59 @@
      "url"
     ],
     "title": "ProtectedArea",
+    "type": "object"
+   },
+   "Relief": {
+    "additionalProperties": true,
+    "properties": {
+     "dates": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Dates",
+      "type": "array"
+     },
+     "fallback": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fallback"
+     },
+     "resolution_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resolution M"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     }
+    },
+    "required": [
+     "source",
+     "resolution_m",
+     "dates",
+     "fallback"
+    ],
+    "title": "Relief",
     "type": "object"
    },
    "RouteDetail": {
@@ -1334,6 +1572,15 @@
       "title": "Sac Scale Segments",
       "type": "array"
      },
+     "segments": {
+      "default": [],
+      "description": "Tronçons typés, du départ à l'arrivée ; absents des itinéraires d'avant la 2.14",
+      "items": {
+       "$ref": "#/components/schemas/Segment"
+      },
+      "title": "Segments",
+      "type": "array"
+     },
      "steep_passages": {
       "default": [],
       "items": {
@@ -1362,6 +1609,17 @@
         "type": "null"
        }
       ]
+     },
+     "too_steep": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TooSteep"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Hors sentier au-delà de la pente du profil"
      },
      "transition_point": {
       "anyOf": [
@@ -1409,6 +1667,16 @@
        }
       ],
       "title": "Unverified Km"
+     },
+     "validity": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Validity"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "variant_name": {
       "anyOf": [
@@ -1686,6 +1954,9 @@
       ],
       "title": "Valhalla Available"
      },
+     "validity": {
+      "$ref": "#/components/schemas/Validity"
+     },
      "warnings": {
       "default": [],
       "items": {
@@ -1700,7 +1971,8 @@
      "route",
      "computation_time_s",
      "strategy",
-     "decision"
+     "decision",
+     "validity"
     ],
     "title": "RouteResult",
     "type": "object"
@@ -1846,6 +2118,174 @@
      "computation_time_s"
     ],
     "title": "RouteSummary",
+    "type": "object"
+   },
+   "Segment": {
+    "additionalProperties": true,
+    "properties": {
+     "beyond_profile_m": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Mètres hors sentier au-delà de la pente du profil ; null = sans objet ou inconnu",
+      "title": "Beyond Profile M"
+     },
+     "from_km": {
+      "title": "From Km",
+      "type": "number"
+     },
+     "glacier": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "null = contours indisponibles",
+      "title": "Glacier"
+     },
+     "glacier_years": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Années des contours",
+      "title": "Glacier Years"
+     },
+     "grade": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "T1 à T6, K1 à K6, F à ED ; null = cotation inconnue. T1 et T2 peuvent être confondus en T2",
+      "title": "Grade"
+     },
+     "kind": {
+      "enum": [
+       "trail",
+       "gpx",
+       "via_ferrata",
+       "offtrail"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "length_m": {
+      "title": "Length M",
+      "type": "integer"
+     },
+     "max_slope_deg": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "null = pente inconnue ou relief à 30 m",
+      "title": "Max Slope Deg"
+     },
+     "objective_hazards": {
+      "description": "not_assessed : glacier, pied de falaise ou relief insuffisant, l'app ne sait pas. none_reported : rien de relevé, pas une garantie",
+      "enum": [
+       "not_assessed",
+       "none_reported"
+      ],
+      "title": "Objective Hazards",
+      "type": "string"
+     },
+     "observed": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Date de l'observation, null = inconnue ; absent d'un tronçon calculé",
+      "title": "Observed"
+     },
+     "relief": {
+      "enum": [
+       "lidar_1m",
+       "copernicus_30m",
+       "none"
+      ],
+      "title": "Relief",
+      "type": "string"
+     },
+     "relief_edge": {
+      "description": "Au bord d'un vide du relief",
+      "title": "Relief Edge",
+      "type": "boolean"
+     },
+     "snow_likely": {
+      "description": "Règle par altitude et par mois, pas une observation",
+      "title": "Snow Likely",
+      "type": "boolean"
+     },
+     "source": {
+      "description": "D'où vient la ligne",
+      "enum": [
+       "osm",
+       "library",
+       "computed",
+       "provided"
+      ],
+      "title": "Source",
+      "type": "string"
+     },
+     "to_km": {
+      "title": "To Km",
+      "type": "number"
+     },
+     "trace": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Trace"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "from_km",
+     "to_km",
+     "length_m",
+     "kind",
+     "source",
+     "grade",
+     "max_slope_deg",
+     "beyond_profile_m",
+     "glacier",
+     "relief",
+     "relief_edge",
+     "objective_hazards",
+     "snow_likely"
+    ],
+    "title": "Segment",
     "type": "object"
    },
    "SteepPassage": {
@@ -2214,6 +2654,186 @@
      "count"
     ],
     "title": "TerrainSegmentList",
+    "type": "object"
+   },
+   "TooSteep": {
+    "additionalProperties": true,
+    "properties": {
+     "length_m": {
+      "title": "Length M",
+      "type": "integer"
+     },
+     "longest_m": {
+      "title": "Longest M",
+      "type": "integer"
+     },
+     "max_deg": {
+      "title": "Max Deg",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "length_m",
+     "longest_m",
+     "max_deg"
+    ],
+    "title": "TooSteep",
+    "type": "object"
+   },
+   "Trace": {
+    "additionalProperties": true,
+    "properties": {
+     "added": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Added"
+     },
+     "file": {
+      "description": "Nom de la trace dans la bibliothèque",
+      "title": "File",
+      "type": "string"
+     },
+     "origin": {
+      "enum": [
+       "recorded",
+       "drawn"
+      ],
+      "title": "Origin",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file",
+     "origin",
+     "added"
+    ],
+    "title": "Trace",
+    "type": "object"
+   },
+   "Validity": {
+    "additionalProperties": true,
+    "description": "Sur quoi repose la réponse.",
+    "properties": {
+     "edition": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Version des données ; null = données en ligne",
+      "title": "Edition"
+     },
+     "elevation_source": {
+      "title": "Elevation Source",
+      "type": "string"
+     },
+     "glaciers": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/Outlines"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Glaciers"
+     },
+     "month": {
+      "title": "Month",
+      "type": "integer"
+     },
+     "osm_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Osm Date"
+     },
+     "profile": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ValidityProfile"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "relief": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Relief"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "snow_rule": {
+      "title": "Snow Rule",
+      "type": "string"
+     }
+    },
+    "required": [
+     "profile",
+     "month",
+     "snow_rule",
+     "edition",
+     "relief",
+     "osm_date",
+     "glaciers",
+     "elevation_source"
+    ],
+    "title": "Validity",
+    "type": "object"
+   },
+   "ValidityProfile": {
+    "additionalProperties": true,
+    "properties": {
+     "activity": {
+      "enum": [
+       "hiking",
+       "alpinism"
+      ],
+      "title": "Activity",
+      "type": "string"
+     },
+     "climbing": {
+      "title": "Climbing",
+      "type": "boolean"
+     },
+     "glacier": {
+      "title": "Glacier",
+      "type": "boolean"
+     },
+     "max_grade": {
+      "title": "Max Grade",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "activity",
+     "max_grade",
+     "glacier",
+     "climbing"
+    ],
+    "title": "ValidityProfile",
     "type": "object"
    },
    "Warning": {
@@ -2882,6 +3502,100 @@
      }
     },
     "summary": "Calculate"
+   }
+  },
+  "/v1/evaluate": {
+   "post": {
+    "description": "Tronçons, motifs hors profil et avertissements d'une ligne fournie. Sa géométrie n'est pas recalculée.",
+    "operationId": "api_evaluate_v1_evaluate_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LineRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Evaluation"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "description": "Demande refusée"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "description": "Panne du serveur ou d'une source"
+     }
+    },
+    "summary": "Api Evaluate"
+   }
+  },
+  "/v1/export/gpx": {
+   "post": {
+    "description": "GPX d'un itinéraire reçu du serveur, enregistré ou non, même si le calcul a expiré.",
+    "operationId": "api_export_gpx_v1_export_gpx_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GpxRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/gpx+xml": {}
+      },
+      "description": "Fichier GPX 1.1"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "description": "Demande refusée"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "description": "Panne du serveur ou d'une source"
+     }
+    },
+    "summary": "Api Export Gpx"
    }
   },
   "/v1/geocode": {

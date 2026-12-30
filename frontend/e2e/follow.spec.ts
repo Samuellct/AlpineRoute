@@ -1,8 +1,7 @@
 // suivi du calcul : un seul a la fois, coupures, erreurs, resultat perime
-import { readFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
 import type { Page, Route } from '@playwright/test'
-import { calcMocks, calculate, distance, done, json, open, result, sse } from './calc'
+import { calcMocks, calculate, distance, done, gpxFile, json, open, result, sse } from './calc'
 import routeDetail from './fixtures/route.json' with { type: 'json' }
 
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
@@ -94,7 +93,8 @@ test('calcul inconnu du serveur', async ({ page }) => {
 })
 
 test('un reglage change marque le resultat et l\'export', async ({ page }) => {
-  await open(page, calcMocks(result()))
+  const sent: { stale: boolean }[] = []
+  await open(page, { ...calcMocks(result()), '/export/gpx': gpxFile(sent) })
   await calculate(page)
   const stale = page.getByText('Réglages modifiés depuis ce calcul.')
   await expect(distance(page)).toBeVisible()
@@ -109,9 +109,8 @@ test('un reglage change marque le resultat et l\'export', async ({ page }) => {
   await expect(stale).toBeVisible()
   const file = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Export GPX périmé' }).click()
-  const gpx = readFileSync(await (await file).path(), 'utf8')
-  expect(gpx).toContain('Réglages modifiés depuis ce calcul.')
-  expect(gpx).toContain('<copyright author="Données : contributeurs d\'OpenStreetMap (ODbL)')
+  await file
+  expect(sent[0].stale).toBe(true)
   await month.selectOption('7')
   await expect(stale).toHaveCount(0)
 

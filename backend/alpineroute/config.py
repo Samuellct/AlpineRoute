@@ -92,6 +92,12 @@ ENDPOINT_CLEAR_M = 30           # rien n'est ferme si pres du depart et de l'arr
 
 # ---- hors sentier non verifie (relief a 30 m) ou interdit (espace protege) ----
 OFFTRAIL_TOUCH_M = 100          # cumul tolere et signale ; au-dela, alternative seulement (choix d'auteur)
+# trace fini, hors sentier : au-dela de la pente du profil sur plus de BEYOND_RUN_M d'affilee (ou BEYOND_CLIMB_RUN_M si le
+# profil admet des ressauts), ou en randonnee de CLIFF_RUN_M a plus de CLIFF_DEG, alternative seulement. Memes limites que le banc
+BEYOND_RUN_M = 20
+BEYOND_CLIMB_RUN_M = 40
+CLIFF_DEG = 60
+CLIFF_RUN_M = 5
 CLOSED_FACTOR = 5               # rouvert faute de mieux, ce terrain coute plus cher : en faire le moins possible
 
 # ---- glacier ----
@@ -122,10 +128,15 @@ DURATION_FACTORS = {"hiking": (1.05, 1.2, 1.6, 2.2), "alpinism": (1.45, 1.8, 2.2
 # choix d'auteur : appliquee telle quelle a la duree, et seulement au-dessus de 2500 m
 HYPOXIA_PER_KM = 0.063
 HYPOXIA_ABOVE_M = 2500
-# neige plausible au-dessus de cette altitude (m), par mois : large et provisoire, choix d'auteur.
-# seulement pour dire que le calcul suppose un terrain sec. TODO: caler sur les sorties datees du banc
-SNOW_POSSIBLE_ABOVE_M = {1: 800, 2: 800, 3: 900, 4: 1200, 5: 1600, 6: 2200,
-                         7: 2700, 8: 3000, 9: 2700, 10: 2000, 11: 1400, 12: 900}
+# neige probable au-dessus de cette altitude (m), par mois, glacier compris. Calee sur des sorties datees du massif,
+# cf bench/snow.py et bench/results/snow.json : ne pas changer ici sans refaire le calage
+SNOW_LIKELY_ABOVE_M = {1: 1200, 2: 1300, 3: 1400, 4: 1500, 5: 1800, 6: 2300,
+                       7: 2800, 8: 2800, 9: 2600, 10: 2100, 11: 1600, 12: 1400}
+# troncons types (choix d'auteur)
+SEGMENT_MIN_M = 20              # un changement plus court rejoint le troncon d'avant
+SEGMENT_GAP_M = 50              # une alerte qui s'interrompt moins que ca ne s'arrete pas
+HAZARD_CLIFF_M = 50             # au pied d'une falaise : une pente de plus de CLIFF_DEG a moins de ca
+HAZARD_RISE_M = 10              # et plus haute que le trace d'au moins ca
 SUN_SEGMENT_M = 100                 # longueur des troncons d'ensoleillement
 
 # ---- cost function : occupation du sol ----
@@ -214,7 +225,7 @@ JUNCTION_CANDIDATES = 20          # accroches comparees par extremite (1 % de mi
 JUNCTION_RADIUS_M = 1000          # au-dela on ne cherche plus le reseau
 JUNCTION_RESOLUTION_M = 5.0       # maille des recherches autour des points
 JUNCTION_REPLAYS = 3              # meilleures paires refaites en entier, departagees avec nos vitesses
-JUNCTION_STEEP_MAX_M = 100        # raccord plus raide que le profil : signale jusque la, tout est hors profil au-dela
+JUNCTION_STEEP_MAX_M = 100        # trace GPX plus raide que le profil : signalee jusque la, hors profil au-dela
 JUNCTION_STEEP_FACTOR = 5         # et ces metres-la coutent plus cher, pour en faire le moins possible
 JUNCTION_GAP_M = 25               # la route doit partir et arriver aux accroches, a ca pres
 JUNCTION_TRACED_M = 25            # raccord plus long que ca : refait a maille fine, ou signale si non trace
@@ -287,5 +298,6 @@ MAX_ALTERNATIVE_ROUTES = 5      # max pour l'API
 ZONE_MULT_MAX = 10_000      # multiplicateur de cout, meme borne que le formulaire
 ZONE_MAX_POINTS = 5000
 NAME_MAX_CHARS = 200
+LINE_MAX_POINTS = 20_000      # ligne fournie a relire
 GLACIER_BBOX_MAX_DEG = 5    # cote max demandable d'un coup (lit et reprojette tous les contours)
 ZONE_TYPES = ("crevasse", "serac", "cornice", "rockfall", "forbidden", "custom")  # types valides

@@ -2,7 +2,7 @@
 
 ## Vue d'ensemble
 
-AlpineRoute prend 2 coordonnées GPS (départ, arrivée) et calcule l'itinéraire optimal en montagne. Le routage est adaptatif : si un réseau routier/sentier existe (via Valhalla), il est utilisé pour les portions sur sentier. Les sections hors-piste sont calculées sur une grille lidar MNT implicite (8-connectée) où le coût de chaque pixel dépend de la topographie, des glaciers et de la couverture du sol.
+AlpineRoute prend 2 coordonnées GPS (départ, arrivée) et calcule un itinéraire en montagne. Le routage est adaptatif : si un réseau routier/sentier existe (via Valhalla), il est utilisé pour les portions sur sentier. Les sections hors-piste sont calculées sur une grille lidar MNT implicite (8-connectée) où le coût de chaque pixel dépend de la topographie, des glaciers et de la couverture du sol.
 
 ## Stratégies de routage
 
@@ -128,7 +128,7 @@ Le schéma stocke les routes calculées, les zones utilisateur, les traces d'alp
 
 ### FastAPI + SSE
 
-Le calcul peut prendre 10-30 secondes. Le endpoint `/calculate-async` lance le calcul dans un thread et renvoie un `job_id`. Le client suit la progression via SSE sur `/progress/{job_id}`. SSE plutôt que WebSocket : plus simple, passe mieux les proxies, unidirectionnel suffit.
+Le calcul peut prendre 10-30 secondes. `POST /v1/jobs` lance le calcul dans un thread et renvoie un `job_id`. Le client suit la progression via SSE sur `/v1/jobs/{job_id}/events`, ou en relisant `/v1/jobs/{job_id}`, et l'annule par un `DELETE`. SSE plutôt que WebSocket : plus simple, passe mieux les proxies, unidirectionnel suffit.
 
 ### Lambert-93 comme CRS de travail
 

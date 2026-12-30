@@ -10,7 +10,7 @@ from alpineroute.calc_scope import calc_scope
 from alpineroute.config import DETOUR_SERVED_M, VARIANT_MAX_SLOWDOWN
 from alpineroute.dem.edition import clamp_bbox
 from alpineroute.dem.grid import fit_grid
-from alpineroute.routing import check, choice
+from alpineroute.routing import check, choice, segments
 from alpineroute.routing.network import data_mismatch
 from alpineroute.routing.profile import MAX_GRADE, max_difficulty as profile_max_difficulty
 from alpineroute.routing.summary import moving_hours, served_by_trails
@@ -189,6 +189,21 @@ def _rank(result):
             f["properties"]["rank"] = i + 1
 
 
+def _describe(ctx, result):
+    """Troncons types de chaque itineraire, et donnees sur lesquelles tout repose."""
+    result["validity"] = segments.validity(ctx)
+    for f in result.get("routes") or [result.get("route")]:
+        if not _route_is_usable(f):
+            continue
+        # gardee avec chaque itineraire : l'historique et le GPX n'ont que lui
+        f["properties"]["validity"] = result["validity"]
+        try:
+            segments.describe(f, ctx.profile, ctx.req.month, ctx.coarse_outside)
+        except Exception as e:
+            logger.warning("troncons types impossibles: %s", e, exc_info=True)
+            ctx.degrade("segments_typed")
+
+
 def _run_pipeline(req, progress_callback=None, layers_out=None, keep_origins=False):
     profile = getattr(req, "profile", None)
     ctx = Ctx(req=req, start=(req.start_lat, req.start_lon), end=(req.end_lat, req.end_lon),
@@ -200,6 +215,7 @@ def _run_pipeline(req, progress_callback=None, layers_out=None, keep_origins=Fal
     if all(_route_is_usable(f) for f in result.get("routes") or [result.get("route")]):
         _control(ctx, result)
     _summarize(ctx, result)
+    _describe(ctx, result)
     # une seule fois, quelle que soit la branche : ponts, raccords et traces GPX le perdaient en route
     result["degraded_layers"] = ctx.degraded
     if ctx.degraded:

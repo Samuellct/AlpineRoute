@@ -22,14 +22,11 @@ Une fois le calcul terminé :
 - Un réglage, un point ou une zone modifié après le calcul marque le résultat et les exports comme périmés, jusqu'au prochain calcul. L'heure de départ ne compte pas.
 - Le **profil altimétrique** apparaît en bas de la carte. Survoler le profil pour voir la position correspondante sur la carte.
 
-Une coupure du réseau pendant un calcul ne le perd pas : le suivi reprend dès que le serveur répond. Lancer un autre calcul, ouvrir un itinéraire de l'historique ou cliquer sur « Réinitialiser » abandonne le précédent.
+Une coupure du réseau pendant un calcul ne le perd pas : le suivi reprend dès que le serveur répond. Lancer un autre calcul, ouvrir un itinéraire de l'historique ou cliquer sur « Réinitialiser » abandonne le précédent, comme le bouton « Annuler ».
 
 ## Export
 
-Deux boutons d'export sont disponibles sous les stats :
-
-- **GeoJSON** : télécharge le trace au format GeoJSON (pratique pour le debug).
-- **GPX** : télécharge le trace au format GPX, compatible avec les montres GPS notamment. Il contient les avertissements et le crédit des données.
+Le bouton « Export GPX » donne un fichier pour une montre ou une autre application. Il est coupé en tronçons, chacun avec sa source et sa difficulté, et sa description reprend le profil, les avertissements et les dates des données. L'export GeoJSON n'apparaît qu'en mode développeur (`ALPINEROUTE_DEV_LAYERS=1`).
 
 ## Fonds de carte
 

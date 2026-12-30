@@ -255,17 +255,17 @@ def test_trace_drawn_on_ice(no_glacier):
 
 # --- neige plausible, avertissements gardes ---
 
-@pytest.mark.parametrize("month, top, said", [(1, 1000, True), (1, 700, False), (8, 1500, False), (8, 3800, True), (6, 2500, True)])
-def test_snow_message(month, top, said):
+SNOWY = [{"snow_likely": True, "glacier": False, "length_m": 1200}, {"snow_likely": False, "glacier": False, "length_m": 300}]
+
+
+def test_snow_message():
     ctx = _ctx(T4)
-    ctx.req.month = month
-    f = _feature([0, 1000])
-    f["geometry"]["coordinates"][1][2] = top
-    f["geometry"]["coordinates"][0][2] = None
-    text = control._snow_text(ctx, f)
-    assert (text is not None) is said
-    if month == 1 and said:
-        assert text == "Terrain supposé sans neige : en janvier, il peut y en avoir dès 800 m."
+    ctx.req.month = 1
+    with patch.dict(control.SNOW_LIKELY_ABOVE_M, {1: 800}):
+        text = control._snow_text(ctx, _feature([0, 1500], segments=SNOWY))
+    assert text == "Neige probable en janvier dès 800 m, sur 1,2 km du tracé. Le calcul suppose un terrain sec."
+    assert control._snow_text(ctx, _feature([0, 1500], segments=SNOWY[1:])) is None
+    assert control._snow_text(ctx, _feature([0, 1500])) is None
 
 
 def test_saved_warnings_are_those_of_the_answer(_isolated_db):
@@ -273,7 +273,7 @@ def test_saved_warnings_are_those_of_the_answer(_isolated_db):
     ctx = _ctx(T4)
     ctx.req.save, ctx.req.month = True, 1
     ctx.warnings.append({"code": "dem_fallback", "message": "Relief 30 m."})
-    r = control._control(ctx, _result(_feature([0, 1000], dplus_m=0, dminus_m=0)))
+    r = control._control(ctx, _result(_feature([0, 1000], dplus_m=0, dminus_m=0, segments=SNOWY)))
     control._route_warnings(ctx, r)
     persist.persist(ctx, r)
     row = get_route(_isolated_db, r["saved_route_id"])
@@ -284,7 +284,7 @@ def test_saved_warnings_are_those_of_the_answer(_isolated_db):
 def test_each_route_carries_its_own_warnings():
     ctx = _ctx(T4)
     steep = [{"length_m": 30, "max_deg": 50}]
-    r = _result(_feature([0, 1000]), _feature([0, 1000], y=50, steep_passages=steep))
+    r = _result(_feature([0, 1000], segments=SNOWY), _feature([0, 1000], y=50, steep_passages=steep, segments=SNOWY))
     control._route_warnings(ctx, r)
     assert [w["code"] for w in r["routes"][1]["properties"]["warnings"]] == ["steep_passages", "snow_possible"]
     assert [w["code"] for w in ctx.warnings] == ["snow_possible"]

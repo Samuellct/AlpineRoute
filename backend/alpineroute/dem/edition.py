@@ -42,6 +42,12 @@ def component(name):
     return m.get(name) if m else None
 
 
+def version():
+    """Nom de l'edition active (sa date), None sans edition."""
+    m = _load()["manifest"]
+    return m.get("version") if m else None
+
+
 def signature():
     # entre dans la cle du cache de cout
     return _load()["sig"] or ""
@@ -241,8 +247,8 @@ def read_terrain(bbox_l93, resolution):
             "aspect": _decode(_read_layer("aspect", b, keys, U8_NODATA, np.uint8), ASPECT_STEP)}
 
 
-def sample_line(xy):
-    """Relief sous une suite de points L93, tuile par tuile. NaN hors de l'edition.
+def sample_line(xy, names=("dem", "slope", "aspect", "roughness")):
+    """Relief sous une suite de points L93, tuile par tuile. NaN hors de l'edition. names : couches lues, dem toujours.
     -> dict dem, slope, aspect, roughness (n,) et coarse (bool, relief a 30 m), None si l'edition ne couvre
     aucun point."""
     c = component("mnt")
@@ -250,7 +256,7 @@ def sample_line(xy):
         return None
     tiles = np.c_[np.floor(xy[:, 0] / 1000), np.ceil(xy[:, 1] / 1000)].astype(int)
     halo = int(2 * ROUGHNESS_RADIUS_M / MNT_RES)
-    out = {n: np.full(len(xy), np.nan) for n in ("dem", "slope", "aspect", "roughness")}
+    out = {n: np.full(len(xy), np.nan) for n in names}
     out["coarse"] = np.zeros(len(xy), bool)
     for tx, ty in np.unique(tiles, axis=0):
         if f"{tx:04d}-{ty:04d}" not in c["tiles"]:
@@ -263,11 +269,11 @@ def sample_line(xy):
                 if k in c["tiles"]]
         rc = np.ceil(b["ymax"] - y).astype(int) - 1, np.floor(x).astype(int) - b["xmin"]
         dem = _read_layer("dem", b, keys, NODATA_VALUE, np.float32)
-        layers = {"dem": dem, "roughness": compute_roughness(dem, MNT_RES),
-                  "slope": _decode(_read_layer("slope", b, keys, U8_NODATA, np.uint8), SLOPE_STEP),
-                  "aspect": _decode(_read_layer("aspect", b, keys, U8_NODATA, np.uint8), ASPECT_STEP)}
+        read = {"dem": lambda: dem, "roughness": lambda: compute_roughness(dem, MNT_RES),
+                "slope": lambda: _decode(_read_layer("slope", b, keys, U8_NODATA, np.uint8), SLOPE_STEP),
+                "aspect": lambda: _decode(_read_layer("aspect", b, keys, U8_NODATA, np.uint8), ASPECT_STEP)}
         out["coarse"][here] = _read_coarse(b, keys)[rc]
-        for name, grid in layers.items():
-            v = grid[rc]
+        for name in names:
+            v = read[name]()[rc]
             out[name][here] = np.where(v == NODATA_VALUE, np.nan, v)
     return out if np.isfinite(out["dem"]).any() else None

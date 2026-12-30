@@ -79,7 +79,6 @@ class TestValhallaRoute:
         result = valhalla_route((45.92, 6.87), (45.93, 6.88))
         assert result is not None
         assert result["distance_km"] == 4.2
-        assert result["duration_s"] == 3600
         assert len(result["coords"]) == 2
         assert "shape_encoded" in result
         # snap fields

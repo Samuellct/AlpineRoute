@@ -9,7 +9,7 @@ import shapely
 from shapely.ops import substring
 
 from alpineroute.config import (
-    GPX_DRAWN_M, OFFTRAIL_TOUCH_M, ENDPOINT_CLEAR_M, GLACIER_EDGE_M, GLACIER_TOUCH_M, JUNCTION_STEEP_MAX_M, STEEP_DEG, UNGRADED_STEEP_DEG,
+    BEYOND_CLIMB_RUN_M, BEYOND_RUN_M, CLIFF_DEG, CLIFF_RUN_M, GPX_DRAWN_M, OFFTRAIL_TOUCH_M, ENDPOINT_CLEAR_M, GLACIER_EDGE_M, GLACIER_TOUCH_M, JUNCTION_STEEP_MAX_M, STEEP_DEG, UNGRADED_STEEP_DEG,
 )
 from alpineroute.cost.glacier import load_glaciers
 from alpineroute.cost.protected import forbidden_for, load_areas
@@ -191,6 +191,45 @@ def off_trail_limits(feature, profile, coarse_outside=False):
         props["protected_areas"] = found
     if (m := float(shut.sum()) * STEP_M) > OFFTRAIL_TOUCH_M:
         set_reason(props, "protected", m / 1000)
+
+
+SLOPE_H_M = 3.0         # pente lue sur 6 m, pas au metre pres : un bloc n'est pas une barre
+
+
+def too_steep(feature, profile):
+    """Hors sentier plus raide que le profil, releve metre par metre sur le trace fini : mesure, et motif hors profil
+    au-dela de ce que tolere le banc."""
+    props = feature["properties"]
+    origins = props.get("origins") or []
+    xy = to_l93(feature["geometry"]["coordinates"])
+    if profile is None or len(origins) != len(xy) or "offtrail" not in origins:
+        return
+    line = shapely.linestrings(xy)
+    s = np.r_[np.arange(0, line.length, 1.0), line.length]
+    at = np.r_[0, np.cumsum(np.hypot(*np.diff(xy, axis=0).T))]
+    off = np.array([o == "offtrail" for o in origins])[np.clip(np.searchsorted(at, s - 1e-6), 0, len(xy) - 1)]
+    pts = shapely.get_coordinates(shapely.line_interpolate_point(line, s[off]))
+    h = SLOPE_H_M
+    relief = sample_line(np.vstack([pts + d for d in ((h, 0), (-h, 0), (0, h), (0, -h))]), ("dem",)) if len(pts) else None
+    if relief is None:
+        return
+    e, w, n, b = relief["dem"].reshape(4, -1)
+    slope = np.zeros(len(s))
+    slope[off] = np.nan_to_num(np.degrees(np.arctan(np.hypot(e - w, n - b) / (2 * h))))
+    # Copernicus gomme les barres et en invente d'autres : ce terrain a son propre motif
+    slope[off] = np.where(relief["coarse"].reshape(4, -1).any(axis=0), 0, slope[off])
+    free, limit = slope_limits(profile)
+
+    def lengths(flag):
+        return [float(s[min(j, len(s) - 1)] - s[i]) for i, j in runs(flag)]
+    beyond = lengths(slope > free)
+    if sum(beyond) < 1:
+        return
+    props["too_steep"] = {"length_m": round(sum(beyond)), "longest_m": round(max(beyond)), "max_deg": round(float(slope.max()))}
+    # en alpinisme un ressaut court et raide fait partie du profil : signale, pas refuse
+    wall = profile.activity != "alpinism" and max(lengths(slope >= CLIFF_DEG), default=0) >= CLIFF_RUN_M
+    if wall or max(beyond) > (BEYOND_CLIMB_RUN_M if limit > free else BEYOND_RUN_M):
+        set_reason(props, "slope", sum(beyond) / 1000)
 
 
 def drawn_spans(feature, drawn):

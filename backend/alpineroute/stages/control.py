@@ -2,7 +2,7 @@
 
 import logging
 
-from alpineroute.config import SNOW_POSSIBLE_ABOVE_M, STEEP_DEG, UNGRADED_STEEP_DEG, UNGRADED_WARN_KM
+from alpineroute.config import SNOW_LIKELY_ABOVE_M, STEEP_DEG, UNGRADED_STEEP_DEG, UNGRADED_WARN_KM
 from alpineroute.cost.zones import is_forbidden, zone_area
 from alpineroute.routing import check
 from alpineroute.routing.gpx_graph import current_network
@@ -32,6 +32,8 @@ def _measure(ctx, features):
     clear = check.around([ctx.start, ctx.end])
     forbidden = _forbidden(ctx)
     known = [check.control(f, ctx.profile, clear, forbidden) for f in features]
+    for f in features:
+        check.too_steep(f, ctx.profile)
     try:
         for f in features:
             check.off_trail_limits(f, ctx.profile, ctx.coarse_outside)
@@ -83,6 +85,10 @@ def _control(ctx, result):
 
 # --- avertissements propres a un trace ---
 
+def _told(km):
+    return f"{1000 * km:.0f} m" if km < 1 else f"{_fr(km)} km"
+
+
 _ZONE_TEXT = {"crevasse": "crevasse", "serac": "sérac", "cornice": "corniche", "rockfall": "chute de pierres"}
 
 _MONTHS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
@@ -96,6 +102,13 @@ def _steep_text(ctx, feature):
     lengths = [x["length_m"] for x in found]
     return (f"Pente de plus de {STEEP_DEG}° : {sum(lengths)} m au total, {max(lengths)} m d'affilée, "
             f"{max(x['max_deg'] for x in found)}° au plus raide.")
+
+
+def _too_steep_text(ctx, feature):
+    found = feature["properties"].get("too_steep")
+    if not found:
+        return None
+    return f"Hors sentier plus raide que votre profil sur {found['length_m']} m, {found['max_deg']}° au plus raide."
 
 
 def _ungraded_text(ctx, feature):
@@ -121,12 +134,13 @@ def _zones_text(ctx, feature):
 
 
 def _snow_text(ctx, feature):
-    z = [c[2] for c in feature["geometry"]["coordinates"] if len(c) > 2 and c[2] is not None]
     month = ctx.req.month
-    limit = SNOW_POSSIBLE_ABOVE_M[month]
-    if not z or max(z) < limit:
+    found = [s for s in feature["properties"].get("segments") or [] if s["snow_likely"]]
+    if not found:
         return None
-    return f"Terrain supposé sans neige : en {_MONTHS[month - 1]}, il peut y en avoir dès {limit} m."
+    km = sum(s["length_m"] for s in found) / 1000
+    return (f"Neige probable en {_MONTHS[month - 1]} dès {SNOW_LIKELY_ABOVE_M[month]} m, sur {_told(km)} du tracé. "
+            "Le calcul suppose un terrain sec.")
 
 
 def _glacier_text(ctx, feature):
@@ -165,7 +179,7 @@ def _protected_text(ctx, feature):
     return "Hors sentier en espace protégé : " + " ; ".join(found) + "." if found else None
 
 
-_ROUTE_WARNINGS = (("coarse_relief", _coarse_text), ("protected_area", _protected_text), ("elevation_unknown", _flat_text), ("drawn_trace", _drawn_text), ("glacier", _glacier_text), ("steep_passages", _steep_text), ("ungraded_trail", _ungraded_text), ("user_zone", _zones_text),
+_ROUTE_WARNINGS = (("coarse_relief", _coarse_text), ("protected_area", _protected_text), ("elevation_unknown", _flat_text), ("drawn_trace", _drawn_text), ("glacier", _glacier_text), ("beyond_profile", _too_steep_text), ("steep_passages", _steep_text), ("ungraded_trail", _ungraded_text), ("user_zone", _zones_text),
                    ("snow_possible", _snow_text))
 
 

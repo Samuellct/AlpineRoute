@@ -39,6 +39,15 @@ def test_file_is_up_to_date():
         assert f.read() == export_openapi.current(), "relancer backend/scripts/export_openapi.py"
 
 
+def test_reference_lists_every_address():
+    path = os.path.join(os.path.dirname(export_openapi.PATH), "api-reference.md")
+    with open(path, encoding="utf-8") as f:
+        told = re.findall(r"^### (GET|POST|PUT|DELETE) (/\S+)", f.read(), re.M)
+    known = {(verb.upper(), p) for p, ops in main.app.openapi()["paths"].items() for verb in ops}
+    assert len(told) == len(set(told))
+    assert set(told) == known, set(told) ^ known
+
+
 def test_every_success_is_described():
     doc = main.app.openapi()
     for path, ops in doc["paths"].items():

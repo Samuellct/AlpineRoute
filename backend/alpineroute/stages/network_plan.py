@@ -7,7 +7,7 @@ import numpy as np
 
 from alpineroute.config import (
     DETOUR_CHECK_RATIO, ENDPOINT_CLEAR_M, GHOST_ROUTE_MIN_DISTANCE_KM, GLACIER_TOUCH_M, HYBRID_BBOX_MARGIN_M,
-    JUNCTION_GAP_M, JUNCTION_RADIUS_M, JUNCTION_RESOLUTION_M, JUNCTION_STEEP_FACTOR, JUNCTION_STEEP_MAX_M,
+    JUNCTION_GAP_M, JUNCTION_RADIUS_M, JUNCTION_RESOLUTION_M, JUNCTION_STEEP_FACTOR,
     JUNCTION_TRACED_M, SNAP_MAX_DISTANCE_M, STEEP_DEG, VALHALLA_COVERAGE_BBOX, VALHALLA_DETOUR_THRESHOLD,
     GPX_ON_TRACE_M, VARIANT_MAX_SLOWDOWN, VARIANT_MIN_SHARE,
 )
@@ -275,20 +275,21 @@ def _fine_leg(ctx, r, hook):
 
 
 def _flag_access(ctx, prof, legs):
-    """Raccords qui sortent du profil : quelques metres raides se signalent, au-dela tout l'itineraire est hors profil."""
+    """Raccords qui sortent du profil : l'itineraire entier devient l'alternative hors profil. La pente se lit sur le
+    trace complet, comme au controle final ; en dessous de la limite il la signale."""
     slope_m = sum(x["beyond_m"] for x in legs)
     glacier_m = sum(max(1000 * x["glacier_km"] - ENDPOINT_CLEAR_M, 0) for x in legs)
     if getattr(ctx.profile, "glacier", False) or glacier_m <= GLACIER_TOUCH_M:
         glacier_m = 0
-    viol = [{"reason": k, "km": m / 1000} for k, m in (("slope", slope_m), ("glacier", glacier_m)) if m]
-    if not viol:
-        return prof
-    if prof["route"] is not None and (glacier_m or slope_m > JUNCTION_STEEP_MAX_M):
-        prof = {**prof, "route": None, "free": prof["route"], "free_viol": []}
     if prof["route"] is not None:
-        ctx.warnings.append({"code": "access_beyond_profile", "reasons": ["slope"],
-                             "message": f"Raccord au sentier plus raide que votre profil sur {slope_m:.0f} m."})
-    elif prof["free"] is not None:
+        done = valhalla_to_geojson_feature(prof["route"])
+        check.too_steep(done, ctx.profile)
+        slope_m = 1000 * sum(v["km"] for v in done["properties"].get("out_of_profile") or [])
+        if not (slope_m or glacier_m):
+            return prof
+        prof = {**prof, "route": None, "free": prof["route"], "free_viol": []}
+    viol = [{"reason": k, "km": m / 1000} for k, m in (("slope", slope_m), ("glacier", glacier_m)) if m]
+    if viol and prof["free"] is not None:
         prof = {**prof, "free_viol": prof["free_viol"] + viol}
     return prof
 

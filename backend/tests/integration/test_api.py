@@ -255,3 +255,11 @@ def test_gpx_says_out_of_profile_and_keeps_warnings(client):
         assert "autre trace" not in text
         assert "OpenStreetMap (ODbL)" in text
     assert "odbl" in gpx.copyright_license
+
+
+def test_unsaved_route_is_exported(client):
+    route = {"type": "Feature", "geometry": {"type": "LineString", "coordinates": [[6.8, 45.9, 1000], [6.9, 45.8, None]]},
+             "properties": {"rank": 1, "distance_km": 1.0, "dplus_m": 1, "dminus_m": 1, "n_points": 2}}
+    r = client.post("/v1/export/gpx", json={"route": route, "name": "essai", "stale": True})
+    assert r.status_code == 200 and "Réglages modifiés" in r.text and r.headers["content-type"] == "application/gpx+xml"
+    assert client.post("/v1/export/gpx", json={"route": {}, "name": "essai"}).json()["code"] == "invalid_input"
