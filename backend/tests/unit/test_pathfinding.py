@@ -28,7 +28,7 @@ def _oracle(dem, mult, s, e, res, k):
                     d = res * math.hypot(dr, dc)
                     src.append(r * W + c)
                     dst.append(r2 * W + c2)
-                    w.append(d * m * engine.pace((dem[r2, c2] - dem[r, c]) / d))
+                    w.append(d * (m * engine.pace((dem[r2, c2] - dem[r, c]) / d) + engine.TIE_S_PER_M))
     g = csr_matrix((w, (src, dst)), shape=(H * W, H * W))
     return dijkstra(g, indices=s[0] * W + s[1])[e[0] * W + e[1]]
 

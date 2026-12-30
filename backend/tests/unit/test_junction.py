@@ -49,8 +49,8 @@ def test_flood_matches_shortest_path_both_ways():
     mult[a] = mult[b] = 1
     go, came = engine.flood(dem, mult, a, RES)
     back, came_back = engine.flood(dem, mult, a, RES, backward=True)
-    assert go[b] == pytest.approx(engine.shortest_path(dem, mult, a, b, RES)[0], rel=1e-5)
-    assert back[b] == pytest.approx(engine.shortest_path(dem, mult, b, a, RES)[0], rel=1e-5)
+    assert go[b] == pytest.approx(engine.shortest_path(dem, mult, a, b, RES)[0], rel=2e-3)
+    assert back[b] == pytest.approx(engine.shortest_path(dem, mult, b, a, RES)[0], rel=2e-3)
     assert abs(go[b] - back[b]) > 1        # monter et descendre ne durent pas pareil
     p, q = engine.path_to(came, b), engine.path_to(came_back, b, backward=True)
     assert tuple(p[0]) == a and tuple(p[-1]) == b

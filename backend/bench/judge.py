@@ -176,6 +176,8 @@ def judge(base, last, check_hash=True, expected=None, human=None):
             continue
         if _ok(b):
             f, n = _compare(b, l)
+            if f and (why := expected.get(cid, {}).get("recul")):      # recul voulu, ecrit d'avance avec sa raison
+                n, f = n + [f"{x} (attendu : {why})" for x in f if x.startswith("Frechet")], [x for x in f if not x.startswith("Frechet")]
             fails += [f"{cid} {x}" for x in f]
             notes += [f"{cid} {x}" for x in n]
             moves.append(l["frechet_m"] - b["frechet_m"])

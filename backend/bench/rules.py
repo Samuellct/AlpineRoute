@@ -21,7 +21,6 @@ from bench.criteria import STRATA, failures, wilson_lower, worse_than_human
 RULES = ("avant", "arbitre", "arbitre et hors sentier")
 MOVE_M = 50.0
 TARGET = {"sentier": 0.5, "mixte": 0.4, "hors sentier": 0.3}    # cible de la version 4, fixee avant la lecture
-SEALED = os.path.join(run_refset.RESULTS, "control.json")
 
 
 def _init(tree, always):

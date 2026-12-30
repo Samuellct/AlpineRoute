@@ -18,7 +18,7 @@ from shapely.geometry import LineString, Point
 from alpineroute.config import (
     GPX_CROSSING_M, GPX_LOOSE_M, GPX_MIN_USE_M, GPX_ON_TRACE_M, GPX_SIMPLIFY_M, GPX_TRIES, JUNCTION_RADIUS_M, GPX_MERGE_TOLERANCE_M,
     GPX_PORTAL_SNAP_M, GPX_CORRIDOR_RATIO, GPX_CORRIDOR_MIN_M,
-    GPX_ROUTE_TRAIL_COST, TRAIL_COST_RANGE, TRAIL_PREFERENCE,
+    GPX_ROUTE_TRAIL_COST, TRAIL_COST_RANGE, TRAIL_PREFERENCE, VARIANT_MAX_SLOWDOWN, VARIANT_MIN_SHARE,
 )
 from alpineroute.cost.surface import FLAT_S_PER_M, hillslope_factor
 from alpineroute.dem.edition import sample_line
@@ -451,10 +451,10 @@ def near_a_trace(start_wgs84, end_wgs84):
 
 
 def route_via_gpx(start_wgs84, end_wgs84, walk_in=None, walk_out=None, ride_in=lambda to: None, ride_out=lambda to: None,
-                  limit_s=np.inf):
+                  best_s=np.inf):
     """Passages par une trace GPX du couloir, du plus rapide au moins rapide, GPX_TRIES au plus.
     walk_in, walk_out : ce qu'on atteint a pied autour des deux points (junction.Reach), None sans relief
-    limit_s : un passage qui prend deja plus, sans pente jusqu'a la trace, n'est pas propose
+    best_s : duree par le reseau seul. Un passage qui ne peut ni faire mieux ni servir de variante n'est pas propose
     ride_in, ride_out(points) : (secondes, km) par le reseau du depart a chacun, de chacun a l'arrivee ; None si inconnu
     -> [dict coords/portails/stats/coverage] ; coverage "partial" : un seul bout de la trace est relie"""
     # une seule lecture du reseau courant : tout le calcul travaille sur cette copie
@@ -467,11 +467,11 @@ def route_via_gpx(start_wgs84, end_wgs84, walk_in=None, walk_out=None, ride_in=l
     ways_in = _ways(net, corridor, start_wgs84, (first, d1), walk_in, ride_in)
     ways_out = _ways(net, corridor, end_wgs84, (last, d2), walk_out, ride_out)
     direct_s = 1000 * haversine_km(*start_wgs84, *end_wgs84) * FLAT_S_PER_M
-    ways_in, ways_out = (_within(net, w, p, limit_s) for w, p in ((ways_in, start_wgs84), (ways_out, end_wgs84)))
+    ways_in, ways_out = (_within(net, w, p, VARIANT_MAX_SLOWDOWN * best_s) for w, p in ((ways_in, start_wgs84), (ways_out, end_wgs84)))
     least = max(GPX_MIN_USE_M * FLAT_S_PER_M, 0.05 * direct_s)
-    found = _full(net, ways_in, ways_out, least, limit_s) if ways_in and ways_out else []
+    found = _full(net, ways_in, ways_out, least, best_s) if ways_in and ways_out else []
     if not found:
-        found = _partial(net, ways_in, ways_out, start_wgs84, end_wgs84, least, limit_s)
+        found = _partial(net, ways_in, ways_out, start_wgs84, end_wgs84, least, best_s)
     for r in found:
         logger.info("route_via_gpx: %s, %.2f km de trace via %s", r["coverage"], r["distance_km"], r["gpx_sources"])
     return found
@@ -488,14 +488,19 @@ def _within(net, ways, point, limit_s):
     return {n: w for n, w in out.items() if w[2] <= limit_s}
 
 
-def _full(net, ways_in, ways_out, least, limit_s):
+def _hopeless(quickest_s, along_s, best_s):
+    """Trop long pour une variante, ou plus long que le reseau et la trace n'en fait pas la moitie."""
+    return (quickest_s > VARIANT_MAX_SLOWDOWN * best_s) | ((quickest_s > best_s) & (along_s < VARIANT_MIN_SHARE * quickest_s))
+
+
+def _full(net, ways_in, ways_out, least, best_s):
     """Entree et sortie choisies ensemble, par duree totale."""
     ins, outs = list(ways_in), list(ways_out)
     index, along = _all_times(net, ins)
     along = along[:, [index[n] for n in outs]]
     total = np.array([ways_in[n][0] for n in ins])[:, None] + along + np.array([ways_out[n][0] for n in outs])
     fastest = np.array([ways_in[n][2] for n in ins])[:, None] + along + np.array([ways_out[n][2] for n in outs])
-    total[~(along >= least) | (fastest > limit_s)] = np.inf
+    total[~(along >= least) | _hopeless(fastest, along, best_s)] = np.inf
     best, out, kept = None, [], []
     for i in np.argsort(total, axis=None):
         a, b = np.unravel_index(i, total.shape)
@@ -513,7 +518,7 @@ def _full(net, ways_in, ways_out, least, limit_s):
     return out
 
 
-def _partial(net, ways_in, ways_out, start, end, least, limit_s):
+def _partial(net, ways_in, ways_out, start, end, least, best_s):
     """Un seul bout relie : la trace avance vers l'autre point, le reste se fera hors sentier."""
     nodes = list(net.node_coords)
     direct_m = 1000 * haversine_km(*start, *end)
@@ -529,7 +534,7 @@ def _partial(net, ways_in, ways_out, start, end, least, limit_s):
             far = int(reached.argmin())
             useful = (left[index[n]] - reached[far]) / max(direct_m, 1)
             quickest = ways[n][2] + along[k][far] + _fly_s(net.node_coords[nodes[far]], goal)
-            if along[k][far] >= least and useful > 0.05 and quickest <= limit_s:
+            if along[k][far] >= least and useful > 0.05 and not _hopeless(quickest, along[k][far], best_s):
                 # la trace qui rapproche le plus, puis la plus vite rejointe
                 rank = (round(reached[far], -2), ways[n][0] + along[k][far])
                 if best is None or rank < best[0]:

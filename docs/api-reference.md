@@ -107,7 +107,7 @@ Calcul de route synchrone. Bloquant, renvoie le resultat directement.
 }
 ```
 
-Les champs `routes`, `n_routes` ne sont présents que si `n_alternatives > 0`.
+Les champs `routes`, `n_routes` sont présents dès qu'il y a plus d'un itinéraire : variantes demandées, course connue ou alternative hors profil. Une course connue non retenue porte son nom dans `properties.variant_name`.
 
 Chaque itinéraire porte aussi, quand le calcul le permet :
 

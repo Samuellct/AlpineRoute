@@ -91,7 +91,15 @@ Le `trail_cost` est le multiplicateur appliqué sur la surface de cout (même é
 
 ## Réseau des traces
 
-Chaque trace est simplifiée à 1 m près. Deux traces qui se croisent partagent un nœud, et une extrémité à moins de 12 m d'une autre trace y est raccordée. Chaque tronçon porte une durée de marche dans chaque sens, calculée sur le relief de l'édition (altitude GPS sinon). Une trace n'est retenue que si elle va plus vite que le réseau OSM seul.
+Chaque trace est simplifiée à 1 m près. Deux traces qui se croisent partagent un nœud, et une extrémité à moins de 12 m d'une autre trace y est raccordée. Chaque tronçon porte une durée de marche dans chaque sens, calculée sur le relief de l'édition (altitude GPS sinon).
+
+On entre dans une trace, ou on en sort, à trois sortes d'endroits :
+
+- là où un sentier OSM la croise, un point tous les 100 m au plus. Ces points viennent de la couche des sentiers, sans rien demander à Valhalla ;
+- à pied, depuis un départ ou une arrivée à moins de 1 km, y compris au milieu de la trace ;
+- à ses bouts, accrochés au réseau à 350 m au plus.
+
+L'entrée et la sortie sont choisies ensemble, par durée totale. Les trois meilleures paires au plus sont refaites en entier. Une trace qui prendrait déjà plus de 2 fois la durée du réseau n'est pas essayée. Elle est ensuite comparée au réseau et au hors sentier, voir [architecture](architecture.md).
 
 ## Ajouter une trace
 

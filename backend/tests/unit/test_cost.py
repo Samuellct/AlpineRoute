@@ -19,7 +19,7 @@ FLAT = np.zeros((20, 20), dtype=np.float32)
 def test_flat_ground_is_walking_speed():
     base, _ = build_terrain_base(FLAT, FLAT)
     cost, _ = shortest_path(FLAT, compose_cost(base, FLAT, FLAT > 0), (10, 0), (10, 19), 10.0)
-    assert cost == pytest.approx(190 / (FLAT_SPEED_KMH / 3.6), rel=1e-4)    # des secondes
+    assert cost == pytest.approx(190 / (FLAT_SPEED_KMH / 3.6), rel=2e-3)    # des secondes, departage compris
 
 
 def test_roughness_slows_down():

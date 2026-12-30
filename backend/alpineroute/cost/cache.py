@@ -157,8 +157,8 @@ def _remove_entry(key):
     for ext in (".npz", ".json"):
         try:
             os.remove(os.path.join(COST_CACHE_DIR, f"{key}{ext}"))
-        except FileNotFoundError:
-            pass
+        except OSError:
+            pass    # deja partie, ou lue par un autre calcul : la prochaine purge l'aura
 
 
 def _evict_lru(keep=None):

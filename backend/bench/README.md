@@ -17,6 +17,7 @@ absolues. Il répond à trois questions, dans trois tableaux séparés.
 | `witnesses.py` | trajets témoins, avec et sans traces GPX |
 | `metrics.py`, `criteria.py` | ressemblance, contrôles I1 à I10, danger, ouverture d'un type de terrain |
 | `human.py` | taux de réussite entre deux humains, écrit `results/human.json` |
+| `rules.py` | compare trois règles de choix sur les mêmes couples ; seul à lire le jeu de contrôle |
 | `judge.py` | compare la mesure à la dernière version publiée et publie les tableaux ; lancé par la CI |
 | `calibrate.py` | cale les vitesses du modèle sur les traces horodatées, écrit `results/calibration.json` |
 
@@ -70,7 +71,8 @@ de validité, zéro danger que l'humain n'a pas pris, et une borne basse au-dess
 
 **Contre la version d'avant.** Le juge nomme les couples gagnés et perdus. Il échoue si plus de couples sont perdus que
 gagnés, si un couple s'éloigne de plus de moitié, sort du profil ou devient plus dangereux, ou si un test des signes
-sur les écarts de plus de 50 m dit que l'ensemble recule. Le reste est listé sous « A regarder ».
+sur les écarts de plus de 50 m dit que l'ensemble recule. Le reste est listé sous « A regarder ». Un recul voulu s'écrit
+d'avance dans `refset/expected.json`, clé `recul`, avec sa raison : il est alors signalé sans faire échouer.
 
 REF-062, REF-066 et REF-067 débordent de l'édition de données : ce sont les seuls couples qui passent par l'accroche simple au sentier et par le
 seuil de détour en distance.
@@ -85,11 +87,12 @@ regarder un seul itinéraire de l'app. Un même topo peut en donner plusieurs : 
 sert à confirmer un changement réglé sur le cœur du jeu.
 
 Il se lit **une seule fois par version majeure**, quand plus rien n'est à régler :
-`python -m bench.run_refset --open-sealed-control`. Une seconde lecture est refusée, car régler d'après lui en ferait
+`python -m bench.rules --previous <backend de l'ancienne version> --open-sealed-control`. Chaque ligne s'écrit dans un journal
+dès qu'elle sort : une panne se reprend avec la même commande. Une seconde lecture est refusée, car régler d'après lui en ferait
 un jeu ordinaire. Le résultat se publie même s'il déçoit.
 
 Cible de la version 4, lue sur ce jeu : 50 % de réussites sur sentier, 40 % en mixte, 30 % hors sentier, soit environ
-les trois quarts du taux entre humains.
+les trois quarts du taux entre humains. Lue le 2026-12-30 : 63 %, 29 % et 8 %, détail dans [results/control.md](results/control.md).
 
 Il se reconstruit avec `python -m bench.refset_tools control --fetch` (topos à 3 s d'intervalle). Écartés : tracés
 dessinés (plus de 20 % de la longueur en segments droits de plus de 100 m), traces déjà connues à plus de 85 %, points

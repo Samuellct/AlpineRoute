@@ -594,7 +594,7 @@ def _gpx_attempt(ctx, plan):
     """Passages possibles par une trace, du plus rapide au moins rapide. Deux matrices au plus demandees au moteur."""
     ctx.progress("gpx_graph", 0)
     found, grade = [], ctx.max_diff or MAX_GRADE
-    limit_s = 3600 * VARIANT_MAX_SLOWDOWN * min((c.hours for c in plan.nets), default=np.inf)
+    best_s = 3600 * min((c.hours for c in plan.nets), default=np.inf)
 
     def ride_in(points):
         m = [valhalla_matrix([ctx.start], points, grade, k) for k in ("time", "distance")]
@@ -605,7 +605,7 @@ def _gpx_attempt(ctx, plan):
         return None if m[0] is None else (m[0][:, 0], m[1][:, 0])
     try:
         if near_a_trace(ctx.start, ctx.end) and plan.valhalla_up:
-            found = route_via_gpx(ctx.start, ctx.end, _around(ctx, False), _around(ctx, True), ride_in, ride_out, limit_s)
+            found = route_via_gpx(ctx.start, ctx.end, _around(ctx, False), _around(ctx, True), ride_in, ride_out, best_s)
     except Exception as e:
         logger.warning("gpx graph echec: %s", e)
         ctx.degrade("gpx_graph")
@@ -785,7 +785,8 @@ def _courses(ctx, plan, complete):
     avertissements et les replis, qui ne comptent que si la trace est retenue"""
     out, last = [], None
     for gpx in _gpx_attempt(ctx, plan):
-        sub, work = replace(ctx, warnings=[], fallbacks=[]), replace(plan)
+        # sans progression : la barre irait a la fin avant que le hors sentier commence
+        sub, work = replace(ctx, warnings=[], fallbacks=[], progress=ProgressReporter()), replace(plan)
         clear = check.around([ctx.start, ctx.end])
         work.gpx_result = {**gpx, **check.trace_check(gpx, ctx.profile, ctx.max_diff, clear, _forbidden(ctx))}
         if work.gpx_result["reasons"] and plan.strategy == "network":

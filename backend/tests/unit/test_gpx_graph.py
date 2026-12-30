@@ -334,9 +334,14 @@ class TestWaysIn:
 
     def test_trace_far_too_long_is_not_even_tried(self, straight):
         a, b = (44.0, 6.002), (44.01, 6.002)
-        assert straight.route_via_gpx(a, b, limit_s=3600) and straight.route_via_gpx(a, b, limit_s=600) == []
+        assert straight.route_via_gpx(a, b, best_s=1800) and straight.route_via_gpx(a, b, best_s=300) == []
         far = lambda to: ([60.0] * len(to), [9.0] * len(to))     # 9 km par le reseau : 1 h 30 au moins
-        assert straight.route_via_gpx(a, b, ride_in=far, ride_out=far, limit_s=3600) == []
+        assert straight.route_via_gpx(a, b, ride_in=far, ride_out=far, best_s=1800) == []
+        # a 2 km de la trace des deux cotes : elle ne fait plus la moitie du trajet
+        side = lambda to: ([1500.0] * len(to), [2.0] * len(to))
+        c, d = (44.0, 6.02), (44.01, 6.02)
+        assert straight.route_via_gpx(c, d, ride_in=side, ride_out=side, best_s=9000)
+        assert straight.route_via_gpx(c, d, ride_in=side, ride_out=side, best_s=2000) == []
 
 
 def test_crossed_trails_are_ways_in(tmp_path, monkeypatch):

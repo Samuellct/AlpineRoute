@@ -97,9 +97,26 @@ Valhalla tourne dans un conteneur Docker avec le PBF Alps (arc alpin complet). L
 
 Quand le départ ou l'arrivée n'est pas sur un sentier, on ne saute pas au plus proche. Une recherche à 5 m donne la durée à pied jusqu'à 20 accroches dans un rayon de 1 km, la matrice de Valhalla donne les durées entre accroches, et les trois meilleures paires sont refaites en entier puis départagées avec les vitesses du modèle. Le raccord choisi est retracé à maille fine, avec les murs, glaciers et pentes du profil. S'il faut dépasser la pente du profil, c'est signalé jusqu'à 100 m, et l'itinéraire passe hors profil au-delà ou sur glacier. Hors de l'édition de données, le relief n'est pas sur place : le raccord n'est pas tracé et un avertissement le dit.
 
-Si le réseau dépasse 2,5 fois la distance à vol d'oiseau, ou si les raccords font plus de 500 m hors sentier, le hors sentier est calculé aussi. Le réseau est gardé s'il est au plus 10 % plus lent. Au-delà, un randonneur reste sur les sentiers tant qu'ils ne doublent pas la durée, et un alpiniste ne les quitte que si le tracé s'en éloigne de plus de 200 m : couper des lacets ne compte pas.
+### Choix entre sentiers, traces GPX et hors sentier
 
-Ces deux règles, raccords tracés et comparaison en durée, demandent le relief sur place : elles ne valent que dans l'édition de données, donc autour du Mont-Blanc. Ailleurs, le point est accroché au sentier le plus proche et un détour se juge encore sur les distances (3 fois le vol d'oiseau). Au banc, REF-062, REF-066 et REF-067 surveillent ce cas.
+Un seul arbitre (`routing/choice.py`) compare tous les candidats, avec la même durée de marche (`moving_hours`). L'ordre dans lequel ils arrivent ne change pas le résultat.
+
+| candidat | d'où il vient |
+|---|---|
+| réseau habituel | Valhalla, réglages par défaut |
+| réseau le plus court | Valhalla avec `shortest`, à la cotation du profil puis aux cotations plus basses. Par défaut Valhalla compte la cotation deux fois et écarte des sentiers plus rapides |
+| trace GPX | voir `gpx-traces.md` |
+| hors sentier | calculé si le réseau habituel dépasse 2,5 fois le vol d'oiseau, si ses raccords font plus de 500 m, ou si une trace GPX est en tête |
+
+1. Chaque candidat est relu sur sa géométrie finale : cotation, via ferrata, glacier, pente, zones, relief à 30 m, espaces protégés. Hors profil, il ne peut plus être le premier choix. Une trace dessinée sur glacier non plus.
+2. Entre sentiers et traces, on garde ceux qu'aucun autre ne bat d'au moins 10 % de leur durée, et le moins difficile l'emporte. La difficulté compare les longueurs par cotation, de la plus dure à la plus facile, au doublement près : 6,1 km de T2 ne sont pas plus durs que 5,8.
+3. Le hors sentier passe devant si le plus rapide des chemins connus prend plus de 1,1 fois sa durée en alpinisme, 2 fois en randonnée. Un alpiniste reste aussi sur les sentiers si le tracé ne s'en éloigne jamais de plus de 200 m : couper des lacets ne compte pas.
+
+Une course connue qui n'est pas retenue est proposée sous son nom, jusqu'à 2 fois la durée du premier choix et si l'itinéraire la suit sur la moitié de sa longueur.
+
+`ALPINEROUTE_OFFTRAIL_ALWAYS=1` compare toujours le hors sentier en alpinisme. Éteint par défaut, voir `backend/bench/README.md`.
+
+Les raccords tracés et la comparaison en durée avec le hors sentier demandent le relief sur place : ils ne valent que dans l'édition de données, donc autour du Mont-Blanc. Ailleurs, le point est accroché au sentier le plus proche et un détour se juge encore sur les distances (3 fois le vol d'oiseau). Au banc, REF-062, REF-066 et REF-067 surveillent ce cas.
 
 ### Relief à 30 m et espaces protégés
 

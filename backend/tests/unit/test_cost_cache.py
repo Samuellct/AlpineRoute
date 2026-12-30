@@ -222,3 +222,10 @@ def test_stats_show_cap(tmp_cache_dir):
 def test_default_cap_is_5_gb():
     from alpineroute import config
     assert config.COST_CACHE_MAX_MB == 5000
+
+
+def test_entry_read_by_another_run_does_not_break_the_purge(tmp_cache_dir):
+    from unittest.mock import patch
+    from alpineroute.cost import cache
+    with patch.object(cache.os, "remove", side_effect=PermissionError("en cours de lecture")):
+        cache._remove_entry("abc")

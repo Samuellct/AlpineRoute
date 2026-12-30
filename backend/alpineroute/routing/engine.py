@@ -35,7 +35,7 @@ MIN_PACE = math.exp(-WALK_SLOPE ** 2 / (4 * WALK_SLOPE_SQ))
 
 # a duree egale, le plus court : sur un versant regulier et raide, monter droit ou en biais coute le meme temps et
 # l'arrondi du processeur choisissait
-TIE_S_PER_M = 1e-5
+TIE_S_PER_M = 1e-3      # 0,1 % de l'allure a plat ; moins se perdait dans l'arrondi en simple precision
 
 
 @njit(cache=True, nogil=True)
@@ -212,7 +212,7 @@ def _search_turns(z, mult, res, sr, sc, er, ec, offs, hmin, half_turn_s):
             m = _mean_mult(mult, r, c, offs[k, 0], offs[k, 1])
             if not m < np.inf:
                 continue
-            nd = d0 + step[k] * m * pace((z[r2, c2] - z[r, c]) / step[k])
+            nd = d0 + step[k] * (m * pace((z[r2, c2] - z[r, c]) / step[k]) + TIE_S_PER_M)
             if k0 >= 0:
                 nd += half_turn_s[r, c] * turn[k0, k]
             # tourner sur place depuis le meilleur cap coute au plus un demi-tour : au-dela, inutile

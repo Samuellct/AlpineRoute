@@ -150,3 +150,18 @@ def test_library_hash_follows_content(tmp_path):
     before = codehash.library_hash(str(tmp_path))
     (tmp_path / "a.gpx").write_text("<gpx>1</gpx>")
     assert codehash.library_hash(str(tmp_path)) != before
+
+
+def test_expected_setback_is_noted_but_danger_still_fails(base):
+    def away(d):
+        d["couples"][0]["frechet_m"] = base["couples"][0]["frechet_m"] * 3 + 200
+    last = copy.deepcopy(base)
+    away(last)
+    cid = base["couples"][0]["id"]
+    known = {cid: {"recul": "autre sentier"}}
+    assert any(x.startswith(cid) for x in judge.judge(base, last, check_hash=False)[0])
+    fails, notes, _ = judge.judge(base, last, check_hash=False, expected=known)
+    assert not any(x.startswith(cid) for x in fails) and any("attendu : autre sentier" in x for x in notes)
+    last["couples"][0].update(hors_profil=True)
+    base["couples"][0].update(hors_profil=False)
+    assert any("profil" in x for x in judge.judge(base, last, check_hash=False, expected=known)[0])
