@@ -442,7 +442,8 @@ def test_off_trail_on_30m_relief_is_never_first(coarse_edition):
     p = r["routes"][0]["properties"]
     # 700 m a vol d'oiseau, un peu plus avec les lacets
     assert p["out_of_profile"] == [{"reason": "unverified_slope", "km": p["unverified_km"]}]
-    assert 0.7 <= p["unverified_km"] < p["distance_km"] - 0.7
+    # les deux km sont arrondis a 10 m, et le trace exact change d'un processeur a l'autre
+    assert p["unverified_km"] >= 0.7 and p["distance_km"] - p["unverified_km"] >= 0.689
     text = next(w["message"] for w in r["warnings"] if w["code"] == "coarse_relief")
     assert "à la pente non vérifiée" in text
     assert [f["to"] for f in r["decision"]["fallbacks"]][-2:] == ["unverified", "out_of_profile"]
