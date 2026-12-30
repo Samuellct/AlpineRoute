@@ -156,19 +156,16 @@ def assemble(ctx, plan, terrain, paths):
     return result
 
 
-def _with_refused(ctx, plan, result):
-    """Ajoute la trace GPX hors profil aux alternatives."""
-    if plan.refused is None:
-        return result
+def add_route(result, feature):
+    """Ajoute un itineraire apres les autres."""
     routes = result.get("routes") or [result["route"]]
-    plan.refused["properties"]["route_index"] = len(routes)
-    result.update(routes=[*routes, plan.refused], n_routes=len(routes) + 1)
-    return result
+    feature["properties"].update(route_index=len(routes), is_optimal=False)
+    result.update(routes=[*routes, feature], n_routes=len(routes) + 1)
 
 
-def _only_refused(plan):
-    """Rien d'autre que la trace GPX hors profil."""
-    return {"status": "ok", "route": plan.refused, "computation_time_s": 0, "strategy": "gpx_hybrid",
+def only_course(feature):
+    """Rien d'autre qu'une trace GPX qui ne peut pas passer en premier."""
+    return {"status": "ok", "route": feature, "computation_time_s": 0, "strategy": "gpx_hybrid",
             "valhalla_available": True, "layers_used": ["gpx_graph", "valhalla"], "coverage": "full"}
 
 

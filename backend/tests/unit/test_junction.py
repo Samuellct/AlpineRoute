@@ -11,7 +11,8 @@ from shapely.geometry import LineString
 from alpineroute import pipeline
 from alpineroute.stages import context, network_plan
 from alpineroute.api.models import HikerProfile, RouteRequest
-from alpineroute.routing import engine, junction, summary
+from alpineroute.stages.features import _line
+from alpineroute.routing import choice, engine, junction, summary
 from alpineroute.routing.hybrid import with_access
 from alpineroute.utils import haversine_km
 from alpineroute.utils import l93_to_wgs84, wgs84_to_l93, wgs84_to_pixel
@@ -195,9 +196,12 @@ def _holds(net_km, activity, trails_at=None):
                        progress=context.ProgressReporter())
     gdf = None if trails_at is None else gpd.GeoDataFrame(
         {"trail_class": ["trail_t1t2"]}, geometry=[LineString([(X0 - 100, Y0 + trails_at), (X0 + 1200, Y0 + trails_at)])])
-    with patch.object(summary, "get_trail_gdf", return_value=gdf):
-        plan = context.NetworkPlan(valhalla_result=_net(A, _ll(X0 + 1000 * net_km, Y0)))
-        return pipeline._network_holds(ctx, plan, g, path)
+    line = _line(_net(A, _ll(X0 + 1000 * net_km, Y0)))
+    with patch.object(summary, "get_trail_gdf", return_value=gdf), \
+         patch.multiple(pipeline, _solve=lambda *a: (g, [(path, 0, 0)]), fits=lambda *a: True,
+                        assemble=lambda *a: {"route": {}, "status": "ok"}):
+        known = [choice.Candidate("network", line, summary.moving_hours([line])[0])]
+        return pipeline._off_trail(ctx, context.NetworkPlan(), known, None) is None
 
 
 @pytest.mark.parametrize("net_km, kept", [(1.0, True), (1.6, True), (3.0, False)])
@@ -208,23 +212,3 @@ def test_hikers_stay_on_trails_unless_twice_as_long(net_km, kept):
 @pytest.mark.parametrize("net_km, trails_at, kept", [(1.0, None, True), (1.6, None, False), (1.6, 150, True), (1.6, 400, False)])
 def test_climbers_leave_trails_only_where_there_are_none(net_km, trails_at, kept):
     assert _holds(net_km, "alpinism", trails_at) is kept
-
-
-def _gpx(minutes):
-    """Trace GPX qui part de A et finit en B, plus ou moins longue."""
-    far = _ll(X0 + 2000, Y0 + 50 * minutes)
-    return {"gpx_coords": [(*A, 2000), (*far, 2000), (*B, 2000)], "coverage": "full", "distance_km": 4, "dplus_m": 0,
-            "dminus_m": 0, "gpx_sources": ["t.gpx"], "entry_portal": {"gpx_coords": A, "osm_coords": A},
-            "exit_portal": {"gpx_coords": B, "osm_coords": B}}
-
-
-@pytest.mark.parametrize("minutes, kept", [(0, True), (100, False)])
-def test_gpx_only_if_faster_than_network(minutes, kept):
-    req = RouteRequest(start_lat=A[0], start_lon=A[1], end_lat=B[0], end_lon=B[1], save=False)
-    ctx = context.Ctx(req=req, start=A, end=B, profile=None, max_diff=4, progress=context.ProgressReporter())
-    net = _net(A, _ll(X0 + 5000, Y0))
-    plan = context.NetworkPlan(strategy="raster", valhalla_up=True, valhalla_result=net, network=net, gpx_result=_gpx(minutes))
-    done = network_plan._gpx_done(ctx, None, plan.gpx_result, None)
-    out = network_plan._gpx_or_network(ctx, plan, done)
-    assert (out is done) is kept
-    assert (plan.gpx_result is not None) is kept

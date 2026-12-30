@@ -132,10 +132,9 @@ class NetworkPlan:
     valhalla_result: Optional[dict] = None
     hybrid: Optional[HybridLeg] = None
     gpx_result: Optional[dict] = None
-    network: Optional[dict] = None   # route reseau complete, gardee pour comparer
+    nets: list = field(default_factory=list)    # candidats du reseau dans le profil, cf routing/choice.py
     oop: Optional[dict] = None
     refused: Optional[dict] = None   # trace GPX hors profil, gardee en alternative signalee
-    done: Optional[dict] = None   # resultat final si le reseau suffit
 
 
 @dataclass
@@ -216,6 +215,7 @@ PROFILE_REASON_TEXT = {
     "zone": "zone interdite",
     "unverified_slope": "pente non vérifiée",
     "protected": "hors sentier interdit",
+    "drawn": "trace dessinée sur glacier",
 }
 
 

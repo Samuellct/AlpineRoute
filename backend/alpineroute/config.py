@@ -113,6 +113,7 @@ HILLSLOPE_ON_TRAIL = 0.00389
 
 # ---- resume de l'itineraire (affichage) ----
 DPLUS_THRESHOLD_M = 5.0             # variation d'altitude plus petite : bruit du relief
+DPLUS_SMOOTH_M = 25.0               # profil lisse avant de cumuler : sinon le total depend de l'endroit ou l'echantillon commence
 # duree ecoulee (pauses comprises) / duree de marche du modele : P25, mediane, P75, P90
 # 26 traces horodatees, chacune pese autant. P90 sert a l'heure limite de depart : arrondi au-dessus, plus 10 %
 # (choix d'auteur) pour ne jamais passer sous la DIN 33466, qui ne compte pourtant aucune pause
@@ -199,6 +200,12 @@ DETOUR_MAX_SLOWDOWN = 1.1       # reseau a peine plus lent : garde
 # choix d'auteur : la ou des sentiers menent a destination, on ne coupe pas
 DETOUR_HIKING_SLOWDOWN = 2.0    # randonnee : hors sentier seulement si les sentiers doublent la duree
 DETOUR_SERVED_M = 200           # alpinisme : un trace qui ne s'eloigne pas plus des sentiers ne fait que couper leurs lacets
+# arbitre entre sentiers, traces GPX et hors sentier (choix d'auteur)
+CHOICE_MARGIN = 0.10            # le moins difficile reste devant tant qu'un autre ne gagne pas 10 % de sa duree
+HARD_STEP_KM = 0.1              # difficulte : longueurs par cotation comparees au doublement pres, a partir de 100 m
+VARIANT_MAX_SLOWDOWN = 2.0      # course connue plus lente : proposee jusqu'a deux fois la duree du premier choix
+# alpinisme : hors sentier toujours calcule et compare. Eteint tant que le jeu de controle ne l'a pas confirme
+OFFTRAIL_ALWAYS = os.environ.get("ALPINEROUTE_OFFTRAIL_ALWAYS", "0") == "1"
 VALHALLA_MIN_DIRECT_M = 500       # en dessous, pas de test detour
 
 # jonctions : du point demande au reseau, a pied, vers l'accroche qui donne le trajet le plus court

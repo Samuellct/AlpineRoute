@@ -46,6 +46,10 @@ def _osm_layers(ctx, bbox_l93, transform, shape, glacier_mask=None):
                 segments = [s for s in segments if s not in iron]
         if segments:
             seg_cost = rasterize_segments(segments, transform, shape, resolution=ctx.resolution)
+            if glacier_mask is not None and any(s["drawn"] for s in segments):
+                # dessinee sur la glace, une trace n'attire pas le calcul : personne ne l'a relevee
+                seen = [s for s in segments if not s["drawn"]]
+                seg_cost = np.where(glacier_mask, rasterize_segments(seen, transform, shape, resolution=ctx.resolution), seg_cost)
             segment_cells = seg_cost < 1.0
             if trail_cost is not None:
                 segment_cells &= trail_cost >= 1.0

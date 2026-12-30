@@ -26,7 +26,7 @@ export default function ExportButtons() {
   const baseName = `AlpineRoute_${p.distance_km}km_D+${p.dplus_m}m${suffix}`
 
   function exportGPX() {
-    const gpx = toGPX(state.routeResult!, route!, baseName, stale)
+    const gpx = toGPX(state.routeResult!, route!, p.variant_name ?? baseName, stale)
     downloadFile(gpx, `${baseName}.gpx`, 'application/gpx+xml')
   }
 

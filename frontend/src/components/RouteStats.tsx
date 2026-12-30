@@ -3,7 +3,7 @@ import { useApp, departureOf, isStale } from '../context'
 import { REASON_LABELS, STALE_TEXT, warningsOf } from '../gpx'
 import { formatDuration, formatHour, latestDeparture } from '../sun'
 import { getSelectedRoute } from '../types'
-import type { SteepPassage } from '../types'
+import type { RouteFeature, SteepPassage } from '../types'
 
 const STRATEGY_LABELS: Record<string, { label: string; color: string }> = {
   network: { label: 'Sentiers', color: 'bg-green-600' },
@@ -26,6 +26,42 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
+// ecart de duree mediane avec le premier de la liste
+function gap(route: RouteFeature, first: RouteFeature): string {
+  const a = route.properties.duration?.p50_h, b = first.properties.duration?.p50_h
+  if (a == null || b == null) return ''
+  const text = formatDuration(Math.abs(a - b))
+  return text === '0 min' ? 'même durée' : `${a > b ? '+' : '−'} ${text}`
+}
+
+function RouteList({ routes }: { routes: RouteFeature[] }) {
+  const { state, dispatch } = useApp()
+  return (
+    <ul className="mb-2 flex flex-col gap-1">
+      {routes.map((r, i) => {
+        const p = r.properties
+        const on = i === state.selectedRouteIndex
+        return (
+          <li key={i}>
+            <button
+              type="button"
+              aria-pressed={on}
+              onClick={() => dispatch({ type: 'SELECT_ROUTE', index: i })}
+              className={`flex w-full items-baseline justify-between gap-3 rounded px-2 py-1.5 text-left text-sm cursor-pointer ${on ? 'bg-gray-700 font-medium' : 'bg-gray-800 hover:bg-gray-700'}`}
+            >
+              <span>
+                {p.variant_name ?? `Itinéraire ${i + 1}`}
+                {!!p.out_of_profile?.length && <span className="ml-2 text-xs text-red-300">hors profil</span>}
+              </span>
+              <span className="shrink-0">{i === 0 ? (p.duration ? formatDuration(p.duration.p50_h) : '') : gap(r, routes[0])}</span>
+            </button>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 export default function RouteStats() {
   const { state } = useApp()
   if (!state.routeResult) return null
@@ -35,7 +71,7 @@ export default function RouteStats() {
 
   const p = route.properties
   const ct = state.routeResult.computation_time_s
-  const nRoutes = state.routeResult.routes?.length || 1
+  const routes = state.routeResult.routes ?? []
 
   const d = p.duration
   const latest = latestDeparture(p)
@@ -60,7 +96,7 @@ export default function RouteStats() {
     }]),
   ] : [{ label: 'Durée', value: formatDuration(p.time_tobler_h) }]
 
-  const strategyKey = state.routeResult.strategy
+  const strategyKey = p.variant_name ? 'gpx_hybrid' : state.routeResult.strategy
   const strategyInfo = strategyKey ? STRATEGY_LABELS[strategyKey] : null
   const stale = isStale(state)
   const reasons = p.out_of_profile ?? []
@@ -72,12 +108,9 @@ export default function RouteStats() {
     <div>
       <h3 className="text-xs text-gray-400 mb-2 uppercase tracking-wider">
         Résultats
-        {nRoutes > 1 && (
-          <span className="ml-2 normal-case text-gray-400">
-            Route {state.selectedRouteIndex + 1}/{nRoutes}
-          </span>
-        )}
       </h3>
+
+      {routes.length > 1 && <RouteList routes={routes} />}
 
       {stale && (
         <div role="status" className="bg-amber-50 border border-amber-300 text-amber-800 text-xs p-2 rounded mb-2">{STALE_TEXT}</div>

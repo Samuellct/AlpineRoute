@@ -45,7 +45,7 @@ def test_network_goes_around_and_flags_the_straight_way(_isolated_db):
         return {"coords": c, "distance_km": 1, "duration_s": 900, "maneuvers": [], "snap_start_m": 0, "snap_end_m": 0,
                 "edges": [{"from_idx": 0, "to_idx": len(c) - 1, "sac_scale": 1, "way_id": 1, "length_km": 1, "use": "path"}]}
     with patch.object(network_plan, "valhalla_route", route):
-        r = network_plan._router(_ctx(T4))(_ll(0), _ll(1000))
+        r = network_plan._Router(_ctx(T4)).usual(_ll(0), _ll(1000))
     assert asked == [False, True] and r["route"]["coords"] is around
     assert [v["reason"] for v in r["free_viol"]] == ["zone"]
     assert r["free_viol"][0]["km"] == pytest.approx(0.2, abs=0.01)

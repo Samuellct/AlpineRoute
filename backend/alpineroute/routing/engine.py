@@ -33,6 +33,11 @@ def pace(g):
 MIN_PACE = math.exp(-WALK_SLOPE ** 2 / (4 * WALK_SLOPE_SQ))
 
 
+# a duree egale, le plus court : sur un versant regulier et raide, monter droit ou en biais coute le meme temps et
+# l'arrondi du processeur choisissait
+TIE_S_PER_M = 1e-5
+
+
 @njit(cache=True, nogil=True)
 def _mean_mult(mult, r, c, dr, dc):
     """Multiplicateur moyen le long du pas, inf si une cellule traversee est un mur."""
@@ -116,7 +121,7 @@ def _search(z, mult, res, sr, sc, er, ec, offs, hmin):
             m = _mean_mult(mult, r, c, dr, dc)
             if not m < np.inf:
                 continue
-            nd = du + step[k] * m * pace((z[r2, c2] - z[r, c]) / step[k])
+            nd = du + step[k] * (m * pace((z[r2, c2] - z[r, c]) / step[k]) + TIE_S_PER_M)
             if nd < dist[r2, c2]:
                 dist[r2, c2] = nd
                 came[r2, c2] = k

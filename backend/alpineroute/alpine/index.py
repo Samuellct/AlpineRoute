@@ -11,6 +11,7 @@ from alpineroute.alpine.grades import GRADE_ORDINAL
 from alpineroute.alpine.routes import (
     LOCAL_PREFIX, compute_stats, gpx_path, load_gpx, route_to_geojson, with_relief,
 )
+from alpineroute.utils import haversine_km
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +54,30 @@ def load_index(path=None, messages=None):
     for m in messages[start:]:
         logger.warning("import: %s", m["message"])
     return valid
+
+
+def _place(name):
+    return name.split(" (")[0].strip()
+
+
+def course_name(gpx_file, first, last):
+    """Nom d'une course a l'ecran, dans le sens de la marche. first, last : (lat, lon) ou l'on y entre et ou l'on en sort."""
+    entry = next((e for e in load_index() if e["gpx_file"] == gpx_file), None)
+    if entry is None:
+        return "Course connue"
+    if entry["type"] == "route":
+        return ", ".join(v for v in (entry.get("summit"), entry.get("voie")) if v) or "Course connue"
+    ends = [_place(entry.get(k) or "") for k in ("start_name", "end_name")]
+    if not all(ends):
+        return "Course connue"
+    parts = load_gpx(gpx_path(gpx_file, GPX_DIR), entry.get("origin") != "recorded")
+    if parts:
+        a, b = parts[0][0], parts[-1][-1]
+        def along(p):
+            return haversine_km(p[0], p[1], a[0], a[1]) - haversine_km(p[0], p[1], b[0], b[1])
+        if along(first) > along(last):
+            ends.reverse()
+    return " vers ".join(ends)
 
 
 def _with_relief(parts):

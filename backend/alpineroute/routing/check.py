@@ -6,6 +6,7 @@ import re
 
 import numpy as np
 import shapely
+from shapely.ops import substring
 
 from alpineroute.config import (
     GPX_DRAWN_M, OFFTRAIL_TOUCH_M, ENDPOINT_CLEAR_M, GLACIER_EDGE_M, GLACIER_TOUCH_M, JUNCTION_STEEP_MAX_M, STEEP_DEG, UNGRADED_STEEP_DEG,
@@ -83,9 +84,14 @@ def glacier_beyond_m(xy, area, clear, edge=0.0):
     return m if m > GLACIER_TOUCH_M else 0.0
 
 
+def told_km(km):
+    """Longueur annoncee d'un motif : 10 m au moins, jamais 0."""
+    return max(round(km, 2), 0.01)
+
+
 def set_reason(props, reason, km):
     found = [v for v in props.get("out_of_profile") or [] if v["reason"] != reason]
-    props["out_of_profile"] = sorted(found + [{"reason": reason, "km": round(km, 2)}], key=lambda v: v["reason"])
+    props["out_of_profile"] = sorted(found + [{"reason": reason, "km": told_km(km)}], key=lambda v: v["reason"])
 
 
 def crossed_m(feature, area):
@@ -208,6 +214,19 @@ def drawn_spans(feature, drawn):
     return [[round(a / 1000, 3), round(b / 1000, 3)] for a, b in spans if b - a >= DRAWN_MIN_M]
 
 
+def drawn_on_ice(feature, drawn):
+    """Le trace suit-il une trace dessinee sur un glacier ? Contours indisponibles : on suppose que oui."""
+    spans = drawn_spans(feature, drawn)
+    if not spans:
+        return False
+    xy = to_l93(feature["geometry"]["coordinates"])
+    area = glacier_area(xy)
+    if area is None:
+        return True
+    line = shapely.linestrings(xy)
+    return sum(shapely.intersection(substring(line, 1000 * a, 1000 * b), area).length for a, b in spans) >= DRAWN_MIN_M
+
+
 def ungraded_steep_m(feature):
     """Metres sans cotation connue sur un versant raide."""
     segs = [s for s in feature["properties"].get("sac_scale_segments") or [] if s.get("ungraded")]
@@ -273,7 +292,7 @@ def trace_check(gpx, profile, max_grade, clear, forbidden=None):
     if forbidden is not None:
         found["zone"] = _inside_m(xy, forbidden) / 1000
     if profile is None:
-        return {"reasons": [{"reason": k, "km": round(v, 2)} for k, v in found.items() if v],
+        return {"reasons": [{"reason": k, "km": told_km(v)} for k, v in found.items() if v],
                 "passages": passages, "unchecked": []}
 
     add("grade", [p for p in parts if p["grade"] and beyond_grade(p["grade"], profile)])
@@ -289,5 +308,5 @@ def trace_check(gpx, profile, max_grade, clear, forbidden=None):
         found["slope"] = beyond / 1000
     if np.isnan(slope).sum() * STEP_M > JUNCTION_STEEP_MAX_M:
         unchecked.append("slope")
-    return {"reasons": [{"reason": k, "km": round(v, 2)} for k, v in sorted(found.items()) if v],
+    return {"reasons": [{"reason": k, "km": told_km(v)} for k, v in sorted(found.items()) if v],
             "passages": passages, "unchecked": unchecked}

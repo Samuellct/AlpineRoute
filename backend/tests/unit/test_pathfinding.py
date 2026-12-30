@@ -195,3 +195,11 @@ def test_free_turns_give_the_plain_answer():
     want, _ = engine.shortest_path(dem, mult, (0, 0), (39, 39), 2.0, 16)
     got, path = engine.shortest_path_turns(dem, mult, (0, 0), (39, 39), 2.0, np.zeros_like(dem))
     assert got == pytest.approx(want, rel=1e-4) and tuple(path[0]) == (0, 0) and tuple(path[-1]) == (39, 39)
+
+
+@pytest.mark.parametrize("deg", [32, 38])
+def test_even_steep_slope_takes_the_shortest(deg):
+    # au-dela de 20 deg de marche, tout droit et en biais coutent le meme temps
+    dem = np.repeat(np.arange(120)[::-1, None] * 5 * math.tan(math.radians(deg)), 80, axis=1).astype(np.float32)
+    path, _, _ = run_pathfinding(dem, np.ones_like(dem), (110, 40), (10, 40), 5.0)
+    assert len(path) == 101 and (path[:, 1] == 40).all()

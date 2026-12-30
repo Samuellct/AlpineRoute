@@ -255,8 +255,8 @@ def evaluate(route, z, props, couple, ref, mnt, glacier=None, clear=None, profil
     kinds = np.array(["osm" if o.startswith("osm") else o for o in origins])
     step = np.r_[0, np.hypot(*np.diff(route, axis=0).T)]
     out["troncons_m"] = {k: round(float(step[kinds == k].sum())) for k in ("osm", "gpx", "offtrail", "via_ferrata")}
-    out["dplus_route_m"] = geo.dplus_hyst(mnt.z(_rs(route, 5.0)))
-    out["dplus_ref_m"] = geo.dplus_hyst(mnt.z(_rs(ref, 5.0)))
+    out["dplus_route_m"] = geo.dplus_hyst(mnt.z(_rs(route, 5.0)), 5.0)
+    out["dplus_ref_m"] = geo.dplus_hyst(mnt.z(_rs(ref, 5.0)), 5.0)
     # 1 = aussi rapide que la trace humaine, avec le modele de l'app
     out["opt_gap"] = hours[0] / hours[1] if hours and hours[1] else None
     return out

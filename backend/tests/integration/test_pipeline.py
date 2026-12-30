@@ -3,6 +3,8 @@
 
 import numpy as np
 import pytest
+
+from alpineroute.utils import haversine_km
 from tests._synth import as_dem
 from unittest.mock import patch
 from rasterio.transform import from_origin
@@ -532,33 +534,14 @@ class TestPipelineGpxGraph:
                                   mock_vroute, mock_gpx):
         """GPX graph couvre le trajet -> strategy gpx_hybrid."""
         # 1er appel = route principale -> detour, les suivants (approach/egress) = OK
-        mock_detour.side_effect = [True, False, False]
-        mock_vroute.side_effect = [
-            # 1er appel: main route -> detour
-            {
-                "coords": [(45.865, 6.865), (45.866, 6.866),
-                            (45.867, 6.867), (45.868, 6.868)],
-                "distance_km": 5.0, "duration_s": 3600,
-                "shape_encoded": "fake", "maneuvers": [],
-                "snap_start": (45.865, 6.865), "snap_end": (45.868, 6.868),
-                "snap_start_m": 10.0, "snap_end_m": 15.0,
-            },
-            # meme reponse : appel libre puis appel plafonne par le profil
-            {
-                "coords": [(45.865, 6.865), (45.866, 6.866),
-                            (45.867, 6.867), (45.868, 6.868)],
-                "distance_km": 5.0, "duration_s": 3600,
-                "shape_encoded": "fake", "maneuvers": [],
-                "snap_start": (45.865, 6.865), "snap_end": (45.868, 6.868),
-                "snap_start_m": 10.0, "snap_end_m": 15.0,
-            },
-            # 2e: approach
-            {"coords": [(45.865, 6.865), (45.866, 6.866)],
-             "distance_km": 0.3, "duration_s": 200},
-            # 3e: egress
-            {"coords": [(45.867, 6.867), (45.868, 6.868)],
-             "distance_km": 0.3, "duration_s": 200},
-        ]
+        mock_detour.side_effect = lambda vr, *a, **k: vr["distance_km"] > 4
+
+        def route(a, b, **k):
+            far = haversine_km(*a, *b) > 0.3
+            return {"coords": [(a[0] + (b[0] - a[0]) * i / 3, a[1] + (b[1] - a[1]) * i / 3) for i in range(4)],
+                    "elevations": [3000 + (500 * (i % 2) if far else 0) for i in range(4)],
+                    "distance_km": 5.0 if far else 0.1, "duration_s": 3600, "maneuvers": [], "snap_start_m": 0, "snap_end_m": 0}
+        mock_vroute.side_effect = route
 
         mock_gpx.return_value = {
             "gpx_coords": [
@@ -576,7 +559,8 @@ class TestPipelineGpxGraph:
 
         from alpineroute.pipeline import run_pipeline
         req = _fake_req()
-        result = run_pipeline(req)
+        with patch("alpineroute.pipeline._off_trail", return_value=None):
+            result = run_pipeline(req)
 
         assert result["status"] == "ok"
         assert result["strategy"] == "gpx_hybrid"

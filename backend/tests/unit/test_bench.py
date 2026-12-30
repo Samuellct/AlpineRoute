@@ -40,7 +40,7 @@ def _inv(res, iid):
 
 
 def _dplus(route, mnt):
-    return geo.dplus_hyst(mnt.z(geo.densify(route, 5.0)))
+    return geo.dplus_hyst(mnt.z(geo.densify(route, 5.0)), 5.0)
 
 
 # ---- metriques ----

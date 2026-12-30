@@ -180,7 +180,7 @@ class TestPipelineProfile:
         _pc.return_value = lambda c: (set(), gl)
         no_glacier.return_value = gl
 
-        def fake(s, e, max_difficulty=None, exclude_locations=None):
+        def fake(s, e, max_difficulty=None, exclude_locations=None, shortest=False):
             return _vr([2, 2, 2]) if max_difficulty == 6 else None
         with patch("alpineroute.stages.network_plan.valhalla_route", side_effect=fake):
             r = pipeline.run_pipeline(_req())
@@ -192,7 +192,7 @@ class TestPipelineProfile:
     def test_out_of_profile_alone(self, _va, _pc):
         from alpineroute import pipeline
 
-        def fake(s, e, max_difficulty=None, exclude_locations=None):
+        def fake(s, e, max_difficulty=None, exclude_locations=None, shortest=False):
             return _vr([5, 6, 6]) if max_difficulty == 6 else None
         with patch("alpineroute.stages.network_plan.valhalla_route", side_effect=fake), \
                 patch("alpineroute.stages.network_plan.find_network_exit") as fx:
@@ -207,7 +207,7 @@ class TestPipelineProfile:
     def test_network_with_flagged_alternative(self, _va, _pc):
         from alpineroute import pipeline
 
-        def fake(s, e, max_difficulty=None, exclude_locations=None):
+        def fake(s, e, max_difficulty=None, exclude_locations=None, shortest=False):
             return _vr([4, 6, 5]) if max_difficulty == 6 else _vr([2, 3, 3])
         with patch("alpineroute.stages.network_plan.valhalla_route", side_effect=fake):
             r = pipeline.run_pipeline(_req())

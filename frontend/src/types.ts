@@ -17,9 +17,10 @@ export interface RouteProperties {
   warnings?: RouteWarning[]    // propres a ce trace
   resolution_m?: number        // absente d'un itineraire tout en sentiers
   strategy?: string
+  variant_name?: string        // course connue, proposee a cote du premier choix
   elevation_source?: string | null
   sac_scale_segments?: { from_km: number; to_km: number; sac_scale: number }[]
-  out_of_profile?: { reason: 'grade' | 'via_ferrata' | 'glacier' | 'slope' | 'zone' | 'unverified_slope' | 'protected'; km: number }[]
+  out_of_profile?: { reason: 'grade' | 'via_ferrata' | 'glacier' | 'slope' | 'zone' | 'unverified_slope' | 'protected' | 'drawn'; km: number }[]
   steep_passages?: SteepPassage[]
   drawn_km?: number            // suit une trace dessinee, pas relevee au GPS
   drawn_spans?: [number, number][]

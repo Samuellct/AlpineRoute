@@ -26,18 +26,31 @@ def _mark_drawn(feature):
         feature["properties"].update(drawn_spans=spans, drawn_km=round(sum(b - a for a, b in spans), 2))
 
 
-def _control(ctx, result):
-    """Dernier mot avant l'affichage : ce qui sort du profil n'est jamais l'itineraire principal."""
-    routes = result.get("routes") or [result["route"]]
+def _measure(ctx, features):
+    """Chaque trace relu contre le profil, les zones, le relief a 30 m et les espaces proteges.
+    -> pour chacun, faux si les contours glaciaires manquent"""
     clear = check.around([ctx.start, ctx.end])
     forbidden = _forbidden(ctx)
-    known = [check.control(f, ctx.profile, clear, forbidden) for f in routes]
+    known = [check.control(f, ctx.profile, clear, forbidden) for f in features]
     try:
-        for f in routes:
+        for f in features:
             check.off_trail_limits(f, ctx.profile, ctx.coarse_outside)
     except Exception as e:
         logger.warning("controle des espaces proteges impossible: %s", e)
         ctx.degrade("protected")
+    return known
+
+
+def fits(ctx, feature):
+    """Le trace fini tient-il dans le profil ? A demander avant de comparer deux candidats."""
+    _measure(ctx, [feature])
+    return not feature["properties"].get("out_of_profile")
+
+
+def _control(ctx, result):
+    """Dernier mot avant l'affichage : ce qui sort du profil n'est jamais l'itineraire principal."""
+    routes = result.get("routes") or [result["route"]]
+    known = _measure(ctx, routes)
     for f in routes:
         _mark_drawn(f)
     if not all(known) and not any(w["code"] == "profile_check_incomplete" and "glacier" in w["reasons"]

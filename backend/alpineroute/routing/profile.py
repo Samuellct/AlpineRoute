@@ -220,7 +220,7 @@ def summarize(viol):
     acc = {}
     for v in viol:
         acc[v["reason"]] = acc.get(v["reason"], 0.0) + v["km"]
-    return [{"reason": k, "km": round(km, 2)} for k, km in sorted(acc.items())]
+    return [{"reason": k, "km": max(round(km, 2), 0.01)} for k, km in sorted(acc.items())]
 
 
 def unchecked_km(edges):
@@ -228,11 +228,12 @@ def unchecked_km(edges):
     return sum(e["length_km"] for e in edges or [] if e["sac_scale"] is None)
 
 
-def route_with_profile(start, end, profile, route_fn, checks, clear=None, forbidden=None):
+def route_with_profile(start, end, profile, route_fn, checks, clear=None, forbidden=None, with_free=True):
     """Itineraire reseau dans le profil + itineraire libre s'il en sort.
     route_fn(start, end, max_difficulty=, exclude_locations=) -> vr (avec "edges") ou None ;
         exclude_locations None = itineraire libre, liste = dans le profil
     checks(coords) -> (vf_ids ou None, glaciers ou None) ; None = controle impossible
+    with_free : cherche aussi l'itineraire libre ; faux pour un candidat de plus
     Retourne {route, free, free_viol, unchecked}."""
     unchecked = set()
 
@@ -262,7 +263,7 @@ def route_with_profile(start, end, profile, route_fn, checks, clear=None, forbid
         return violations(vr["coords"], _pieces(vr["coords"], n=50) if edges is None else edges, profile, vf, gl, clear,
                           forbidden)
 
-    free = _route(MAX_GRADE)
+    free = _route(MAX_GRADE) if with_free else None
     free_viol = _check(free) if free is not None else []
 
     # libre controle et sans troncon hors profil -> c'est le meilleur dans le profil

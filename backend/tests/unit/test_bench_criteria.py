@@ -81,7 +81,7 @@ def _measured(route, ref, mnt, cid):
     lonlat = geo.to84(ref[[0, -1]])
     c = {"id": cid, "start_lonlat": list(lonlat[0]), "end_lonlat": list(lonlat[1])}
     z = mnt.z(route)
-    props = {"distance_km": geo.length(route) / 1000, "dplus_m": geo.dplus_hyst(mnt.z(geo.densify(route, 5.0)))}
+    props = {"distance_km": geo.length(route) / 1000, "dplus_m": geo.dplus_hyst(mnt.z(geo.densify(route, 5.0)), 5.0)}
     row = metrics.evaluate(route, z, props, c, ref, mnt, profile={"max_grade": 6, "glacier": True})
     return {"id": cid, "terrain": "hors sentier", "hors_profil": False, **row}
 

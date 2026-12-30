@@ -13,6 +13,7 @@ export const REASON_LABELS: Record<Reason, string> = {
   zone: 'zone interdite',
   unverified_slope: 'pente non vérifiée',
   protected: 'hors sentier interdit',
+  drawn: 'trace dessinée sur glacier',
 }
 
 function escapeXml(s: string): string {

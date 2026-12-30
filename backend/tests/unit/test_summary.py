@@ -31,6 +31,16 @@ def test_dplus_ignores_noise():
     assert np.diff(z).clip(0).sum() > 900       # la somme brute, elle, double
 
 
+def test_dplus_does_not_depend_on_where_sampling_starts():
+    # faux plat bossele, bosses de 5 a 6 m tous les 60 m : juste au seuil
+    fine = np.arange(0, 6000)
+    z = 1000 + 2.7 * np.sin(fine / 9.5) + 1.5 * np.sin(fine / 2.3) + 0.03 * fine
+    raw, smooth = ([summary.dplus_dminus(z[k::5], step=s)[0] for k in range(5)] for s in (None, summary.STEP_M))
+    assert np.ptp(smooth) < np.ptp(raw) / 2
+    ramp = np.linspace(1000, 1300, 400)
+    assert summary.dplus_dminus(ramp, step=5.0)[0] == pytest.approx(300, abs=5)      # les bouts ne sont pas rabotes
+
+
 def test_dplus_up_and_down():
     z = np.r_[np.linspace(0, 100, 50), np.linspace(100, 40, 50), np.nan]
     assert summary.dplus_dminus(z) == pytest.approx((100, 60), abs=6)     # au seuil pres

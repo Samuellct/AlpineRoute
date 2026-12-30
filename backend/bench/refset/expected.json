@@ -1,7 +1,4 @@
 {
- "P03": {
-  "temoin": "9,6 km par le nord au lieu des lacets (choix entre candidats du reseau, phase 06)"
- },
  "REF-032": {
   "I7": "detour par le reseau (choix d'itineraire, phase 06)"
  },
@@ -17,8 +14,5 @@
  "REF-067": {
   "I3": "hors de l'edition de donnees, altitudes de Valhalla",
   "I4": "hors de l'edition de donnees, altitudes de Valhalla"
- },
- "REF-071": {
-  "I4": "denivele de 212 a 243 m sur le meme sentier selon le depart de l'echantillon, a lisser en phase 06"
  }
 }

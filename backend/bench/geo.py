@@ -97,11 +97,15 @@ class Mnt:
 
 # ---- altitudes ----
 
-def dplus_hyst(z, thr=5.0):
+def dplus_hyst(z, step, thr=5.0, smooth_m=25.0):
+    """D+ d'un profil a un point tous les step m, lisse sur smooth_m : le brut depend du point de depart."""
     z = np.asarray(z, float)
     z = z[np.isfinite(z)]
     if len(z) < 2:
         return float("nan")
+    n = int(smooth_m / step) | 1
+    if len(z) > n:
+        z = np.r_[z[0], np.convolve(np.pad(z, n // 2, mode="edge"), np.ones(n) / n, "valid")[1:-1], z[-1]]
     tot, ref = 0.0, z[0]
     for v in z[1:]:
         if v - ref >= thr:

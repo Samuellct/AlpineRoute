@@ -4,6 +4,7 @@ from unittest.mock import patch
 import geopandas as gpd
 import numpy as np
 import pytest
+import shapely
 from shapely.geometry import LineString, box
 
 from alpineroute.stages import assembly, context, control, network_plan, persist
@@ -229,17 +230,27 @@ def test_refused_trace_is_kept_aside(no_glacier, profile, main):
     with patch.multiple(network_plan, route_via_gpx=lambda a, b: _gpx("F"), _gpx_approach=lambda *a: leg,
                         _gpx_egress=lambda *a: None), \
          patch.object(check, "sample_line", _relief(50)), patch.object(check, "nearby_trails", return_value=None):
-        done = network_plan._gpx_choice(ctx, plan)
+        found = network_plan.course(ctx, plan, None)
     if main:
-        assert done["status"] == "ok" and plan.refused is None
+        done, said, _ = found.finish()
+        assert done["status"] == "ok" and plan.refused is None and said == ctx.warnings == []
         control._route_warnings(ctx, done)
-        assert ctx.warnings[0]["code"] == "steep_passages"
+        assert "steep_passages" in [w["code"] for w in ctx.warnings]
         return
-    assert done is None and plan.gpx_result is None and ctx.warnings == []
+    assert found is None and plan.gpx_result is None and ctx.warnings == []
     assert _reasons(plan.refused) == ["glacier", "grade", "slope"]
-    r = control._control(ctx, assembly._only_refused(plan))
+    r = control._control(ctx, assembly.only_course(plan.refused))
     assert r["status"] == "out_of_profile" and r["route"] is None
     assert r["routes"][0]["properties"]["glacier_pct"] > 80
+
+
+def test_trace_drawn_on_ice(no_glacier):
+    drawn = shapely.linestrings(check.to_l93([_ll(x)[::-1] for x in range(0, 1001, 100)]))
+    f = _feature(list(range(0, 1001, 100)), origins=["gpx"] * 11)
+    no_glacier.return_value = _ice(0, 1000)
+    assert check.drawn_on_ice(f, drawn) and not check.drawn_on_ice(f, None)
+    no_glacier.return_value = _ice(5000, 6000)
+    assert not check.drawn_on_ice(f, drawn)
 
 
 # --- neige plausible, avertissements gardes ---

@@ -8,7 +8,7 @@ import numpy as np
 import shapely
 
 from alpineroute.config import (
-    DPLUS_THRESHOLD_M, DURATION_FACTORS, HYPOXIA_ABOVE_M, HYPOXIA_PER_KM, SUN_SEGMENT_M, TRAIL_SPEED,
+    DPLUS_SMOOTH_M, DPLUS_THRESHOLD_M, DURATION_FACTORS, HYPOXIA_ABOVE_M, HYPOXIA_PER_KM, SUN_SEGMENT_M, TRAIL_SPEED,
 )
 from alpineroute.cost import radiation
 from alpineroute.cost.surface import FLAT_S_PER_M, hillslope_factor, roughness_factor
@@ -24,12 +24,19 @@ CHORD_M = 50.0        # la pente de marche se lit sur 50 m, comme pour le calage
 TRAIL_SNAP_M = 15.0   # plus pres d'une ligne OSM : sur le sentier
 
 
-def dplus_dminus(z, threshold=DPLUS_THRESHOLD_M):
-    """Denivele cumule ; une variation plus petite que le seuil est du bruit de relief."""
+def dplus_dminus(z, threshold=DPLUS_THRESHOLD_M, step=None):
+    """Denivele cumule ; une variation plus petite que le seuil est du bruit de relief.
+    step : m entre deux points d'un profil regulier, lisse alors sur DPLUS_SMOOTH_M."""
     up = down = 0.0
     z = z[np.isfinite(z)]
     if len(z) == 0:
         return up, down
+    n = int(DPLUS_SMOOTH_M / step) | 1 if step else 1
+    if len(z) > n > 1:
+        # les deux bouts gardent leur altitude : la fenetre s'y referme
+        i, total = np.arange(len(z)), np.r_[0, np.cumsum(z)]
+        half = np.minimum(np.minimum(i, i[::-1]), n // 2)
+        z = (total[i + half + 1] - total[i - half]) / (2 * half + 1)
     ref = z[0]
     for v in z[1:]:
         if v - ref >= threshold:
@@ -183,7 +190,7 @@ def _describe(feature, xy0, z0, trails, month, activity, acclimatized):
     if flat:
         props["flat_km"] = flat
     if np.isfinite(z).sum() > 1:
-        up, down = dplus_dminus(z)
+        up, down = dplus_dminus(z, step=STEP_M)
         props["dplus_m"], props["dminus_m"] = round(up), round(down)
     if terrain is not None:
         for c, v in zip(feature["geometry"]["coordinates"], np.interp(at, s, z)):

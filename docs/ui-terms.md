@@ -55,7 +55,7 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | Nouvelle zone | interface courante | oui |
 | suppr | abréviation de « supprimer », bouton de l'historique | oui |
 | Résultats | interface courante | oui |
-| Route | itinéraire calculé, numéroté (« Route 1/3 ») | oui |
+| Itinéraire | itinéraire calculé, numéroté dans la liste (« Itinéraire 2 ») ; une course connue y porte son nom | oui |
 | Routes alternatives | variantes du calcul, nombre demandé | oui |
 | Distance | grandeur de l'itinéraire | oui |
 | Dist | abréviation de « distance », popups des traces | oui |
@@ -91,6 +91,7 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | zone interdite | motif hors profil, écrit dans le GPX | oui |
 | pente non vérifiée | motif hors profil, écrit dans le GPX : hors sentier sur relief à 30 m | oui |
 | hors sentier interdit | motif hors profil, écrit dans le GPX : espace protégé | oui |
+| trace dessinée sur glacier | motif hors profil, écrit dans le GPX : trace non relevée sur le terrain, seule issue trouvée | oui |
 | Cotation maximale | plafond de l'échelle SAC choisi dans le profil | oui |
 | T | préfixe de l'échelle de randonnée SAC (T1 à T6, `sac_scale` OSM) | oui |
 | F | cotation alpine française, facile | oui |
@@ -177,6 +178,8 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | Sentiers et hors sentier | tracé mixte | oui |
 | Sentiers reliés hors sentier | deux morceaux de réseau reliés à pied | oui |
 | Hors profil | ce qui dépasse le profil du marcheur, avec la longueur | oui |
+| hors profil | marque d'un itinéraire de la liste qui dépasse le profil | oui |
+| même durée | écart nul avec le premier itinéraire de la liste | oui |
 | km | position sur l'itinéraire depuis le départ | oui |
 | Réglages modifiés depuis ce calcul | résultat périmé, à l'écran et dans le GPX | oui |
 | Export GeoJSON | export au format GeoJSON | oui |

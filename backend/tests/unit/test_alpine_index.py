@@ -203,3 +203,16 @@ def test_private_library_is_added(gpx_tree, tmp_path):
          patch("alpineroute.alpine.index.LOCAL_GPX_DIR", str(tmp_path)), patch.object(routes, "LOCAL_GPX_DIR", str(tmp_path)):
         assert [e["gpx_file"] for e in load_index()] == ["mont-blanc/cosmiques.gpx", "local/a.gpx"]
         assert routes.gpx_path("local/a.gpx") == str(tmp_path / "a.gpx")
+
+
+def test_course_name_follows_the_walk(monkeypatch):
+    from alpineroute.alpine import index
+    entries = [{"type": "segment", "gpx_file": "s.gpx", "start_name": "Midi (sommet)", "end_name": "Helbronner"},
+               {"type": "route", "gpx_file": "r.gpx", "summit": "Verte", "voie": "depuis les Grands Montets"}]
+    monkeypatch.setattr(index, "load_index", lambda: entries)
+    monkeypatch.setattr(index, "load_gpx", lambda *a: [[(45.88, 6.88, None), (45.84, 6.93, None)]])
+    south, north = (45.845, 6.93), (45.875, 6.89)
+    assert index.course_name("s.gpx", north, south) == "Midi vers Helbronner"
+    assert index.course_name("s.gpx", south, north) == "Helbronner vers Midi"
+    assert index.course_name("r.gpx", south, north) == "Verte, depuis les Grands Montets"
+    assert index.course_name("absente.gpx", south, north) == "Course connue"

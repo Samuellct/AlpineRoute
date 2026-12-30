@@ -144,8 +144,9 @@ def _error_code(r):
 
 
 def valhalla_route(start_wgs84, end_wgs84, max_difficulty=None, exclude_locations=None,
-                   with_edges=True, exclude_polygons=None):
+                   with_edges=True, exclude_polygons=None, shortest=False):
     """Calcule une route pieton Valhalla entre deux points WGS84 (lat, lon).
+    shortest : au plus court en distance ; la cotation ne compte plus que comme plafond.
     Retourne dict {coords, distance_km, duration_s, shape_encoded} ou None si pas de route.
     Raise ValhallaError sur erreur reseau/serveur."""
     if max_difficulty is None:
@@ -165,6 +166,8 @@ def valhalla_route(start_wgs84, end_wgs84, max_difficulty=None, exclude_location
         "units": "kilometers",
         "elevation_interval": VALHALLA_ELEVATION_INTERVAL_M,
     }
+    if shortest:
+        payload["costing_options"]["pedestrian"]["shortest"] = True
     if exclude_locations:
         payload["exclude_locations"] = exclude_locations
     if exclude_polygons:

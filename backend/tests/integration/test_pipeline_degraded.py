@@ -120,6 +120,7 @@ def test_missing_tile_warns_no_cache(dem_path, _no_cost_cache):
 def test_bridge_says_what_is_missing(dem_path):
     # detour repare par un pont : la couche en panne se disait partout sauf la
     from types import SimpleNamespace
+    from alpineroute.routing import choice
     line = {"type": "Feature", "geometry": {"type": "LineString", "coordinates": [[6.865, 45.865, 1000], [6.868, 45.868, 1010]]},
             "properties": {"distance_km": 0.4, "origins": ["osm", "osm"]}}
     terrain = SimpleNamespace(trail_cost=None, segments_loaded=False, glacier_mask=None, dem_res=1.0,
@@ -127,13 +128,45 @@ def test_bridge_says_what_is_missing(dem_path):
 
     def plan(ctx):
         ctx.degrade("osm_barriers")
-        return context.NetworkPlan(strategy="raster", valhalla_up=True, valhalla_result={"coords": []})
-    with pipeline_patches(), patch.object(pipeline, "plan_network", plan), \
+        far = choice.Candidate("network", line["geometry"]["coordinates"], 9.0)
+        return context.NetworkPlan(strategy="raster", valhalla_up=True, valhalla_result={"coords": []}, nets=[far])
+    with pipeline_patches(), patch.object(pipeline, "plan_network", plan), patch.object(pipeline, "course", return_value=None), \
          patch.object(pipeline, "_raster_bridges", return_value=(line, terrain)):
         r = pipeline.run_pipeline(fake_req())
     assert r["strategy"] == "hybrid_bridge" and r["degraded_layers"] == ["osm_barriers"]
     assert "layer_unavailable" in _codes(r)
     assert (r["dem_source"], r["dem_resolution_m"], r["coverage"]) == ("lidar_hd", 1.0, "full")
+
+
+def _candidate(kind, hours, name="", barred=False, lat=45.866):
+    from alpineroute.routing import choice
+    line = [[6.865, 45.865, 1000], [6.8665, lat, 1005], [6.868, 45.868, 1010]]
+    feature = {"type": "Feature", "geometry": {"type": "LineString", "coordinates": line},
+               "properties": {"distance_km": 0.4, "origins": ["gpx"] * 3}}
+    done = {"status": "ok", "route": feature, "strategy": "gpx_hybrid", "layers_used": []}
+    return choice.Candidate(kind, line, hours, name=name, barred=barred, finish=lambda: (done, [], []))
+
+
+@pytest.mark.parametrize("lat, shown", [(45.8661, True), (46.3, False)])
+def test_known_course_is_offered_under_its_name(dem_path, lat, shown):
+    found = _candidate("gpx", 0.1, "Vallée Blanche", barred=True, lat=lat)
+    with pipeline_patches(dem_path), patch.object(pipeline, "course", return_value=found):
+        r = pipeline.run_pipeline(fake_req())
+    assert r["status"] == "ok" and "variant_name" not in r["route"]["properties"]
+    names = [f["properties"].get("variant_name") for f in r.get("routes") or []]
+    assert ("Vallée Blanche" in names) is shown
+    if shown:
+        assert [f["properties"]["is_optimal"] for f in r["routes"]].count(True) == 1
+
+
+def test_barred_course_alone_is_never_the_main_route(dem_path):
+    from alpineroute.utils import RouteNotFoundError
+    found = _candidate("gpx", 0.1, "Vallée Blanche", barred=True)
+    with pipeline_patches(dem_path), patch.object(pipeline, "course", return_value=found), \
+         patch.object(pipeline, "_raster_route", side_effect=RouteNotFoundError("rien")):
+        r = pipeline.run_pipeline(fake_req())
+    assert r["status"] == "out_of_profile" and r["route"] is None
+    assert [v["reason"] for v in r["routes"][0]["properties"]["out_of_profile"]] == ["drawn"]
 
 
 @pytest.mark.parametrize("broken, layer", [("summarize", "summary"), ("route_via_gpx", "gpx_graph")])

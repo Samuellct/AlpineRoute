@@ -3,19 +3,22 @@
 # terrain, cout et chemin passent deux fois : zone entiere a 5 m, puis couloir a 1 ou 2 m
 
 import logging
+from dataclasses import replace
 
+from alpineroute import config
 from alpineroute.calc_scope import calc_scope
-from alpineroute.config import DETOUR_HIKING_SLOWDOWN, DETOUR_MAX_SLOWDOWN, DETOUR_SERVED_M
+from alpineroute.config import DETOUR_SERVED_M, VARIANT_MAX_SLOWDOWN
 from alpineroute.dem.edition import clamp_bbox
 from alpineroute.dem.grid import fit_grid
+from alpineroute.routing import check, choice
 from alpineroute.routing.network import data_mismatch
 from alpineroute.routing.profile import MAX_GRADE, max_difficulty as profile_max_difficulty
 from alpineroute.routing.summary import moving_hours, served_by_trails
-from alpineroute.stages.assembly import _only_refused, _raster_out_of_profile, _with_refused, assemble
+from alpineroute.stages.assembly import _raster_out_of_profile, add_route, assemble, only_course
 from alpineroute.stages.context import Ctx, ProgressReporter, _layers_warning
-from alpineroute.stages.control import _control, _route_warnings, _summarize
-from alpineroute.stages.features import _build_route_feature, _line, _route_is_usable
-from alpineroute.stages.network_plan import _drop_gpx, _network_route_done, plan_network
+from alpineroute.stages.control import _control, _route_warnings, _summarize, fits
+from alpineroute.stages.features import _build_route_feature, _route_is_usable
+from alpineroute.stages.network_plan import _network_route_done, _out_of_profile_done, _settle, course, plan_network
 from alpineroute.stages.path import _bridge_done, _raster_bridges, _raster_endpoints, _solve
 from alpineroute.stages.persist import persist
 from alpineroute.utils import RouteNotFoundError, compute_bbox
@@ -23,15 +26,11 @@ from alpineroute.utils import RouteNotFoundError, compute_bbox
 logger = logging.getLogger(__name__)
 
 
-def _raster_route(ctx, plan, layers_out=None):
+def _raster_route(ctx, plan, layers_out=None, accept=None):
+    """Hors sentier, seul ou au bout d'une route. accept(trace, candidat) : un chemin connu existe deja, faux = il reste
+    devant et rien n'est rouvert hors profil. -> resultat, None si le chemin connu reste"""
     req = ctx.req
     ctx.progress("bbox")
-    if plan.valhalla_result is not None and plan.strategy == "raster":
-        bridge = _raster_bridges(ctx, plan)
-        if bridge is not None:
-            return _bridge_done(ctx, *reversed(bridge))
-        ctx.fallback("hybrid_bridge", "raster", "no_bridge")
-
     start, end = _raster_endpoints(ctx, plan)
     bboxes, res = fit_grid(
         lambda margin, r: clamp_bbox(compute_bbox(start, end, margin_m=margin), start, end, r),
@@ -41,9 +40,8 @@ def _raster_route(ctx, plan, layers_out=None):
     try:
         p, paths = solve()
     except RouteNotFoundError:
-        if plan.network is not None:
-            plan.valhalla_result, plan.gpx_result = plan.network, None
-            return _back_to_network(ctx, plan, "no_raster")
+        if accept is not None:
+            return None
         found = None
         if ctx.closed:
             # d'abord le terrain non verifie ou interdit, en gardant la pente du profil
@@ -61,41 +59,127 @@ def _raster_route(ctx, plan, layers_out=None):
             found = solve()
         p, paths = found
     ctx.progress("pathfinding", 1.0)
-    if not ctx.free and _joined(plan) and _network_holds(ctx, plan, p, paths[0][0]):
-        return _back_to_network(ctx, plan, "faster_than_raster")
-    seen = len(ctx.warnings)
+    if accept is not None:
+        feature, _ = _build_route_feature(paths[0][0], p.terrain.dem, p.terrain.transform, None, p.resolution)
+        if not accept(feature["geometry"]["coordinates"]):
+            return None
     result = assemble(ctx, plan, p.terrain, paths)
-    if plan.strategy == "hybrid" and plan.network is not None and not ctx.free:
-        # trace GPX prolongee hors sentier : meme comparaison qu'un detour
-        mixed, net = moving_hours([result["route"]["geometry"]["coordinates"], _line(plan.network)])
-        if net <= mixed * DETOUR_MAX_SLOWDOWN:
-            del ctx.warnings[seen:]
-            _drop_gpx(ctx, plan)
-            return _raster_route(ctx, plan, layers_out)
     return _raster_out_of_profile(ctx, result) if ctx.free else result
 
 
-def _joined(plan):
-    return plan.strategy == "raster" and "access_m" in (plan.valhalla_result or {})
-
-
-def _network_holds(ctx, plan, p, path):
-    """Le reseau fait un detour : faut-il quand meme rester sur les sentiers ?"""
-    feature, _ = _build_route_feature(path, p.terrain.dem, p.terrain.transform, None, p.resolution)
+def _bridged(ctx, plan):
+    """Detour du reseau repare par un court passage hors sentier. -> Candidate ou None"""
+    bridge = _raster_bridges(ctx, plan)
+    if bridge is None:
+        ctx.fallback("hybrid_bridge", "raster", "no_bridge")
+        return None
+    feature, terrain = bridge
+    if not fits(ctx, feature):
+        return None
     line = feature["geometry"]["coordinates"]
-    net, raster = moving_hours([_line(plan.valhalla_result), line])
-    logger.info("detour: %.2f h par le reseau, %.2f h hors sentier", net, raster)
-    if net <= raster * DETOUR_MAX_SLOWDOWN:
-        return True
-    if getattr(ctx.profile, "activity", "hiking") == "hiking":
-        return net <= raster * DETOUR_HIKING_SLOWDOWN
-    return served_by_trails(line, ctx.max_diff or MAX_GRADE, DETOUR_SERVED_M)
+    km = {s["sac_scale"]: 0.0 for s in feature["properties"].get("sac_scale_segments") or []}
+    for s in feature["properties"].get("sac_scale_segments") or []:
+        km[s["sac_scale"]] += s["to_km"] - s["from_km"]
+    return choice.Candidate("network", line, moving_hours([line])[0], choice.difficulty(km),
+                            finish=lambda: _bridge_done(ctx, terrain, feature))
 
 
-def _back_to_network(ctx, plan, reason):
-    plan.strategy = "network"
-    ctx.fallback("raster", "network", reason)
+def _off_trail(ctx, plan, known, layers_out):
+    """Hors sentier face aux chemins connus. -> resultat s'il passe devant, sinon None"""
+    ctx.resolution = ctx.req.resolution
+    said, kept = len(ctx.warnings), (ctx.closed, ctx.opened)
+    activity, grade = getattr(ctx.profile, "activity", "hiking"), ctx.max_diff or MAX_GRADE
+
+    def accept(line):
+        off = choice.Candidate("offtrail", line, moving_hours([line])[0])
+        logger.info("hors sentier: %.2f h, chemins connus: %.2f h", off.hours, min(c.hours for c in known))
+        return choice.choose([*known, off], activity, lambda c: served_by_trails(c.line, grade, DETOUR_SERVED_M)) is off
+    result = _raster_route(ctx, replace(plan, strategy="raster", hybrid=None, gpx_result=None), layers_out, accept)
+    if result is not None and fits(ctx, result["route"]):
+        return result
+    del ctx.warnings[said:]
+    ctx.closed, ctx.opened = kept
+    return None
+
+
+def _complete_course(sub, work):
+    """Bout hors sentier d'une trace GPX qui ne va pas jusqu'a l'arrivee, ou ne part pas du depart."""
+    try:
+        # sans variantes : une seule trace part a l'arbitre
+        sub = replace(sub, req=sub.req.model_copy(update={"n_alternatives": 0}))
+        return _raster_route(sub, work, accept=lambda line: True)
+    except RouteNotFoundError:
+        return None
+
+
+def _network_done(ctx, plan, best):
+    """Itineraire du reseau retenu : raccords refaits a maille fine si ce n'est deja fait."""
+    if best.route is not plan.valhalla_result:
+        best, _ = _settle(ctx, [best])
+        plan.valhalla_result = best.route
+    if plan.strategy != "network":
+        ctx.fallback(plan.strategy, "network", "faster_than_raster")
+        plan.strategy = "network"
     return _network_route_done(ctx, plan)
+
+
+def _choose(ctx, plan, layers_out):
+    """Un seul arbitre entre reseau, trace GPX et hors sentier. -> (resultat, course connue non retenue)"""
+    found = course(ctx, plan, _complete_course)
+    known = [*plan.nets, *([found] if found else [])]
+    best = choice.on_paths(known)
+    alpine = getattr(ctx.profile, "activity", "hiking") == "alpinism"
+    if best is not None:
+        off_too = plan.strategy == "raster" or best is found or (config.OFFTRAIL_ALWAYS and alpine)
+        if plan.strategy == "raster" and plan.valhalla_result is not None and best is not found:
+            bridge = _bridged(ctx, plan)
+            if bridge is not None:
+                known.append(bridge)
+                best = choice.on_paths(known)
+                off_too = False
+        result = _off_trail(ctx, plan, [c for c in known if not c.barred], layers_out) if off_too else None
+        if result is not None:
+            return result, found
+        if best is found:
+            result, said, falls = best.finish()
+            ctx.warnings.extend(said)
+            ctx.fallbacks.extend(falls)
+            return result, None
+        if best.route is None:
+            return best.finish(), found
+        return _network_done(ctx, plan, best), found
+    if plan.strategy == "out_of_profile" and found is None:
+        return _out_of_profile_done(ctx, plan), None
+    try:
+        if plan.strategy == "out_of_profile":
+            plan.strategy = "raster"
+        return _raster_route(ctx, plan, layers_out), found
+    except RouteNotFoundError:
+        last = found.finish()[0]["route"] if found else plan.refused
+        if last is None:
+            raise
+        if found:
+            check.set_reason(last["properties"], "drawn", last["properties"].get("glacier_km") or 0)
+        plan.refused = None
+        return only_course(last), None
+
+
+def _too_long(result, line):
+    main = result.get("route")
+    if main is None:
+        return False
+    main_h, h = moving_hours([main["geometry"]["coordinates"], line])
+    return h > VARIANT_MAX_SLOWDOWN * main_h
+
+
+def _add_courses(result, found, refused):
+    """Apres le premier choix : la course connue non retenue, sous son nom, et la trace GPX hors profil."""
+    if found is not None and not _too_long(result, found.line):
+        feature = found.finish()[0]["route"]
+        feature["properties"]["variant_name"] = found.name
+        add_route(result, feature)
+    if refused is not None and not _too_long(result, refused["geometry"]["coordinates"]):
+        add_route(result, refused)
 
 
 def _run_pipeline(req, progress_callback=None, layers_out=None, keep_origins=False):
@@ -104,14 +188,8 @@ def _run_pipeline(req, progress_callback=None, layers_out=None, keep_origins=Fal
               profile=profile, max_diff=profile_max_difficulty(profile),
               progress=ProgressReporter(progress_callback))
     plan = plan_network(ctx)
-    try:
-        result = plan.done if plan.done is not None else _raster_route(ctx, plan, layers_out)
-    except RouteNotFoundError:
-        if plan.refused is None:
-            raise
-        result = _only_refused(plan)
-    else:
-        result = _with_refused(ctx, plan, result)
+    result, found = _choose(ctx, plan, layers_out)
+    _add_courses(result, found, plan.refused)
     if all(_route_is_usable(f) for f in result.get("routes") or [result.get("route")]):
         _control(ctx, result)
     _summarize(ctx, result)
