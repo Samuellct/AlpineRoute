@@ -21,7 +21,8 @@ class Candidate:
     hard: tuple = ()                # difficulty(), plus petit = plus facile
     barred: bool = False            # hors profil, ou trace dessinee sur glacier : jamais en premier
     route: Optional[dict] = None    # route au format Valhalla (network)
-    name: str = ""                  # course connue, a l'ecran
+    name: str = ""                  # course connue, a l'ecran ; vide si on ne la suit qu'un peu
+    usual: bool = True              # route habituelle du moteur, pas un raccourci essaye en plus
     finish: Optional[Callable] = field(default=None, compare=False)   # -> resultat complet, raccords a maille fine
 
 

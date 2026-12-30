@@ -112,8 +112,9 @@ def valhalla_locate(point_wgs84, max_difficulty=None, radius_m=None):
         return None
 
 
-def valhalla_matrix(sources, targets, max_difficulty):
-    """Durees Valhalla (s) entre deux listes de (lat, lon). -> tableau, inf sans chemin ; None si echec."""
+def valhalla_matrix(sources, targets, max_difficulty, field="time"):
+    """Durees Valhalla (s) entre deux listes de (lat, lon), ou longueurs (km) avec field="distance".
+    -> tableau, inf sans chemin ; None si echec."""
     payload = {
         "sources": [{"lat": lat, "lon": lon} for lat, lon in sources],
         "targets": [{"lat": lat, "lon": lon} for lat, lon in targets],
@@ -126,7 +127,7 @@ def valhalla_matrix(sources, targets, max_difficulty):
             log.warning("matrice -> HTTP %d: %s", r.status_code, r.text[:200])
             return None
         rows = r.json()["sources_to_targets"]
-        return np.array([[np.inf if x.get("time") is None else x["time"] for x in row] for row in rows], float)
+        return np.array([[np.inf if x.get(field) is None else x[field] for x in row] for row in rows], float)
     except (httpx.HTTPError, OSError, ValueError, KeyError) as e:
         log.warning("matrice echec: %s", e)
         return None

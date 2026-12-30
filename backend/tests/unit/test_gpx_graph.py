@@ -247,9 +247,8 @@ class TestRouteViaGpx:
         result = mod.route_via_gpx(
             (north["gpx_coords"][0] + 0.0001, north["gpx_coords"][1]),
             (south["gpx_coords"][0] - 0.0001, south["gpx_coords"][1]),
-        )
+        )[0]
 
-        assert result is not None
         assert result["coverage"] == "full"
         assert result["distance_km"] > 0
         assert len(result["gpx_coords"]) >= 2
@@ -271,17 +270,11 @@ class TestRouteViaGpx:
         }]
         mod.set_network(mod.GpxNetwork(G, nc, tuple(portals)))
 
-        # start au nord, end au sud (loin du portail) -> le GPX rapproche
-        result = mod.route_via_gpx(
-            (45.935, 6.870),   # au nord (pres du portail)
-            (45.925, 6.870),   # au sud (pas de portail mais GPX va vers la)
-        )
-
-        # devrait trouver un partial coverage si le GPX avance vers la dest
-        if result is not None:
-            assert result["coverage"] == "partial"
-            assert "gpx_exit_wgs84" in result
-            assert result["remaining_m"] > 0
+        # arrivee 2 km au sud de la trace, rien pour la rejoindre : la trace fait un morceau
+        south = min(nc.values())
+        result = mod.route_via_gpx((nc[north_nid][0] + 0.0001, nc[north_nid][1]), (south[0] - 0.02, south[1]))[0]
+        assert result["coverage"] == "partial" and result["direction"] == "forward"
+        assert result["gpx_exit_wgs84"] == pytest.approx(south[:2], abs=1e-4) and result["remaining_m"] > 2000
 
     def test_route_too_far(self, mini_gpx_dir):
         import alpineroute.routing.gpx_graph as mod
@@ -289,7 +282,7 @@ class TestRouteViaGpx:
 
         # start et end tres loin du graphe -> corridor ne trouvera rien
         result = mod.route_via_gpx((46.5, 7.5), (46.6, 7.6))
-        assert result is None
+        assert result == []
 
     def test_no_portals_no_result(self):
         """Aucun portail detecte -> None."""
@@ -298,10 +291,75 @@ class TestRouteViaGpx:
         mod.set_network(None)
 
         result = mod.route_via_gpx((45.93, 6.87), (45.94, 6.88))
-        assert result is None
+        assert result == [] and not mod.near_a_trace((45.93, 6.87), (45.94, 6.88))
 
 
-# ---- test geojson ----
+class TestWaysIn:
+    """Trace droite de 1,1 km vers le nord, portails aux deux bouts seulement."""
+
+    @pytest.fixture
+    def straight(self, tmp_path):
+        import alpineroute.routing.gpx_graph as mod
+        _make_gpx_file(str(tmp_path / "t.gpx"), [(44.0 + i * 1e-4, 6.0, 1000 + 4 * i) for i in range(101)])
+        G, nc = mod.build_gpx_graph([{"type": "route", "gpx_file": "t.gpx"}], gpx_dir=str(tmp_path))
+        ends = sorted(nc, key=lambda n: nc[n][0])
+        portals = tuple({"node_id": n, "gpx_coords": nc[n][:2], "osm_coords": nc[n][:2], "snap_m": 0.0} for n in (ends[0], ends[-1]))
+        mod.set_network(mod.GpxNetwork(G, nc, portals))
+        return mod
+
+    def test_start_on_the_trace_does_not_go_back_to_its_end(self, straight):
+        r = straight.route_via_gpx((44.004, 6.0), (44.01, 6.0))[0]
+        assert r["coverage"] == "full"
+        assert 1000 * r["distance_km"] == pytest.approx(667, abs=12)
+        assert r["entry_portal"]["gpx_coords"][0] == pytest.approx(44.004, abs=1e-5)
+        assert straight.current_network().graph.number_of_edges() == 2      # le reseau publie n'a pas bouge
+
+    def test_pair_chosen_by_time_not_by_distance(self, straight):
+        # l'accroche du nord est plus pres a vol d'oiseau, mais trois heures de marche
+        times = {44.0: 600.0, 44.01: 10800.0}
+        r = straight.route_via_gpx((44.006, 6.004), (44.0101, 6.0), ride_in=lambda to: ([times[round(p[0], 2)] for p in to], [1, 1]),
+                                   ride_out=lambda to: ([20000.0, 10.0], [1, 0.01]))
+        assert r[0]["entry_portal"]["gpx_coords"][0] == pytest.approx(44.0, abs=1e-5)
+        assert len(r) == 1
+
+    def test_calls_to_the_engine_are_bounded(self, straight):
+        asked = []
+
+        def ride(to):
+            asked.append(len(to))
+            return [60.0] * len(to), [0.1] * len(to)
+        found = straight.route_via_gpx((44.0, 6.002), (44.01, 6.002), ride_in=ride, ride_out=ride)
+        assert len(asked) == 2 and 1 <= len(found) <= straight.GPX_TRIES
+
+
+    def test_trace_far_too_long_is_not_even_tried(self, straight):
+        a, b = (44.0, 6.002), (44.01, 6.002)
+        assert straight.route_via_gpx(a, b, limit_s=3600) and straight.route_via_gpx(a, b, limit_s=600) == []
+        far = lambda to: ([60.0] * len(to), [9.0] * len(to))     # 9 km par le reseau : 1 h 30 au moins
+        assert straight.route_via_gpx(a, b, ride_in=far, ride_out=far, limit_s=3600) == []
+
+
+def test_crossed_trails_are_ways_in(tmp_path, monkeypatch):
+    import geopandas as gpd
+    import alpineroute.routing.gpx_graph as mod
+    from shapely.geometry import LineString
+    from alpineroute.utils import wgs84_to_l93
+    _make_gpx_file(str(tmp_path / "t.gpx"), [(44.0 + i * 1e-4, 6.0, 1000) for i in range(101)])
+
+    def across(lat):
+        x, y = wgs84_to_l93(6.0, lat)
+        return LineString([(x - 50, y), (x + 50, y)])
+    trails = gpd.GeoDataFrame({"trail_class": ["trail_t2"] * 3}, geometry=[across(44.003), across(44.0033), across(44.007)])
+    monkeypatch.setattr(mod, "nearby_trails", lambda xy: trails)
+    G, nc = mod.build_gpx_graph([{"type": "route", "gpx_file": "t.gpx"}], gpx_dir=str(tmp_path))
+    # deux sentiers a 33 m l'un de l'autre : une seule entree
+    assert sorted(round(nc[n][0], 3) for n in G.graph["crossings"]) == [44.003, 44.007]
+    with patch("alpineroute.routing.network.valhalla_locate", return_value=[{}]) as locate, \
+         patch("alpineroute.routing.network.parse_locate_snap", return_value=None):
+        portals, _ = mod._detect_portals(G, nc)
+    assert len(portals) == 2 and locate.call_count == 2     # les deux bouts seulement, rien pour les croisements
+
+
 
 # ---- test rebuild ----
 

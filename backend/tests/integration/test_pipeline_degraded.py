@@ -129,7 +129,7 @@ def test_bridge_says_what_is_missing(dem_path):
     def plan(ctx):
         ctx.degrade("osm_barriers")
         far = choice.Candidate("network", line["geometry"]["coordinates"], 9.0)
-        return context.NetworkPlan(strategy="raster", valhalla_up=True, valhalla_result={"coords": []}, nets=[far])
+        return context.NetworkPlan(strategy="raster", valhalla_up=True, valhalla_result={"coords": []}, nets=[far], detour=True)
     with pipeline_patches(), patch.object(pipeline, "plan_network", plan), patch.object(pipeline, "course", return_value=None), \
          patch.object(pipeline, "_raster_bridges", return_value=(line, terrain)):
         r = pipeline.run_pipeline(fake_req())
@@ -169,7 +169,7 @@ def test_barred_course_alone_is_never_the_main_route(dem_path):
     assert [v["reason"] for v in r["routes"][0]["properties"]["out_of_profile"]] == ["drawn"]
 
 
-@pytest.mark.parametrize("broken, layer", [("summarize", "summary"), ("route_via_gpx", "gpx_graph")])
+@pytest.mark.parametrize("broken, layer", [("summarize", "summary"), ("near_a_trace", "gpx_graph")])
 def test_silent_fallbacks_are_told(dem_path, broken, layer):
     with pipeline_patches(dem_path, **{broken: {"side_effect": RuntimeError("panne")}}):
         r = pipeline.run_pipeline(fake_req())

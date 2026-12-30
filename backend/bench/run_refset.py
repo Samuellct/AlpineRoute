@@ -258,7 +258,7 @@ def _run_all(couples, inject_z0, jobs, others=()):
 
 
 def _control_couples():
-    """Jeu de controle, une seule lecture par version."""
+    """Jeu de controle, une seule lecture par version, faite par bench/rules.py."""
     with open(os.path.join(HERE, "refset", "control.json"), encoding="utf-8") as f:
         couples = json.load(f)["couples"]
     path = os.path.join(RESULTS, "control.json")
@@ -282,8 +282,6 @@ def main(argv=None):
     ap.add_argument("--ids", nargs="*", help="sous-ensemble de couples")
     ap.add_argument("--all", action="store_true", help="tous les couples, pas seulement le coeur")
     ap.add_argument("--no-witnesses", action="store_true", help="sans les trajets temoins")
-    ap.add_argument("--open-sealed-control", action="store_true",
-                    help="calcule le jeu de controle : une seule fois par version, quand plus rien n'est a regler")
     ap.add_argument("--jobs", type=int, default=3, help="processus en parallele (environ 2 Go chacun)")
     ap.add_argument("--inject-z0", action="store_true", help="altitudes forcees a 0 (test du juge)")
     a = ap.parse_args(argv)
@@ -299,11 +297,8 @@ def main(argv=None):
         sys.exit(f"aucun segment enregistre dans {DB} : lancer l'app une fois, elle les charge au demarrage")
 
     path = a.out or os.path.join(RESULTS, "baseline.json" if a.baseline else "latest.json")
-    others = [] if a.no_witnesses or a.ids or a.open_sealed_control else witnesses.load()
+    others = [] if a.no_witnesses or a.ids else witnesses.load()
     couples = geo.load_couples()
-    if a.open_sealed_control:
-        couples, path = _control_couples()
-        a.all = True
     couples = [c for c in couples if (a.all or c["coeur"]) and (not a.ids or c["id"] in a.ids)]
     code = code_hash()
     rows, told = _run_all(couples, a.inject_z0, a.jobs, others)

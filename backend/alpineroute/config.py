@@ -30,6 +30,10 @@ GPX_SEGMENT_GAP_M = 30        # deux segments d'un meme fichier plus eloignes qu
 GPX_LOOSE_M = 50              # bout de trace pas raccorde mais si pres d'une autre : signale a l'import
 GPX_DRAWN_M = 8               # a cette distance d'une trace dessinee, l'itineraire la suit
 GPX_MERGE_TOLERANCE_M = 12    # bout de trace si pres d'une autre : raccorde
+GPX_CROSSING_M = 100          # croisements avec les sentiers : un point d'entree tous les 100 m au plus
+GPX_ON_TRACE_M = 25           # point si pres d'une trace : on est dessus
+GPX_TRIES = 3                 # meilleures paires entree-sortie refaites en entier
+GPX_MIN_USE_M = 200           # trace suivie sur moins que ca, ou moins de 5 % du trajet : sans interet
 GPX_PORTAL_SNAP_M = 350       # max dist snap pour portal Valhalla
 GPX_CORRIDOR_RATIO = 0.50     # largeur corridor = 50% de la dist start-end
 GPX_CORRIDOR_MIN_M = 4000     # corridor minimum 4km
@@ -204,6 +208,7 @@ DETOUR_SERVED_M = 200           # alpinisme : un trace qui ne s'eloigne pas plus
 CHOICE_MARGIN = 0.10            # le moins difficile reste devant tant qu'un autre ne gagne pas 10 % de sa duree
 HARD_STEP_KM = 0.1              # difficulte : longueurs par cotation comparees au doublement pres, a partir de 100 m
 VARIANT_MAX_SLOWDOWN = 2.0      # course connue plus lente : proposee jusqu'a deux fois la duree du premier choix
+VARIANT_MIN_SHARE = 0.5         # et seulement si l'itineraire la suit sur la moitie de sa longueur
 # alpinisme : hors sentier toujours calcule et compare. Eteint tant que le jeu de controle ne l'a pas confirme
 OFFTRAIL_ALWAYS = os.environ.get("ALPINEROUTE_OFFTRAIL_ALWAYS", "0") == "1"
 VALHALLA_MIN_DIRECT_M = 500       # en dessous, pas de test detour

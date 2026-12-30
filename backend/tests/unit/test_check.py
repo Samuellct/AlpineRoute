@@ -227,7 +227,7 @@ def test_refused_trace_is_kept_aside(no_glacier, profile, main):
     ctx = _ctx(profile)
     plan = context.NetworkPlan(strategy="raster", valhalla_up=True)
     leg = {"coords": [_ll(-5), _ll(0)], "distance_km": 0.005, "duration_s": 5}
-    with patch.multiple(network_plan, route_via_gpx=lambda a, b: _gpx("F"), _gpx_approach=lambda *a: leg,
+    with patch.multiple(network_plan, _gpx_attempt=lambda *a: [_gpx("F")], _gpx_approach=lambda *a: leg,
                         _gpx_egress=lambda *a: None), \
          patch.object(check, "sample_line", _relief(50)), patch.object(check, "nearby_trails", return_value=None):
         found = network_plan.course(ctx, plan, None)

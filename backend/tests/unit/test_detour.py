@@ -59,7 +59,7 @@ class TestDecision:
         with patch.object(network_plan, "valhalla_available", return_value=up), \
              patch.object(network_plan, "valhalla_route", return_value=vr), \
              patch.object(network_plan, "_profile_checker", return_value=lambda c: (set(), [])), \
-             patch.object(network_plan, "route_via_gpx", return_value=None):
+             patch.object(network_plan, "route_via_gpx", return_value=[]):
             return network_plan.plan_network(ctx)
 
     def test_reseau_direct_sans_repli(self):

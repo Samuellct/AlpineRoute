@@ -11,17 +11,19 @@ from typing import Optional
 import networkx as nx
 import numpy as np
 import shapely
+from scipy.sparse import csr_matrix
+from scipy.sparse.csgraph import dijkstra
 from shapely.geometry import LineString, Point
 
 from alpineroute.config import (
-    GPX_LOOSE_M, GPX_SIMPLIFY_M, GPX_MERGE_TOLERANCE_M,
+    GPX_CROSSING_M, GPX_LOOSE_M, GPX_MIN_USE_M, GPX_ON_TRACE_M, GPX_SIMPLIFY_M, GPX_TRIES, JUNCTION_RADIUS_M, GPX_MERGE_TOLERANCE_M,
     GPX_PORTAL_SNAP_M, GPX_CORRIDOR_RATIO, GPX_CORRIDOR_MIN_M,
     GPX_ROUTE_TRAIL_COST, TRAIL_COST_RANGE, TRAIL_PREFERENCE,
 )
 from alpineroute.cost.surface import FLAT_S_PER_M, hillslope_factor
 from alpineroute.dem.edition import sample_line
-from alpineroute.routing.engine import pace
-from alpineroute.routing.summary import CHORD_M, STEP_M
+from alpineroute.routing.engine import MIN_PACE, pace
+from alpineroute.routing.summary import CHORD_M, STEP_M, nearby_trails
 from alpineroute.utils import haversine_km, l93_to_wgs84, wgs84_to_l93
 from alpineroute.alpine.routes import gpx_path, load_gpx
 from alpineroute.alpine.imports import message
@@ -161,6 +163,21 @@ def _node_traces(traces):
                 t.cuts.append((at, _cut(traces[owner[k]], p)))
 
 
+def _cross_trails(trace):
+    """Noeuds la ou un sentier OSM croise la trace, un tous les GPX_CROSSING_M au plus. -> cles
+    Rien a demander au moteur : la couche des sentiers et ses tuiles viennent du meme extrait."""
+    trails = nearby_trails(np.asarray(trace.line.coords))
+    if trails is None or not len(trails):
+        return []
+    hits = shapely.get_coordinates(shapely.intersection(trails.geometry.values, trace.line))
+    keys, last = [], -np.inf
+    for at in np.sort(shapely.line_locate_point(trace.line, shapely.points(hits))) if len(hits) else []:
+        if at - last >= GPX_CROSSING_M:
+            keys.append(_cut(trace, trace.line.interpolate(at)))
+            last = at
+    return keys
+
+
 def _smooth(z, n):
     pad = np.pad(z, n // 2, mode="edge")
     return np.convolve(pad, np.ones(n) / n, mode="valid")[:len(z)]
@@ -198,8 +215,10 @@ def build_gpx_graph(entries, gpx_dir=None):
     traces = [t for e in entries for t in _load_traces(e, gpx_dir)]
     G = nx.DiGraph()
     node_coords, ids = {}, {}
+    crossed = []
     if traces:
         _node_traces(traces)
+        crossed = [k for t in traces for k in _cross_trails(t)]
 
     for trace in traces:
         cost = _trail_cost(trace.entry)
@@ -231,6 +250,7 @@ def build_gpx_graph(entries, gpx_dir=None):
                     G.add_edge(u, w, weight=seconds, trail_cost=cost, gpx_source=trace.entry["gpx_file"],
                                entry_type=trace.entry["type"], grade=trace.entry.get("grade"),
                                segment_type=trace.entry.get("segment_type"))
+    G.graph["crossings"] = sorted({ids[k] for k in crossed if k in ids})
     return G, node_coords
 
 
@@ -282,13 +302,15 @@ def _detect_portals(graph, node_coords):
     """Portails GPX-OSM via valhalla_locate. -> (portails, faux si le moteur n'a pas repondu a tout)"""
     from alpineroute.routing.network import valhalla_locate, parse_locate_snap
 
-    portals, complete = [], True
-    candidates = set()
+    # sur le sentier : le point d'entree est deja connu
+    known = graph.graph.get("crossings", [])
+    portals = [{"node_id": n, "gpx_coords": node_coords[n][:2], "osm_coords": node_coords[n][:2], "snap_m": 0.0} for n in known]
+    complete, candidates = True, set()
     for n in graph.nodes():
         if neighbors_count(graph, n) not in (0, 2):
             candidates.add(n)
 
-    for nid in candidates:
+    for nid in candidates.difference(known):
         lat, lon, alt = node_coords[nid]
         loc = valhalla_locate((lat, lon))
         if loc is None:
@@ -343,189 +365,184 @@ def _portals_in_corridor(portals, start_wgs84, end_wgs84):
     return result
 
 
-def _closest_gpx_node_to(target_wgs84, component_nodes, node_coords):
-    """Trouve le noeud du graphe le plus proche du point cible
-    dans un ensemble de noeuds."""
-    lat, lon = target_wgs84
-    best_nid = None
-    best_dist = float("inf")
-    for nid in component_nodes:
-        nlat, nlon, _ = node_coords[nid]
-        d = 1000 * haversine_km(lat, lon, nlat, nlon)
-        if d < best_dist:
-            best_dist = d
-            best_nid = nid
-    return best_nid, best_dist
+# ---- entrees et sorties ----
+
+def _step_onto(net, point):
+    """Pose un noeud sur la trace au plus pres de point. -> (reseau copie, noeud, distance en m)"""
+    G, coords = net.graph, net.node_coords
+    edges = [(u, v) for u, v in G.edges if u < v or not G.has_edge(v, u)]
+    xy = {n: wgs84_to_l93(c[1], c[0]) for n, c in coords.items()}
+    lines = shapely.linestrings(np.array([[xy[u], xy[v]] for u, v in edges], float))
+    here = Point(wgs84_to_l93(point[1], point[0]))
+    d = shapely.distance(lines, here)
+    i = int(d.argmin())
+    if d[i] > JUNCTION_RADIUS_M:
+        return net, None, float(d[i])
+    (u, v), at = edges[i], shapely.line_locate_point(lines[i], here, normalized=True)
+    for n, near in ((u, at * lines[i].length), (v, (1 - at) * lines[i].length)):
+        if near < 1:
+            return net, n, float(d[i])
+    new = max(coords) + 1
+    a, b = coords[u], coords[v]
+    lon, lat = l93_to_wgs84(*shapely.get_coordinates(lines[i].interpolate(at, normalized=True))[0])
+    z = None if a[2] is None or b[2] is None else a[2] + at * (b[2] - a[2])
+    G = G.copy()
+    for s, e, f in ((u, v, at), (v, u, 1 - at)):
+        if G.has_edge(s, e):
+            edge = G[s][e]
+            G.add_edge(s, new, **{**edge, "weight": edge["weight"] * f})
+            G.add_edge(new, e, **{**edge, "weight": edge["weight"] * (1 - f)})
+            G.remove_edge(s, e)
+    return replace(net, graph=G, node_coords={**coords, new: (float(lat), float(lon), z)}), new, float(d[i])
+
+
+def _ways(net, portals, point, on_trace, reach, ride):
+    """Noeuds ou l'on rejoint la trace depuis point (ou d'ou on le gagne) -> {noeud: (secondes, portail, km par le reseau)}
+    A pied, tout de suite si on est dessus ; par le reseau, aux portails."""
+    out = {}
+
+    def add(n, seconds, portal, km=0.0):
+        if np.isfinite(seconds) and (n not in out or seconds < out[n][0]):
+            out[n] = float(seconds), portal, float(km)
+    node, d = on_trace
+    if node is not None and d <= GPX_ON_TRACE_M:
+        add(node, d * FLAT_S_PER_M, None)
+    if reach is not None:
+        for n, (lat, lon, _) in net.node_coords.items():
+            rc = reach.cell((lat, lon))
+            if rc is not None:
+                add(n, reach.seconds[rc], None)
+    asked = ride([p["osm_coords"] for p in portals]) if portals else None
+    if asked is None:       # pas de moteur pour les departager : a vol d'oiseau, au pas
+        km = [haversine_km(*point, *p["gpx_coords"]) for p in portals]
+        asked = [1000 * d * FLAT_S_PER_M for d in km], km
+    for p, t, d in zip(portals, *asked):
+        add(p["node_id"], t, p, d)
+    return out
+
+
+def _portal(net, node, portal):
+    at = net.node_coords[node][:2]
+    return portal or {"node_id": node, "gpx_coords": at, "osm_coords": at, "snap_m": 0.0}
+
+
+def _all_times(net, sources, backward=False):
+    """Durees reelles (s) le long des traces depuis chaque source. Le poids du graphe compte la preference, pas elle."""
+    index = {n: i for i, n in enumerate(net.node_coords)}
+    e = [(index[u], index[v], d["weight"] / d["trail_cost"]) for u, v, d in net.graph.edges(data=True)]
+    u, v, w = zip(*e)
+    if backward:
+        u, v = v, u
+    m = csr_matrix((w, (u, v)), shape=(len(index), len(index)))
+    return index, dijkstra(m, indices=[index[s] for s in sources])
 
 
 # ---- routage via le graphe GPX ----
 
-def route_via_gpx(start_wgs84, end_wgs84):
-    """Tente de router via le graphe GPX.
-    Recherche par corridor : portails le long de la ligne start-end.
-    Supporte couverture partielle (un seul portail OSM).
-    Return dict avec coords/portails/stats/coverage, ou None."""
+def near_a_trace(start_wgs84, end_wgs84):
+    """Une trace passe-t-elle dans le couloir ? Sinon rien d'autre n'est calcule ni demande."""
+    net = _ensure_portals(_network)
+    if net is None or net.graph.number_of_edges() == 0:
+        return False
+    if _portals_in_corridor(net.portals or (), start_wgs84, end_wgs84):
+        return True
+    xy = np.array([wgs84_to_l93(c[1], c[0]) for c in net.node_coords.values()])
+    return any(np.hypot(*(xy - wgs84_to_l93(p[1], p[0])).T).min() <= JUNCTION_RADIUS_M for p in (start_wgs84, end_wgs84))
+
+
+def route_via_gpx(start_wgs84, end_wgs84, walk_in=None, walk_out=None, ride_in=lambda to: None, ride_out=lambda to: None,
+                  limit_s=np.inf):
+    """Passages par une trace GPX du couloir, du plus rapide au moins rapide, GPX_TRIES au plus.
+    walk_in, walk_out : ce qu'on atteint a pied autour des deux points (junction.Reach), None sans relief
+    limit_s : un passage qui prend deja plus, sans pente jusqu'a la trace, n'est pas propose
+    ride_in, ride_out(points) : (secondes, km) par le reseau du depart a chacun, de chacun a l'arrivee ; None si inconnu
+    -> [dict coords/portails/stats/coverage] ; coverage "partial" : un seul bout de la trace est relie"""
     # une seule lecture du reseau courant : tout le calcul travaille sur cette copie
     net = _ensure_portals(_network)
+    if net is None or net.graph.number_of_edges() == 0:
+        return []
+    corridor = _portals_in_corridor(net.portals or (), start_wgs84, end_wgs84)
+    net, first, d1 = _step_onto(net, start_wgs84)
+    net, last, d2 = _step_onto(net, end_wgs84)
+    ways_in = _ways(net, corridor, start_wgs84, (first, d1), walk_in, ride_in)
+    ways_out = _ways(net, corridor, end_wgs84, (last, d2), walk_out, ride_out)
+    direct_s = 1000 * haversine_km(*start_wgs84, *end_wgs84) * FLAT_S_PER_M
+    ways_in, ways_out = (_within(net, w, p, limit_s) for w, p in ((ways_in, start_wgs84), (ways_out, end_wgs84)))
+    least = max(GPX_MIN_USE_M * FLAT_S_PER_M, 0.05 * direct_s)
+    found = _full(net, ways_in, ways_out, least, limit_s) if ways_in and ways_out else []
+    if not found:
+        found = _partial(net, ways_in, ways_out, start_wgs84, end_wgs84, least, limit_s)
+    for r in found:
+        logger.info("route_via_gpx: %s, %.2f km de trace via %s", r["coverage"], r["distance_km"], r["gpx_sources"])
+    return found
 
-    if net is None or net.graph.number_of_nodes() == 0:
-        logger.info("route_via_gpx: pas de graphe GPX")
-        return None
 
-    if not net.portals:
-        logger.info("route_via_gpx: aucun portail detecte")
-        return None
-    G, coords = net.graph, net.node_coords
-    undirected = G.to_undirected(as_view=True)
+def _fly_s(a, b):
+    """Duree la plus courte possible d'un point a l'autre."""
+    return 1000 * haversine_km(*a[:2], *b[:2]) * FLAT_S_PER_M * MIN_PACE
 
-    # chercher portails dans le corridor
-    corridor = _portals_in_corridor(net.portals, start_wgs84, end_wgs84)
-    if not corridor:
-        logger.info("route_via_gpx: aucun portail dans le corridor")
-        return None
 
-    # trier: entry = portal le plus proche de start, exit = le plus proche de end
-    by_start = sorted(corridor, key=lambda p: 1000 * haversine_km(
-        start_wgs84[0], start_wgs84[1], p["gpx_coords"][0], p["gpx_coords"][1]))
-    by_end = sorted(corridor, key=lambda p: 1000 * haversine_km(
-        end_wgs84[0], end_wgs84[1], p["gpx_coords"][0], p["gpx_coords"][1]))
+def _within(net, ways, point, limit_s):
+    """Entrees que la limite de duree laisse possibles, avec leur duree la plus courte."""
+    out = {n: (s, p, max(_fly_s(point, net.node_coords[n]), 1000 * km * FLAT_S_PER_M * MIN_PACE)) for n, (s, p, km) in ways.items()}
+    return {n: w for n, w in out.items() if w[2] <= limit_s}
 
-    # --- essai 1: couverture complete (2 portails connectes) ---
-    for entry_p in by_start:
-        for exit_p in by_end:
-            if entry_p["node_id"] == exit_p["node_id"]:
-                continue
-            if nx.has_path(G, entry_p["node_id"], exit_p["node_id"]):
-                path = nx.shortest_path(
-                    G, entry_p["node_id"], exit_p["node_id"],
-                    weight="weight")
-                result = _build_gpx_result(net, path, entry_p, exit_p, "full")
-                logger.info("route_via_gpx: FULL coverage, %.2fkm via %s",
-                            result["distance_km"], result["gpx_sources"])
-                return result
 
-    # --- essai 2: couverture partielle (1 portail + extension vers la dest) ---
-    best_partial = None
-    best_usefulness = 0  # ratio distance GPX / distance start-end
-
-    route_dist_m = 1000 * haversine_km(
-        start_wgs84[0], start_wgs84[1], end_wgs84[0], end_wgs84[1])
-
-    for portal in corridor:
-        pid = portal["node_id"]
-        component = nx.node_connected_component(undirected, pid)
-        if len(component) < 2:
+def _full(net, ways_in, ways_out, least, limit_s):
+    """Entree et sortie choisies ensemble, par duree totale."""
+    ins, outs = list(ways_in), list(ways_out)
+    index, along = _all_times(net, ins)
+    along = along[:, [index[n] for n in outs]]
+    total = np.array([ways_in[n][0] for n in ins])[:, None] + along + np.array([ways_out[n][0] for n in outs])
+    fastest = np.array([ways_in[n][2] for n in ins])[:, None] + along + np.array([ways_out[n][2] for n in outs])
+    total[~(along >= least) | (fastest > limit_s)] = np.inf
+    best, out, kept = None, [], []
+    for i in np.argsort(total, axis=None):
+        a, b = np.unravel_index(i, total.shape)
+        if not np.isfinite(total[a, b]) or len(out) == GPX_TRIES or (best and total[a, b] > 1.1 * best):
+            break
+        ends = [net.node_coords[n][:2] for n in (ins[a], outs[b])]
+        # a cote d'une paire deja prise : ce serait refaire le meme calcul
+        if any(max(1000 * haversine_km(*p, *q) for p, q in zip(ends, k)) < GPX_MIN_USE_M for k in kept):
             continue
+        kept.append(ends)
+        best = best or total[a, b]
+        path = nx.shortest_path(net.graph, ins[a], outs[b], weight="weight")
+        out.append(_build_gpx_result(net, path, _portal(net, ins[a], ways_in[ins[a]][1]),
+                                     _portal(net, outs[b], ways_out[outs[b]][1]), "full"))
+    return out
 
-        # trouver le noeud le plus proche de la destination dans cette composante
-        far_nid, far_dist = _closest_gpx_node_to(end_wgs84, component, coords)
-        if far_nid is None or far_nid == pid:
+
+def _partial(net, ways_in, ways_out, start, end, least, limit_s):
+    """Un seul bout relie : la trace avance vers l'autre point, le reste se fera hors sentier."""
+    nodes = list(net.node_coords)
+    direct_m = 1000 * haversine_km(*start, *end)
+    best = None
+    for ways, goal, backward in ((ways_in, end, False), (ways_out, start, True)):
+        if not ways:
             continue
-
-        # le noeud le plus eloigne doit etre plus proche de la dest que le portail
-        portal_to_end = 1000 * haversine_km(
-            portal["gpx_coords"][0], portal["gpx_coords"][1],
-            end_wgs84[0], end_wgs84[1])
-        if far_dist >= portal_to_end:
-            continue  # le GPX ne rapproche pas de la destination
-
-        path = nx.shortest_path(G, pid, far_nid, weight="weight")
-        gpx_dist = sum(
-            1000 * haversine_km(coords[path[i]][0], coords[path[i]][1],
-                         coords[path[i+1]][0], coords[path[i+1]][1])
-            for i in range(len(path) - 1)
-        )
-        # "utilite" = combien le GPX avance vers la destination vs la distance totale
-        advance_m = portal_to_end - far_dist
-        usefulness = advance_m / max(route_dist_m, 1)
-
-        # seuil: le GPX doit couvrir au moins 5% du trajet et > 200m
-        if usefulness > best_usefulness and gpx_dist > 200 and usefulness > 0.05:
-            best_usefulness = usefulness
-            best_partial = {
-                "portal": portal,
-                "far_nid": far_nid,
-                "path": path,
-                "gpx_dist": gpx_dist,
-                "usefulness": usefulness,
-                "remaining_m": far_dist,
-            }
-
-    # --- essai 3: reverse partial (portail pres de la dest, GPX vers le depart) ---
-    best_reverse = None
-    best_rev_usefulness = 0
-
-    for portal in corridor:
-        pid = portal["node_id"]
-        component = nx.node_connected_component(undirected, pid)
-        if len(component) < 2:
-            continue
-
-        # noeud le plus proche du depart dans cette composante
-        near_nid, near_dist = _closest_gpx_node_to(start_wgs84, component, coords)
-        if near_nid is None or near_nid == pid:
-            continue
-
-        portal_to_start = 1000 * haversine_km(
-            portal["gpx_coords"][0], portal["gpx_coords"][1],
-            start_wgs84[0], start_wgs84[1])
-        if near_dist >= portal_to_start:
-            continue  # le GPX ne rapproche pas du depart
-
-        path = nx.shortest_path(G, near_nid, pid, weight="weight")
-        gpx_dist = sum(
-            1000 * haversine_km(coords[path[i]][0], coords[path[i]][1],
-                         coords[path[i+1]][0], coords[path[i+1]][1])
-            for i in range(len(path) - 1)
-        )
-        advance_m = portal_to_start - near_dist
-        usefulness = advance_m / max(route_dist_m, 1)
-
-        if usefulness > best_rev_usefulness and gpx_dist > 200 and usefulness > 0.05:
-            best_rev_usefulness = usefulness
-            best_reverse = {
-                "portal": portal,
-                "near_nid": near_nid,
-                "path": path,
-                "gpx_dist": gpx_dist,
-                "usefulness": usefulness,
-                "remaining_m": near_dist,
-            }
-
-    # choisir le meilleur entre forward et reverse
-    if best_partial is not None and (best_reverse is None
-                                     or best_usefulness >= best_rev_usefulness):
-        # forward partial (portail cote depart)
-        p = best_partial
-        result = _build_gpx_result(
-            net, p["path"], p["portal"], None, "partial")
-        far_coords = coords[p["far_nid"]]
-        result["gpx_exit_wgs84"] = (far_coords[0], far_coords[1])
-        result["remaining_m"] = round(p["remaining_m"])
-        result["direction"] = "forward"
-        logger.info("route_via_gpx: PARTIAL forward, %.2fkm GPX, "
-                    "%.0fm restant, utilite=%.0f%%, via %s",
-                    result["distance_km"], p["remaining_m"],
-                    p["usefulness"] * 100, result["gpx_sources"])
-        return result
-
-    if best_reverse is not None:
-        # reverse partial (portail cote destination)
-        p = best_reverse
-        result = _build_gpx_result(
-            net, p["path"], None, p["portal"], "partial")
-        entry_coords = coords[p["near_nid"]]
-        result["gpx_entry_wgs84"] = (entry_coords[0], entry_coords[1])
-        result["remaining_m"] = round(p["remaining_m"])
-        result["direction"] = "reverse"
-        logger.info("route_via_gpx: PARTIAL reverse, %.2fkm GPX, "
-                    "%.0fm restant, utilite=%.0f%%, via %s",
-                    result["distance_km"], p["remaining_m"],
-                    p["usefulness"] * 100, result["gpx_sources"])
-        return result
-
-    logger.info("route_via_gpx: aucun trajet GPX utile trouve")
-    return None
+        left = np.array([1000 * haversine_km(*net.node_coords[n][:2], *goal) for n in nodes])
+        near = list(ways)
+        index, along = _all_times(net, near, backward)
+        for k, n in enumerate(near):
+            reached = np.where(np.isfinite(along[k]), left, np.inf)
+            far = int(reached.argmin())
+            useful = (left[index[n]] - reached[far]) / max(direct_m, 1)
+            quickest = ways[n][2] + along[k][far] + _fly_s(net.node_coords[nodes[far]], goal)
+            if along[k][far] >= least and useful > 0.05 and quickest <= limit_s:
+                # la trace qui rapproche le plus, puis la plus vite rejointe
+                rank = (round(reached[far], -2), ways[n][0] + along[k][far])
+                if best is None or rank < best[0]:
+                    best = rank, n, nodes[far], backward, reached[far], ways[n][1]
+    if best is None:
+        return []
+    _, node, far, backward, left_m, portal = best
+    at = net.node_coords[far][:2]
+    if backward:
+        r = _build_gpx_result(net, nx.shortest_path(net.graph, far, node, weight="weight"), None, _portal(net, node, portal), "partial")
+        return [{**r, "gpx_entry_wgs84": at, "remaining_m": round(left_m), "direction": "reverse"}]
+    r = _build_gpx_result(net, nx.shortest_path(net.graph, node, far, weight="weight"), _portal(net, node, portal), None, "partial")
+    return [{**r, "gpx_exit_wgs84": at, "remaining_m": round(left_m), "direction": "forward"}]
 
 
 def _build_gpx_result(net, path_nodes, entry_portal, exit_portal, coverage):

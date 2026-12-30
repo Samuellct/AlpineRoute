@@ -93,6 +93,8 @@ class Ctx:
     coarse_outside: bool = False    # hors de l'edition, le relief venait de Copernicus
     zones: Optional[list] = None    # zones actives de l'utilisateur, lues une fois par calcul
 
+    reaches: dict = field(default_factory=dict)     # marche autour des points demandes, une fois par calcul
+
     def __post_init__(self):
         if self.resolution is None:
             self.resolution = self.req.resolution
@@ -130,6 +132,7 @@ class NetworkPlan:
     strategy: str = "raster"
     valhalla_up: bool = False
     valhalla_result: Optional[dict] = None
+    detour: bool = False        # le premier choix du reseau en fait un : un pont peut le reparer
     hybrid: Optional[HybridLeg] = None
     gpx_result: Optional[dict] = None
     nets: list = field(default_factory=list)    # candidats du reseau dans le profil, cf routing/choice.py

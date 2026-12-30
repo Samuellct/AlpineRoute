@@ -9,7 +9,7 @@ from alpineroute.config import (
     DETOUR_CHECK_RATIO, ENDPOINT_CLEAR_M, GHOST_ROUTE_MIN_DISTANCE_KM, GLACIER_TOUCH_M, HYBRID_BBOX_MARGIN_M,
     JUNCTION_GAP_M, JUNCTION_RADIUS_M, JUNCTION_RESOLUTION_M, JUNCTION_STEEP_FACTOR, JUNCTION_STEEP_MAX_M,
     JUNCTION_TRACED_M, SNAP_MAX_DISTANCE_M, STEEP_DEG, VALHALLA_COVERAGE_BBOX, VALHALLA_DETOUR_THRESHOLD,
-    VARIANT_MAX_SLOWDOWN,
+    GPX_ON_TRACE_M, VARIANT_MAX_SLOWDOWN, VARIANT_MIN_SHARE,
 )
 from alpineroute.alpine.index import course_name
 from alpineroute.cost.glacier import load_glaciers
@@ -19,13 +19,13 @@ from alpineroute.cost.zones import exclude_rings
 from alpineroute.dem.edition import clamp_bbox, has_terrain
 from alpineroute.dem.grid import window_around
 from alpineroute.routing import check, choice
-from alpineroute.routing.gpx_graph import current_network, route_via_gpx
+from alpineroute.routing.gpx_graph import current_network, near_a_trace, route_via_gpx
 from alpineroute.routing.hybrid import (
     assemble_gpx_route, find_network_entry, find_network_exit, reduce_bbox, valhalla_to_geojson_feature,
     with_access,
 )
 from alpineroute.routing.junction import best_pairs, reach
-from alpineroute.routing.network import is_detour_excessive, valhalla_available, valhalla_route
+from alpineroute.routing.network import is_detour_excessive, valhalla_available, valhalla_matrix, valhalla_route
 from alpineroute.routing.profile import MAX_GRADE, route_with_profile, unchecked_km, via_ferrata_way_ids
 from alpineroute.routing.summary import moving_hours
 from alpineroute.routing.trail_graph import route_via_trail_graph
@@ -212,11 +212,13 @@ def _access_window(point):
 
 
 def _access_reach(ctx, point, backward=False):
-    """Ce qu'on atteint a pied autour d'un point, None sans relief sur place."""
-    bboxes = _access_window(point)
-    if bboxes is None:
-        return None
-    return reach(point, raster_pass(ctx, bboxes, JUNCTION_RESOLUTION_M, point, point), backward)
+    """Ce qu'on atteint a pied autour d'un point, None sans relief sur place. Garde le temps du calcul : le reseau et
+    chaque trace GPX repartent des memes points."""
+    key = (point, backward, ctx.free)
+    if key not in ctx.reaches:
+        bboxes = _access_window(point)
+        ctx.reaches[key] = bboxes and reach(point, raster_pass(ctx, bboxes, JUNCTION_RESOLUTION_M, point, point), backward)
+    return ctx.reaches[key]
 
 
 def _off_trail_m(path, p):
@@ -308,10 +310,11 @@ def _network_difficulty(vr):
 
 
 def _candidates(found):
-    """[(route, dans le profil, finish)] -> [Candidate], durees lues ensemble"""
-    lines = [_line(vr) for vr, _, _ in found]
-    return [choice.Candidate("network", line, h, _network_difficulty(vr), barred=not ok, route=vr, finish=finish)
-            for (vr, ok, finish), line, h in zip(found, lines, moving_hours(lines) if lines else [])]
+    """[(route, dans le profil, habituelle, finish)] -> [Candidate], durees lues ensemble"""
+    lines = [_line(vr) for vr, *_ in found]
+    return [choice.Candidate("network", line, h, _network_difficulty(vr), barred=not ok, usual=usual, route=vr,
+                             finish=finish)
+            for (vr, ok, usual, finish), line, h in zip(found, lines, moving_hours(lines) if lines else [])]
 
 
 def _same(a, b):
@@ -377,31 +380,33 @@ def _junctions(ctx, router, free=False):
     found = []      # (route raccordee, dans le profil, finish)
     seen = []
 
-    def add(prof, p, q, any_grade):
+    def add(prof, p, q, any_grade=False, usual=False):
         # hors profil : seulement si aucune paire ne donne de route dans le profil
         prof = _hooked(prof)
         vr = prof["route"] or (prof["free"] if any_grade else None)
         if vr is None or len(vr["coords"]) < 2 or any(_same(vr, s) for s in seen):
             return
         seen.append(vr)
-        found.append((with_access(vr, rough(a, p), rough(b, q)), prof["route"] is not None, lambda: finish(prof, p, q)))
+        found.append((with_access(vr, rough(a, p), rough(b, q)), prof["route"] is not None, usual,
+                      lambda: finish(prof, p, q)))
 
     top = ctx.max_diff or MAX_GRADE
     for grade in dict.fromkeys((top, MAX_GRADE)):
         for p, q in best_pairs(a, b, grade):
             prof = router.usual(p, q)
-            add(prof, p, q, grade == MAX_GRADE)
+            add(prof, p, q, grade == MAX_GRADE, usual=True)
             for more in router.shortest(p, q, prof):
-                add(more, p, q, False)
-        if grade == top:
+                add(more, p, q)
+        # moins de sentiers permis : jamais plus court. Le plus court fait deja un grand detour, inutile d'essayer
+        if grade == top and any(ok and not is_detour_excessive(vr, ctx.start, ctx.end) for vr, ok, *_ in found):
             for low in router.lower:
                 for p, q in best_pairs(a, b, low, n=1):
                     for more in router.shortest(p, q, None, low):
-                        add(more, p, q, False)
+                        add(more, p, q)
         if found:
             break
     if a.cell(ctx.end) is not None:
-        found.append((with_access(None, head=rough(a, ctx.end)), True, walk))
+        found.append((with_access(None, head=rough(a, ctx.end)), True, True, walk))
     return _candidates(found) or None
 
 
@@ -451,7 +456,7 @@ class _Router:
             yield prof if usual is None else {**prof, "free": usual["free"], "free_viol": usual["free_viol"]}
 
 
-def _walked_route(ctx, a, b, without_relief):
+def _walked_route(ctx, a, b, without_relief, long_access=False):
     """Route de a a b dans le profil, raccords traces ; None si detour ou long raccord.
     Sans relief sur place, without_relief() decide avec Valhalla seul."""
     if _access_window(a) is None or _access_window(b) is None:
@@ -463,7 +468,7 @@ def _walked_route(ctx, a, b, without_relief):
     except ValhallaError:
         return None
     vr = prof and prof["route"]
-    if not vr or _too_far_round(leg, vr):
+    if not vr or _too_far_round(leg, vr) not in ((None, "long_access") if long_access else (None,)):
         return None
     return {**vr, "warnings": leg.warnings}
 
@@ -488,7 +493,7 @@ def _valhalla_plan(ctx, plan):
             if prof["route"] is not None and not any(_same(prof["route"], s["route"]) for s in seen):
                 seen.append(prof)
         reasons = [_reject_reason(p["route"], ctx.start, ctx.end) for p in seen]
-        found = _candidates([(p["route"], True, lambda p=p: p) for p, why in zip(seen, reasons) if why is None])
+        found = _candidates([(p["route"], True, p is usual, lambda p=p: p) for p, why in zip(seen, reasons) if why is None])
     best, prof = _settle(ctx, found)
     prof = prof or usual
     vr = best and best.route
@@ -510,7 +515,11 @@ def _valhalla_plan(ctx, plan):
         # detour -> raster, mais on garde vr pour tenter des ponts
         plan.valhalla_result = vr
         plan.strategy = "network"
+        # le meme declencheur qu'avant les raccourcis : la route habituelle fait un detour, meme si le plus court n'en fait pas
+        usual = choice.on_paths([c for c in plan.nets if c.usual])
         why = _too_far_round(ctx, vr)
+        plan.detour = why is not None
+        why = why or usual and _too_far_round(ctx, usual.route)
         if why:
             plan.strategy = "raster"
             ctx.fallback("network", "raster", why)
@@ -572,20 +581,36 @@ def _network_route_done(ctx, plan):
     return _network_done(ctx, feature, "network", ["valhalla"], **extra)
 
 
-def _gpx_attempt(ctx):
-    ctx.progress("gpx_graph", 0)
-    gpx_result = None
+def _around(ctx, backward):
+    """Ce qu'on atteint a pied du depart (ou d'ou l'on atteint l'arrivee), pour rejoindre une trace. None si impossible"""
     try:
-        gpx_result = route_via_gpx(ctx.start, ctx.end)
-        if gpx_result is not None:
-            logger.info("gpx graph: coverage=%s, %.2fkm via %s",
-                        gpx_result["coverage"], gpx_result["distance_km"],
-                        gpx_result["gpx_sources"])
+        return _access_reach(replace(ctx, progress=ProgressReporter(), opened=True), ctx.end if backward else ctx.start, backward)
+    except Exception as e:
+        logger.warning("entree libre impossible: %s", e)
+        return None
+
+
+def _gpx_attempt(ctx, plan):
+    """Passages possibles par une trace, du plus rapide au moins rapide. Deux matrices au plus demandees au moteur."""
+    ctx.progress("gpx_graph", 0)
+    found, grade = [], ctx.max_diff or MAX_GRADE
+    limit_s = 3600 * VARIANT_MAX_SLOWDOWN * min((c.hours for c in plan.nets), default=np.inf)
+
+    def ride_in(points):
+        m = [valhalla_matrix([ctx.start], points, grade, k) for k in ("time", "distance")]
+        return None if m[0] is None else (m[0][0], m[1][0])
+
+    def ride_out(points):
+        m = [valhalla_matrix(points, [ctx.end], grade, k) for k in ("time", "distance")]
+        return None if m[0] is None else (m[0][:, 0], m[1][:, 0])
+    try:
+        if near_a_trace(ctx.start, ctx.end) and plan.valhalla_up:
+            found = route_via_gpx(ctx.start, ctx.end, _around(ctx, False), _around(ctx, True), ride_in, ride_out, limit_s)
     except Exception as e:
         logger.warning("gpx graph echec: %s", e)
         ctx.degrade("gpx_graph")
     ctx.progress("gpx_graph", 1.0)
-    return gpx_result
+    return found
 
 
 def _gpx_done(ctx, approach, gpx_result, egress, trail=False):
@@ -615,18 +640,26 @@ def _checked_leg(vr, a, b, label, check_start=False, check_end=False):
     return vr
 
 
+def _on_trace(a, b):
+    return 1000 * haversine_km(*a[:2], *b[:2]) <= GPX_ON_TRACE_M
+
+
 def _gpx_approach(ctx, portal, label):
-    """Du depart jusqu'a la trace."""
+    """Du depart jusqu'a la trace, None si on y est deja."""
+    if _on_trace(ctx.start, portal["gpx_coords"]):
+        return None
     osm = portal["osm_coords"]
     return _walked_route(ctx, ctx.start, portal["gpx_coords"], lambda: _checked_leg(
-        _route_or_none(ctx.start, osm, ctx.max_diff), ctx.start, osm, label, check_start=True))
+        _route_or_none(ctx.start, osm, ctx.max_diff), ctx.start, osm, label, check_start=True), long_access=True)
 
 
 def _gpx_egress(ctx, portal):
-    """De la trace jusqu'a l'arrivee."""
+    """De la trace jusqu'a l'arrivee, None si elle y mene."""
+    if _on_trace(ctx.end, portal["gpx_coords"]):
+        return None
     osm = portal["osm_coords"]
     return _walked_route(ctx, portal["gpx_coords"], ctx.end, lambda: _checked_leg(
-        _route_or_none(osm, ctx.end, ctx.max_diff), osm, ctx.end, "egress", check_end=True))
+        _route_or_none(osm, ctx.end, ctx.max_diff), osm, ctx.end, "egress", check_end=True), long_access=True)
 
 
 def _gpx_full(ctx, plan):
@@ -664,8 +697,6 @@ def _gpx_full(ctx, plan):
                 plan.gpx_result = {**gpx, "coverage": "partial", "gpx_exit_wgs84": c}
                 return None
 
-    if approach is None and egress is None:
-        return None
     # le trail_graph ici reste etiquete gpx_hybrid (comme avant)
     return _gpx_done(ctx, approach, plan.gpx_result, egress, trail=trail)
 
@@ -677,7 +708,7 @@ def _gpx_partial_forward(ctx, plan):
     if not (entry_p and gpx_exit):
         return None
     approach = _gpx_approach(ctx, entry_p, "fwd approach")
-    if approach is None:
+    if approach is None and not _on_trace(ctx.start, entry_p["gpx_coords"]):
         return None
 
     # le reseau OSM reprend peut-etre de l'autre cote du gap
@@ -708,9 +739,8 @@ def _gpx_partial_reverse(ctx, plan):
     exit_p, gpx_entry = gpx["exit_portal"], gpx.get("gpx_entry_wgs84")
     if not (exit_p and gpx_entry):
         return None
-    egress = _walked_route(ctx, exit_p["gpx_coords"], ctx.end, lambda: _try_valhalla_egress(
-        exit_p["osm_coords"], ctx.end, max_difficulty=ctx.max_diff))
-    if egress is None:
+    egress = _gpx_egress(ctx, exit_p)
+    if egress is None and not _on_trace(ctx.end, exit_p["gpx_coords"]):
         return None
 
     approach = _walked_route(ctx, ctx.start, gpx_entry, lambda: _checked_leg(
@@ -728,23 +758,10 @@ def _gpx_partial_reverse(ctx, plan):
     return None
 
 
-def _gpx_plan(ctx, plan):
-    plan.gpx_result = _gpx_attempt(ctx)
-    gpx = plan.gpx_result
-    if gpx is None or not plan.valhalla_up:
-        return None
-    gpx.update(check.trace_check(gpx, ctx.profile, ctx.max_diff, check.around([ctx.start, ctx.end]),
-                                 _forbidden(ctx)))
-    if gpx["coverage"] == "full":
-        done = _gpx_full(ctx, plan)
-        if done is not None:
-            return done
-    if plan.gpx_result["coverage"] == "partial":
-        if plan.gpx_result.get("direction", "forward") == "forward":
-            return _gpx_partial_forward(ctx, plan)
-        if plan.gpx_result.get("direction") == "reverse":
-            return _gpx_partial_reverse(ctx, plan)
-    return None
+def _gpx_partial(ctx, plan):
+    if plan.gpx_result.get("direction", "forward") == "forward":
+        return _gpx_partial_forward(ctx, plan)
+    return _gpx_partial_reverse(ctx, plan)
 
 
 _ALPINE_GRADES = {f"T{g}": g for g in range(1, 7)}
@@ -763,39 +780,63 @@ def _course_difficulty(feature, parts):
     return choice.difficulty(km)
 
 
-def course(ctx, plan, complete):
-    """Trace GPX du couloir, en candidat. Hors profil, elle est mise de cote dans plan.refused.
-    complete(ctx, plan) : finit hors sentier une trace qui ne va pas jusqu'au bout. -> Candidate ou None"""
-    # ses avertissements et ses replis ne comptent que si elle est retenue
-    sub, work = replace(ctx, warnings=[], fallbacks=[]), replace(plan)
-    done = _gpx_plan(sub, work)
-    if work.gpx_result is None:
-        return None
+def _courses(ctx, plan, complete):
+    """Passages par une trace, chacun refait en entier. -> [(resultat, trace, contexte)], celui-ci garde a part les
+    avertissements et les replis, qui ne comptent que si la trace est retenue"""
+    out, last = [], None
+    for gpx in _gpx_attempt(ctx, plan):
+        sub, work = replace(ctx, warnings=[], fallbacks=[]), replace(plan)
+        clear = check.around([ctx.start, ctx.end])
+        work.gpx_result = {**gpx, **check.trace_check(gpx, ctx.profile, ctx.max_diff, clear, _forbidden(ctx))}
+        if work.gpx_result["reasons"] and plan.strategy == "network":
+            continue        # refusee d'avance, et le reseau suffit : on n'en montrera rien
+        last = last or (sub, work)
+        done = _gpx_full(sub, work) if gpx["coverage"] == "full" else None
+        if done is not None:
+            out.append((done, work.gpx_result, sub))
+    if out or last is None:
+        return out
+    # aucun passage d'un bout a l'autre : la trace fait un morceau, le hors sentier le reste
+    sub, work = last
+    done = _gpx_partial(sub, work) if work.gpx_result["coverage"] == "partial" else None
     if done is None:
         h = work.hybrid
         if h is None or h.gpx is None:
-            return None
+            return []
         parts = (h.valhalla, None) if h.kind == "gpx_forward" else (None, h.valhalla)
         so_far = moving_hours([assemble_gpx_route(parts[0], h.gpx, parts[1])["geometry"]["coordinates"]])[0]
         if plan.nets and so_far > VARIANT_MAX_SLOWDOWN * min(c.hours for c in plan.nets):
-            return None     # deja trop long sans le bout qui manque
+            return []       # deja trop long sans le bout qui manque
         done = complete(sub, work)
-        if done is None:
-            return None
-    feature = done["route"]
-    if work.gpx_result.get("reasons"):
-        feature["properties"].update(is_optimal=False, out_of_profile=work.gpx_result["reasons"])
-    if not fits(sub, feature):
-        logger.info("gpx hors profil: %s", feature["properties"]["out_of_profile"])
-        if plan.strategy != "network":      # le reseau suffit : inutile de montrer une course refusee
+    return [(done, work.gpx_result, sub)] if done is not None else []
+
+
+def course(ctx, plan, complete):
+    """Trace GPX du couloir, en candidat. Hors profil, elle est mise de cote dans plan.refused.
+    complete(ctx, plan) : finit hors sentier une trace qui ne va pas jusqu'au bout. -> Candidate ou None"""
+    fine, refused = [], None
+    for done, gpx, sub in _courses(ctx, plan, complete):
+        feature = done["route"]
+        if gpx.get("reasons"):
+            feature["properties"].update(is_optimal=False, out_of_profile=gpx["reasons"])
+        if fits(sub, feature):
+            line = feature["geometry"]["coordinates"]
+            fine.append((moving_hours([line])[0], len(fine), done, gpx, sub))
+        else:
+            logger.info("gpx hors profil: %s", feature["properties"]["out_of_profile"])
+            refused = refused or feature
+    if not fine:
+        if refused is not None and plan.strategy != "network":     # le reseau suffit : inutile de montrer une course refusee
             ctx.fallback("gpx_hybrid", plan.strategy, "gpx_out_of_profile")
-            plan.refused = feature
+            plan.refused = refused
         return None
-    net, line, gpx = current_network(), feature["geometry"]["coordinates"], work.gpx_result
+    hours, _, done, gpx, sub = min(fine, key=lambda x: x[:2])
+    net, feature = current_network(), done["route"]
     parts = gpx.get("parts") or []
     longest = max(parts, key=lambda p: p["to_km"] - p["from_km"], default={"source": None})["source"]
-    return choice.Candidate("gpx", line, moving_hours([line])[0], _course_difficulty(feature, parts),
-                            name=course_name(longest, gpx["gpx_coords"][0], gpx["gpx_coords"][-1]),
+    return choice.Candidate("gpx", feature["geometry"]["coordinates"], hours, _course_difficulty(feature, parts),
+                            name=course_name(longest, gpx["gpx_coords"][0], gpx["gpx_coords"][-1])
+                            if gpx["distance_km"] >= VARIANT_MIN_SHARE * feature["properties"]["distance_km"] else "",
                             barred=check.drawn_on_ice(feature, net and net.drawn),
                             finish=lambda: (done, sub.warnings, sub.fallbacks))
 

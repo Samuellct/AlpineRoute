@@ -518,7 +518,9 @@ class TestPipelineGpxGraph:
     def _no_hybrid(self):
         # sinon l'accroche au reseau interroge le vrai moteur
         with patch("alpineroute.stages.network_plan.find_network_exit", return_value=None), \
-             patch("alpineroute.stages.network_plan.find_network_entry", return_value=None):
+             patch("alpineroute.stages.network_plan.find_network_entry", return_value=None), \
+             patch("alpineroute.stages.network_plan.near_a_trace", return_value=True), \
+             patch("alpineroute.stages.network_plan._around", return_value=None):
             yield
 
     @pytest.fixture
@@ -543,7 +545,7 @@ class TestPipelineGpxGraph:
                     "distance_km": 5.0 if far else 0.1, "duration_s": 3600, "maneuvers": [], "snap_start_m": 0, "snap_end_m": 0}
         mock_vroute.side_effect = route
 
-        mock_gpx.return_value = {
+        mock_gpx.return_value = [{
             "gpx_coords": [
                 (45.866, 6.866, 3000), (45.8665, 6.8665, 3010),
                 (45.867, 6.867, 3020),
@@ -555,7 +557,7 @@ class TestPipelineGpxGraph:
             "coverage": "full",
             "distance_km": 0.15, "dplus_m": 20, "dminus_m": 0,
             "gpx_sources": ["test.gpx"],
-        }
+        }]
 
         from alpineroute.pipeline import run_pipeline
         req = _fake_req()
@@ -621,7 +623,7 @@ class TestPipelineGpxGraph:
         ]
 
         # exit portal a ~5km de la dest: degradation vers partial quand egress rejete
-        mock_gpx.return_value = {
+        mock_gpx.return_value = [{
             "gpx_coords": [
                 (45.866, 6.866, 3000), (45.8665, 6.8665, 3010),
                 (45.867, 6.867, 3020),
@@ -633,7 +635,7 @@ class TestPipelineGpxGraph:
             "coverage": "full",
             "distance_km": 0.15, "dplus_m": 20, "dminus_m": 0,
             "gpx_sources": ["test.gpx"],
-        }
+        }]
 
         mock_get_dem.return_value = mini_dem_path
         mock_bbox.return_value = {"bbox_l93": _BBOX_L93, "bbox_wgs84": _BBOX_WGS84}
@@ -688,7 +690,7 @@ class TestPipelineGpxGraph:
         ]
 
         # exit portal loin de la dest -> partial apres egress drop
-        mock_gpx.return_value = {
+        mock_gpx.return_value = [{
             "gpx_coords": [
                 (45.866, 6.866, 3000), (45.8665, 6.8665, 3010),
                 (45.867, 6.867, 3020),
@@ -700,7 +702,7 @@ class TestPipelineGpxGraph:
             "coverage": "full",
             "distance_km": 0.15, "dplus_m": 20, "dminus_m": 0,
             "gpx_sources": ["test.gpx"],
-        }
+        }]
 
         mock_get_dem.return_value = mini_dem_path
         mock_bbox.return_value = {"bbox_l93": _BBOX_L93, "bbox_wgs84": _BBOX_WGS84}
@@ -757,7 +759,7 @@ class TestPipelineGpxGraph:
         ]
 
         # entry portal = Aiguille du Midi (~2km du depart Chamonix centre)
-        mock_gpx.return_value = {
+        mock_gpx.return_value = [{
             "gpx_coords": [
                 (45.879, 6.887, 3800), (45.875, 6.890, 3500),
                 (45.868, 6.868, 3020),
@@ -769,7 +771,7 @@ class TestPipelineGpxGraph:
             "coverage": "full",
             "distance_km": 1.5, "dplus_m": 0, "dminus_m": 780,
             "gpx_sources": ["test.gpx"],
-        }
+        }]
 
         mock_get_dem.return_value = mini_dem_path
         mock_bbox.return_value = {"bbox_l93": _BBOX_L93, "bbox_wgs84": _BBOX_WGS84}
@@ -784,7 +786,7 @@ class TestPipelineGpxGraph:
         # pipeline raster a tourne
         mock_get_dem.assert_called_once()
 
-    @patch("alpineroute.stages.network_plan.route_via_gpx", return_value=None)
+    @patch("alpineroute.stages.network_plan.route_via_gpx", return_value=[])
     @patch("alpineroute.stages.network_plan.valhalla_available", return_value=False)
     @patch("alpineroute.stages.terrain.get_barrier_masks", return_value=None)
     @patch("alpineroute.stages.terrain.get_trail_cost", return_value=None)
@@ -811,4 +813,4 @@ class TestPipelineGpxGraph:
 
         assert result["status"] == "ok"
         assert result["strategy"] == "raster"
-        mock_gpx.assert_called_once()
+        mock_gpx.assert_not_called()        # sans moteur, personne ne relie la trace aux points

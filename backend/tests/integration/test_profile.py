@@ -227,7 +227,7 @@ class TestPipelineProfile:
         with patch("alpineroute.stages.network_plan.valhalla_route", return_value=None), \
                 patch("alpineroute.stages.network_plan.find_network_exit", return_value=None) as fx, \
                 patch("alpineroute.stages.network_plan.find_network_entry", return_value=None), \
-                patch("alpineroute.stages.network_plan.route_via_gpx", return_value=None), \
+                patch("alpineroute.stages.network_plan.route_via_gpx", return_value=[]), \
                 patch("alpineroute.pipeline.compute_bbox", side_effect=_Stop):
             with pytest.raises(_Stop):
                 pipeline.run_pipeline(_req())

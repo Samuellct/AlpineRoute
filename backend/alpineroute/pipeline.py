@@ -131,7 +131,7 @@ def _choose(ctx, plan, layers_out):
     alpine = getattr(ctx.profile, "activity", "hiking") == "alpinism"
     if best is not None:
         off_too = plan.strategy == "raster" or best is found or (config.OFFTRAIL_ALWAYS and alpine)
-        if plan.strategy == "raster" and plan.valhalla_result is not None and best is not found:
+        if plan.strategy == "raster" and plan.detour and best is not found:
             bridge = _bridged(ctx, plan)
             if bridge is not None:
                 known.append(bridge)
@@ -174,7 +174,7 @@ def _too_long(result, line):
 
 def _add_courses(result, found, refused):
     """Apres le premier choix : la course connue non retenue, sous son nom, et la trace GPX hors profil."""
-    if found is not None and not _too_long(result, found.line):
+    if found is not None and found.name and not _too_long(result, found.line):
         feature = found.finish()[0]["route"]
         feature["properties"]["variant_name"] = found.name
         add_route(result, feature)
