@@ -6,7 +6,7 @@ import time
 
 import httpx
 
-from alpineroute.calc_scope import current
+from alpineroute.calc_scope import checkpoint, current
 from alpineroute.config import (
     VALHALLA_BASE_URL, VALHALLA_TIMEOUT_S, VALHALLA_RETRY_DELAYS_S, VALHALLA_STATE_TTL_S,
 )
@@ -53,6 +53,7 @@ def _request(send, retry):
 
 def post(path, payload):
     """Une demande deja faite pendant ce calcul n'est pas renvoyee. Une panne, elle, n'est jamais gardee."""
+    checkpoint()
     scope = current()
     key = (path, json.dumps(payload, sort_keys=True))
     if scope is not None and key in scope.answers:

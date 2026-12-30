@@ -38,7 +38,6 @@ class RouteRequest(BaseModel):
     month: int = 7
     acclimatized: bool = True
     n_alternatives: int = DEFAULT_ALTERNATIVE_ROUTES
-    anisotropic: Optional[bool] = None    # ignore, le sens de marche compte toujours (anciens clients)
     profile: HikerProfile = HikerProfile()
     save: bool = True
     name: Optional[str] = Field(None, max_length=NAME_MAX_CHARS)

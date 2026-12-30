@@ -154,6 +154,7 @@ type Action =
   | { type: 'SET_PARAMS'; params: Partial<RouteParams> }
   | { type: 'SET_DEPARTURE'; hour: number }
   | { type: 'CALC_START' }
+  | { type: 'CALC_CANCEL' }
   | { type: 'CALC_PROGRESS'; calcId: number; progress: number; step: string }
   | { type: 'CALC_DONE'; calcId: number; result: RouteResult }
   | { type: 'CALC_ERROR'; calcId: number; message: string }
@@ -204,6 +205,8 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, departureHour: action.hour }
     case 'CALC_START':
       return startCalc(state)
+    case 'CALC_CANCEL':
+      return state.calcStatus === 'running' ? { ...state, calcStatus: 'idle', resultKey: null } : state
     case 'CALC_PROGRESS':
       return { ...state, progress: action.progress, progressStep: action.step }
     case 'CALC_DONE':

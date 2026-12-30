@@ -645,24 +645,3 @@ def rebuild_gpx_graph(entries=None, network=None):
         "traces": sorted(trace_files),
     }
     return info
-
-
-# ---- temps ----
-
-def _estimate_tobler_time(coords_list):
-    """Estimation Tobler rapide depuis les coords (lat,lon,alt)."""
-    total_s = 0.0
-    for i in range(1, len(coords_list)):
-        lat1, lon1, alt1 = coords_list[i - 1]
-        lat2, lon2, alt2 = coords_list[i]
-        d = 1000 * haversine_km(lat1, lon1, lat2, lon2)
-        if d < 0.1:
-            continue
-        # sans altitude on compte le pas a plat
-        slope = 0.0 if alt1 is None or alt2 is None else (alt2 - alt1) / d
-        # Tobler (1993)
-        speed_ms = 1.667 * math.exp(-3.5 * abs(slope + 0.05))
-        if speed_ms < 0.01:
-            speed_ms = 0.01
-        total_s += d / speed_ms
-    return total_s / 3600

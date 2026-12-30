@@ -182,6 +182,13 @@ def _add_courses(result, found, refused):
         add_route(result, refused)
 
 
+def _rank(result):
+    """Place de chaque itineraire, 1 = premier de la liste. Rien d'autre n'est promis."""
+    for i, f in enumerate(result.get("routes") or [result.get("route")]):
+        if f:
+            f["properties"]["rank"] = i + 1
+
+
 def _run_pipeline(req, progress_callback=None, layers_out=None, keep_origins=False):
     profile = getattr(req, "profile", None)
     ctx = Ctx(req=req, start=(req.start_lat, req.start_lon), end=(req.end_lat, req.end_lon),
@@ -201,6 +208,7 @@ def _run_pipeline(req, progress_callback=None, layers_out=None, keep_origins=Fal
         ctx.warnings.append({"code": "data_mismatch",
                              "message": "Sentiers et moteur d'itinéraire de dates différentes : résultat à vérifier."})
     _route_warnings(ctx, result)
+    _rank(result)
     if not keep_origins:
         for f in result.get("routes") or [result.get("route")]:
             if f:

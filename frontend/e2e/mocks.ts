@@ -21,7 +21,7 @@ export async function mockNetwork(page: Page, extra: Record<string, unknown | ((
 
   await page.route('**/api/**', route => {
     const url = new URL(route.request().url())
-    const path = url.pathname.replace(/^\/api/, '')
+    const path = url.pathname.replace(/^\/api\/v1/, '')
     if (path in extra) {
       const v = extra[path]
       if (typeof v === 'function') return v(route)

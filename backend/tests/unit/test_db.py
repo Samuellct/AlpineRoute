@@ -17,7 +17,7 @@ def _sample_route(**overrides):
         "resolution": 1.0, "month": 7,
         "acclimatized": True,
         "distance_m": 4500.0, "dplus_m": 1200.0, "dminus_m": 500.0,
-        "time_tobler_h": 3.2, "glacier_pct": 12.5,
+        "glacier_pct": 12.5,
         "cost_total": 9800.0, "computation_time_s": 8.5,
         "geojson": json.dumps({"type": "Feature", "geometry": {"type": "LineString", "coordinates": [[6.89, 45.88, 3200]]}}),
     }

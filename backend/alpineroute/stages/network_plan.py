@@ -86,7 +86,7 @@ def _trail_egress(from_wgs84, end):
         return None
     if tr is None:
         return None
-    return {k: tr[k] for k in ("coords", "distance_km", "duration_s", "snap_start_m", "snap_end_m")}
+    return {k: tr[k] for k in ("coords", "distance_km", "snap_start_m", "snap_end_m")}
 
 
 # --- profil : donnees de controle des troncons (via ferrata, glaciers) ---
@@ -242,7 +242,6 @@ def _access_leg(p, path, start, end):
         "coords": [start] + [(la, lo) for lo, la, _ in inner] + [end],
         "elevations": [cells[0][2]] + [c[2] for c in inner] + [cells[-1][2]],
         "distance_km": max(props["distance_km"], round(haversine_km(*start, *end), 3)),
-        "duration_s": props["time_tobler_h"] * 3600,
         "glacier_km": props["distance_km"] * props["glacier_pct"] / 100,
         "passages": steep_passages(path, t.slope, t.dem, STEEP_DEG, p.resolution, t.on_trail),
         "off_m": _off_trail_m(path, p),
@@ -541,7 +540,7 @@ def _valhalla_plan(ctx, plan):
 
 
 def _out_of_profile_done(ctx, plan):
-    alt = _out_of_profile_feature(plan.oop["free"], plan.oop["free_viol"], route_index=0)
+    alt = _out_of_profile_feature(plan.oop["free"], plan.oop["free_viol"])
     reasons = [r["reason"] for r in alt["properties"]["out_of_profile"]]
     ctx.warnings.append({
         "code": "no_route_in_profile",
@@ -570,7 +569,7 @@ def _network_route_done(ctx, plan):
     extra = {"snap_start_m": round(vr.get("snap_start_m", 0), 1),
              "snap_end_m": round(vr.get("snap_end_m", 0), 1)}
     if plan.oop is not None:
-        alt = _out_of_profile_feature(plan.oop["free"], plan.oop["free_viol"], route_index=1)
+        alt = _out_of_profile_feature(plan.oop["free"], plan.oop["free_viol"])
         reasons = [r["reason"] for r in alt["properties"]["out_of_profile"]]
         extra.update(routes=[feature, alt], n_routes=2)
         ctx.warnings.append({
@@ -819,7 +818,7 @@ def course(ctx, plan, complete):
     for done, gpx, sub in _courses(ctx, plan, complete):
         feature = done["route"]
         if gpx.get("reasons"):
-            feature["properties"].update(is_optimal=False, out_of_profile=gpx["reasons"])
+            feature["properties"].update(out_of_profile=gpx["reasons"])
         if fits(sub, feature):
             line = feature["geometry"]["coordinates"]
             fine.append((moving_hours([line])[0], len(fine), done, gpx, sub))

@@ -94,7 +94,7 @@ export default function RouteStats() {
       value: latest < 0 ? 'plus d\'un jour' : `départ avant ${formatHour(latest)}`,
       late: departureOf(state) > latest,
     }]),
-  ] : [{ label: 'Durée', value: formatDuration(p.time_tobler_h) }]
+  ] : [] // enregistre avant la fourchette de duree
 
   const strategyKey = p.variant_name ? 'gpx_hybrid' : state.routeResult.strategy
   const strategyInfo = strategyKey ? STRATEGY_LABELS[strategyKey] : null

@@ -34,7 +34,7 @@ class TestHealth:
 
 class TestRoutes:
     def test_routes_empty(self, client):
-        r = client.get("/routes")
+        r = client.get("/v1/routes")
         assert r.status_code == 200
         data = r.json()
         assert data["count"] == 0
@@ -43,11 +43,11 @@ class TestRoutes:
 
 class TestGlaciers:
     def test_glaciers_bad_bbox(self, client):
-        r = client.get("/glaciers?bbox=invalid")
+        r = client.get("/v1/glaciers?bbox=invalid")
         assert r.status_code == 400
 
     def test_glaciers_incomplete_bbox(self, client):
-        r = client.get("/glaciers?bbox=1,2,3")
+        r = client.get("/v1/glaciers?bbox=1,2,3")
         assert r.status_code == 400
 
 
@@ -67,7 +67,7 @@ def _wait(client, job_id, timeout=10):
 
 class TestJobs:
     def test_layer_unknown_job_404(self, client):
-        assert client.get("/jobs/abc/layers/cost").status_code == 404
+        assert client.get("/v1/jobs/abc/layers/cost").status_code == 404
 
     def test_old_global_endpoints_gone(self, client):
         assert client.get("/cost-surface").status_code == 404
@@ -88,31 +88,31 @@ class TestJobs:
                                                "properties": {"distance_km": 1}}}
 
         with patch.object(main, "DEV_LAYERS", True), patch.object(main, "run_pipeline", fake):
-            a = client.post("/calculate-async", json=_REQ).json()["job_id"]
+            a = client.post("/v1/jobs", json=_REQ).json()["job_id"]
             ja = _wait(client, a)
-            b = client.post("/calculate-async", json=_REQ).json()["job_id"]
+            b = client.post("/v1/jobs", json=_REQ).json()["job_id"]
             jb = _wait(client, b)
             assert len(a) == 32 and a != b
             assert ja["result"]["dev_layers"] == ["altitude", "cost"]
             assert ja["result"]["job_id"] == a
-            pa = client.get(f"/jobs/{a}/layers/cost")
-            pb = client.get(f"/jobs/{b}/layers/cost")
+            pa = client.get(f"/v1/jobs/{a}/layers/cost")
+            pb = client.get(f"/v1/jobs/{b}/layers/cost")
             assert pa.status_code == pb.status_code == 200
             assert pa.headers["content-type"] == "image/png"
             assert pa.content != pb.content
             assert pa.content == ja["layers"]["cost"]["png"]
             assert pb.content == jb["layers"]["cost"]["png"]
-            assert client.get(f"/jobs/{b}/layers/altitude").status_code == 200
+            assert client.get(f"/v1/jobs/{b}/layers/altitude").status_code == 200
 
     def test_no_layers_without_dev_mode(self, client):
         def fake(req, progress_callback=None, layers_out=None):
             assert layers_out is None
             return {"status": "ok", "route": None}
         with patch.object(main, "DEV_LAYERS", False), patch.object(main, "run_pipeline", fake):
-            a = client.post("/calculate-async", json=_REQ).json()["job_id"]
+            a = client.post("/v1/jobs", json=_REQ).json()["job_id"]
             job = _wait(client, a)
             assert "dev_layers" not in job["result"]
-            assert client.get(f"/jobs/{a}/layers/cost").status_code == 404
+            assert client.get(f"/v1/jobs/{a}/layers/cost").status_code == 404
 
     def test_queue_full_429(self, client):
         gate = threading.Event()
@@ -124,12 +124,12 @@ class TestJobs:
         store = JobStore(workers=2, queue=4, ttl_s=900)
         try:
             with patch.object(main, "jobs", store), patch.object(main, "run_pipeline", slow):
-                codes = [client.post("/calculate-async", json=_REQ).status_code for _ in range(6)]
-                assert codes == [200] * 6
-                r = client.post("/calculate-async", json=_REQ)
+                codes = [client.post("/v1/jobs", json=_REQ).status_code for _ in range(6)]
+                assert codes == [202] * 6
+                r = client.post("/v1/jobs", json=_REQ)
                 assert r.status_code == 429
                 assert r.json()["code"] == "busy"
-                r = client.post("/calculate", json=_REQ)
+                r = client.post("/v1/calculate", json=_REQ)
                 assert r.status_code == 429
                 gate.set()
         finally:
@@ -150,7 +150,7 @@ class TestZonesCRUD:
             },
             "active": True,
         }
-        return client.post("/zones", json=payload)
+        return client.post("/v1/zones", json=payload)
 
     def test_create_zone(self, client):
         r = self._create_zone(client)
@@ -160,50 +160,50 @@ class TestZonesCRUD:
     def test_list_zones(self, client):
         self._create_zone(client, "zone_a")
         self._create_zone(client, "zone_b")
-        r = client.get("/zones")
+        r = client.get("/v1/zones")
         assert r.status_code == 200
         assert r.json()["count"] == 2
 
     def test_get_zone(self, client):
         cr = self._create_zone(client)
         zone_id = cr.json()["id"]
-        r = client.get(f"/zones/{zone_id}")
+        r = client.get(f"/v1/zones/{zone_id}")
         assert r.status_code == 200
         assert r.json()["name"] == "test_zone"
 
     def test_update_zone(self, client):
         cr = self._create_zone(client)
         zone_id = cr.json()["id"]
-        r = client.put(f"/zones/{zone_id}", json={"name": "renamed"})
+        r = client.put(f"/v1/zones/{zone_id}", json={"name": "renamed"})
         assert r.status_code == 200
         # verif
-        r2 = client.get(f"/zones/{zone_id}")
+        r2 = client.get(f"/v1/zones/{zone_id}")
         assert r2.json()["name"] == "renamed"
 
     def test_delete_zone(self, client):
         cr = self._create_zone(client)
         zone_id = cr.json()["id"]
-        r = client.delete(f"/zones/{zone_id}")
+        r = client.delete(f"/v1/zones/{zone_id}")
         assert r.status_code == 200
         # verif supprimee
-        r2 = client.get(f"/zones/{zone_id}")
+        r2 = client.get(f"/v1/zones/{zone_id}")
         assert r2.status_code == 404
 
     def test_delete_zone_not_found(self, client):
-        r = client.delete("/zones/9999")
+        r = client.delete("/v1/zones/9999")
         assert r.status_code == 404
 
 
 class TestTerrainSegments:
     def test_list_empty(self, client):
-        r = client.get("/terrain-segments")
+        r = client.get("/v1/terrain-segments")
         assert r.status_code == 200
         data = r.json()
         assert data["count"] == 0
         assert data["segments"] == []
 
     def test_geojson_empty(self, client):
-        r = client.get("/terrain-segments/geojson")
+        r = client.get("/v1/terrain-segments/geojson")
         assert r.status_code == 200
         data = r.json()
         assert data["type"] == "FeatureCollection"
@@ -212,24 +212,24 @@ class TestTerrainSegments:
 
 class TestAlpineRoutes:
     def test_list_empty(self, client):
-        r = client.get("/alpine-routes")
+        r = client.get("/v1/alpine-routes")
         assert r.status_code == 200
         assert r.json()["count"] == 0
 
     def test_summits_empty(self, client):
-        r = client.get("/alpine-routes/summits")
+        r = client.get("/v1/alpine-routes/summits")
         assert r.status_code == 200
         assert r.json()["count"] == 0
 
     def test_geojson_empty(self, client):
-        r = client.get("/alpine-routes/geojson")
+        r = client.get("/v1/alpine-routes/geojson")
         assert r.status_code == 200
         data = r.json()
         assert data["type"] == "FeatureCollection"
         assert data["features"] == []
 
     def test_get_nonexistent(self, client):
-        r = client.get("/alpine-routes/9999")
+        r = client.get("/v1/alpine-routes/9999")
         assert r.status_code == 404
 
     def test_reload_index(self, client):
@@ -242,13 +242,13 @@ def test_gpx_says_out_of_profile_and_keeps_warnings(client):
     import gpxpy
     from alpineroute.db.crud import save_route
     geo = {"type": "Feature", "geometry": {"type": "LineString", "coordinates": [[6.8, 45.9, 1000], [6.9, 45.8, 1100]]},
-           "properties": {"out_of_profile": [{"reason": "glacier", "km": 1.2}, {"reason": "zone", "km": 0.1}]}}
+           "properties": {"distance_km": 1.0, "dplus_m": 100, "dminus_m": 0, "n_points": 2, "out_of_profile": [{"reason": "glacier", "km": 1.2}, {"reason": "zone", "km": 0.1}]}}
     rid = save_route(main.DB_PATH, {"name": "A & B", "start_lat": 45.9, "start_lon": 6.8, "end_lat": 45.8, "end_lon": 6.9,
-                                    "geojson": json.dumps(geo), "distance_m": 1000, "dplus_m": 100, "time_tobler_h": 1.0,
+                                    "geojson": json.dumps(geo), "distance_m": 1000, "dplus_m": 100,
                                     "warnings": [{"code": "snow_possible", "message": "Terrain supposé sans neige."},
                                                  {"code": "out_of_profile_alternative", "message": "autre trace"}]})
-    assert client.get(f"/routes/{rid}").json()["warnings"][0]["code"] == "snow_possible"
-    gpx = gpxpy.parse(client.get(f"/routes/{rid}/gpx").text)
+    assert client.get(f"/v1/routes/{rid}").json()["warnings"][0]["code"] == "snow_possible"
+    gpx = gpxpy.parse(client.get(f"/v1/routes/{rid}/gpx").text)
     assert gpx.tracks[0].name == "HORS PROFIL - A & B"
     for text in (gpx.description, gpx.tracks[0].description):
         assert "HORS PROFIL : glacier, zone interdite." in text and "sans neige" in text

@@ -22,7 +22,7 @@ export default function ExportButtons() {
 
   const p = route.properties
   const stale = isStale(state)
-  const suffix = p.route_index > 0 ? `_alt${p.route_index}` : ''
+  const suffix = p.rank > 1 ? `_alt${p.rank - 1}` : ''
   const baseName = `AlpineRoute_${p.distance_km}km_D+${p.dplus_m}m${suffix}`
 
   function exportGPX() {

@@ -70,8 +70,6 @@ def _control(ctx, result):
                                             + _reasons_text(reasons) + "."})
             result.update(status="out_of_profile")
         routes = good + bad
-        for i, f in enumerate(routes):
-            f["properties"].update(route_index=i, is_optimal=bool(good) and i == 0)
         result.update(route=good[0] if good else None, routes=routes, n_routes=len(routes))
     if result["status"] == "out_of_profile":
         # motifs relus apres le controle : une zone ou un glacier a pu s'y ajouter

@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS routes (
     distance_m REAL,
     dplus_m REAL,
     dminus_m REAL,
-    time_tobler_h REAL,
+    time_tobler_h REAL,     -- plus ecrite, lignes d'avant la 2.14
     glacier_pct REAL,
     cost_total REAL,
     computation_time_s REAL,

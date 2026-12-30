@@ -16,8 +16,8 @@ export const sse = (r: Route, msg: Props) => r.fulfill({
 export const done = (res: unknown) => ({ progress: 100, step: 'done', message: '', status: 'completed', result: res })
 
 export const calcMocks = (res: unknown) => ({
-  '/calculate-async': { job_id: 'a' },
-  '/progress/a': (r: Route) => sse(r, done(res)),
+  '/jobs': { job_id: 'a' },
+  '/jobs/a/events': (r: Route) => sse(r, done(res)),
 })
 
 export async function open(page: Page, mocks: Parameters<typeof mockNetwork>[1], url = '/') {

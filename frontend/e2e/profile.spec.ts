@@ -11,18 +11,18 @@ const NO_ROUTE = { code: 'no_route_in_profile', message: 'Aucun itinéraire dans
 const oop = {
   ...routeDetail.geojson,
   properties: {
-    ...routeDetail.geojson.properties, distance_km: 3.72, route_index: 0, is_optimal: false,
+    ...routeDetail.geojson.properties, distance_km: 3.72, rank: 1,
     out_of_profile: [{ reason: 'glacier', km: 2 }, { reason: 'zone', km: 0.2 }], warnings: [STEEP, SNOW],
   },
 }
 
 async function open(page: Page, bodies: unknown[] = []) {
   await mockNetwork(page, {
-    '/calculate-async': (r: Route) => {
+    '/jobs': (r: Route) => {
       bodies.push(r.request().postDataJSON())
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ job_id: JOB }) })
     },
-    [`/progress/${JOB}`]: (r: Route) => r.fulfill({
+    [`/jobs/${JOB}/events`]: (r: Route) => r.fulfill({
       status: 200, contentType: 'text/event-stream',
       body: `data: ${JSON.stringify({ progress: 100, step: 'done', message: '', status: 'completed', result: {
         status: 'out_of_profile', route: null, routes: [oop], n_routes: 1, computation_time_s: 1, strategy: 'raster',

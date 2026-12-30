@@ -3,12 +3,10 @@
 export type Coord3D = [number, number, number | null] // [lon, lat, ele], ele null si inconnue
 
 export interface RouteProperties {
-  route_index: number
-  is_optimal: boolean
+  rank: number                 // place dans la liste, 1 = premier
   distance_km: number
   dplus_m: number
   dminus_m: number
-  time_tobler_h: number
   glacier_pct: number | null   // null : contours indisponibles
   ungraded_km?: number
   glacier_km?: number          // absent sous 20 m, la precision des contours
@@ -165,7 +163,6 @@ export interface RouteSummary {
   distance_m: number
   dplus_m: number
   dminus_m: number
-  time_tobler_h: number
   glacier_pct: number | null
   cost_total: number | null
   computation_time_s: number

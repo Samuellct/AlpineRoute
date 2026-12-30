@@ -6,6 +6,10 @@ import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
+from alpineroute.calc_scope import Cancelled, stop_when
+
+FINISHED = ("completed", "error", "cancelled")
+
 
 class BusyError(Exception):
     code = "busy"
@@ -19,6 +23,7 @@ class JobStore:
         self._pool = None       # cree au premier calcul, recree apres shutdown (relance de l'app)
         self._lock = threading.Lock()
         self._jobs = {}
+        self._futures = {}
         self._active = 0        # en calcul + en attente
 
     def _executor(self):
@@ -55,7 +60,7 @@ class JobStore:
         fut.add_done_callback(lambda _: self._free_slot())
         return fut
 
-    # -- jobs suivis (SSE) --
+    # -- jobs suivis --
 
     def submit(self, work):
         """work(job_id) tourne dans le pool et met le job a jour via update(). -> job_id (128 bits)"""
@@ -63,36 +68,63 @@ class JobStore:
         job_id = uuid.uuid4().hex
         self._take_slot()
         with self._lock:
-            self._jobs[job_id] = {"status": "running", "progress": 0, "step": "init",
-                                  "message": "Démarrage...", "finished_at": None}
+            self._jobs[job_id] = {"status": "queued", "progress": 0, "step": "init", "message": "Démarrage...",
+                                  "finished_at": None, "seq": 1}
 
         def _run():
+            self.update(job_id, status="running")
             try:
-                work(job_id)
+                with stop_when(lambda: self.cancelled(job_id)):
+                    work(job_id)
+            except Cancelled:
+                pass
             finally:
                 with self._lock:
                     job = self._jobs.get(job_id)
                     if job is not None and job["finished_at"] is None:
                         job["finished_at"] = time.monotonic()
-                self._free_slot()
+
+        def _done(_):
+            # calcul fini, ou retire de la file avant d'avoir commence : la place revient dans les deux cas
+            with self._lock:
+                self._futures.pop(job_id, None)
+            self._free_slot()
 
         try:
-            self._executor().submit(_run)
+            fut = self._executor().submit(_run)
         except BaseException:
             with self._lock:
                 self._jobs.pop(job_id, None)
             self._free_slot()
             raise
+        with self._lock:
+            self._futures[job_id] = fut
+        fut.add_done_callback(_done)
         return job_id
 
     def update(self, job_id, **fields):
+        """Sans effet sur un job fini ou annule."""
         with self._lock:
             job = self._jobs.get(job_id)
-            if job is None:
+            if job is None or job["status"] in FINISHED:
                 return
-            job.update(fields)
-            if fields.get("status") in ("completed", "error"):
+            job.update(fields, seq=job["seq"] + 1)      # numero du message, pour reprendre le flux
+            if fields.get("status") in FINISHED:
                 job["finished_at"] = time.monotonic()
+
+    def cancel(self, job_id):
+        """Annule un job en attente ou en cours ; un job fini ne bouge plus. -> copie du job, None si inconnu"""
+        self.update(job_id, status="cancelled", message="Calcul annulé")
+        with self._lock:
+            fut = self._futures.get(job_id)
+        if fut is not None:
+            fut.cancel()        # en cours : sans effet, le calcul s'arrete au prochain checkpoint
+        return self.get(job_id)
+
+    def cancelled(self, job_id):
+        with self._lock:
+            job = self._jobs.get(job_id)
+            return job is None or job["status"] == "cancelled"
 
     def get(self, job_id):
         """Copie du job (lecture coherente pour le SSE), None si inconnu ou purge."""

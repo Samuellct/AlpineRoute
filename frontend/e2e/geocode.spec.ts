@@ -11,7 +11,7 @@ test('recherche de lieu seulement a la validation', async ({ page }) => {
   const external: string[] = []
   page.on('request', r => {
     const u = r.url()
-    if (u.includes('/api/geocode')) geocode.push(u)
+    if (u.includes('/api/v1/geocode')) geocode.push(u)
     if (u.includes('nominatim')) external.push(u)
   })
 

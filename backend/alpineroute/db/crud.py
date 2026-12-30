@@ -17,9 +17,9 @@ def save_route(db_path, route_data):
         cur = conn.execute("""
             INSERT INTO routes (name, start_lat, start_lon, end_lat, end_lon,
                                dem_source, dem_resolution, season_month, acclimatized,
-                               distance_m, dplus_m, dminus_m, time_tobler_h,
+                               distance_m, dplus_m, dminus_m,
                                glacier_pct, cost_total, computation_time_s, geojson, warnings)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             route_data.get("name"),
             route_data["start_lat"], route_data["start_lon"],
@@ -31,7 +31,6 @@ def save_route(db_path, route_data):
             route_data.get("distance_m"),
             route_data.get("dplus_m"),
             route_data.get("dminus_m"),
-            route_data.get("time_tobler_h"),
             route_data.get("glacier_pct"),
             route_data.get("cost_total"),
             route_data.get("computation_time_s"),
@@ -104,7 +103,7 @@ def list_routes(db_path, bbox=None, date_from=None, date_to=None,
         sql = f"""
             SELECT id, created_at, name, start_lat, start_lon, end_lat, end_lon,
                    dem_source, dem_resolution, season_month, acclimatized,
-                   distance_m, dplus_m, dminus_m, time_tobler_h,
+                   distance_m, dplus_m, dminus_m,
                    glacier_pct, cost_total, computation_time_s
             FROM routes {where}
             ORDER BY created_at DESC

@@ -64,10 +64,6 @@ BBOX_MARGIN_M = 4000       # marge autour des pts depart/arrivee, si rien n'est 
 BBOX_MAX_SIZE_M = 30000    # max 30km x 30km
 BBOX_ALIGN_M = 1000        # aligner sur les dalles IGN (1km)
 
-# ---- duree de Tobler (1993), gardee pour les anciens clients de l'API ----
-TOBLER_BASE_SPEED_KMH = 6.0    # vitesse max, en legere descente
-TOBLER_OPTIMAL_GRADIENT = 0.05  # pente de cette vitesse max (~3 deg de descente)
-
 # ---- allure du calcul (Wood et al. 2023, PLOS ONE, tab. 2) ----
 # v = exp(1.58 + b * versant + c * marche + d * marche^2), pentes en deg, marche > 0 en montee
 # durees reelles / calculees sur les traces du massif : 0,99 sur sentier (Tobler 0,85)

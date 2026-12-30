@@ -11,7 +11,6 @@ from rasterio.transform import from_origin
 from alpineroute.config import NODATA_VALUE
 from alpineroute.routing import hybrid
 from alpineroute.alpine.routes import load_gpx, compute_stats
-from alpineroute.routing.gpx_graph import _estimate_tobler_time
 from alpineroute.utils import (
     wgs84_to_pixel, pixel_to_l93, l93_to_wgs84, compute_path_stats,
     RouteNotFoundError,
@@ -48,7 +47,7 @@ def test_network_feature_real_z():
 
 def test_hybrid_dplus_both_parts():
     raster = {"geometry": {"coordinates": [[6.9178, 45.9294, 1913.0], [6.919, 45.9294, 1950.0]]},
-              "properties": {"distance_km": 0.1, "dplus_m": 37, "dminus_m": 0, "time_tobler_h": 0.1}}
+              "properties": {"distance_km": 0.1, "dplus_m": 37, "dminus_m": 0}}
     f = hybrid.assemble_route(VR["coords"], raster, (45.9294, 6.9178), valhalla_stats=VR)
     assert 0 not in _z(f)
     assert f["properties"]["dplus_m"] == 832 + 37
@@ -104,8 +103,6 @@ def test_gpx_without_ele_dplus_zero():
     os.remove(p)
     _, dplus = compute_stats(pts)
     assert dplus == 0
-    # duree estimee a plat, pas de crash
-    assert _estimate_tobler_time(pts) > 0
 
 
 def test_path_stats_nodata_not_counted():

@@ -260,8 +260,8 @@ export default function RouteMap() {
         map.on('click', layer, (e) => {
           if (!e.features?.length) return
           const props = e.features[0].properties
-          if (props && props.route_index != null) {
-            dispatch({ type: 'SELECT_ROUTE', index: props.route_index })
+          if (props && props.rank != null) {
+            dispatch({ type: 'SELECT_ROUTE', index: props.rank - 1 })
           }
         })
         map.on('mouseenter', layer, () => {

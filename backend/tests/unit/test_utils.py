@@ -105,7 +105,6 @@ class TestPathStats:
         path = np.array([[r, 10] for r in range(20)])
         stats, arrays = compute_path_stats(path, tiny_dem, fake_transform)
         assert stats["dplus"] > 0
-        assert stats["time_tobler_h"] > 0
         assert stats["n_pixels"] == 20
 
     def test_flat_path(self, flat_dem, fake_transform):

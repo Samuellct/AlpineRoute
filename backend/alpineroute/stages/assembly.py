@@ -26,7 +26,6 @@ def _join(head, tail, assembled):
     a["distance_km"] = round(a["distance_km"] + r.get("distance_km", 0), 2)
     a["dplus_m"] = round(a["dplus_m"] + r.get("dplus_m", 0))
     a["dminus_m"] = round(a["dminus_m"] + r.get("dminus_m", 0))
-    a["time_tobler_h"] = round(a["time_tobler_h"] + r.get("time_tobler_h", 0), 1)
     head_km = head["properties"]["distance_km"]
     a["steep_passages"] = (head["properties"].get("steep_passages") or []) + [
         shift_passage(x, head_km) for x in tail["properties"].get("steep_passages") or []]
@@ -96,12 +95,12 @@ def assemble(ctx, plan, terrain, paths):
     ctx.progress("result", 0)
     routes = []
     total_dt = 0
-    for i, (path_coords, path_cost, dt) in enumerate(paths):
+    for path_coords, path_cost, dt in paths:
         if len(path_coords) == 0:
             continue
         feature, _ = _build_route_feature(path_coords, terrain.dem, terrain.transform,
                                           terrain.glacier_mask, terrain.dem_res,
-                                          route_index=i, path_cost=path_cost,
+                                          path_cost=path_cost,
                                           origins=_path_origins(path_coords, terrain))
         routes.append(feature)
         total_dt += dt
@@ -159,7 +158,6 @@ def assemble(ctx, plan, terrain, paths):
 def add_route(result, feature):
     """Ajoute un itineraire apres les autres."""
     routes = result.get("routes") or [result["route"]]
-    feature["properties"].update(route_index=len(routes), is_optimal=False)
     result.update(routes=[*routes, feature], n_routes=len(routes) + 1)
 
 
@@ -172,8 +170,6 @@ def only_course(feature):
 def _raster_out_of_profile(ctx, result):
     """Rien dans le profil : pas d'itineraire principal, les traces libres restent en alternatives signalees."""
     routes = result.pop("routes", None) or [result["route"]]
-    for f in routes:
-        f["properties"]["is_optimal"] = False
     reasons = [x["reason"] for x in routes[0]["properties"]["out_of_profile"]]
     ctx.warnings.append({
         "code": "no_route_in_profile",

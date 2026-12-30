@@ -36,8 +36,8 @@ const calcResult = {
   job_id: JOB, dev_layers: ['altitude', 'cost'],
 }
 const calcMocks = {
-  '/calculate-async': { job_id: JOB },
-  [`/progress/${JOB}`]: (r: Route) => r.fulfill({
+  '/jobs': { job_id: JOB },
+  [`/jobs/${JOB}/events`]: (r: Route) => r.fulfill({
     status: 200,
     contentType: 'text/event-stream',
     body: `data: ${JSON.stringify({ progress: 100, step: 'done', message: 'Terminé', status: 'completed', result: calcResult })}\n\n`,

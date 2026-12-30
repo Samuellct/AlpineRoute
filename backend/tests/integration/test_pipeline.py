@@ -113,31 +113,6 @@ class TestPipelineIntegration:
         assert "computation_time_s" in result
 
     @patch("alpineroute.stages.network_plan.valhalla_available", return_value=False)
-    @patch("alpineroute.stages.terrain.get_barrier_masks", return_value=None)
-    @patch("alpineroute.stages.terrain.get_trail_cost", return_value=None)
-    @patch("alpineroute.stages.terrain.get_glacier_mask", return_value=None)
-    @patch("alpineroute.stages.terrain.get_landcover_cost", return_value=None)
-    @patch("alpineroute.stages.terrain.get_dem")
-    @patch("alpineroute.stages.context.list_zones", return_value=[])
-    @patch("alpineroute.pipeline.compute_bbox")
-    @patch("alpineroute.stages.path.wgs84_to_pixel")
-    def test_old_anisotropic_field_is_ignored(self, mock_w2p, mock_bbox, mock_zones,
-                               mock_get_dem, mock_lc, mock_gl,
-                               mock_trail, mock_barrier, mock_vavail, mini_dem_path):
-        """Un ancien client envoie encore le champ : accepte, sans effet."""
-        mock_get_dem.return_value = mini_dem_path
-        mock_bbox.return_value = {"bbox_l93": _BBOX_L93, "bbox_wgs84": _BBOX_WGS84}
-        mock_w2p.side_effect = _fake_wgs84_to_pixel_start_end((5, 5), (45, 45))
-
-        from alpineroute.pipeline import run_pipeline
-        req = _fake_req(anisotropic=False)
-        result = run_pipeline(req)
-
-        assert result["status"] == "ok"
-        assert result["route"] is not None
-        assert "isotropic_mode" not in [w["code"] for w in result.get("warnings", [])]
-
-    @patch("alpineroute.stages.network_plan.valhalla_available", return_value=False)
     @patch("alpineroute.stages.terrain.get_barrier_masks")
     @patch("alpineroute.stages.terrain.get_trail_cost")
     @patch("alpineroute.stages.terrain.get_glacier_mask", return_value=None)

@@ -200,7 +200,7 @@ class TestPipelineProfile:
         assert r["status"] == "out_of_profile" and r["route"] is None
         alt = r["routes"][0]
         assert alt["properties"]["out_of_profile"] == [{"reason": "grade", "km": 2.34}]
-        assert alt["properties"]["is_optimal"] is False
+        assert alt["properties"]["out_of_profile"]
         assert [w["code"] for w in r["warnings"]] == ["no_route_in_profile", "snow_possible"]
         fx.assert_not_called()  # pas de bascule raster / hybride
 

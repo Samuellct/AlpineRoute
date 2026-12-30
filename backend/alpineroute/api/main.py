@@ -1,5 +1,5 @@
-# API FastAPI -- v2.0 pipeline adaptatif + CRUD routes/zones + GPX
-# plus de chargement au startup, chaque requete lance le pipeline complet
+# API FastAPI : calcul suivi, historique, zones, traces
+# adresses sous /v1, contrat dans docs/openapi.json (scripts/export_openapi.py). Sans prefixe : anciens chemins, encore une version
 
 import os
 import json
@@ -11,11 +11,14 @@ from typing import Optional
 
 import gpxpy
 import gpxpy.gpx
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import APIRouter, FastAPI, Header, Query
 from fastapi.exceptions import RequestValidationError
+from fastapi.openapi.utils import get_openapi
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import StreamingResponse, Response, FileResponse, JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from alpineroute.config import (
     DEM_CACHE_DIR, COST_CACHE_DIR, DB_PATH, CORS_ORIGINS, CRS_WGS84,
@@ -23,9 +26,11 @@ from alpineroute.config import (
 )
 from alpineroute.api.guard import WriteGuard
 from alpineroute.api.models import RouteRequest, ZoneCreate, ZoneUpdate
-from alpineroute.api.jobs import JobStore, BusyError
+from alpineroute.api import schemas as out
+from alpineroute.api.jobs import FINISHED, JobStore, BusyError
 from alpineroute.api.layers import render_layer
 from alpineroute import geocode
+from alpineroute.calc_scope import checkpoint
 from alpineroute.pipeline import run_pipeline
 from alpineroute.stages.context import PROFILE_REASON_TEXT
 from alpineroute.stages.surface import BLOCK_TEXT
@@ -50,7 +55,8 @@ logger = logging.getLogger(__name__)
 jobs = JobStore(JOB_WORKERS, JOB_QUEUE, JOB_TTL_S)
 
 
-# --- App ---
+# version du contrat, pas de l'app : majeure pour une rupture, mineure pour un ajout
+API_VERSION = "1.0.0"
 
 @asynccontextmanager
 async def lifespan(app):
@@ -70,17 +76,20 @@ async def lifespan(app):
         logger.warning("alpine index load: %s", e)
     if valhalla_available() and (diff := data_mismatch()):
         logger.warning("donnees OSM de dates differentes (%s) : refaire l'edition ou les tuiles", ", ".join(diff))
-    logger.info("AlpineRoute API v2.0 ready")
+    logger.info("AlpineRoute API %s ready", API_VERSION)
     yield
     jobs.clear()
     jobs.shutdown()
 
 
-app = FastAPI(
-    title="AlpineRoute Optimizer",
-    version="2.0",
-    lifespan=lifespan,
-)
+app = FastAPI(title="AlpineRoute", version=API_VERSION, lifespan=lifespan)
+
+_ERRORS = {"4XX": {"model": out.Error, "description": "Demande refusée"},
+           "5XX": {"model": out.Error, "description": "Panne du serveur ou d'une source"}}
+# exclude_unset : un champ absent du calcul reste absent
+_JSON = dict(response_model_exclude_unset=True)
+api = APIRouter(responses=_ERRORS)
+old = APIRouter()           # noms d'avant /v1
 
 app.add_middleware(
     CORSMiddleware,
@@ -88,6 +97,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+# le flux d'evenements n'est jamais compresse (starlette l'exclut)
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.add_middleware(WriteGuard, origins=CORS_ORIGINS, max_body=MAX_BODY_BYTES)
 # en dernier donc devant : un nom de domaine qui pointe sur 127.0.0.1 ne passe pas
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
@@ -95,7 +106,7 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
 
 # ---- Calculate ----
 
-@app.get("/health")
+@app.get("/health", response_model=out.Health)
 async def health():
     return {"status": "ok"}
 
@@ -117,9 +128,19 @@ _ERROR_TEXT = {
 }
 
 
+class Refused(Exception):
+    """Reponse d'erreur : statut http, code stable, phrase a montrer."""
+
+    def __init__(self, status, code, text):
+        super().__init__(text)
+        self.status, self.code, self.text = status, code, text
+
+
 def _error_info(e):
     """exception -> (statut http, code, texte lisible)."""
     code = getattr(e, "code", None)
+    if isinstance(e, Refused):
+        return e.status, e.code, e.text
     if isinstance(e, BusyError):
         return 429, e.code, _ERROR_TEXT[e.code]
     if isinstance(e, GridTooLargeError):
@@ -140,6 +161,31 @@ def _error_info(e):
 
 # meme ligne que l'export du front (gpx.ts)
 DATA_CREDIT = "Données : contributeurs d'OpenStreetMap (ODbL), IGN, ESA WorldCover, Copernicus GLO-30, RGI 7.0."
+
+def _error_response(e):
+    status, code, text = _error_info(e)
+    return JSONResponse(status_code=status, content={"detail": text, "code": code})
+
+
+@app.exception_handler(Refused)
+async def _refused(request, exc):
+    return _error_response(exc)
+
+
+_HTTP_CODE = {404: ("not_found", "Adresse inconnue."), 405: ("method_not_allowed", "Méthode refusée à cette adresse.")}
+
+
+@app.exception_handler(StarletteHTTPException)
+async def _http_error(request, exc):
+    code, text = _HTTP_CODE.get(exc.status_code, ("invalid_request", _ERROR_TEXT["invalid_request"]))
+    return JSONResponse(status_code=exc.status_code, content={"detail": text, "code": code}, headers=exc.headers)
+
+
+@app.exception_handler(Exception)
+async def _crash(request, exc):
+    # la trace part au journal, jamais au client
+    return JSONResponse(status_code=500, content={"detail": _ERROR_TEXT["internal_error"], "code": "internal_error"})
+
 
 # noms des champs pour un refus de saisie
 _FIELD_TEXT = {
@@ -164,22 +210,16 @@ async def _validation_error(request, exc):
 # ---- Recherche de lieu ----
 
 # def sync : tourne dans le threadpool, le verrou 1 req/s peut dormir sans bloquer la boucle
-@app.get("/geocode")
+@api.get("/geocode", response_model=out.PlaceList, **_JSON)
 def api_geocode(q: str = Query(..., min_length=3, max_length=200)):
     try:
         return {"results": geocode.search(q)}
     except DownloadError as e:
-        status, code, text = _error_info(e)
         logger.warning("geocode fail: %s", e)
-        return JSONResponse(status_code=status, content={"detail": text, "code": code})
+        return _error_response(e)
 
 
-def _error_response(e):
-    status, code, text = _error_info(e)
-    return JSONResponse(status_code=status, content={"detail": text, "code": code})
-
-
-@app.post("/calculate")
+@api.post("/calculate", response_model=out.RouteResult, **_JSON)
 async def calculate(req: RouteRequest):
     try:
         result = await asyncio.wrap_future(jobs.run(run_pipeline, req))
@@ -199,6 +239,7 @@ def _calc_job(req):
     """Travail d'un job : pipeline, puis calques dev rendus et gardes avec le job."""
     def work(job_id):
         def _progress_cb(pct, step):
+            checkpoint()
             jobs.update(job_id, progress=pct, step=step, message=f"{step} ({pct}%)")
 
         grids = {} if DEV_LAYERS else None
@@ -222,7 +263,22 @@ def _calc_job(req):
     return work
 
 
-@app.post("/calculate-async")
+# champs du job que voit le client
+_JOB_FIELDS = ("status", "progress", "step", "message", "seq", "code", "result")
+
+
+def _job_state(job):
+    return {k: job[k] for k in _JOB_FIELDS if k in job}
+
+
+def _known_job(job):
+    if job is None:
+        raise Refused(404, "job_not_found", "Calcul inconnu ou expiré.")
+    return _job_state(job)
+
+
+@old.post("/calculate-async")
+@api.post("/jobs", status_code=202, response_model=out.JobCreated)
 async def calculate_async(req: RouteRequest):
     try:
         job_id = jobs.submit(_calc_job(req))
@@ -232,32 +288,39 @@ async def calculate_async(req: RouteRequest):
     return {"job_id": job_id}
 
 
-@app.get("/progress/{job_id}")
-async def progress_sse(job_id: str):
+@api.get("/jobs/{job_id}", response_model=out.JobState, **_JSON)
+def api_job(job_id: str):
+    return _known_job(jobs.get(job_id))
+
+
+@api.delete("/jobs/{job_id}", response_model=out.JobState, **_JSON)
+def api_cancel_job(job_id: str):
+    """Annule. Un calcul en attente rend sa place tout de suite, un calcul en cours à son prochain point d'arrêt."""
+    return _known_job(jobs.cancel(job_id))
+
+
+@old.get("/progress/{job_id}")
+@api.get("/jobs/{job_id}/events", response_class=StreamingResponse, responses={200: {
+    "description": "Un message JobState à chaque changement, puis fin du flux. id = seq",
+    "content": {"text/event-stream": {"schema": {"$ref": "#/components/schemas/JobState"}}}}})
+async def api_job_events(job_id: str, last_event_id: Optional[str] = Header(None)):
+    """Chaque message porte tout l'état : après une coupure, le premier reçu suffit. `Last-Event-ID` évite de relire le dernier."""
     async def gen():
-        last_pct = -1
-        last_status = ""
+        seen = int(last_event_id) if (last_event_id or "").isdigit() else 0
+        first = jobs.get(job_id)
+        # serveur relance ou calcul deja lu en entier : on redit la fin plutot que de se taire
+        if first is not None and (seen > first["seq"] or first["status"] in FINISHED):
+            seen = 0
         while True:
             job = jobs.get(job_id)
             if job is None:
-                yield f"event: error\ndata: {json.dumps({'error': 'job not found'})}\n\n"
+                error = {"code": "job_not_found", "detail": "Calcul inconnu ou expiré."}
+                yield f"event: error\ndata: {json.dumps(error)}\n\n"
                 break
-            pct = job["progress"]
-            status = job["status"]
-            # envoyer si progress OU status a change
-            if pct != last_pct or status != last_status:
-                payload = {
-                    "progress": pct, "step": job["step"],
-                    "message": job["message"], "status": status,
-                }
-                if status == "completed" and "result" in job:
-                    payload["result"] = job["result"]
-                if status == "error":
-                    payload["code"] = job.get("code", "internal_error")
-                yield f"data: {json.dumps(payload)}\n\n"
-                last_pct = pct
-                last_status = status
-                if status in ("completed", "error"):
+            if job["seq"] > seen:
+                seen = job["seq"]
+                yield f"id: {seen}\ndata: {json.dumps(_job_state(job))}\n\n"
+                if job["status"] in FINISHED:
                     break
             await asyncio.sleep(0.2)
 
@@ -269,12 +332,13 @@ async def progress_sse(job_id: str):
 
 # --- Calques dev du job (cout, altitude), ALPINEROUTE_DEV_LAYERS=1 ---
 
-@app.get("/jobs/{job_id}/layers/{kind}")
+@api.get("/jobs/{job_id}/layers/{kind}", response_class=Response, responses={200: {
+    "description": "Image du calque, bornes dans les en-têtes X-Bounds-*", "content": {"image/png": {}}}})
 async def api_job_layer(job_id: str, kind: str):
     job = jobs.get(job_id) if DEV_LAYERS else None
     layer = (job or {}).get("layers", {}).get(kind)
     if layer is None:
-        raise HTTPException(404, "calque indisponible pour ce calcul")
+        raise Refused(404, "layer_not_found", "Calque indisponible pour ce calcul.")
     b = layer["bounds"]
     return Response(
         content=layer["png"],
@@ -289,7 +353,7 @@ async def api_job_layer(job_id: str, kind: str):
 
 # Routes CRUD
 
-@app.get("/routes")
+@api.get("/routes", response_model=out.RouteList, **_JSON)
 async def api_list_routes(
     lon_min: Optional[float] = Query(None),
     lat_min: Optional[float] = Query(None),
@@ -314,47 +378,52 @@ async def api_list_routes(
     return {"routes": rows, "count": len(rows)}
 
 
-@app.get("/routes/{route_id}")
-async def api_get_route(route_id: int):
+def _saved_route(route_id):
+    """Itineraire enregistre, dans le vocabulaire d'aujourd'hui quelle que soit la version qui l'a ecrit."""
     row = get_route(DB_PATH, route_id)
     if row is None:
-        raise HTTPException(404, f"route {route_id} not found")
-    # parse le geojson stocke
-    if row.get("geojson") and isinstance(row["geojson"], str):
-        try:
-            row["geojson"] = json.loads(row["geojson"])
-        except json.JSONDecodeError:
-            pass
+        raise Refused(404, "route_not_found", "Itinéraire introuvable.")
+    for k in ("time_tobler_h", "elevation_profile", "load_kg", "landcover_source"):
+        row.pop(k, None)
+    try:
+        feature = json.loads(row["geojson"] or "null")
+    except json.JSONDecodeError:
+        logger.warning("geojson illisible, itineraire %d", route_id)
+        feature = None
+    if feature:
+        props = feature["properties"]
+        for k in ("route_index", "is_optimal", "time_tobler_h"):
+            props.pop(k, None)
+        props.setdefault("rank", 1)
+    row["geojson"] = feature
     return row
 
 
-@app.delete("/routes/{route_id}")
+@api.get("/routes/{route_id}", response_model=out.RouteDetail, **_JSON)
+async def api_get_route(route_id: int):
+    return _saved_route(route_id)
+
+
+@api.delete("/routes/{route_id}", response_model=out.Done)
 async def api_delete_route(route_id: int):
     ok = delete_route(DB_PATH, route_id)
     if not ok:
-        raise HTTPException(404, f"route {route_id} not found")
+        raise Refused(404, "route_not_found", "Itinéraire introuvable.")
     return {"status": "deleted", "id": route_id}
 
 
-@app.get("/routes/{route_id}/gpx")
+_GPX = {200: {"description": "Fichier GPX 1.1", "content": {"application/gpx+xml": {}}}}
+
+
+@api.get("/routes/{route_id}/gpx", response_class=Response, responses=_GPX)
 async def api_route_gpx(route_id: int):
-    row = get_route(DB_PATH, route_id)
-    if row is None:
-        raise HTTPException(404, f"route {route_id} not found")
-
-    geojson_str = row.get("geojson")
-    if not geojson_str:
-        raise HTTPException(404, "pas de geojson pour cette route")
-
-    if isinstance(geojson_str, str):
-        geojson_data = json.loads(geojson_str)
-    else:
-        geojson_data = geojson_str
+    row = _saved_route(route_id)
+    geojson_data = row["geojson"] or {}
 
     # extraire les coordonnees du Feature
     coords = geojson_data.get("geometry", {}).get("coordinates", [])
     if not coords:
-        raise HTTPException(404, "GeoJSON sans coordonnées")
+        raise Refused(404, "route_without_line", "Itinéraire enregistré sans tracé.")
 
     # construire le GPX en memoire
     gpx = gpxpy.gpx.GPX()
@@ -367,9 +436,8 @@ async def api_route_gpx(route_id: int):
     gpx.creator = "AlpineRoute Optimizer"
 
     dist_km = (row.get("distance_m") or 0) / 1000
-    # les itineraires d'avant la fourchette n'ont que la duree de Tobler
     dur = geojson_data.get("properties", {}).get("duration")
-    span = f"{dur['p25_h']:.1f}-{dur['p75_h']:.1f}h" if dur else f"~{row.get('time_tobler_h', 0):.1f}h"
+    span = f"{dur['p25_h']:.1f}-{dur['p75_h']:.1f}h" if dur else ""
     # ce qui concerne une autre trace que celle-ci n'a rien a faire dans le fichier
     notes = [w["message"] for w in row["warnings"] if w["code"] not in ("out_of_profile_alternative", "no_route_in_profile")]
     head = [f"HORS PROFIL : {', '.join(reasons)}."] if reasons else []
@@ -406,7 +474,7 @@ async def api_route_gpx(route_id: int):
 
 # --- Calques (overlays) ---
 
-@app.get("/glaciers")
+@api.get("/glaciers", response_model=out.FeatureCollection)
 def api_glaciers(bbox: str = Query(..., description="xmin,ymin,xmax,ymax en WGS84")):
     """Retourne les contours glaciaires dans la bbox en GeoJSON."""
     try:
@@ -415,9 +483,9 @@ def api_glaciers(bbox: str = Query(..., description="xmin,ymin,xmax,ymax en WGS8
         if not all(map(math.isfinite, parts)) or lon_max <= lon_min or lat_max <= lat_min:
             raise ValueError
     except ValueError:
-        raise HTTPException(400, "bbox invalide, format: xmin,ymin,xmax,ymax")
+        raise Refused(400, "invalid_bbox", "Emprise invalide, attendu : xmin,ymin,xmax,ymax.")
     if max(lon_max - lon_min, lat_max - lat_min) > GLACIER_BBOX_MAX_DEG or not (-90 <= lat_min and lat_max <= 90):
-        raise HTTPException(400, f"bbox trop grande, {GLACIER_BBOX_MAX_DEG} degrés de côté au plus")
+        raise Refused(400, "bbox_too_large", f"Emprise trop grande, {GLACIER_BBOX_MAX_DEG} degrés de côté au plus.")
 
     try:
         from pyproj import Transformer
@@ -449,8 +517,6 @@ def api_glaciers(bbox: str = Query(..., description="xmin,ymin,xmax,ymax en WGS8
         geojson = json.loads(gdf[keep].to_json())
         return geojson
 
-    except HTTPException:
-        raise
     except Exception as e:
         logger.warning("glaciers endpoint error: %s", e)
         return JSONResponse(status_code=500, content={"detail": _ERROR_TEXT["glaciers_unavailable"],
@@ -459,7 +525,7 @@ def api_glaciers(bbox: str = Query(..., description="xmin,ymin,xmax,ymax en WGS8
 
 # Zones CRUD
 
-@app.get("/zones")
+@api.get("/zones", response_model=out.ZoneList)
 async def api_list_zones(
     zone_type: Optional[str] = Query(None),
     active_only: bool = Query(False),
@@ -468,43 +534,43 @@ async def api_list_zones(
     return {"zones": rows, "count": len(rows)}
 
 
-@app.post("/zones", status_code=201)
+@api.post("/zones", status_code=201, response_model=out.Done)
 async def api_create_zone(body: ZoneCreate):
     zone_data = body.model_dump()
     zone_id = save_zone(DB_PATH, zone_data)
     return {"status": "created", "id": zone_id}
 
 
-@app.get("/zones/{zone_id}")
+@api.get("/zones/{zone_id}", response_model=out.Zone)
 async def api_get_zone(zone_id: int):
     row = get_zone(DB_PATH, zone_id)
     if row is None:
-        raise HTTPException(404, f"zone {zone_id} not found")
+        raise Refused(404, "zone_not_found", "Zone introuvable.")
     return row
 
 
-@app.put("/zones/{zone_id}")
+@api.put("/zones/{zone_id}", response_model=out.Done)
 async def api_update_zone(zone_id: int, body: ZoneUpdate):
     updates = body.model_dump(exclude_unset=True)
     if not updates:
-        raise HTTPException(400, "rien à mettre à jour")
+        raise Refused(400, "empty_update", "Rien à mettre à jour.")
     ok = update_zone(DB_PATH, zone_id, updates)
     if not ok:
-        raise HTTPException(404, f"zone {zone_id} not found")
+        raise Refused(404, "zone_not_found", "Zone introuvable.")
     return {"status": "updated", "id": zone_id}
 
 
-@app.delete("/zones/{zone_id}")
+@api.delete("/zones/{zone_id}", response_model=out.Done)
 async def api_delete_zone(zone_id: int):
     ok = delete_zone(DB_PATH, zone_id)
     if not ok:
-        raise HTTPException(404, f"zone {zone_id} not found")
+        raise Refused(404, "zone_not_found", "Zone introuvable.")
     return {"status": "deleted", "id": zone_id}
 
 
 # --- Terrain segments ---
 
-@app.get("/terrain-segments")
+@api.get("/terrain-segments", response_model=out.TerrainSegmentList)
 async def api_list_terrain_segments(
     segment_type: Optional[str] = Query(None),
 ):
@@ -512,7 +578,7 @@ async def api_list_terrain_segments(
     return {"segments": rows, "count": len(rows)}
 
 
-@app.get("/terrain-segments/geojson")
+@api.get("/terrain-segments/geojson", response_model=out.FeatureCollection)
 async def api_terrain_segments_geojson(
     segment_type: Optional[str] = Query(None),
 ):
@@ -522,7 +588,7 @@ async def api_terrain_segments_geojson(
 
 # --- Alpine routes (traces GPX indexees) ---
 
-@app.get("/alpine-routes")
+@api.get("/alpine-routes", response_model=out.AlpineRouteList)
 async def api_list_alpine_routes(
     massif: Optional[str] = Query(None),
     summit: Optional[str] = Query(None),
@@ -532,13 +598,13 @@ async def api_list_alpine_routes(
 
 
 # routes fixes AVANT la parametrique /{route_id}
-@app.get("/alpine-routes/summits")
+@api.get("/alpine-routes/summits", response_model=out.SummitList)
 async def api_list_summits():
     rows = list_summits(DB_PATH)
     return {"summits": rows, "count": len(rows)}
 
 
-@app.get("/alpine-routes/geojson")
+@api.get("/alpine-routes/geojson", response_model=out.FeatureCollection)
 async def api_alpine_routes_geojson(
     massif: Optional[str] = Query(None),
     summit: Optional[str] = Query(None),
@@ -547,23 +613,23 @@ async def api_alpine_routes_geojson(
     return fc
 
 
-@app.get("/alpine-routes/{route_id}")
+@api.get("/alpine-routes/{route_id}", response_model=out.AlpineRouteDetail)
 async def api_get_alpine_route(route_id: int):
     row = get_alpine_route(DB_PATH, route_id)
     if row is None:
-        raise HTTPException(404, f"alpine route {route_id} not found")
+        raise Refused(404, "alpine_route_not_found", "Trace introuvable.")
     return row
 
 
-@app.get("/alpine-routes/{route_id}/gpx")
+@api.get("/alpine-routes/{route_id}/gpx", response_class=FileResponse, responses=_GPX)
 async def api_alpine_route_gpx(route_id: int):
     row = get_alpine_route(DB_PATH, route_id)
     if row is None:
-        raise HTTPException(404, f"alpine route {route_id} not found")
+        raise Refused(404, "alpine_route_not_found", "Trace introuvable.")
     gpx_path = resolve_gpx(row["gpx_path"])
     if not os.path.isfile(gpx_path):
         logger.warning("fichier gpx introuvable: %s", gpx_path)
-        raise HTTPException(404, "fichier GPX introuvable")
+        raise Refused(404, "gpx_file_missing", "Fichier GPX introuvable.")
     return FileResponse(
         gpx_path,
         media_type="application/gpx+xml",
@@ -571,7 +637,8 @@ async def api_alpine_route_gpx(route_id: int):
     )
 
 
-@app.post("/admin/reload-index")
+# administration : hors de /v1, nginx la ferme de l'exterieur
+@app.post("/admin/reload-index", response_model=out.IndexReloaded, responses=_ERRORS)
 async def api_reload_index():
     try:
         result = reload_index()
@@ -583,7 +650,7 @@ async def api_reload_index():
 
 # --- Cache admin ---
 
-@app.post("/admin/invalidate-cache")
+@app.post("/admin/invalidate-cache", response_model=out.CacheCleared, responses=_ERRORS)
 async def api_invalidate_cache(bbox: Optional[dict] = None):
     from alpineroute.cost.cache import invalidate_cache
     bbox_l93 = None
@@ -596,7 +663,28 @@ async def api_invalidate_cache(bbox: Optional[dict] = None):
     return {"status": "ok", "invalidated": n}
 
 
-@app.get("/admin/cache-stats")
+@app.get("/admin/cache-stats", response_model=out.CacheStats)
 async def api_cache_stats():
     from alpineroute.cost.cache import cache_stats
     return cache_stats()
+
+
+# --- montage ---
+
+app.include_router(api, prefix="/v1")
+# TODO: a retirer apres la 2.14, avec les noms de old
+app.include_router(api, include_in_schema=False)
+app.include_router(old, include_in_schema=False)
+
+
+def _openapi():
+    """Schema genere, plus le message du flux que fastapi ne voit pas passer."""
+    if app.openapi_schema is None:
+        schema = get_openapi(title=app.title, version=app.version, routes=app.routes)
+        # un pas de version de fastapi ne doit pas changer le fichier
+        schema["paths"] = dict(sorted(schema["paths"].items()))
+        app.openapi_schema = schema
+    return app.openapi_schema
+
+
+app.openapi = _openapi

@@ -156,7 +156,7 @@ def test_known_course_is_offered_under_its_name(dem_path, lat, shown):
     names = [f["properties"].get("variant_name") for f in r.get("routes") or []]
     assert ("Vallée Blanche" in names) is shown
     if shown:
-        assert [f["properties"]["is_optimal"] for f in r["routes"]].count(True) == 1
+        assert [f["properties"]["rank"] for f in r["routes"]] == list(range(1, len(r["routes"]) + 1))
 
 
 def test_barred_course_alone_is_never_the_main_route(dem_path):
@@ -232,7 +232,7 @@ def test_calculate_wfs_400_typed(api):
 
 def _sse_last(client, job_id):
     last = None
-    with client.stream("GET", f"/progress/{job_id}") as s:
+    with client.stream("GET", f"/v1/jobs/{job_id}/events") as s:
         for line in s.iter_lines():
             if line.startswith("data:"):
                 last = json.loads(line[5:])
@@ -242,7 +242,7 @@ def _sse_last(client, job_id):
 
 
 def test_sse_wfs_400_typed(api):
-    jid = api.post("/calculate-async", json=BODY).json()["job_id"]
+    jid = api.post("/v1/jobs", json=BODY).json()["job_id"]
     last = _sse_last(api, jid)
     assert last["status"] == "error"
     assert last["code"] == "dem_unavailable"
@@ -255,7 +255,7 @@ def test_unexpected_error_is_generic(api):
         assert r.status_code == 500
         assert r.json()["code"] == "internal_error"
         assert "secret" not in r.text
-        jid = api.post("/calculate-async", json=BODY).json()["job_id"]
+        jid = api.post("/v1/jobs", json=BODY).json()["job_id"]
         last = _sse_last(api, jid)
     assert last["code"] == "internal_error"
     assert "secret" not in last["message"]
@@ -291,7 +291,6 @@ def test_no_route_in_profile_shows_flagged_alternative(tmp_path):
     assert r["status"] == "out_of_profile" and r["route"] is None
     assert "saved_route_id" not in r
     p = r["routes"][0]["properties"]
-    assert not p["is_optimal"]
     assert p["out_of_profile"][0]["reason"] == "slope" and p["out_of_profile"][0]["km"] == pytest.approx(0.06, abs=0.02)
     assert {"no_route_in_profile", "steep_passages"} <= set(_codes(r))
     assert r["decision"]["branch"] == "out_of_profile"

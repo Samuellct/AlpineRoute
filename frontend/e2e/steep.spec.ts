@@ -15,11 +15,11 @@ const route = {
 
 async function calculate(page: Page, bodies: unknown[], shown: object = route) {
   await mockNetwork(page, {
-    '/calculate-async': (r: Route) => {
+    '/jobs': (r: Route) => {
       bodies.push(r.request().postDataJSON())
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ job_id: JOB }) })
     },
-    [`/progress/${JOB}`]: (r: Route) => r.fulfill({
+    [`/jobs/${JOB}/events`]: (r: Route) => r.fulfill({
       status: 200,
       contentType: 'text/event-stream',
       body: `data: ${JSON.stringify({ progress: 100, step: 'done', message: '', status: 'completed',

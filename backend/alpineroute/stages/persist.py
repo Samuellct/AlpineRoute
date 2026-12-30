@@ -25,7 +25,6 @@ def persist(ctx, result):
         "acclimatized": req.acclimatized,
         "distance_m": props["distance_km"] * 1000,
         "dplus_m": props["dplus_m"], "dminus_m": props["dminus_m"],
-        "time_tobler_h": props["time_tobler_h"],
         "glacier_pct": props.get("glacier_pct", 0),
         "cost_total": props.get("cost_total"),
         "computation_time_s": result.get("computation_time_s", 0),

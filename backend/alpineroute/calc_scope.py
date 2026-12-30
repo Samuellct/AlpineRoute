@@ -1,5 +1,6 @@
 # ce qui ne vit que le temps d'un calcul : reponses du moteur deja recues, fichiers de relief ouverts
 # propre a un fil et a un calcul : un fichier rasterio partage entre fils rend des altitudes fausses sans erreur
+# et l'arret demande : verifie a chaque lecture de relief, appel au moteur et point de progression
 
 import os
 from collections import OrderedDict
@@ -14,6 +15,26 @@ import rasterio  # noqa: E402
 MAX_OPEN = 400      # une zone de 30 km a 1 m en demande 900 : au-dela, le moins recent est ferme
 
 _current = ContextVar("calc_scope", default=None)
+_stopped = ContextVar("calc_stopped", default=None)     # () -> bool, pose par la file de calcul
+
+
+class Cancelled(BaseException):
+    """Calcul annule. Pas une Exception : une couche optionnelle avalerait l'arret comme une panne."""
+
+
+def checkpoint():
+    stopped = _stopped.get()
+    if stopped is not None and stopped():
+        raise Cancelled
+
+
+@contextmanager
+def stop_when(stopped):
+    token = _stopped.set(stopped)
+    try:
+        yield
+    finally:
+        _stopped.reset(token)
 
 
 class CalcScope:
@@ -55,6 +76,7 @@ def calc_scope():
 @contextmanager
 def open_raster(path):
     """Fichier de relief : garde ouvert jusqu'a la fin du calcul, ou ferme aussitot hors d'un calcul."""
+    checkpoint()
     scope = current()
     if scope is None:
         with rasterio.open(path) as ds:

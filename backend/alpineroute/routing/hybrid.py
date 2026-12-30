@@ -39,11 +39,10 @@ def _dplus_dminus(coords_xyz):
     return up, down
 
 
-def valhalla_to_geojson_feature(valhalla_result, route_index=0):
+def valhalla_to_geojson_feature(valhalla_result):
     """Convertit le resultat Valhalla en GeoJSON Feature compatible pipeline.
     coords Valhalla = [(lat, lon), ...] -> [lon, lat, z]."""
     dist_km = valhalla_result["distance_km"]
-    duration_s = valhalla_result["duration_s"]
     full = _valhalla_xyz(valhalla_result)
     # D+ sur la forme complete, avant sous-echantillonnage
     dplus, dminus = _dplus_dminus(full)
@@ -64,12 +63,9 @@ def valhalla_to_geojson_feature(valhalla_result, route_index=0):
         "type": "Feature",
         "geometry": {"type": "LineString", "coordinates": coordinates},
         "properties": {
-            "route_index": route_index,
-            "is_optimal": route_index == 0,
             "distance_km": round(dist_km, 2),
             "dplus_m": round(dplus),
             "dminus_m": round(dminus),
-            "time_tobler_h": round(duration_s / 3600, 1),
             "glacier_pct": None,     # mesure sur la geometrie finale, cf check.py
             "cost_total": 0,
             "n_points": len(coordinates),
@@ -118,9 +114,9 @@ def thin_origins(origins, indices):
 
 def with_access(vr, head=None, tail=None):
     """Route reseau (ou None) + raccords a pied, au format d'une route Valhalla.
-    head, tail : {coords, elevations, distance_km, duration_s, glacier_km, passages, off_m}."""
+    head, tail : {coords, elevations, distance_km, glacier_km, passages, off_m}."""
     legs = [x for x in (head, vr, tail) if x is not None]
-    out = {"coords": [], "elevations": [], "distance_km": 0.0, "duration_s": 0.0, "edges": [], "maneuvers": [],
+    out = {"coords": [], "elevations": [], "distance_km": 0.0, "edges": [], "maneuvers": [],
            "passages": [], "snap_start_m": 0.0, "snap_end_m": 0.0, "elevation_source": "valhalla+dem", "origins": []}
     for x in legs:
         out["origins"] += edge_origins(x)
@@ -132,7 +128,6 @@ def with_access(vr, head=None, tail=None):
         out["coords"] += x["coords"]
         out["elevations"] += x.get("elevations") or [None] * len(x["coords"])
         out["distance_km"] += x["distance_km"]
-        out["duration_s"] += x["duration_s"]
     if vr is not None and vr.get("edges") is None:
         out["edges"] = None
     out["access_m"] = sum(x["off_m"] for x in (head, tail) if x is not None)
@@ -151,7 +146,7 @@ def assemble_route(valhalla_coords, raster_feature, transition_point_wgs84,
     valhalla_coords: [(lat, lon), ...]
     raster_feature: GeoJSON Feature du pathfinding raster
     transition_point_wgs84: (lat, lon) point de jonction
-    valhalla_stats: dict avec distance_km/duration_s du troncon Valhalla (optionnel)
+    valhalla_stats: dict avec distance_km du troncon Valhalla (optionnel)
     order: "valhalla_first" ou "raster_first"
     Retourne un GeoJSON Feature unifie."""
     # coords valhalla -> [lon, lat, z]
@@ -192,23 +187,19 @@ def assemble_route(valhalla_coords, raster_feature, transition_point_wgs84,
     if valhalla_stats:
         v_props = {
             "distance_km": valhalla_stats.get("distance_km", 0),
-            "time_tobler_h": round(valhalla_stats.get("duration_s", 0) / 3600, 1),
             "dplus_m": v_up, "dminus_m": v_down,
         }
     else:
-        v_props = {"distance_km": 0, "time_tobler_h": 0, "dplus_m": 0, "dminus_m": 0}
+        v_props = {"distance_km": 0, "dplus_m": 0, "dminus_m": 0}
     r_props = raster_feature.get("properties", {})
 
     feature = {
         "type": "Feature",
         "geometry": {"type": "LineString", "coordinates": merged_coords},
         "properties": {
-            "route_index": 0,
-            "is_optimal": True,
             "distance_km": round(v_props["distance_km"] + r_props.get("distance_km", 0), 2),
             "dplus_m": round(v_props["dplus_m"] + r_props.get("dplus_m", 0)),
             "dminus_m": round(v_props["dminus_m"] + r_props.get("dminus_m", 0)),
-            "time_tobler_h": round(v_props["time_tobler_h"] + r_props.get("time_tobler_h", 0), 1),
             "glacier_pct": None,
             "cost_total": r_props.get("cost_total", 0),
             "n_points": len(merged_coords),
@@ -534,7 +525,6 @@ def apply_bridges(valhalla_result, detours, bridge_results):
         **valhalla_result,
         "coords": coords,
         "distance_km": valhalla_result.get("distance_km", 0),
-        "duration_s": valhalla_result.get("duration_s", 0),
         "n_bridges": n_bridges,
         "origins": origins,
         "edges": edges if valhalla_result.get("edges") is not None else None,
@@ -545,7 +535,7 @@ def apply_bridges(valhalla_result, detours, bridge_results):
 
 # --- assemblage GPX overlay (Phase 11) ---
 
-def assemble_gpx_route(approach_vr, gpx_result, egress_vr, route_index=0):
+def assemble_gpx_route(approach_vr, gpx_result, egress_vr):
     """Raccorde 3 troncons : Valhalla approche + GPX milieu + Valhalla sortie.
     approach_vr, egress_vr: dict Valhalla (ou None)
     gpx_result: dict de route_via_gpx()"""
@@ -555,7 +545,6 @@ def assemble_gpx_route(approach_vr, gpx_result, egress_vr, route_index=0):
 
     # troncon approche
     approach_dist_km = 0
-    approach_time_s = 0
     net_up = net_down = 0.0
     segs = []
     passages = []
@@ -569,7 +558,6 @@ def assemble_gpx_route(approach_vr, gpx_result, egress_vr, route_index=0):
         merged_coords.extend(v_coords)
         origins += edge_origins(approach_vr)
         approach_dist_km = approach_vr.get("distance_km", 0)
-        approach_time_s = approach_vr.get("duration_s", 0)
 
         # check gap approche -> GPX
         if v_coords and gpx_result["gpx_coords"]:
@@ -593,7 +581,6 @@ def assemble_gpx_route(approach_vr, gpx_result, egress_vr, route_index=0):
 
     # troncon sortie
     egress_dist_km = 0
-    egress_time_s = 0
     if egress_vr is not None:
         e_coords = _valhalla_xyz(egress_vr)
         passages += [shift_passage(p, approach_dist_km + gpx_result["distance_km"]) for p in egress_vr.get("passages") or []]
@@ -615,25 +602,16 @@ def assemble_gpx_route(approach_vr, gpx_result, egress_vr, route_index=0):
         merged_coords.extend(e_coords)
         origins += edge_origins(egress_vr)
         egress_dist_km = egress_vr.get("distance_km", 0)
-        egress_time_s = egress_vr.get("duration_s", 0)
-
-    # estim temps Tobler GPX
-    from alpineroute.routing.gpx_graph import _estimate_tobler_time
-    gpx_time_h = _estimate_tobler_time(gpx_result["gpx_coords"])
 
     total_dist_km = approach_dist_km + gpx_result["distance_km"] + egress_dist_km
-    total_time_h = (approach_time_s + egress_time_s) / 3600 + gpx_time_h
 
     feature = {
         "type": "Feature",
         "geometry": {"type": "LineString", "coordinates": merged_coords},
         "properties": {
-            "route_index": route_index,
-            "is_optimal": route_index == 0,
             "distance_km": round(total_dist_km, 2),
             "dplus_m": round(gpx_result["dplus_m"] + net_up),
             "dminus_m": round(gpx_result["dminus_m"] + net_down),
-            "time_tobler_h": round(total_time_h, 1),
             "glacier_pct": None,     # mesure sur la geometrie finale, cf check.py
             "cost_total": 0,
             "n_points": len(merged_coords),

@@ -9,16 +9,14 @@ from alpineroute.routing.profile import summarize as summarize_violations
 from alpineroute.utils import compute_path_stats, reproject_to_wgs84
 
 
-def _out_of_profile_feature(free, free_viol, route_index):
-    f = valhalla_to_geojson_feature(free, route_index=route_index)
-    props = f["properties"]
-    props["is_optimal"] = False
-    props["out_of_profile"] = summarize_violations(free_viol)
+def _out_of_profile_feature(free, free_viol):
+    f = valhalla_to_geojson_feature(free)
+    f["properties"]["out_of_profile"] = summarize_violations(free_viol)
     return f
 
 
 def _build_route_feature(path_coords, dem, transform, glacier_mask,
-                         resolution, route_index=0, path_cost=0, origins=None):
+                         resolution, path_cost=0, origins=None):
     """Construit un GeoJSON Feature + stats pour un trajet.
     Retourne (feature_dict, stats_dict)."""
     stats, arrays = compute_path_stats(
@@ -51,12 +49,9 @@ def _build_route_feature(path_coords, dem, transform, glacier_mask,
         "type": "Feature",
         "geometry": {"type": "LineString", "coordinates": coordinates},
         "properties": {
-            "route_index": route_index,
-            "is_optimal": route_index == 0,
             "distance_km": round(stats["dist_2d_m"] / 1000, 2),
             "dplus_m": round(stats["dplus"]),
             "dminus_m": round(stats["dminus"]),
-            "time_tobler_h": round(stats["time_tobler_h"], 1),
             "glacier_pct": round(stats["glacier_pct"], 1),
             "cost_total": round(path_cost, 2),
             "n_points": len(coordinates),

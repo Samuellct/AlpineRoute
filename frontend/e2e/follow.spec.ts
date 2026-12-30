@@ -15,8 +15,8 @@ function race() {
     await sse(r, done(result({ distance_km: km }))).catch(() => {}) // requete deja abandonnee
   }
   return {
-    '/calculate-async': (r: Route) => json(r, { job_id: ++n === 1 ? 'a' : 'b' }),
-    '/progress/a': late(4000, 99.99), '/progress/b': late(100, 22.22),
+    '/jobs': (r: Route) => json(r, { job_id: ++n === 1 ? 'a' : 'b' }),
+    '/jobs/a/events': late(4000, 99.99), '/jobs/b/events': late(100, 22.22),
     '/routes': { routes: [{ ...routeDetail, geojson: undefined }], count: 1 }, '/routes/1': routeDetail,
   }
 }
@@ -55,8 +55,8 @@ test('changer d\'onglet n\'arrete pas le suivi', async ({ page }) => {
 test('une coupure de 10 s ne perd pas le calcul', async ({ page }) => {
   let t0 = 0
   await open(page, {
-    '/calculate-async': { job_id: 'a' },
-    '/progress/a': (r: Route) => {
+    '/jobs': { job_id: 'a' },
+    '/jobs/a/events': (r: Route) => {
       t0 ||= Date.now()
       return Date.now() - t0 < 10_000 ? r.abort('internetdisconnected') : sse(r, done(result({ distance_km: 12.34 })))
     },
@@ -77,7 +77,7 @@ const ERRORS: { name: string; answer: (r: Route) => unknown; text: string }[] = 
 ]
 for (const e of ERRORS) {
   test(`erreur lisible : ${e.name}`, async ({ page }) => {
-    await open(page, { '/calculate-async': e.answer })
+    await open(page, { '/jobs': e.answer })
     await calculate(page)
     await expect(page.getByRole('alert')).toContainText(e.text)
     await expect(page.getByRole('alert')).not.toContainText('object')
@@ -86,8 +86,8 @@ for (const e of ERRORS) {
 
 test('calcul inconnu du serveur', async ({ page }) => {
   await open(page, {
-    '/calculate-async': { job_id: 'a' },
-    '/progress/a': (r: Route) => r.fulfill({ contentType: 'text/event-stream', body: 'event: error\ndata: {"error": "job not found"}\n\n' }),
+    '/jobs': { job_id: 'a' },
+    '/jobs/a/events': (r: Route) => r.fulfill({ contentType: 'text/event-stream', body: 'event: error\ndata: {"code": "job_not_found", "detail": "x"}\n\n' }),
   })
   await calculate(page)
   await expect(page.getByRole('alert')).toContainText('Calcul perdu')

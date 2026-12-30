@@ -177,18 +177,9 @@ def compute_bbox(start_wgs84, end_wgs84, margin_m=None, max_size_m=None):
     return {"bbox_l93": bbox_l93, "bbox_wgs84": bbox_wgs84}
 
 
-def compute_path_stats(path_coords, dem, transform, glacier_mask=None,
-                       tobler_speed=None, tobler_gradient=None):
+def compute_path_stats(path_coords, dem, transform, glacier_mask=None):
     """Stats completes d'un trajet pixel.
     Retourne (stats_dict, arrays_dict) avec cum_dist, elevations etc."""
-    from alpineroute.config import (
-        TOBLER_BASE_SPEED_KMH, TOBLER_OPTIMAL_GRADIENT,
-    )
-    if tobler_speed is None:
-        tobler_speed = TOBLER_BASE_SPEED_KMH
-    if tobler_gradient is None:
-        tobler_gradient = TOBLER_OPTIMAL_GRADIENT
-
     rows = path_coords[:, 0]
     cols = path_coords[:, 1]
 
@@ -217,13 +208,6 @@ def compute_path_stats(path_coords, dem, transform, glacier_mask=None,
     slopes = np.degrees(np.arctan2(np.abs(dz), seg_dist_2d))
     slopes = np.where(np.isnan(slopes), 0, slopes)
 
-    # temps Tobler
-    gradient = np.where(seg_dist_2d > 0, dz / seg_dist_2d, 0)
-    v = tobler_speed * np.exp(-3.5 * np.abs(gradient + tobler_gradient))
-    v = np.maximum(v, 0.01)
-    seg_time_h = (seg_dist_2d / 1000.0) / v
-    total_time_h = float(np.sum(seg_time_h))
-
     # % glacier
     glacier_pct = 0.0
     if glacier_mask is not None:
@@ -241,7 +225,6 @@ def compute_path_stats(path_coords, dem, transform, glacier_mask=None,
         "elev_min": float(elevations.min()),
         "elev_max": float(elevations.max()),
         "glacier_pct": glacier_pct,
-        "time_tobler_h": total_time_h,
     }
 
     arrays = {

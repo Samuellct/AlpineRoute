@@ -71,19 +71,8 @@ class TestValhallaToGeojsonFeature:
         props = feat["properties"]
         assert props["distance_km"] == 2.5
         assert props["strategy"] == "network"
-        assert props["is_optimal"] is True
         assert props["dplus_m"] == 0
         assert props["elevation_source"] is None
-
-    def test_route_index(self):
-        vr = {
-            "coords": [(45.0, 6.0)],
-            "distance_km": 0.1,
-            "duration_s": 60,
-        }
-        feat = valhalla_to_geojson_feature(vr, route_index=2)
-        assert feat["properties"]["route_index"] == 2
-        assert feat["properties"]["is_optimal"] is False
 
 
 # trajet Chamonix -> Montenvers, 1044 m -> 1876 m (valeurs relevees sur le banc)
@@ -109,7 +98,7 @@ class TestRealElevation:
 
     def test_hybrid_valhalla_part_keeps_z_and_dplus(self):
         raster = {"geometry": {"coordinates": [[6.9178, 45.9294, 1913.0], [6.919, 45.9294, 1950.0]]},
-                  "properties": {"distance_km": 0.1, "dplus_m": 37, "dminus_m": 0, "time_tobler_h": 0.1}}
+                  "properties": {"distance_km": 0.1, "dplus_m": 37, "dminus_m": 0}}
         f = assemble_route(VR_CHAM_MONTENVERS["coords"], raster, (45.9294, 6.9178),
                            valhalla_stats=VR_CHAM_MONTENVERS)
         assert _z(f)[:3] == [1044.6, 1450.0, 1876.4]
@@ -192,7 +181,6 @@ class TestAssembleRoute:
             },
             "properties": {
                 "distance_km": 1.0,
-                "time_tobler_h": 0.5,
                 "dplus_m": 100,
                 "dminus_m": 0,
                 "glacier_pct": 5.0,
@@ -215,13 +203,12 @@ class TestAssembleRoute:
                 "type": "LineString",
                 "coordinates": [[6.88, 45.91, 3000], [6.89, 45.92, 3100]],
             },
-            "properties": {"distance_km": 1.0, "time_tobler_h": 0.5},
+            "properties": {"distance_km": 1.0},
         }
         v_stats = {"distance_km": 2.5, "duration_s": 1800}
         feat = assemble_route(v_coords, r_feature, (45.91, 6.88), valhalla_stats=v_stats)
         props = feat["properties"]
         assert props["distance_km"] == 3.5  # 2.5 + 1.0
-        assert props["time_tobler_h"] == 1.0  # 0.5h valhalla + 0.5h raster
 
     def test_raster_first_order(self):
         """order=raster_first -> coords raster avant Valhalla."""

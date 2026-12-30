@@ -36,7 +36,6 @@ main._validation_error
 models.HikerProfile.max_grade
 models.HikerProfile.check_grade
 models.RouteRequest.check_lat
-models.RouteRequest.anisotropic     # ignore, garde pour les anciens clients
 models.RouteRequest.check_lon
 models.RouteRequest.check_resolution
 models.RouteRequest.check_month

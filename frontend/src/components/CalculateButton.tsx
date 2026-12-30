@@ -53,9 +53,17 @@ export default function CalculateButton() {
               style={{ width: `${state.progress}%` }}
             />
           </div>
-          <span className="text-xs text-gray-400">
-            {STEP_LABELS[state.progressStep] || state.progressStep}
-          </span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs text-gray-400">
+              {STEP_LABELS[state.progressStep] || state.progressStep}
+            </span>
+            <button
+              onClick={() => dispatch({ type: 'CALC_CANCEL' })}
+              className="shrink-0 px-3 py-1.5 text-xs bg-gray-800 hover:bg-gray-700 rounded cursor-pointer"
+            >
+              Annuler
+            </button>
+          </div>
         </div>
       )}
 

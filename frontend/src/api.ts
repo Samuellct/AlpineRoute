@@ -32,7 +32,7 @@ export function errorText(e: unknown): string {
 }
 
 async function request(path: string, init?: RequestInit): Promise<Response> {
-  const resp = await fetch(`/api${path}`, init)
+  const resp = await fetch(`/api/v1${path}`, init)
   if (!resp.ok) throw await failure(resp)
   return resp
 }
@@ -43,10 +43,15 @@ const post = (body: unknown, signal?: AbortSignal): RequestInit => ({
 
 // lance le calcul async
 export async function calculateRouteAsync({ start, end, params, profile }: CalcInput, signal: AbortSignal): Promise<string> {
-  const resp = await request('/calculate-async', post({
+  const resp = await request('/jobs', post({
     start_lat: start.lat, start_lon: start.lng, end_lat: end.lat, end_lon: end.lng, ...params, profile,
   }, signal))
   return (await resp.json()).job_id
+}
+
+// un calcul abandonne rend sa place aux suivants
+export function cancelJob(jobId: string): void {
+  request(`/jobs/${encodeURIComponent(jobId)}`, { method: 'DELETE' }).catch(() => {})
 }
 
 const RETRY_MS = 3000
@@ -63,7 +68,7 @@ export function subscribeProgress(
   let tries = 0
 
   const connect = () => {
-    es = new EventSource(`/api/progress/${encodeURIComponent(jobId)}`)
+    es = new EventSource(`/api/v1/jobs/${encodeURIComponent(jobId)}/events`)
     es.onmessage = ev => {
       let msg: SSEMessage
       try {
@@ -73,7 +78,7 @@ export function subscribeProgress(
         return
       }
       tries = 0
-      if (msg.status === 'completed' || msg.status === 'error') es.close()
+      if (['completed', 'error', 'cancelled'].includes(msg.status)) es.close()
       onMessage(msg)
     }
     es.addEventListener('error', ev => {

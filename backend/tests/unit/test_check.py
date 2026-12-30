@@ -217,7 +217,7 @@ def test_control_demotes_or_swaps_the_main_route(no_glacier):
     assert [w["code"] for w in ctx.warnings] == ["no_route_in_profile"]
     ctx = _ctx(HIKE)
     r = control._control(ctx, _result(_feature([0, 1000]), dry))
-    assert r["status"] == "ok" and r["route"] is dry and dry["properties"]["is_optimal"]
+    assert r["status"] == "ok" and r["route"] is dry
     assert [w["code"] for w in ctx.warnings] == ["out_of_profile_alternative"]
 
 
@@ -273,7 +273,7 @@ def test_saved_warnings_are_those_of_the_answer(_isolated_db):
     ctx = _ctx(T4)
     ctx.req.save, ctx.req.month = True, 1
     ctx.warnings.append({"code": "dem_fallback", "message": "Relief 30 m."})
-    r = control._control(ctx, _result(_feature([0, 1000], dplus_m=0, dminus_m=0, time_tobler_h=1)))
+    r = control._control(ctx, _result(_feature([0, 1000], dplus_m=0, dminus_m=0)))
     control._route_warnings(ctx, r)
     persist.persist(ctx, r)
     row = get_route(_isolated_db, r["saved_route_id"])
