@@ -1,5 +1,13 @@
 # Changelog
 
+# [2.12.0](https://github.com/Samuellct/AlpineRoute/compare/v2.11.0...v2.12.0) (2026-12-30)
+
+
+### Features
+
+* lacets, ressauts mesurés en hauteur et tracé hors sentier lissé ([8cfd4e3](https://github.com/Samuellct/AlpineRoute/commit/8cfd4e3198f1bbd136dda0176f9031b485d9707f))
+* traces GPX contrôlées à l'import, calculs plus rapides ([2bd11d8](https://github.com/Samuellct/AlpineRoute/commit/2bd11d82cf0e90592fea6a2f2bfe24751a1d832a))
+
 # [2.11.0](https://github.com/Samuellct/AlpineRoute/compare/v2.10.1...v2.11.0) (2026-12-29)
 
 
