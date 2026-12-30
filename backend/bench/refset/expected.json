@@ -1,18 +1,18 @@
 {
+ "REF-024": {
+  "recul": "autre sentier de meme cotation, 10 % plus court en duree (arbitre, choix a duree proche)"
+ },
  "REF-032": {
-  "I7": "detour par le reseau (choix d'itineraire, phase 06)"
+  "I7": "randonneur garde sur les sentiers tant qu'ils ne doublent pas la duree"
  },
  "REF-035": {
-  "I7": "detour par le reseau (choix d'itineraire, phase 06)"
- },
- "REF-044": {
-  "I1": "trace GPX dessinee a gros traits"
+  "I7": "randonneur garde sur les sentiers tant qu'ils ne doublent pas la duree"
  },
  "REF-066": {
-  "I3": "hors de l'edition de donnees, altitudes de Valhalla"
- },
- "REF-067": {
   "I3": "hors de l'edition de donnees, altitudes de Valhalla",
   "I4": "hors de l'edition de donnees, altitudes de Valhalla"
+ },
+ "REF-067": {
+  "I3": "hors de l'edition de donnees, altitudes de Valhalla"
  }
 }

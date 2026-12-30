@@ -1,41 +1,41 @@
 {
  "meta": {
-  "date": "2026-12-29",
-  "edition": "04dd3de75d79",
-  "traces": 82,
+  "date": "2026-12-30",
+  "edition": "a9c0d2eb4929",
+  "traces": 83,
   "margin": 0.1,
   "draws": 4000
  },
  "strata": {
   "sentier": {
-   "pairs": 96,
-   "traces": 54,
-   "rate": 0.657,
+   "pairs": 105,
+   "traces": 56,
+   "rate": 0.693,
    "ci95": [
-    0.489,
-    0.83
+    0.532,
+    0.846
    ],
-   "threshold": 0.389
+   "threshold": 0.432
   },
   "mixte": {
-   "pairs": 23,
-   "traces": 31,
-   "rate": 0.565,
+   "pairs": 24,
+   "traces": 29,
+   "rate": 0.583,
    "ci95": [
-    0.2,
-    0.9
+    0.188,
+    0.917
    ],
-   "threshold": 0.1
+   "threshold": 0.088
   },
   "hors sentier": {
-   "pairs": 52,
-   "traces": 35,
-   "rate": 0.375,
+   "pairs": 43,
+   "traces": 31,
+   "rate": 0.244,
    "ci95": [
-    0.125,
-    0.732
+    0.059,
+    0.548
    ],
-   "threshold": 0.025
+   "threshold": 0.0
   }
  }
 }
