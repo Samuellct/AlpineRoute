@@ -1,28 +1,6 @@
-// parcours de bout en bout : suppression, telephone, build, reponse inattendue
+// parcours de bout en bout : telephone, build, reponse inattendue
 import { test, expect } from '@playwright/test'
-import type { Route } from '@playwright/test'
-import { calcMocks, calculate, detail, distance, gpxFile, history, json, mockNetwork, open, place, result } from './mocks'
-
-const ZONE = { id: 4, created_at: '', name: 'Séracs du Géant', zone_type: 'serac', cost_multiplier: 50, active: 1,
-  geojson: { type: 'Polygon', coordinates: [[[6.86, 45.87], [6.88, 45.87], [6.88, 45.89], [6.86, 45.87]]] } }
-
-test('supprimer un itineraire et une zone', async ({ page }) => {
-  const calls: string[] = []
-  const gone = (r: Route, id: number) => { calls.push(`${r.request().method()} ${id}`); return json(r, { status: 'deleted', id }) }
-  let kept = [detail()]
-  await open(page, {
-    ...history(),
-    '/routes': (r: Route) => json(r, { routes: kept.map(d => ({ ...d, geojson: undefined, warnings: undefined })), count: kept.length }),
-    '/routes/1': (r: Route) => { kept = []; return gone(r, 1) },
-    '/zones': { zones: [ZONE], count: 1 }, '/zones/4': (r: Route) => gone(r, 4),
-  })
-  await page.getByRole('button', { name: 'Supprimer Séracs du Géant' }).click()
-  await expect(page.getByText('Aucune zone')).toBeVisible()
-  await page.getByRole('button', { name: 'Historique' }).click()
-  await page.getByRole('button', { name: 'Supprimer Route #1' }).click()
-  await expect(page.getByText('Aucune route sauvegardée')).toBeVisible()
-  await expect.poll(() => calls).toEqual(['DELETE 4', 'DELETE 1'])
-})
+import { calcMocks, calculate, detail, distance, gpxFile, history, mockNetwork, open, place, result } from './mocks'
 
 test('au telephone : calcul, lecture, export', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })

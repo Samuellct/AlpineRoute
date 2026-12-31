@@ -42,8 +42,8 @@ const hasLayer = (page: Page, id: string) => page.evaluate(id => {
 const zoomBy = (page: Page, dz: number) => page.evaluate(async dz => {
   const m = (window as unknown as { __map: { getZoom(): number, zoomTo(z: number, o: object): void, isStyleLoaded(): boolean } }).__map
   m.zoomTo(m.getZoom() + dz, { duration: 400 })
-  // deux frames : les nouvelles tuiles sont demandees
-  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+  // les nouvelles tuiles ne sont demandees qu'au passage d'un zoom entier
+  for (let i = 0; i < 40 && m.isStyleLoaded(); i++) await new Promise(r => requestAnimationFrame(r))
   return !m.isStyleLoaded()
 }, dz)
 

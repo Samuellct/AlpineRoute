@@ -1,7 +1,9 @@
 // hooks overlay pour RouteMap
 import { useEffect, useRef } from 'react'
 import * as maplibregl from 'maplibre-gl'
-import { fetchGlaciers, fetchJobLayer, fetchTraces, fetchSegments } from '../api'
+import { fetchGlaciers, fetchJobLayer } from '../api'
+import { t } from '../i18n'
+import { loadSegments, loadTraces } from '../state/queries'
 import type { DevLayer, OverlayId, ShownResult } from '../types'
 
 const SLOPES_OVERLAY_URL = 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.SLOPES.MOUNTAIN&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}'
@@ -275,7 +277,7 @@ export function useAlpineRoutesOverlay(
     // charger les donnees (une seule fois)
     if (!loadedRef.current) {
       loadedRef.current = true
-      fetchTraces()
+      loadTraces()
         .then(geojson => {
           const src = map.getSource(srcId) as maplibregl.GeoJSONSource | undefined
           if (src) src.setData(geojson)
@@ -292,9 +294,9 @@ export function useAlpineRoutesOverlay(
 
       const content = popupContent(props.summit ? String(props.summit) : '', [
         props.voie ? String(props.voie) : '',
-        props.grade ? `Cotation: ${props.grade}` : '',
-        props.dplus_m ? `D+: ${Math.round(props.dplus_m)}m` : '',
-        props.distance_m ? `Dist: ${(props.distance_m / 1000).toFixed(1)}km` : '',
+        props.grade ? t('popup.grade', { grade: props.grade }) : '',
+        props.dplus_m ? t('popup.climb', { m: Math.round(props.dplus_m) }) : '',
+        props.distance_m ? t('popup.distance', { km: (props.distance_m / 1000).toFixed(1) }) : '',
       ])
 
       if (popupRef.current) popupRef.current.remove()
@@ -368,7 +370,7 @@ export function useSegmentsOverlay(
 
     if (!loadedRef.current) {
       loadedRef.current = true
-      fetchSegments()
+      loadSegments()
         .then(geojson => {
           const src = map.getSource(srcId) as maplibregl.GeoJSONSource | undefined
           if (src) src.setData(geojson)
@@ -385,9 +387,9 @@ export function useSegmentsOverlay(
 
       const title = props.start_name && props.end_name ? `${props.start_name} > ${props.end_name}` : ''
       const content = popupContent(title, [
-        props.segment_type ? `Type: ${props.segment_type}` : '',
-        props.distance_m ? `Dist: ${(props.distance_m / 1000).toFixed(1)}km` : '',
-        props.dplus_m ? `D+: ${Math.round(props.dplus_m)}m` : '',
+        props.segment_type ? t('popup.type', { type: props.segment_type }) : '',
+        props.distance_m ? t('popup.distance', { km: (props.distance_m / 1000).toFixed(1) }) : '',
+        props.dplus_m ? t('popup.climb', { m: Math.round(props.dplus_m) }) : '',
         props.notes ? String(props.notes) : '',
       ])
 

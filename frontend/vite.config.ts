@@ -6,11 +6,10 @@ import { readFileSync } from 'node:fs'
 // npm run preview : la meme csp qu'en ligne
 const csp = readFileSync(new URL('./nginx.conf', import.meta.url), 'utf8').match(/set \$csp "([^"]+)"/)?.[1] ?? ''
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss()],
-  // deux serveurs de test en meme temps : un cache chacun
-  cacheDir: process.env.VITE_CACHE_DIR || undefined,
   build: {
+    minify: mode !== 'e2e',    // les tests comptent les rendus par nom de composant
     // la carte change rarement et pese lourd : son propre fichier, seul au-dessus de 500 ko
     chunkSizeWarningLimit: 1300,
     rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'maplibre', test: /node_modules[\\/]maplibre-gl/ }] } } },
@@ -28,4 +27,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))

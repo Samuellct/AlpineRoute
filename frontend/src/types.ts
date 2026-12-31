@@ -70,9 +70,3 @@ export function getSelectedRoute(
   if (routeResult.routes && routeResult.routes[idx]) return routeResult.routes[idx]
   return routeResult.route
 }
-
-// profil altimetrique a l'ecran ? (rien a tracer sans altitude)
-export function profileShown(s: { routeResult: ShownResult | null; selectedRouteIndex: number; profileVisible: boolean }): boolean {
-  const route = getSelectedRoute(s.routeResult, s.selectedRouteIndex)
-  return s.profileVisible && !!route && coordsOf(route).some(c => c[2] != null)
-}

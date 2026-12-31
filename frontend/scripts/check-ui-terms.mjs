@@ -1,5 +1,5 @@
-// controle des termes affiches : chaque chaine visible du front doit etre dans docs/ui-terms.md
-// (ou n'etre faite que de nombres, unites et noms propres listes dans ce meme fichier)
+// controle des termes affiches : les textes vivent dans src/locales/fr.json et chacun a sa ligne dans docs/ui-terms.md
+// dans le code, une chaine visible n'est faite que de nombres, d'unites et de noms propres listes dans ce meme fichier
 // usage : node scripts/check-ui-terms.mjs [--list]
 
 import fs from 'node:fs'
@@ -153,7 +153,7 @@ function walk(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => {
     const p = path.join(dir, e.name)
     if (e.isDirectory()) return walk(p)
-    return /\.(ts|tsx)$/.test(e.name) && !e.name.endsWith('.d.ts') ? [p] : []
+    return /\.(ts|tsx)$/.test(e.name) && !/\.(d|test)\.ts$/.test(e.name) ? [p] : []
   })
 }
 
@@ -162,9 +162,6 @@ const locale = JSON.parse(fs.readFileSync(LOCALE, 'utf8'))
 const collectLocale = () => Object.entries(locale)
   .map(([key, text]) => ({ text: normalize(text.replace(/\{\w+\}/g, '{}')), where: `locales/fr.json ${key}` }))
 
-export function collectAll() {
-  return [...walk(SRC).flatMap(collectFile), ...collectLocale()]
-}
 
 // releve du code python, sans l'executer : textes ({} = valeur calculee) ou codes
 function readServer(...args) {
@@ -190,7 +187,8 @@ function onlyAllowedWords(text, words) {
 // ---- main ----
 
 const list = process.argv.includes('--list')
-const found = [...collectAll(), ...collectServer()]
+const inCode = walk(SRC).flatMap(collectFile)
+const found = [...collectLocale(), ...collectServer()]
 
 if (list) {
   const seen = new Map()
@@ -209,9 +207,15 @@ if (missing.length) {
   console.error('termes hors registre (docs/ui-terms.md) :')
   for (const m of missing) console.error(`  ${m.where}  "${m.text}"`)
 }
+const hard = inCode.filter(f => !onlyAllowedWords(f.text, words))
+for (const h of hard) console.error(`texte en dur, a mettre dans locales/fr.json : ${h.where}  "${h.text}"`)
+// cles que plus rien n'affiche : `famille.${...}` compte pour toute la famille
+const code = walk(SRC).map(f => fs.readFileSync(f, 'utf8')).join('\n')
+const idle = Object.keys(locale).filter(k => !code.includes(`'${k}'`) && !code.includes(`\`${k.split('.')[0]}.`) && !['errors', 'layers', 'reasons', 'steps'].includes(k.split('.')[0]))
+for (const k of idle) console.error(`cle inutilisee dans locales/fr.json : ${k}`)
 // chaque code que le serveur envoie seul doit se dire en francais
 const mute = Object.entries(readServer('--codes'))
   .flatMap(([family, codes]) => Object.entries(codes).filter(([c]) => !locale[`${family}.${c}`]).map(([c, where]) => `${family}.${c} (${where})`))
 for (const m of mute) console.error(`code sans libelle dans locales/fr.json : ${m}`)
-if (missing.length || promises.length || pending.length || mute.length) process.exit(1)
+if (missing.length || promises.length || pending.length || mute.length || hard.length || idle.length) process.exit(1)
 console.log(`ui-terms ok : ${found.length} chaines, ${terms.size} termes au registre`)

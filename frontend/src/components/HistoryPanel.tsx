@@ -1,69 +1,29 @@
-// historique -liste des routes calc
-import { useEffect, useCallback, useState } from 'react'
-import { useApp } from '../context'
-import { fetchRoutes, fetchRoute, deleteRoute, errorText } from '../api'
+// historique : liste des itineraires calcules
+import { useState } from 'react'
+import { errorText } from '../api'
+import { t } from '../i18n'
+import { useActions } from '../state/actions'
+import { remove } from '../state/deletions'
+import { useRoutes } from '../state/queries'
 
 export default function HistoryPanel() {
-  const { state, dispatch } = useApp()
-  const [error, setError] = useState<string | null>(null)
+  const { openRoute } = useActions()
+  const routes = useRoutes()
+  const [failed, setFailed] = useState<string | null>(null)
+  const error = failed ?? (routes.error && errorText(routes.error))
 
-  const loadHistory = useCallback(() => {
-    dispatch({ type: 'HISTORY_LOADING' })
-    return fetchRoutes()
-      .then(routes => {
-        dispatch({ type: 'HISTORY_LOADED', routes })
-        setError(null)
-      })
-      .catch(e => {
-        dispatch({ type: 'HISTORY_LOADED', routes: [] })
-        setError(errorText(e))
-      })
-  }, [dispatch])
-
-  // charger la liste au mount et a chaque switch
-  useEffect(() => {
-    if (state.activeTab !== 'historique') return
-    loadHistory()
-  }, [state.activeTab, loadHistory])
-
-  async function handleLoad(id: number) {
-    try {
-      const detail = await fetchRoute(id)
-      dispatch({ type: 'LOAD_HISTORY_ROUTE', detail })
-    } catch (e) {
-      setError(errorText(e))
-    }
-  }
-
-  async function handleDelete(id: number) {
-    try {
-      await deleteRoute(id)
-      // refresh la liste
-      loadHistory()
-    } catch (e) {
-      setError(errorText(e))
-    }
-  }
-
-  if (state.historyLoading) {
-    return <div className="text-gray-400 text-sm py-4">Chargement...</div>
-  }
+  if (routes.isPending) return <div className="text-gray-400 text-sm py-4">{t('common.loading')}</div>
 
   const alert = error && <div role="alert" className="text-xs text-red-300 bg-red-900/30 rounded p-2">{error}</div>
-
-  if (state.historyRoutes.length === 0) {
-    return alert || <div className="text-gray-400 text-sm py-4">Aucune route sauvegardée</div>
+  if (!routes.data?.length) {
+    return alert || <div className="text-gray-400 text-sm py-4">{t('history.empty')}</div>
   }
 
   return (
     <div className="flex flex-col gap-2">
       {alert}
-      {state.historyRoutes.map(r => {
-        const dist = r.distance_m ? (r.distance_m / 1000).toFixed(1) : '?'
-        const dplus = r.dplus_m ? Math.round(r.dplus_m) : '?'
-        const date = r.created_at?.split('T')[0] || ''
-        const name = r.name || `Route #${r.id}`
-
+      {routes.data.map(r => {
+        const name = r.name || t('history.unnamed', { id: r.id })
         return (
           <div
             key={r.id}
@@ -71,24 +31,24 @@ export default function HistoryPanel() {
           >
             <div className="flex justify-between items-start mb-1">
               <button
-                onClick={() => handleLoad(r.id)}
+                onClick={() => openRoute(r.id).catch(e => setFailed(errorText(e)))}
                 className="text-sm font-medium text-white hover:text-green-400
                   cursor-pointer text-left flex-1 truncate"
               >
                 {name}
               </button>
               <button
-                onClick={() => handleDelete(r.id)}
-                aria-label={`Supprimer ${name}`}
+                onClick={() => remove('route', r.id, name)}
+                aria-label={t('common.deleteNamed', { name })}
                 className="text-xs text-gray-400 hover:text-red-400 cursor-pointer ml-2 shrink-0"
               >
-                suppr.
+                {t('common.delete')}
               </button>
             </div>
             <div className="flex gap-3 text-xs text-gray-400">
-              <span>{dist} km</span>
-              <span>D+{dplus}m</span>
-              <span>{date}</span>
+              <span>{r.distance_m ? (r.distance_m / 1000).toFixed(1) : '?'} km</span>
+              <span>{t('popup.climb', { m: r.dplus_m ? Math.round(r.dplus_m) : '?' })}</span>
+              <span>{r.created_at.split('T')[0]}</span>
             </div>
           </div>
         )

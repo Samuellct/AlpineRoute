@@ -1,30 +1,35 @@
 // sidebar retractable -- onglets calcul / historique
-import { useApp } from '../context'
+import { lazy, Suspense } from 'react'
+import { t } from '../i18n'
+import { useCalc, useDisplay } from '../state/context'
 import ParamsForm from './ParamsForm'
 import CalculateButton from './CalculateButton'
-import RouteStats from './RouteStats'
-import ExportButtons from './ExportButtons'
 import ZonePanel from './ZonePanel'
-import HistoryPanel from './HistoryPanel'
 import ErrorBoundary from './ErrorBoundary'
-import HikerProfileDialog from './HikerProfileDialog'
+
+// rien de tout ca n'est utile avant le premier geste
+const RouteStats = lazy(() => import('./RouteStats'))
+const ExportButtons = lazy(() => import('./ExportButtons'))
+const HistoryPanel = lazy(() => import('./HistoryPanel'))
+const HikerProfileDialog = lazy(() => import('./HikerProfileDialog'))
 
 export default function Sidebar() {
-  const { state, dispatch } = useApp()
+  const [{ result }] = useCalc()
+  const [{ sidebarOpen, tab, dialog }, setDisplay] = useDisplay()
 
   return (
     <>
-      <HikerProfileDialog />
+      {dialog && <Suspense><HikerProfileDialog key={dialog.activity} activity={dialog.activity} /></Suspense>}
 
       {/* toggle button -- toujours visible */}
       <button
-        onClick={() => dispatch({ type: 'TOGGLE_SIDEBAR' })}
+        onClick={() => setDisplay({ sidebarOpen: !sidebarOpen })}
         className={`absolute top-3 z-20 bg-gray-900/90 text-white
-          ${state.sidebarOpen ? 'left-[272px] sm:left-[330px]' : 'left-3'} w-9 h-9 rounded flex items-center justify-center
+          ${sidebarOpen ? 'left-[272px] sm:left-[330px]' : 'left-3'} w-9 h-9 rounded flex items-center justify-center
           hover:bg-gray-700 cursor-pointer text-lg shadow`}
-        aria-label={state.sidebarOpen ? 'Masquer le panneau' : 'Afficher le panneau'}
+        aria-label={t(sidebarOpen ? 'panel.hide' : 'panel.show')}
       >
-        {state.sidebarOpen ? '\u2039' : '\u203A'}
+        {sidebarOpen ? '\u2039' : '\u203A'}
       </button>
 
       {/* panneau */}
@@ -32,7 +37,7 @@ export default function Sidebar() {
         className={`absolute top-0 left-0 h-full w-80 z-10
           bg-gray-900/95 backdrop-blur-sm text-white
           transition-transform duration-300 overflow-y-auto
-          ${state.sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}
+          ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <div className="p-4 flex flex-col gap-4">
           <h1 className="text-lg font-bold tracking-tight">AlpineRoute</h1>
@@ -40,42 +45,44 @@ export default function Sidebar() {
           {/* tabs */}
           <div className="flex border-b border-gray-700">
             <button
-              onClick={() => dispatch({ type: 'SET_TAB', tab: 'calcul' })}
+              onClick={() => setDisplay({ tab: 'calcul' })}
               className={`flex-1 py-1.5 text-xs font-medium cursor-pointer
-                ${state.activeTab === 'calcul'
+                ${tab === 'calcul'
                   ? 'text-white border-b-2 border-green-500'
                   : 'text-gray-400 hover:text-gray-300'
                 }`}
             >
-              Calcul
+              {t('panel.calc')}
             </button>
             <button
-              onClick={() => dispatch({ type: 'SET_TAB', tab: 'historique' })}
+              onClick={() => setDisplay({ tab: 'historique' })}
               className={`flex-1 py-1.5 text-xs font-medium cursor-pointer
-                ${state.activeTab === 'historique'
+                ${tab === 'historique'
                   ? 'text-white border-b-2 border-green-500'
                   : 'text-gray-400 hover:text-gray-300'
                 }`}
             >
-              Historique
+              {t('panel.history')}
             </button>
           </div>
 
           {/* contenu tab */}
-          {state.activeTab === 'calcul' ? (
+          {tab === 'calcul' ? (
             <>
               <ParamsForm />
               <CalculateButton />
-              {state.routeResult && (
-                <ErrorBoundary resetKey={state.routeResult}>
-                  <RouteStats />
-                  <ExportButtons />
+              {result && (
+                <ErrorBoundary resetKey={result}>
+                  <Suspense>
+                    <RouteStats />
+                    <ExportButtons />
+                  </Suspense>
                 </ErrorBoundary>
               )}
               <ZonePanel />
             </>
           ) : (
-            <ErrorBoundary><HistoryPanel /></ErrorBoundary>
+            <ErrorBoundary><Suspense><HistoryPanel /></Suspense></ErrorBoundary>
           )}
         </div>
       </div>

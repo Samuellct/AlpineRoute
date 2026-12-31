@@ -1,45 +1,48 @@
 // basemap + overlays
-import { useApp } from '../context'
+import { t } from '../i18n'
+import { useCalc, useDisplay } from '../state/context'
+import { toggled } from '../state/display'
 import { MT_KEY } from '../maptiler'
 import type { BasemapId, DevLayer, OverlayId } from '../types'
 
 const basemaps = [
-  { id: 'plan', label: 'Plan IGN' },
-  { id: 'satellite', label: 'Photos IGN' },
-  { id: 'topo-global', label: 'Topo' },
-  { id: 'satellite-global', label: 'Satellite' },
+  { id: 'plan', label: t('basemap.plan') },
+  { id: 'satellite', label: t('basemap.satellite') },
+  { id: 'topo-global', label: t('basemap.topo') },
+  { id: 'satellite-global', label: t('basemap.satelliteGlobal') },
 ].filter((b): b is { id: BasemapId; label: string } => !!MT_KEY || !b.id.includes('global'))
 
 // cout et altitude : calques dev, seulement si le calcul les porte
 const DEV_OVERLAYS: OverlayId[] = ['cost', 'altitude']
 
 const overlays: { id: OverlayId; label: string }[] = [
-  { id: 'track-altitude', label: 'Altitude du tracé' },
-  { id: 'slopes', label: 'Pentes' },
-  { id: 'glaciers', label: 'Glaciers' },
-  { id: 'cost', label: 'Coût' },
-  { id: 'alpine-routes', label: 'Traces' },
-  { id: 'segments', label: 'Segments' },
-  { id: 'altitude', label: 'Altitude' },
+  { id: 'track-altitude', label: t('overlay.trackAltitude') },
+  { id: 'slopes', label: t('overlay.slopes') },
+  { id: 'glaciers', label: t('overlay.glaciers') },
+  { id: 'cost', label: t('overlay.cost') },
+  { id: 'alpine-routes', label: t('overlay.traces') },
+  { id: 'segments', label: t('overlay.segments') },
+  { id: 'altitude', label: t('overlay.altitude') },
 ]
 
 export default function BasemapSelector() {
-  const { state, dispatch } = useApp()
-  const devLayers: OverlayId[] = (state.routeResult?.dev_layers ?? []) as DevLayer[]
-  const shown = overlays.filter(o => o.id === 'track-altitude' ? !!state.routeResult
+  const [{ result }] = useCalc()
+  const [display, setDisplay] = useDisplay()
+  const devLayers: OverlayId[] = (result?.dev_layers ?? []) as DevLayer[]
+  const shown = overlays.filter(o => o.id === 'track-altitude' ? !!result
     : !DEV_OVERLAYS.includes(o.id) || devLayers.includes(o.id))
 
   return (
     <div className="absolute bottom-7 right-3 flex flex-col gap-2 z-10">
       {/* calques */}
       <div className="flex flex-col gap-0.5">
-        <span className="text-[10px] text-white/60 uppercase tracking-wider px-1">Calques</span>
+        <span className="text-[10px] text-white/60 uppercase tracking-wider px-1">{t('basemap.overlays')}</span>
         {shown.map(o => {
-          const active = state.activeOverlays.includes(o.id)
+          const active = display.overlays.includes(o.id)
           return (
             <button
               key={o.id}
-              onClick={() => dispatch({ type: 'TOGGLE_OVERLAY', overlay: o.id })}
+              onClick={() => setDisplay({ overlays: toggled(display.overlays, o.id) })}
               className={`px-3 py-1 text-xs rounded shadow cursor-pointer
                 ${active
                   ? 'bg-blue-600 text-white font-semibold'
@@ -57,13 +60,13 @@ export default function BasemapSelector() {
 
       {/* basemaps (exclusif) */}
       <div className="flex flex-col gap-0.5">
-        <span className="text-[10px] text-white/60 uppercase tracking-wider px-1">Fond</span>
+        <span className="text-[10px] text-white/60 uppercase tracking-wider px-1">{t('basemap.title')}</span>
         {basemaps.map(b => (
           <button
             key={b.id}
-            onClick={() => dispatch({ type: 'SET_BASEMAP', basemap: b.id })}
+            onClick={() => setDisplay({ basemap: b.id })}
             className={`px-3 py-1.5 text-xs rounded shadow cursor-pointer
-              ${state.basemap === b.id
+              ${display.basemap === b.id
                 ? 'bg-white text-gray-900 font-semibold'
                 : 'bg-gray-800/80 text-white hover:bg-gray-700/90'
               }`}

@@ -1,5 +1,7 @@
 // legende des calques overlays actifs
-import { useApp } from '../context'
+import { t } from '../i18n'
+import { useCalc, useDisplay } from '../state/context'
+import { selectedIndex } from '../state/display'
 import { ALTITUDE_RAMP, ROUTE_COLOR, altitudeRange } from '../altitude'
 import { STEEP_COLORS, drawnLines } from '../steep'
 import { coordsOf, getSelectedRoute } from '../types'
@@ -10,20 +12,20 @@ const GRADIENT_GYR = 'linear-gradient(to right, #22c55e, #eab308, #ef4444)'
 
 // cotations alpines et couleurs (match useOverlays)
 const GRADES = [
-  { label: 'F', color: '#22c55e' },
-  { label: 'PD', color: '#3b82f6' },
-  { label: 'AD', color: '#f97316' },
-  { label: 'D', color: '#dc2626' },
-  { label: 'TD', color: '#9333ea' },
-  { label: 'ED', color: '#6d28d9' },
+  { grade: 'F', color: '#22c55e' },
+  { grade: 'PD', color: '#3b82f6' },
+  { grade: 'AD', color: '#f97316' },
+  { grade: 'D', color: '#dc2626' },
+  { grade: 'TD', color: '#9333ea' },
+  { grade: 'ED', color: '#6d28d9' },
 ]
 
 // classes et couleurs de la legende officielle du calque (SLOPES.MOUNTAIN-legend.png, relue le 29/12/2026)
 const SLOPES = [
-  { label: '30 à 35°', color: '#f1e70b' },
-  { label: '35 à 40°', color: '#f86f21' },
-  { label: '40 à 45°', color: '#e3035b' },
-  { label: 'Plus de 45°', color: '#cb87ba' },
+  { label: t('legend.slope30'), color: '#f1e70b' },
+  { label: t('legend.slope35'), color: '#f86f21' },
+  { label: t('legend.slope40'), color: '#e3035b' },
+  { label: t('legend.slope45'), color: '#cb87ba' },
 ]
 
 function Swatch({ label, color }: { label: string; color: string }) {
@@ -61,33 +63,33 @@ function OverlayLegend({ id }: { id: OverlayId }) {
   switch (id) {
     case 'slopes':
       return (
-        <LegendBlock title="Pentes">
+        <LegendBlock title={t('overlay.slopes')}>
           {SLOPES.map(s => <Swatch key={s.label} {...s} />)}
         </LegendBlock>
       )
     case 'glaciers':
       return (
-        <LegendBlock title="Glaciers">
+        <LegendBlock title={t('overlay.glaciers')}>
           <div className="flex items-center gap-1.5">
             <div className="w-3 h-3 rounded-sm bg-blue-400/70" />
-            <span className="text-[10px] text-gray-300">Glacier</span>
+            <span className="text-[10px] text-gray-300">{t('results.glacier')}</span>
           </div>
         </LegendBlock>
       )
     case 'cost':
       return (
-        <LegendBlock title="Surface de coût">
-          <GradientBar left="Faible" right="Élevé" />
+        <LegendBlock title={t('legend.cost')}>
+          <GradientBar left={t('legend.low')} right={t('legend.high')} />
         </LegendBlock>
       )
     case 'alpine-routes':
       return (
-        <LegendBlock title="Traces alpines">
+        <LegendBlock title={t('legend.traces')}>
           <div className="flex flex-wrap gap-x-2 gap-y-0.5">
             {GRADES.map(g => (
-              <div key={g.label} className="flex items-center gap-1">
+              <div key={g.grade} className="flex items-center gap-1">
                 <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: g.color }} />
-                <span className="text-[10px] text-gray-300">{g.label}</span>
+                <span className="text-[10px] text-gray-300">{g.grade}</span>
               </div>
             ))}
           </div>
@@ -95,17 +97,17 @@ function OverlayLegend({ id }: { id: OverlayId }) {
       )
     case 'segments':
       return (
-        <LegendBlock title="Segments terrain">
+        <LegendBlock title={t('legend.segments')}>
           <div className="flex items-center gap-1.5">
             <div className="w-4 h-0.5 border-t-2 border-dashed border-yellow-500" />
-            <span className="text-[10px] text-gray-300">Segment</span>
+            <span className="text-[10px] text-gray-300">{t('legend.segment')}</span>
           </div>
         </LegendBlock>
       )
     case 'altitude':
       return (
-        <LegendBlock title="Altitude MNT">
-          <GradientBar left="Bas" right="Haut" />
+        <LegendBlock title={t('legend.altitude')}>
+          <GradientBar left={t('legend.lowest')} right={t('legend.highest')} />
         </LegendBlock>
       )
     default:
@@ -114,32 +116,33 @@ function OverlayLegend({ id }: { id: OverlayId }) {
 }
 
 export default function Legend() {
-  const { state } = useApp()
+  const [{ result }] = useCalc()
+  const [display] = useDisplay()
   // cout et altitude n'existent que si le calcul porte ces calques dev
-  const dev: string[] = state.routeResult?.dev_layers ?? []
-  const active = state.activeOverlays.filter(id => id !== 'track-altitude' && (id !== 'cost' && id !== 'altitude') || dev.includes(id))
+  const dev: string[] = result?.dev_layers ?? []
+  const active = display.overlays.filter(id => id !== 'track-altitude' && (id !== 'cost' && id !== 'altitude') || dev.includes(id))
 
-  const route = getSelectedRoute(state.routeResult, state.selectedRouteIndex)
+  const route = getSelectedRoute(result, selectedIndex(display, result))
   const steep = route?.properties.steep_passages ?? []
   const drawn = drawnLines(route).features.length > 0
-  const range = state.activeOverlays.includes('track-altitude') && route ? altitudeRange(coordsOf(route)) : null
+  const range = display.overlays.includes('track-altitude') && route ? altitudeRange(coordsOf(route)) : null
 
   if (active.length === 0 && steep.length === 0 && !drawn && !range) return null
 
   return (
     // a cote du panneau, sinon cachee dessous
-    <div className={`absolute left-3 z-10 ${state.sidebarOpen ? 'sm:left-[332px]' : ''}
+    <div className={`absolute left-3 z-10 ${display.sidebarOpen ? 'sm:left-[332px]' : ''}
       bottom-9 flex flex-col gap-2 bg-gray-900/90 backdrop-blur-sm rounded-lg px-3 py-2 max-w-[180px] shadow-lg`}>
       {drawn && (
-        <LegendBlock title="Trace dessinée">
+        <LegendBlock title={t('legend.drawn')}>
           <div className="border-t-[3px] border-dashed bg-white" style={{ borderColor: ROUTE_COLOR }} />
         </LegendBlock>
       )}
       {steep.length > 0 && (
-        <LegendBlock title="Passages raides">
+        <LegendBlock title={t('legend.steep')}>
           {[
-            { label: '45 à 55°', color: STEEP_COLORS.steep },
-            { label: 'Plus de 55°', color: STEEP_COLORS.very },
+            { label: t('legend.steepOver45'), color: STEEP_COLORS.steep },
+            { label: t('legend.steepOver55'), color: STEEP_COLORS.very },
           ].map(l => (
             <div key={l.label} className="flex items-center gap-1.5">
               <div className="w-4 h-1.5 rounded-full border border-white box-content" style={{ backgroundColor: l.color }} />
@@ -149,7 +152,7 @@ export default function Legend() {
         </LegendBlock>
       )}
       {range && (
-        <LegendBlock title="Altitude du tracé">
+        <LegendBlock title={t('overlay.trackAltitude')}>
           <GradientBar left={`${Math.round(range[0])} m`} right={`${Math.round(range[1])} m`}
             background={`linear-gradient(to right, ${ALTITUDE_RAMP.join(', ')})`} />
         </LegendBlock>

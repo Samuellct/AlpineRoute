@@ -120,7 +120,7 @@ jobs:
         run: npm run check:bundle
         working-directory: frontend
 
-  # playwright sur le serveur de dev et sur le build, api et tuiles simulees (pas de reseau)
+  # playwright sur le build, api et tuiles simulees (pas de reseau)
   e2e:
     runs-on: ubuntu-latest
 

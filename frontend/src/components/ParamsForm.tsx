@@ -1,21 +1,20 @@
 import { useId, useState } from 'react'
-import { useApp } from '../context'
-import { departureOf, profileFor, saveHikerProfile } from '../state/app'
+import { t, type TextKey } from '../i18n'
+import { useActions } from '../state/actions'
+import { useDisplay, useRequest } from '../state/context'
+import { departureOf } from '../state/request'
 import { fromTimeInput, toTimeInput } from '../sun'
 import { useGeocode } from '../hooks/useGeocode'
 import { MT_KEY } from '../maptiler'
 import type { Activity, MarkerPoint } from '../types'
 
-const MONTHS = [
-  'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
-  'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre',
-]
+const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1)
 
 // pictos profil : colores si autorise, gris barre sinon
 function GlacierIcon({ on }: { on: boolean }) {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" role="img"
-      aria-label={on ? 'Glacier autorisé' : 'Glacier exclu'}
+      aria-label={t(on ? 'hiker.glacierOn' : 'hiker.glacierOff')}
       className={on ? 'text-sky-300' : 'text-gray-600'} fill="none" stroke="currentColor" strokeWidth="1.5">
       <path d="M1 14L6 5l3 4 2-3 4 8z" />
       <path d="M4.5 8l1.5-3 1.6 2.1" fill="currentColor" />
@@ -27,7 +26,7 @@ function GlacierIcon({ on }: { on: boolean }) {
 function ClimbIcon({ on }: { on: boolean }) {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" role="img"
-      aria-label={on ? 'Escalade et via ferrata autorisées' : 'Escalade et via ferrata exclues'}
+      aria-label={t(on ? 'hiker.climbingOn' : 'hiker.climbingOff')}
       className={on ? 'text-amber-300' : 'text-gray-600'} fill="none" stroke="currentColor" strokeWidth="1.5">
       <path d="M5 1v14M11 1v14M5 4h6M5 8h6M5 12h6" />
       {!on && <path d="M2 2l12 12" />}
@@ -35,10 +34,7 @@ function ClimbIcon({ on }: { on: boolean }) {
   )
 }
 
-const ACTIVITIES: { id: Activity; label: string }[] = [
-  { id: 'hiking', label: 'Randonnée' },
-  { id: 'alpinism', label: 'Alpinisme' },
-]
+const ACTIVITIES: Activity[] = ['hiking', 'alpinism']
 
 // champ de recherche de lieu (requete a Entree) + affichage coords
 function SearchField({ label, point, onSelect }: {
@@ -69,7 +65,7 @@ function SearchField({ label, point, onSelect }: {
         }}
         onFocus={() => { if (!point) setOpen(true) }}
         onBlur={() => setTimeout(() => setOpen(false), 200)}
-        placeholder="Rechercher un lieu..."
+        placeholder={t('form.search')}
         className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white text-sm"
       />
       {open && results.length > 0 && (
@@ -88,48 +84,42 @@ function SearchField({ label, point, onSelect }: {
           ))}
         </div>
       )}
-      {loading && <div className="text-[10px] text-gray-400 mt-0.5">Recherche...</div>}
+      {loading && <div className="text-[10px] text-gray-400 mt-0.5">{t('form.searching')}</div>}
     </div>
   )
 }
 
 export default function ParamsForm() {
-  const { state, dispatch } = useApp()
-
-  const reset = () => dispatch({ type: 'RESET' })
+  const [request, setRequest] = useRequest()
+  const [{ is3D }, setDisplay] = useDisplay()
+  const { chooseActivity, reset } = useActions()
+  const { params, profile } = request
+  const setParams = (p: Partial<typeof params>) => setRequest({ params: { ...params, ...p } })
 
   return (
     <div className="flex flex-col gap-3 text-sm">
       {/* coords / recherche */}
       <SearchField
-        label="Départ"
-        point={state.startPoint}
-        onSelect={pt => dispatch({ type: 'SET_START_POINT', point: pt })}
+        label={t('form.start')}
+        point={request.start}
+        onSelect={start => setRequest({ start })}
       />
       <SearchField
-        label="Arrivée"
-        point={state.endPoint}
-        onSelect={pt => dispatch({ type: 'SET_END_POINT', point: pt })}
+        label={t('form.end')}
+        point={request.end}
+        onSelect={end => setRequest({ end })}
       />
 
       {/* randonnee ou alpinisme : change le profil, donc les pentes acceptees */}
-      <div role="radiogroup" aria-label="Activité" className="grid grid-cols-2 rounded border border-gray-700 overflow-hidden">
-        {ACTIVITIES.map(({ id, label }) => {
-          const on = (state.hikerProfile?.activity ?? 'hiking') === id
+      <div role="radiogroup" aria-label={t('form.activity')} className="grid grid-cols-2 rounded border border-gray-700 overflow-hidden">
+        {ACTIVITIES.map(id => {
+          const on = request.activity === id
           return (
             <button key={id} role="radio" aria-checked={on}
-              onClick={() => {
-                const profile = profileFor(id)
-                if (!profile) {
-                  dispatch({ type: 'OPEN_HIKER_DIALOG', activity: id, thenCalc: false })
-                  return
-                }
-                saveHikerProfile(profile)
-                dispatch({ type: 'SET_HIKER_PROFILE', profile })
-              }}
+              onClick={() => chooseActivity(id)}
               className={`py-1.5 cursor-pointer ${on ? 'bg-green-700 text-white font-medium' : 'bg-gray-800 text-gray-300 hover:bg-gray-700'}`}
             >
-              {label}
+              {t(`activity.${id}`)}
             </button>
           )
         })}
@@ -137,31 +127,29 @@ export default function ParamsForm() {
 
       {/* mois */}
       <div>
-        <label htmlFor="month" className="text-gray-400 text-xs">Mois prévu pour la course</label>
+        <label htmlFor="month" className="text-gray-400 text-xs">{t('form.month')}</label>
         <select
           id="month"
-          value={state.params.month}
-          onChange={e => dispatch({
-            type: 'SET_PARAMS', params: { month: parseInt(e.target.value) },
-          })}
+          value={params.month}
+          onChange={e => setParams({ month: parseInt(e.target.value) })}
           className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white"
         >
-          {MONTHS.map((m, i) => (
-            <option key={i + 1} value={i + 1}>{m}</option>
+          {MONTHS.map(m => (
+            <option key={m} value={m}>{t(`months.${m}` as TextKey)}</option>
           ))}
         </select>
       </div>
 
       {/* heure de depart : ne sert qu'a l'affichage, pas de nouveau calcul */}
       <div>
-        <label htmlFor="departure" className="text-gray-400 text-xs">Heure de départ</label>
+        <label htmlFor="departure" className="text-gray-400 text-xs">{t('form.departure')}</label>
         <input
           id="departure"
           type="time"
-          value={toTimeInput(departureOf(state))}
+          value={toTimeInput(departureOf(request))}
           onChange={e => {
             const hour = fromTimeInput(e.target.value)
-            if (hour !== null) dispatch({ type: 'SET_DEPARTURE', hour })
+            if (hour !== null) setRequest({ departureHour: hour })
           }}
           className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white scheme-dark"
         />
@@ -169,32 +157,28 @@ export default function ParamsForm() {
 
       {/* profil marcheur */}
       <div>
-        <span id="hiker-label" className="text-gray-400 text-xs">Profil du marcheur</span>
+        <span id="hiker-label" className="text-gray-400 text-xs">{t('form.profile')}</span>
         <button aria-labelledby="hiker-label"
-          onClick={() => dispatch({
-            type: 'OPEN_HIKER_DIALOG', activity: state.hikerProfile?.activity ?? 'hiking', thenCalc: false,
-          })}
+          onClick={() => setDisplay({ dialog: { activity: request.activity, thenCalc: false } })}
           className="w-full flex items-center gap-2 bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white hover:border-gray-500 cursor-pointer"
         >
-          <span className="font-medium">{state.hikerProfile ? `T${state.hikerProfile.max_grade}` : '?'}</span>
-          <GlacierIcon on={!!state.hikerProfile?.glacier} />
-          <ClimbIcon on={!!state.hikerProfile?.climbing} />
+          <span className="font-medium">{profile ? t('hiker.grade', { n: profile.max_grade }) : '?'}</span>
+          <GlacierIcon on={!!profile?.glacier} />
+          <ClimbIcon on={!!profile?.climbing} />
         </button>
       </div>
 
       {/* routes alternatives */}
       <div>
-        <label htmlFor="alternatives" className="text-gray-400 text-xs">Routes alternatives</label>
+        <label htmlFor="alternatives" className="text-gray-400 text-xs">{t('form.alternatives')}</label>
         <select
           id="alternatives"
-          value={state.params.n_alternatives}
-          onChange={e => dispatch({
-            type: 'SET_PARAMS', params: { n_alternatives: parseInt(e.target.value) },
-          })}
+          value={params.n_alternatives}
+          onChange={e => setParams({ n_alternatives: parseInt(e.target.value) })}
           className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white"
         >
           {[0, 1, 2, 3, 4, 5].map(n => (
-            <option key={n} value={n}>{n === 0 ? 'Aucune' : n}</option>
+            <option key={n} value={n}>{n === 0 ? t('common.none') : n}</option>
           ))}
         </select>
       </div>
@@ -203,25 +187,23 @@ export default function ParamsForm() {
       <label className="flex items-center gap-2 cursor-pointer">
         <input
           type="checkbox"
-          checked={state.params.acclimatized}
-          onChange={e => dispatch({
-            type: 'SET_PARAMS', params: { acclimatized: e.target.checked },
-          })}
+          checked={params.acclimatized}
+          onChange={e => setParams({ acclimatized: e.target.checked })}
           className="accent-green-500"
         />
-        <span>Acclimatation altitude</span>
+        <span>{t('form.acclimatized')}</span>
       </label>
 
       {/* 3D toggle */}
       <label className="flex items-center gap-2 cursor-pointer">
         <input
           type="checkbox"
-          checked={state.is3D}
+          checked={is3D}
           disabled={!MT_KEY}
-          onChange={() => dispatch({ type: 'TOGGLE_3D' })}
+          onChange={() => setDisplay({ is3D: !is3D })}
           className="accent-green-500"
         />
-        <span>{MT_KEY ? 'Relief 3D' : 'Relief 3D indisponible, clé MapTiler absente'}</span>
+        <span>{t(MT_KEY ? 'form.relief' : 'form.reliefMissing')}</span>
       </label>
 
       {/* reset */}
@@ -229,7 +211,7 @@ export default function ParamsForm() {
         onClick={reset}
         className="text-xs text-gray-400 hover:text-white underline cursor-pointer self-start"
       >
-        Réinitialiser
+        {t('form.reset')}
       </button>
     </div>
   )

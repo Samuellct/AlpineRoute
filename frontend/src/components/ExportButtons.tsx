@@ -1,7 +1,8 @@
 // export GPX (ecrit par le serveur), et GeoJSON en mode dev
 import { useState } from 'react'
-import { useApp } from '../context'
-import { isStale } from '../state/app'
+import { useStale } from '../state/actions'
+import { useCalc, useDisplay } from '../state/context'
+import { selectedIndex } from '../state/display'
 import { getSelectedRoute } from '../types'
 import { errorText, exportGPX } from '../api'
 import { t } from '../i18n'
@@ -16,15 +17,15 @@ function save(blob: Blob, filename: string) {
 }
 
 export default function ExportButtons() {
-  const { state } = useApp()
+  const [{ result }] = useCalc()
+  const [display] = useDisplay()
+  const stale = useStale()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const result = state.routeResult
-  const route = getSelectedRoute(result, state.selectedRouteIndex)
+  const route = getSelectedRoute(result, selectedIndex(display, result))
   if (!result || !route) return null
 
   const p = route.properties
-  const stale = isStale(state)
   const suffix = p.rank > 1 ? `_alt${p.rank - 1}` : ''
   const baseName = `AlpineRoute_${p.distance_km}km_D+${p.dplus_m}m${suffix}`
 
@@ -51,11 +52,11 @@ export default function ExportButtons() {
       <p className="text-xs text-gray-300">{t('export.notice')}</p>
       <div className="flex gap-2">
         <button onClick={handleGPX} disabled={busy} className={button}>
-          {stale ? 'Export GPX périmé' : 'Export GPX'}
+          {t(stale ? 'export.gpxStale' : 'export.gpx')}
         </button>
         {!!result.dev_layers?.length && (
           <button onClick={handleGeoJSON} className={button}>
-            {stale ? 'Export GeoJSON périmé' : 'Export GeoJSON'}
+            {t(stale ? 'export.geojsonStale' : 'export.geojson')}
           </button>
         )}
       </div>

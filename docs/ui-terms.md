@@ -1,8 +1,8 @@
 # Termes affichés
 
-Chaque texte visible du frontend a une ligne ici, avec d'où vient le terme. `npm run check:terms` (job frontend de la CI) relève les chaînes de `frontend/src` et échoue sur toute chaîne absente du registre, sauf si elle n'est faite que de nombres, d'unités et de noms propres listés plus bas. `node scripts/check-ui-terms.mjs --list` donne le relevé complet avec fichier et ligne.
+Les textes affichés vivent dans `frontend/src/locales/fr.json` et chacun a une ligne ici, avec d'où vient le terme. `{}` tient la place d'une valeur. `npm run check:terms` (job frontend de la CI) échoue sur un texte sans ligne, sur une chaîne écrite en dur dans le code et sur une clé que rien n'affiche. Nombres, unités et noms propres listés plus bas sont admis. `node scripts/check-ui-terms.mjs --list` donne le relevé complet.
 
-Les textes vivent dans `frontend/src/locales/fr.json`. Chaque code que le serveur envoie seul (erreur, étape, couche, motif) y a sa phrase, sinon le contrôle échoue.
+Chaque code que le serveur envoie seul (erreur, étape, couche, motif) a sa phrase dans `fr.json`, sinon le contrôle échoue aussi.
 
 Un nouveau texte d'interface entre au registre avec son assise avant d'être affiché. Une entrée marquée « à corriger » ou « à revoir » fait échouer le contrôle, comme les mots « sûr », « optimal » et « vérifié » (« non vérifié » est permis).
 
@@ -47,25 +47,28 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | Chargement | interface courante | oui |
 | Aucune | interface courante (aucune variante) | oui |
 | Aucune route sauvegardée | interface courante | oui |
+| Route #{} | itinéraire enregistré sans nom, avec son numéro | oui |
 | Aucune zone | interface courante | oui |
 | Annuler | interface courante | oui |
 | Valider | interface courante | oui |
 | Sauvegarder | interface courante | oui |
 | Sauvegarde | interface courante (sauvegarde en cours) | oui |
 | Nom | interface courante (nom d'une zone) | oui |
-| Type | interface courante (type de zone ou de segment) | oui |
+| Type | interface courante (type de zone) | oui |
+| Type: {} | type de segment, popup | oui |
 | Nouvelle zone | interface courante | oui |
 | suppr | abréviation de « supprimer », bouton de l'historique | oui |
 | Résultats | interface courante | oui |
-| Itinéraire | itinéraire calculé, numéroté dans la liste (« Itinéraire 2 ») ; une course connue y porte son nom | oui |
+| Itinéraire {} | itinéraire calculé, numéroté dans la liste (« Itinéraire 2 ») ; une course connue y porte son nom | oui |
 | Routes alternatives | variantes du calcul, nombre demandé | oui |
 | Distance | grandeur de l'itinéraire | oui |
-| Dist | abréviation de « distance », popups des traces | oui |
+| Dist: {}km | abréviation de « distance », popups des traces | oui |
 | D+ | dénivelé positif, usage montagne courant | oui |
+| D+: {}m | dénivelé positif, popups et historique | oui |
 | D- | dénivelé négatif, usage montagne courant | oui |
 | Altitude | grandeur géographique, calque et infobulle du profil | oui |
 | Durée | durée écoulée, pauses comprises : la moitié des sorties tombe dans la fourchette | oui |
-| à | borne haute d'une fourchette | oui |
+| {} à {} | fourchette, bornes comprises | oui |
 | Durée prudente | durée que neuf sorties sur dix ne dépassent pas | oui |
 | plus d'un jour | la durée prudente dépasse la journée | oui |
 | Glacier | surface glaciaire, ligne de résultat et option du profil | oui |
@@ -75,7 +78,7 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | Escalade et via ferrata | option du profil, ways OSM `via_ferrata` et passages d'escalade | oui |
 | Escalade et via ferrata autorisées | état de l'option du profil | oui |
 | Escalade et via ferrata exclues | état de l'option du profil | oui |
-| Cotation | cotation d'une course, vocabulaire montagne | oui |
+| Cotation: {} | cotation d'une course, vocabulaire montagne | oui |
 | Profil de randonnée | titre de la fenêtre du profil, activité randonnée | oui |
 | Profil d'alpinisme | titre de la fenêtre du profil, activité alpinisme | oui |
 | Oui | réponse à une option du profil | oui |
@@ -95,7 +98,7 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | hors sentier interdit | motif hors profil, écrit dans le GPX : espace protégé | oui |
 | trace dessinée sur glacier | motif hors profil, écrit dans le GPX : trace non relevée sur le terrain, seule issue trouvée | oui |
 | Cotation maximale | plafond de l'échelle SAC choisi dans le profil | oui |
-| T | préfixe de l'échelle de randonnée SAC (T1 à T6, `sac_scale` OSM) | oui |
+| T{} | échelle de randonnée SAC (T1 à T6, `sac_scale` OSM) | oui |
 | F | cotation alpine française, facile | oui |
 | PD | cotation alpine française, peu difficile | oui |
 | AD | cotation alpine française, assez difficile | oui |
@@ -128,6 +131,10 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | Satellite | imagerie satellite MapTiler | oui |
 | Pentes | carte des pentes IGN (couche `SLOPES.MOUNTAIN`) | oui |
 | Coût | calque de la surface de coût du calcul, jargon du moteur | oui |
+| Faible | bas de l'échelle de coût, légende | oui |
+| Élevé | haut de l'échelle de coût, légende | oui |
+| Bas | altitude la plus basse, légende | oui |
+| Haut | altitude la plus haute, légende | oui |
 | Surface de coût | grille de coût de traversée, vocabulaire SIG ; aussi étape du calcul | oui |
 | Traces | calque des traces GPX d'alpinisme | oui |
 | Traces alpines | traces GPX d'alpinisme, légende | oui |
@@ -169,7 +176,7 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | Masquer le profil altimétrique | profil altimétrique, vocabulaire cartographique | oui |
 | Profil du marcheur | cotation, glacier et escalade acceptés ; distinct du profil altimétrique | oui |
 | Avant la nuit | heure de départ qui fait arriver avant le coucher du soleil avec la durée prudente ; ne dit rien des dangers du terrain | oui |
-| départ avant | suivi de l'heure, ligne « Avant la nuit » | oui |
+| départ avant {} | suivi de l'heure, ligne « Avant la nuit » | oui |
 | Photos IGN | orthophotographies IGN, prises d'avion | oui |
 | Altitude du tracé | calque facultatif : le tracé du bleu clair au bleu foncé selon l'altitude | oui |
 | 30 à 35° | classe du calque des pentes, légende officielle IGN | oui |
@@ -189,7 +196,10 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | Export GPX périmé | export d'un résultat calculé avec d'autres réglages | oui |
 | Export GeoJSON périmé | export d'un résultat calculé avec d'autres réglages | oui |
 | Double-clic pour terminer | outil de dessin d'une zone | oui |
-| Supprimer | interface courante, texte d'accessibilité | oui |
+| Supprimer {} | interface courante, texte d'accessibilité | oui |
+| Supprimé : {} | bandeau après une suppression, avec le nom | oui |
+| Rétablir | annule la suppression pendant 8 s | oui |
+| Suppression impossible : {} | le serveur n'a pas supprimé, la ligne revient | oui |
 | Fermer | interface courante | oui |
 | Afficher le panneau | texte d'accessibilité | oui |
 | Masquer le panneau | texte d'accessibilité | oui |
@@ -335,7 +345,7 @@ Envoyés par le backend et affichés tels quels. `{}` tient la place d'une valeu
 | {file} : extrémité à {m} m de {other}, pas raccordée. Il faut {limit} m au plus | message de l'import des traces | oui |
 | {file} : poids {value} ramené à {used} (bornes {low} à {high}) | message de l'import des traces | oui |
 | Trace dessinée | légende du tracé en pointillé | oui |
-| m de haut | dénivelé d'un ressaut de plus de 55° | oui |
+| {} m de haut | dénivelé d'un ressaut de plus de 55° | oui |
 | une falaise | obstacle nommé quand rien ne passe | oui |
 | un cours d'eau, un lac ou une voie rapide | obstacle nommé quand rien ne passe | oui |
 | une pente trop raide | obstacle nommé quand rien ne passe | oui |

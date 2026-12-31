@@ -1,10 +1,13 @@
 // profil alti + synchro hover avec la carte
 import { useMemo } from 'react'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ReferenceLine, ResponsiveContainer } from 'recharts'
-import { useApp } from '../context'
-import { departureOf } from '../state/app'
+import { t } from '../i18n'
+import { useCalc, useDisplay, useRequest } from '../state/context'
+import { profileShown, selectedIndex } from '../state/display'
+import { departureOf } from '../state/request'
+import { hovered, useStore } from '../state/store'
 import { formatHour, sunColor, sunPassages, type SunPassage } from '../sun'
-import { coordsOf, getSelectedRoute, profileShown } from '../types'
+import { coordsOf, getSelectedRoute } from '../types'
 
 // haversine simplifiee (m) entre deux points WGS84
 function haversine(lon1: number, lat1: number, lon2: number, lat2: number): number {
@@ -49,7 +52,7 @@ function SunBand({ passages }: { passages: SunPassage[] }) {
         <circle cx="48" cy="7" r="2.6" fill="currentColor" />
         <path d="M48 1v1.6M48 11.4V13M42 7h1.6M52.4 7H54M43.8 2.8l1.1 1.1M51.1 10.1l1.1 1.1M43.8 11.2l1.1-1.1M51.1 3.9l1.1-1.1" />
       </svg>
-      <div role="img" aria-label="Ensoleillement" data-testid="sun-band" className="flex flex-1 h-2.5 rounded-sm overflow-hidden">
+      <div role="img" aria-label={t('profile.sun')} data-testid="sun-band" className="flex flex-1 h-2.5 rounded-sm overflow-hidden">
         {passages.map(({ segment, value }) => (
           <div key={segment.from_km}
             style={{ flexGrow: segment.to_km - segment.from_km, flexBasis: 0, background: sunColor(value) }} />
@@ -60,9 +63,11 @@ function SunBand({ passages }: { passages: SunPassage[] }) {
 }
 
 export default function ElevationProfile() {
-  const { state, dispatch } = useApp()
-
-  const route = getSelectedRoute(state.routeResult, state.selectedRouteIndex)
+  const [request] = useRequest()
+  const [{ result }] = useCalc()
+  const [display, setDisplay] = useDisplay()
+  const hover = useStore(hovered)
+  const route = getSelectedRoute(result, selectedIndex(display, result))
 
   const data: DataPoint[] = useMemo(() => {
     if (!route) return []
@@ -78,25 +83,25 @@ export default function ElevationProfile() {
 
   // rien a tracer si aucune altitude connue
   if (!route || !data.some(d => d.alt != null)) return null
-  const shown = profileShown(state)
+  const shown = profileShown(display, result)
 
   // profil masque -> juste un petit bouton pour re-ouvrir
   if (!shown) {
     return (
       <button
-        onClick={() => dispatch({ type: 'TOGGLE_PROFILE' })}
+        onClick={() => setDisplay({ profileHidden: null })}
         className="absolute bottom-2 left-1/2 -translate-x-1/2 z-10
           bg-gray-900/80 hover:bg-gray-800 text-white/80 hover:text-white
           rounded-t px-4 py-1 text-xs backdrop-blur-sm cursor-pointer
           border border-gray-700 border-b-0 transition-colors"
-        title="Afficher le profil altimétrique"
+        title={t('profile.show')}
       >
         <ChevronUp />
       </button>
     )
   }
 
-  const passages = sunPassages(route.properties, departureOf(state))
+  const passages = sunPassages(route.properties, departureOf(request))
   // longueur dessinee -> km du backend
   const scale = route.properties.distance_km > 0 ? data[data.length - 1].dist / route.properties.distance_km : 1
   const passageLabel = (dist: number) => {
@@ -105,19 +110,17 @@ export default function ElevationProfile() {
   }
 
   // trouver la distance du hover venant de la carte
-  const hoverDist = state.hoveredIndex != null && data[state.hoveredIndex]
-    ? data[state.hoveredIndex].dist
-    : null
+  const hoverDist = hover !== null && data[hover] ? data[hover].dist : null
 
   return (
     <div className="absolute bottom-0 left-0 right-0 h-48 z-10 flex flex-col
       bg-gray-900/90 backdrop-blur-sm border-t border-gray-700">
       {/* bouton fermer */}
       <button
-        onClick={() => dispatch({ type: 'TOGGLE_PROFILE' })}
+        onClick={() => setDisplay({ profileHidden: result })}
         className="absolute top-1 right-2 z-20 text-white/50 hover:text-white
           cursor-pointer p-1 transition-colors"
-        title="Masquer le profil altimétrique"
+        title={t('profile.hide')}
       >
         <ChevronDown />
       </button>
@@ -129,9 +132,9 @@ export default function ElevationProfile() {
           // recharts 3 : plus d'activePayload, l'indice arrive en texte
           onMouseMove={e => {
             const i = Number(e.activeTooltipIndex ?? NaN)
-            if (data[i]) dispatch({ type: 'SET_HOVERED_INDEX', index: data[i].index })
+            if (data[i]) hovered.set(data[i].index)
           }}
-          onMouseLeave={() => dispatch({ type: 'SET_HOVERED_INDEX', index: null })}
+          onMouseLeave={() => hovered.set(null)}
         >
           <defs>
             <linearGradient id="altGrad" x1="0" y1="0" x2="0" y2="1">
@@ -160,7 +163,7 @@ export default function ElevationProfile() {
               background: 'rgba(17,24,39,0.95)', border: '1px solid #374151',
               borderRadius: 6, fontSize: 12, color: '#fff',
             }}
-            formatter={(value) => [`${Math.round(Number(value))} m`, 'Altitude']}
+            formatter={(value) => [`${Math.round(Number(value))} m`, t('overlay.altitude')]}
             labelFormatter={(v) => passageLabel(Number(v))}
           />
           {hoverDist != null && (
