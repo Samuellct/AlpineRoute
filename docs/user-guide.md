@@ -30,11 +30,13 @@ Le bouton « Export GPX » donne un fichier pour une montre ou une autre applica
 
 ## Fonds de carte
 
-Le sélecteur en bas à droite de la carte propose quatre fonds. Les crédits, juste en dessous, suivent le fond affiché, et « Sources » liste toutes les données utilisées et leurs licences.
+Le sélecteur en bas à droite de la carte propose trois fonds. Les crédits, juste en dessous, suivent le fond affiché, et « Sources » liste toutes les données utilisées et leurs licences.
 
-- **Plan IGN** : carte topographique IGN (sentiers, courbes de niveau).
+- **OpenStreetMap**, le fond par défaut : fabriqué avec les données du calcul. Un itinéraire sur sentier suit donc exactement le sentier dessiné. Il montre la cotation des sentiers, les glaciers, les refuges, les sommets et, sur le Mont-Blanc, les courbes de niveau du Lidar. Il couvre les Alpes françaises et leur bordure ; au-delà, Plan IGN prend le relais et la carte le dit.
+- **Plan IGN** : carte topographique IGN. Ses sentiers viennent d'un autre relevé : comptez quelques mètres d'écart avec l'itinéraire, et des sentiers absents en haute montagne.
 - **Photos IGN** : photos aériennes IGN.
-- **Topo**, **Satellite** : fonds MapTiler, pour l'étranger. Sans clé MapTiler, ces deux fonds et le relief 3D ne sont pas proposés.
+
+« Relief 3D » incline la carte sur le relief du calcul, à sa vraie hauteur : Lidar sur le Mont-Blanc, 30 m ailleurs.
 
 ## Zones de danger
 

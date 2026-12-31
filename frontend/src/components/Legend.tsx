@@ -3,6 +3,7 @@ import { t } from '../i18n'
 import { useCalc, useDisplay } from '../state/context'
 import { selectedIndex } from '../state/display'
 import { ALTITUDE_RAMP, ROUTE_COLOR, altitudeRange } from '../altitude'
+import { FERRATA, TRAILS } from '../map/trails'
 import { STEEP_COLORS, drawnLines } from '../steep'
 import { coordsOf, getSelectedRoute } from '../types'
 import type { OverlayId } from '../types'
@@ -115,7 +116,28 @@ function OverlayLegend({ id }: { id: OverlayId }) {
   }
 }
 
-export default function Legend() {
+function TrailLegend() {
+  const rows = [
+    ...TRAILS.map((s, sac) => ({ ...s, name: t('hiker.grade', { n: sac }) })).slice(1),
+    { ...TRAILS[0], name: t('legend.ungraded') },
+    { ...FERRATA, name: t('legend.ferrata') },
+  ]
+  return (
+    <LegendBlock title={t('legend.trails')}>
+      {rows.map(({ name, color, dash, width }) => (
+        <div key={name} className="flex items-center gap-1.5">
+          {/* meme fond clair que la carte, sinon le violet sombre se perd */}
+          <svg width="30" height="10" className="shrink-0 rounded-sm bg-stone-50" aria-hidden="true">
+            <line x1="1" x2="29" y1="5" y2="5" stroke={color} strokeWidth={width * 1.6} strokeDasharray={dash?.map(d => d * width * 1.6).join(' ')} />
+          </svg>
+          <span className="text-[11px] text-gray-200">{name}</span>
+        </div>
+      ))}
+    </LegendBlock>
+  )
+}
+
+export default function Legend({ trails }: { trails: boolean }) {
   const [{ result }] = useCalc()
   const [display] = useDisplay()
   // cout et altitude n'existent que si le calcul porte ces calques dev
@@ -127,12 +149,13 @@ export default function Legend() {
   const drawn = drawnLines(route).features.length > 0
   const range = display.overlays.includes('track-altitude') && route ? altitudeRange(coordsOf(route)) : null
 
-  if (active.length === 0 && steep.length === 0 && !drawn && !range) return null
+  const other = active.length > 0 || steep.length > 0 || drawn || !!range
+  if (!other && !trails) return null
 
   return (
     // a cote du panneau, sinon cachee dessous
     <div className={`absolute left-3 z-10 ${display.sidebarOpen ? 'sm:left-[332px]' : ''}
-      bottom-9 flex flex-col gap-2 bg-gray-900/90 backdrop-blur-sm rounded-lg px-3 py-2 max-w-[180px] shadow-lg`}>
+      bottom-9 ${other ? 'flex' : 'hidden sm:flex'} flex-col gap-2 bg-gray-900/90 backdrop-blur-sm rounded-lg px-3 py-2 max-w-[180px] shadow-lg`}>
       {drawn && (
         <LegendBlock title={t('legend.drawn')}>
           <div className="border-t-[3px] border-dashed bg-white" style={{ borderColor: ROUTE_COLOR }} />
@@ -160,6 +183,8 @@ export default function Legend() {
       {active.map(id => (
         <OverlayLegend key={id} id={id} />
       ))}
+      {/* au telephone elle couvrirait la carte : a revoir avec les ecrans */}
+      {trails && <div className="hidden sm:block"><TrailLegend /></div>}
     </div>
   )
 }

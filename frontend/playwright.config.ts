@@ -17,16 +17,10 @@ export default defineConfig({
     viewport: { width: 1280, height: 800 },
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } }],
-  // trois builds : avec les reperes de test (mode e2e), pareil sans cle maptiler, et celui de prod
-  // la fausse cle ne sort jamais, tout est simule. npm run preview pose la csp de nginx
-  webServer: [
-    { port: 5179, key: 'test', mode: 'e2e' },
-    { port: 5180, key: '', mode: 'e2e' },
-    { port: 5181, key: '', mode: 'production' },
-  ].map(({ port, key, mode }) => ({
+  // deux builds : avec les reperes de test (mode e2e), et celui de prod. npm run preview pose la csp de nginx
+  webServer: [{ port: 5179, mode: 'e2e' }, { port: 5181, mode: 'production' }].map(({ port, mode }) => ({
     command: `npx vite build --mode ${mode} --outDir node_modules/.e2e/${port} --logLevel warn --bypass-lock && npx vite preview --outDir node_modules/.e2e/${port} --port ${port} --strictPort --bypass-lock`,
     url: `http://localhost:${port}`,
-    env: { VITE_MAPTILER_KEY: key },
     reuseExistingServer: false,
     timeout: 60_000,
   })),

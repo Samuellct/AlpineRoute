@@ -19,7 +19,6 @@ test('2D au premier chargement, 3D sur demande', async ({ page }) => {
   const box = page.getByLabel('Relief 3D')
   await expect(box).not.toBeChecked()
   expect(await ask(page, m => [m.getPitch(), m.getTerrain()])).toEqual([0, null])
-  expect(asked).toEqual([])
 
   await box.check()
   await expect.poll(() => ask(page, m => m.queryTerrainElevation([6.87, 45.88]))).toBeCloseTo(2000, 0)

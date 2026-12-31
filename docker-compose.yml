@@ -60,9 +60,6 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-      args:
-        # relief 3D et fonds hors de France ; vide = fonds IGN seuls
-        VITE_MAPTILER_KEY: ${VITE_MAPTILER_KEY:-}
     ports:
       - "127.0.0.1:3000:80"
     depends_on:

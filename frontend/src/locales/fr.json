@@ -6,8 +6,7 @@
   "basemap.overlays": "Calques",
   "basemap.plan": "Plan IGN",
   "basemap.satellite": "Photos IGN",
-  "basemap.topo": "Topo",
-  "basemap.satelliteGlobal": "Satellite",
+  "basemap.osm": "OpenStreetMap",
 
   "calc.start": "Calculer",
   "calc.running": "Calcul en cours...",
@@ -131,8 +130,12 @@
   "legend.steep": "Passages raides",
   "legend.steepOver45": "45 à 55°",
   "legend.steepOver55": "Plus de 55°",
+  "legend.trails": "Sentiers",
+  "legend.ungraded": "Sans cotation",
+  "legend.ferrata": "Via ferrata",
   "legend.traces": "Traces alpines",
 
+  "map.outside": "Hors du fond OpenStreetMap : Plan IGN",
   "map.noRelief": "Pas de relief 3D ici",
 
   "months.1": "Janvier",
@@ -204,7 +207,7 @@
   "sources.osm": "Sentiers et obstacles",
   "sources.ign": "Relief, glaciers, occupation du sol, espaces protégés, fonds de carte",
   "sources.worldcover": "Occupation du sol hors de France",
-  "sources.copernicus": "Relief hors de France",
+  "sources.copernicus": "Relief à 30 m",
   "sources.rgi": "Glaciers hors de France",
   "sources.mase": "Espaces protégés en Italie",
   "sources.nominatim": "Recherche de lieu",

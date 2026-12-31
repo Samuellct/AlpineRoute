@@ -19,13 +19,15 @@ const bounds = [5.3, 43.6, 8, 46.6]
 const file = (name: string): MapFile => ({
   url: `/v1/map/${name}.pmtiles`, bytes: 1, bounds, fine_bounds: [6.64, 45.68, 7.06, 46], date: '2026-12-23', sources: {}, licence: '',
 })
-export const MAP = { relief: file('relief') }
+export const MAP = { basemap: file('basemap'), relief: file('relief') }
 
-function ranged(route: Route, path: string) {
+async function ranged(route: Route, path: string) {
+  await new Promise(res => setTimeout(res, 100))
   const body = readFileSync(new URL(`./fixtures/${path.split('/').pop()}`, import.meta.url))
   const [from, to] = (route.request().headers().range ?? '').replace('bytes=', '').split('-').map(Number)
   const part = body.subarray(from, Math.min(to + 1, body.length))
-  return route.fulfill({ status: 206, body: part, headers: { 'content-range': `bytes ${from}-${from + part.length - 1}/${body.length}`, etag: '"1"' } })
+  // la page a pu changer de fond entre-temps
+  return route.fulfill({ status: 206, body: part, headers: { 'content-range': `bytes ${from}-${from + part.length - 1}/${body.length}`, etag: '"1"' } }).catch(() => {})
 }
 
 // coupe tout le reseau externe + repond a l'api ; extra = routes /api specifiques au test
@@ -35,8 +37,6 @@ export async function mockNetwork(page: Page, extra: Record<string, Mock> = {}) 
     await new Promise(res => setTimeout(res, 250))
     await r.fulfill({ status: 200, contentType: 'image/png', body: PNG }).catch(() => {})
   })
-  // terrain maptiler : 404, maplibre ignore la tuile
-  await page.route(/api\.maptiler\.com/, r => r.fulfill({ status: 404, body: '' }))
   await page.route(/nominatim\.openstreetmap\.org/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }))
 
   await page.route(/^http:\/\/[^/]+\/api\//, route => {

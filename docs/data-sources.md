@@ -65,7 +65,14 @@ la mesure du banc. Le serveur envoie ces fichiers PMTiles par morceaux (`/v1/map
 ```bash
 conda run -n alpineroute python scripts/build_relief.py --version <v> --sample   # taille estimée
 conda run -n alpineroute python scripts/build_relief.py --version <v>            # ~4 min, 420 Mo, 500 Mo de Copernicus en cache
+conda run -n alpineroute python scripts/build_basemap.py <alps-AAMMJJ.osm.pbf> --version <v> --planetiler <planetiler.jar>   # ~5 min, 300 Mo
 ```
+
+`basemap.pmtiles` est le fond vectoriel, fait par [Planetiler](https://github.com/onthegomap/planetiler/releases/tag/v0.12.0) (Java 21 ou plus,
+empreinte vérifiée par le script) selon `scripts/basemap.yml`. Il part du même extrait OSM que les sentiers du calcul, et le script refuse un
+autre fichier : au moins 99,7 % des kilomètres calculables sont dessinés à moins de 5 m. S'y ajoutent les glaciers de l'édition et les courbes de
+niveau du MNT, tous les 10 m sur le rectangle. `--work <dossier>` garde les étapes d'un essai à l'autre, `--bounds` et `--out` en font un petit.
+Le style est dans `frontend/src/map/basemapStyle.ts`, les polices (Noto Sans, licence OFL) dans `frontend/public/fonts/`.
 
 `relief.pmtiles` porte le Lidar à 1 m du rectangle jusqu'à 1,7 m par pixel, puis Copernicus à 30 m sur l'emprise des sentiers,
 fondus l'un dans l'autre sur 300 m. Le long des traces du banc, l'altitude affichée s'écarte du Lidar de 0,1 m en médiane et de

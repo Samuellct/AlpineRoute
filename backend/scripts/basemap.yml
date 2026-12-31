@@ -1,0 +1,195 @@
+# fond de carte : ce que planetiler tire de l'extrait OSM du calcul, des glaciers de l'edition et des courbes du MNT
+# lance par build_basemap.py. Le style est dans frontend/src/map/basemapStyle.ts
+schema_name: AlpineRoute
+schema_description: Fond de montagne
+attribution: '&copy; OpenStreetMap, IGN'
+args:
+  osm_path: { default: map.osm.pbf }
+  glaciers_path: { default: glaciers.gpkg }
+  contours_path: { default: contours.gpkg }
+sources:
+  osm: { type: osm, local_path: '${ args.osm_path }' }
+  glaciers: { type: geopackage, local_path: '${ args.glaciers_path }', projection: 'EPSG:2154' }
+  contours: { type: geopackage, local_path: '${ args.contours_path }', projection: 'EPSG:2154' }
+
+layers:
+  - id: landcover
+    tile_post_process:
+      merge_polygons: { min_area: 4, tolerance: 0.4, min_area_at_max_zoom: 1, tolerance_at_max_zoom: 0.1 }
+    features:
+      - source: osm
+        geometry: polygon
+        min_zoom: 8
+        include_when:
+          natural: [wood, scrub, heath, grassland, bare_rock, scree, shingle, sand, wetland]
+          landuse: [forest, meadow, grass, vineyard, orchard, farmland]
+        attributes:
+          - key: class
+            value:
+              match:
+                wood: { natural: wood, landuse: forest }
+                scrub: { natural: [scrub, heath] }
+                rock: { natural: bare_rock }
+                scree: { natural: [scree, shingle, sand] }
+                wetland: { natural: wetland }
+                grass: { natural: grassland, landuse: [meadow, grass, vineyard, orchard, farmland] }
+
+  - id: residential
+    tile_post_process:
+      merge_polygons: { min_area: 4, tolerance: 0.4 }
+    features:
+      - { source: osm, geometry: polygon, min_zoom: 9, include_when: { landuse: [residential, industrial, commercial, retail] } }
+
+  - id: glacier
+    features:
+      - { source: glaciers, geometry: polygon, min_zoom: 7, tolerance_at_max_zoom: 0.1 }
+
+  - id: contour
+    tile_post_process:
+      merge_line_strings: { min_length: 4, tolerance: 0.4, buffer: 4, min_length_at_max_zoom: 2, tolerance_at_max_zoom: 0.15 }
+    features:
+      - source: contours
+        geometry: line
+        min_zoom: '${ int(feature.tags.ele) % 100 == 0 ? 12 : int(feature.tags.ele) % 50 == 0 ? 13 : 14 }'
+        attributes:
+          - { key: ele, tag_value: ele, type: integer }
+          - { key: ice, tag_value: ice, type: integer }
+          - { key: major, value: 1, include_when: '${ int(feature.tags.ele) % 100 == 0 }' }
+
+  - id: water
+    tile_post_process:
+      merge_polygons: { min_area: 2, tolerance: 0.3 }
+    features:
+      - { source: osm, geometry: polygon, min_zoom: 6, include_when: { natural: water, waterway: riverbank, landuse: reservoir } }
+
+  - id: waterway
+    tile_post_process:
+      merge_line_strings: { min_length: 4, tolerance: 0.3, buffer: 4 }
+    features:
+      - source: osm
+        geometry: line
+        include_when: { waterway: [river, stream, canal] }
+        exclude_when: { tunnel: ['yes', culvert, covered] }
+        min_zoom: { default_value: 13, overrides: { 9: { waterway: river }, 11: { waterway: canal } } }
+        attributes:
+          - { key: class, tag_value: waterway }
+          - { key: name, tag_value: name }
+          - { key: intermittent, value: 1, include_when: { intermittent: 'yes' } }
+
+  - id: relief_line
+    features:
+      - source: osm
+        geometry: line
+        min_zoom: 13
+        include_when: { natural: [cliff, arete, ridge] }
+        attributes:
+          - { key: class, tag_value: natural }
+
+  - id: building
+    features:
+      - { source: osm, geometry: polygon, min_zoom: 14, include_when: { building: __any__ }, exclude_when: { building: 'no' } }
+
+  # memes voies que le calcul (TRAIL_HW de build_osm.py), plus les grands axes
+  - id: way
+    tile_post_process:
+      merge_line_strings: { min_length: 1, tolerance: 0.3, buffer: 6, min_length_at_max_zoom: 0, tolerance_at_max_zoom: 0.06 }
+    features:
+      - source: osm
+        geometry: line
+        include_when:
+          highway: [motorway, motorway_link, trunk, trunk_link, primary, primary_link, secondary, secondary_link, tertiary, tertiary_link,
+            unclassified, residential, living_street, pedestrian, road, service, track, path, footway, bridleway, cycleway, steps,
+            via_ferrata, ladder, corridor]
+          via_ferrata_scale: __any__
+        exclude_when: { area: 'yes' }
+        min_zoom:
+          default_value: 12
+          overrides:
+            6: { highway: [motorway, trunk] }
+            8: { highway: [motorway_link, trunk_link, primary] }
+            9: { highway: [primary_link, secondary] }
+            10: { highway: [secondary_link, tertiary] }
+            11: { highway: [tertiary_link, unclassified], sac_scale: __any__ }
+            13: { highway: [service, living_street, pedestrian, corridor, steps] }
+        attributes:
+          - key: class
+            value:
+              match:
+                ferrata: '${ "via_ferrata_scale" in feature.tags || feature.tags.highway in ["via_ferrata", "ladder"] }'
+                motorway: { highway: [motorway, motorway_link, trunk, trunk_link] }
+                main: { highway: [primary, primary_link, secondary, secondary_link] }
+                minor: { highway: [tertiary, tertiary_link, unclassified, residential, living_street, pedestrian, road, service] }
+                track: { highway: track }
+                path: { highway: [path, footway, bridleway, cycleway, steps, corridor] }
+          - key: sac
+            type: integer
+            value:
+              match:
+                1: { sac_scale: [hiking, strolling] }
+                2: { sac_scale: mountain_hiking }
+                3: { sac_scale: demanding_mountain_hiking }
+                4: { sac_scale: alpine_hiking }
+                5: { sac_scale: demanding_alpine_hiking }
+                6: { sac_scale: difficult_alpine_hiking }
+          - { key: faint, value: 1, include_when: { trail_visibility: [bad, horrible, 'no'] } }
+          - { key: tunnel, value: 1, include_when: { tunnel: ['yes', building_passage] } }
+          - { key: closed, value: 1, include_when: { access: ['no', private], foot: 'no' }, exclude_when: { foot: ['yes', designated, permissive] } }
+          - { key: name, tag_value: name, min_zoom: 13 }
+          - { key: ref, tag_value: ref, min_zoom: 9 }
+
+  - id: transport
+    features:
+      - source: osm
+        geometry: line
+        min_zoom: 11
+        include_when: { railway: [rail, narrow_gauge, funicular], aerialway: [cable_car, gondola, mixed_lift, chair_lift] }
+        exclude_when: { tunnel: 'yes' }
+        attributes:
+          - { key: class, value: rail, include_when: { railway: __any__ } }
+          - { key: class, value: lift, include_when: { aerialway: __any__ } }
+
+  - id: poi
+    features:
+      - source: osm
+        geometry: point
+        min_zoom: { default_value: 12, overrides: { 13: { natural: [saddle], mountain_pass: 'yes' }, 14: { natural: [spring], tourism: wilderness_hut, amenity: shelter } } }
+        include_when: { natural: [peak, volcano, saddle, spring], mountain_pass: 'yes', tourism: [alpine_hut, wilderness_hut], amenity: shelter }
+        exclude_when: { shelter_type: [public_transport, picnic_shelter] }
+        attributes: &poi
+          - key: class
+            value:
+              match:
+                hut: { tourism: alpine_hut }
+                bivouac: { tourism: wilderness_hut, amenity: shelter }
+                peak: { natural: [peak, volcano] }
+                saddle: { natural: saddle, mountain_pass: 'yes' }
+                spring: { natural: spring }
+          - { key: name, tag_value: name }
+          - { key: ele, tag_value: ele }
+      - source: osm
+        geometry: polygon_centroid
+        min_zoom: { default_value: 12, overrides: { 14: { tourism: wilderness_hut, amenity: shelter } } }
+        include_when: { tourism: [alpine_hut, wilderness_hut], amenity: shelter }
+        exclude_when: { shelter_type: [public_transport, picnic_shelter] }
+        attributes: *poi
+
+  - id: place
+    features:
+      - source: osm
+        geometry: point
+        include_when: { place: [city, town, village, hamlet, isolated_dwelling, locality] }
+        min_zoom: { default_value: 13, overrides: { 6: { place: city }, 8: { place: town }, 11: { place: village }, 14: { place: locality } } }
+        attributes:
+          - { key: class, tag_value: place }
+          - { key: name, tag_value: name }
+
+  - id: area_name
+    features:
+      - source: osm
+        geometry: polygon_point_on_surface
+        min_zoom: 11
+        include_when: { natural: [glacier, water] }
+        exclude_when: { name: '' }
+        attributes:
+          - { key: class, tag_value: natural }
+          - { key: name, tag_value: name }

@@ -11,7 +11,7 @@ import { emptyRequest, fromHash, toHash, type RouteRequest } from './request'
 const patch = <T,>(s: T, p: Partial<T>): T => ({ ...s, ...p })
 
 const initialDisplay: DisplayState = {
-  basemap: 'plan', overlays: [], is3D: false, sidebarOpen: true, tab: 'calcul',
+  basemap: 'osm', overlays: [], is3D: false, sidebarOpen: true, tab: 'calcul',
   selected: null, profileHidden: null, dialog: null, drawing: false, drawnZone: null,
 }
 

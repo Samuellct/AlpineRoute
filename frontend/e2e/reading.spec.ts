@@ -56,10 +56,9 @@ test('trace bleu, altitude sur demande, legende des pentes', async ({ page }) =>
 test('les credits suivent le fond, Echap ferme les sources', async ({ page }) => {
   await open(page, calcMocks(result()))
   const credits = page.getByTestId('attribution')
-  await expect(credits).toHaveText('© IGNSources')
-  await page.getByRole('button', { name: 'Topo', exact: true }).click()
-  await expect(credits).toHaveText('© MapTiler© OpenStreetMapSources')
+  await expect(credits).toHaveText('© OpenStreetMap© IGN© CopernicusSources')
   await page.getByRole('button', { name: 'Plan IGN' }).click()
+  await expect(credits).toHaveText('© IGNSources')
   await calculate(page)
   await expect(credits).toHaveText('© IGN© OpenStreetMapSources')
   await credits.getByRole('button', { name: 'Sources' }).click()
@@ -69,15 +68,6 @@ test('les credits suivent le fond, Echap ferme les sources', async ({ page }) =>
   }
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
-})
-
-test('sans cle maptiler : fonds IGN seuls', async ({ page }) => {
-  const asked: string[] = []
-  page.on('request', r => { if (r.url().includes('maptiler')) asked.push(r.url()) })
-  await open(page, {}, { url: 'http://localhost:5180/' })
-  await expect(page.getByRole('button', { name: 'Topo', exact: true })).toHaveCount(0)
-  await expect(page.getByTestId('attribution')).toHaveText('© IGNSources')
-  expect(asked.filter(u => u.includes('api.maptiler.com'))).toEqual([])
 })
 
 test('survoler le profil montre le point sur la carte', async ({ page }) => {
@@ -122,6 +112,6 @@ for (const [width, height] of [[1920, 1080], [1280, 778], [390, 844]]) {
     // au telephone le panneau couvre la carte : on le ferme pour s'en servir
     if (width < 640) await page.getByRole('button', { name: 'Masquer le panneau' }).click()
     for (const name of ['Altitude du tracé', 'Pentes', 'Glaciers', 'Coût', 'Traces', 'Segments', 'Altitude',
-      'Plan IGN', 'Photos IGN', 'Topo', 'Satellite', 'Sources', 'Zoom in', 'Masquer le profil altimétrique']) await free(name)
+      'OpenStreetMap', 'Plan IGN', 'Photos IGN', 'Sources', 'Zoom in', 'Masquer le profil altimétrique']) await free(name)
   })
 }

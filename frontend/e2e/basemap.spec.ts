@@ -1,0 +1,68 @@
+// fond OSM prepare par le projet : par defaut, sans reseau exterieur, en 2D comme en relief
+import { test, expect } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { open, waitMapIdle } from './mocks'
+
+interface TestMap {
+  getStyle(): { layers: { id: string }[] }
+  jumpTo(o: object): void
+  queryRenderedFeatures(o: { layers: string[] }): { properties: { sac?: number } }[]
+}
+const ask = <T>(page: Page, f: (m: TestMap) => T) => page.evaluate(`(${f.toString()})(window.__map)`) as Promise<T>
+const drawn = (page: Page) => ask(page, m => m.getStyle().layers.map(l => l.id).filter(id => /^(osm-road|basemap-ign)$/.test(id)))
+const outside = (page: Page) => {
+  const asked: string[] = []
+  page.on('request', r => { if (new URL(r.url()).hostname !== 'localhost' && !r.url().startsWith('blob:') && !r.url().startsWith('data:')) asked.push(r.url()) })
+  return asked
+}
+
+test('fond OSM par defaut : sentiers cotes, rien demande ailleurs', async ({ page }) => {
+  const asked = outside(page)
+  const wrong: string[] = []     // style refuse, police ou symbole absent
+  page.on('console', m => { if (m.type() !== 'log') wrong.push(m.text()) })
+  await open(page)
+  await expect.poll(() => drawn(page)).toEqual(['osm-road'])
+  await ask(page, m => m.jumpTo({ center: [6.8705, 45.881], zoom: 14.5 }))
+  await waitMapIdle(page)
+  const trails = () => ask(page, m => m.queryRenderedFeatures({ layers: [0, 1, 2, 3, 4, 5, 6].map(n => `osm-trail-${n}`) }).length)
+  await expect.poll(trails).toBeGreaterThan(0)
+  await expect(page.getByText('Sans cotation')).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.getByText('Sans cotation')).toBeHidden()
+  await page.getByLabel('Relief 3D').check()
+  await waitMapIdle(page)
+  expect(wrong).toEqual([])
+  expect(asked).toEqual([])
+})
+
+test('changer de fond, puis sortir de l\'emprise', async ({ page }) => {
+  await open(page)
+  const notice = page.getByText('Hors du fond OpenStreetMap : Plan IGN')
+  await page.getByRole('button', { name: 'Photos IGN' }).click()
+  await expect.poll(() => drawn(page)).toEqual(['basemap-ign'])
+  await page.getByRole('button', { name: 'OpenStreetMap', exact: true }).click()
+  await expect.poll(() => drawn(page)).toEqual(['osm-road'])
+  await expect(notice).toHaveCount(0)
+  await ask(page, m => m.jumpTo({ center: [2.35, 48.85] }))
+  await expect(notice).toBeVisible()
+  await expect.poll(() => drawn(page)).toEqual(['basemap-ign'])
+  await ask(page, m => m.jumpTo({ center: [6.87, 45.88] }))
+  await expect(notice).toHaveCount(0)
+  await expect.poll(() => drawn(page)).toEqual(['osm-road'])
+})
+
+test('un calque reste au-dessus du fond quand il change', async ({ page }) => {
+  await open(page)
+  await page.getByRole('button', { name: 'Glaciers', exact: true }).click()
+  await page.getByRole('button', { name: 'Plan IGN' }).click()
+  await page.getByRole('button', { name: 'OpenStreetMap', exact: true }).click()
+  await expect.poll(() => drawn(page)).toEqual(['osm-road'])
+  const order = await ask(page, m => m.getStyle().layers.map(l => l.id))
+  expect(order.indexOf('overlay-glaciers-fill')).toBeGreaterThan(order.indexOf('osm-city'))
+  expect(order.indexOf('route-line')).toBeGreaterThan(order.indexOf('overlay-glaciers-fill'))
+})
+
+test('serveur sans fond : Plan IGN', async ({ page }) => {
+  await open(page, { '/map': {} })
+  await expect.poll(() => drawn(page)).toEqual(['basemap-ign'])
+})

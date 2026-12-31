@@ -19,6 +19,8 @@ main.api_get_route
 main.api_delete_route
 main.api_route_gpx
 main.api_glaciers
+main.api_map
+main.api_map_file
 main.api_list_zones
 main.api_create_zone
 main.api_get_zone

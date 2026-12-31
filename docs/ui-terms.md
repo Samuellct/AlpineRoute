@@ -13,7 +13,6 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 - AlpineRoute
 - IGN
 - OSM
-- MapTiler
 - Valhalla
 - Tobler
 - GPX
@@ -127,8 +126,6 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | Calques | couches superposées à la carte, cartographie web | oui |
 | Fond | fond de carte, cartographie | oui |
 | Plan IGN | produit IGN Plan IGN v2 | oui |
-| Topo | fond topographique MapTiler | oui |
-| Satellite | imagerie satellite MapTiler | oui |
 | Pentes | carte des pentes IGN (couche `SLOPES.MOUNTAIN`) | oui |
 | Coût | calque de la surface de coût du calcul, jargon du moteur | oui |
 | Faible | bas de l'échelle de coût, légende | oui |
@@ -207,17 +204,19 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | Personnalisé | zone de type libre | oui |
 | Multiplicateur de coût | facteur appliqué au temps de marche dans la zone, décrit dans le guide | oui |
 | Crevasses du Géant | exemple de nom de zone (glacier du Géant) | oui |
+| Hors du fond OpenStreetMap : Plan IGN | vue hors de l'emprise du fond préparé, l'IGN prend le relais | oui |
+| OpenStreetMap | fond de carte tiré des sentiers du calcul | oui |
 | Pas de relief 3D ici | vue 3D hors de l'emprise du relief préparé | oui |
 | Fichier de carte absent du serveur | fond ou relief pas encore fabriqué | oui |
 | Sources | fenêtre des données utilisées et de leurs licences | oui |
 | © OpenStreetMap | mention demandée par la licence ODbL | oui |
-| © MapTiler | mention demandée par MapTiler | oui |
 | © IGN | mention demandée par la licence Etalab | oui |
 | Sentiers et obstacles | usage d'OpenStreetMap, fenêtre Sources | oui |
 | Relief, glaciers, occupation du sol, espaces protégés, fonds de carte | usage des données IGN, fenêtre Sources | oui |
 | Occupation du sol hors de France | usage de WorldCover, fenêtre Sources | oui |
 | Espaces protégés en Italie | contours Natura 2000 du ministère italien de l'Environnement (MASE), fenêtre Sources | oui |
-| Relief hors de France | usage de Copernicus GLO-30, fenêtre Sources | oui |
+| Relief à 30 m | usage de Copernicus GLO-30, fenêtre Sources | oui |
+| Sans cotation | sentier OSM sans `sac_scale`, légende du fond | oui |
 | Glaciers hors de France | usage de RGI 7.0, fenêtre Sources | oui |
 | Recherche de lieu | usage de Nominatim, fenêtre Sources | oui |
 | Données : contributeurs d'OpenStreetMap (ODbL), IGN, ESA WorldCover, Copernicus GLO-30, RGI 7.0 | crédit écrit dans les GPX | oui |

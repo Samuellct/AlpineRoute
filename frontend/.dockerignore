@@ -7,3 +7,5 @@ e2e/
 .env.*
 Dockerfile
 .dockerignore
+# tests : ils lisent e2e/, absent de l image
+src/**/*.test.ts

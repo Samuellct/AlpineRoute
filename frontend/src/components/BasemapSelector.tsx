@@ -2,15 +2,13 @@
 import { t } from '../i18n'
 import { useCalc, useDisplay } from '../state/context'
 import { toggled } from '../state/display'
-import { MT_KEY } from '../maptiler'
 import type { BasemapId, DevLayer, OverlayId } from '../types'
 
-const basemaps = [
+const basemaps: { id: BasemapId; label: string }[] = [
+  { id: 'osm', label: t('basemap.osm') },
   { id: 'plan', label: t('basemap.plan') },
   { id: 'satellite', label: t('basemap.satellite') },
-  { id: 'topo-global', label: t('basemap.topo') },
-  { id: 'satellite-global', label: t('basemap.satelliteGlobal') },
-].filter((b): b is { id: BasemapId; label: string } => !!MT_KEY || !b.id.includes('global'))
+]
 
 // cout et altitude : calques dev, seulement si le calcul les porte
 const DEV_OVERLAYS: OverlayId[] = ['cost', 'altitude']

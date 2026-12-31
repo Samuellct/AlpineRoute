@@ -3,9 +3,9 @@ import { useState } from 'react'
 import { t } from '../i18n'
 import { useCalc, useDisplay } from '../state/context'
 import { useEscape } from '../hooks/useEscape'
+import type { BasemapId } from '../types'
 
 const OSM = { name: '© OpenStreetMap', href: 'https://www.openstreetmap.org/copyright' }
-const MAPTILER = { name: '© MapTiler', href: 'https://www.maptiler.com/copyright/' }
 const COPERNICUS = { name: '© Copernicus', href: 'https://doi.org/10.5270/ESA-c5d3d65' }
 const IGN = { name: '© IGN', href: 'https://geoservices.ign.fr/' }
 
@@ -45,17 +45,17 @@ function SourcesDialog({ onClose }: { onClose: () => void }) {
   )
 }
 
-export default function Attribution() {
+export default function Attribution({ shown }: { shown: BasemapId | null }) {
   const [{ result }] = useCalc()
-  const [{ basemap, is3D, overlays }] = useDisplay()
+  const [{ is3D, overlays }] = useDisplay()
   const [open, setOpen] = useState(false)
-  const global = basemap.includes('global')
   const credits = [
-    ...(global ? [MAPTILER] : [IGN]),
-    ...(is3D ? [IGN, COPERNICUS] : []),
-    // sentiers du fond maptiler, ou itineraire calcule dessus
-    ...(global || result ? [OSM] : []),
-    ...(global && overlays.includes('slopes') ? [IGN] : []),
+    // le fond OSM porte les glaciers et les courbes de l'IGN, et l'ombrage du relief
+    ...(shown === 'osm' ? [OSM, IGN, COPERNICUS] : [IGN]),
+    ...(is3D ? [COPERNICUS] : []),
+    // itineraire calcule sur les sentiers OSM
+    ...(result ? [OSM] : []),
+    ...(overlays.includes('slopes') ? [IGN] : []),
   ].filter((c, i, all) => all.indexOf(c) === i)
   return (
     <>

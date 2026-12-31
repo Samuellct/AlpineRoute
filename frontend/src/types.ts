@@ -54,7 +54,7 @@ export interface CalcInput {
   profile: HikerProfile
 }
 
-export type BasemapId = 'plan' | 'satellite' | 'topo-global' | 'satellite-global'
+export type BasemapId = 'osm' | 'plan' | 'satellite'
 
 export type OverlayId = 'slopes' | 'cost' | 'glaciers' | 'alpine-routes' | 'segments' | 'altitude' | 'track-altitude'
 

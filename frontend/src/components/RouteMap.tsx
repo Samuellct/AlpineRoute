@@ -7,7 +7,9 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useCalc, useDisplay, useRequest } from '../state/context'
 import { selectedIndex } from '../state/display'
 import { t } from '../i18n'
-import { useCovered } from '../map/useCoverage'
+import { emptyStyle, useBasemap, useShownBasemap } from '../map/useBasemap'
+import { TRAILS_ZOOM } from '../map/trails'
+import { useCovered, useZoomFrom } from '../map/useCoverage'
 import { addPmtilesProtocol, pmtilesUrl } from '../map/pmtiles'
 import { useMapFiles, useZones } from '../state/queries'
 import { hovered } from '../state/store'
@@ -15,8 +17,7 @@ import { addRouteLayers } from '../map/routeLayers'
 import { coordsOf, getSelectedRoute } from '../types'
 import { drawnLines, steepLines } from '../steep'
 import { altitudeStops } from '../altitude'
-import { MT_KEY } from '../maptiler'
-import type { BasemapId, MarkerPoint, RouteFeature, ShownResult, ZoneType } from '../types'
+import type { MarkerPoint, RouteFeature, ShownResult, ZoneType } from '../types'
 import { useSlopesOverlay, useGlaciersOverlay, useCostOverlay, useAlpineRoutesOverlay, useSegmentsOverlay, useAltitudeOverlay } from '../hooks/useOverlays'
 import Attribution from './Attribution'
 import BasemapSelector from './BasemapSelector'
@@ -28,14 +29,6 @@ addPmtilesProtocol()
 // position par defaut
 const CENTER: [number, number] = [6.87, 45.88]
 const ZOOM = 13
-
-// URLs basemaps -- IGN WMTS (France) + MapTiler (global)
-const BASEMAP_URLS: Record<BasemapId, string> = {
-  plan: 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',
-  satellite: 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',
-  'topo-global': `https://api.maptiler.com/maps/topo-v2/256/{z}/{x}/{y}.png?key=${MT_KEY}`,
-  'satellite-global': `https://api.maptiler.com/maps/satellite/256/{z}/{x}/{y}.jpg?key=${MT_KEY}`,
-}
 
 // couleurs zones par type
 const ZONE_COLORS: Record<ZoneType, string> = {
@@ -61,12 +54,22 @@ function startView(a: MarkerPoint | null, b: MarkerPoint | null): Partial<maplib
   return { center: a ?? b ?? CENTER, zoom: ZOOM }
 }
 
+function MapNotice({ lines }: { lines: string[] }) {
+  if (!lines.length) return null
+  return (
+    <div role="status" className="absolute top-3 left-1/2 -translate-x-1/2 z-10 rounded bg-gray-900/90 px-3 py-1.5 text-xs text-white text-center shadow">
+      {lines.map(l => <div key={l}>{l}</div>)}
+    </div>
+  )
+}
+
 export default function RouteMap() {
   const [request, setRequest] = useRequest()
   const [{ result }] = useCalc()
   const [display, setDisplay] = useDisplay()
   const { data: zones } = useZones()
-  const relief = useMapFiles()?.relief
+  const files = useMapFiles()
+  const relief = files?.relief
   const { basemap, is3D, overlays, drawing } = display
   const index = selectedIndex(display, result)
   const selected = getSelectedRoute(result, index)
@@ -89,25 +92,7 @@ export default function RouteMap() {
 
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: {
-        version: 8,
-        name: 'AlpineRoute',
-        sources: {
-          'basemap': {
-            type: 'raster',
-            tiles: [BASEMAP_URLS[basemap]],
-            tileSize: 256,
-            maxzoom: 18,
-          },
-        },
-        layers: [{
-          id: 'basemap-layer',
-          type: 'raster',
-          source: 'basemap',
-          minzoom: 0,
-          maxzoom: 18,
-        }],
-      },
+      style: emptyStyle,
       attributionControl: false,    // les credits sont dans Attribution, ils suivent le fond
       ...startView(request.start, request.end),
       pitch: 0,
@@ -166,16 +151,9 @@ export default function RouteMap() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // -- basemap swap --
-  useEffect(() => {
-    const map = mapRef.current
-    if (!map) return
-    const src = map.getSource('basemap') as maplibregl.RasterTileSource | undefined
-    if (src) {
-      src.setTiles([BASEMAP_URLS[basemap]])
-    }
-  }, [basemap])
-
+  const shownBasemap = useShownBasemap(map, basemap, files)
+  useBasemap(map, shownBasemap, files)
+  const near = useZoomFrom(map, TRAILS_ZOOM)
   const onRelief = useCovered(map, relief?.bounds)
 
   // -- relief 3D : charge a la premiere demande, a sa vraie hauteur --
@@ -364,14 +342,13 @@ export default function RouteMap() {
   return (
     <div className="w-full h-full relative">
       <div ref={containerRef} className="w-full h-full" />
-      {is3D && !onRelief && (
-        <div role="status" className="absolute top-3 left-1/2 -translate-x-1/2 z-10 rounded bg-gray-900/90 px-3 py-1.5 text-xs text-white shadow">
-          {t('map.noRelief')}
-        </div>
-      )}
+      <MapNotice lines={[
+        ...(basemap === 'osm' && shownBasemap === 'plan' ? [t('map.outside')] : []),
+        ...(is3D && !onRelief ? [t('map.noRelief')] : []),
+      ]} />
       <BasemapSelector />
-      <Legend />
-      <Attribution />
+      <Legend trails={shownBasemap === 'osm' && near} />
+      <Attribution shown={shownBasemap} />
     </div>
   )
 }
