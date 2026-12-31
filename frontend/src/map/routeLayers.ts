@@ -1,6 +1,6 @@
 // couches de l'itineraire et des zones, vides au depart
 import type * as maplibregl from 'maplibre-gl'
-import { ROUTE_COLOR } from '../altitude'
+import { dash, route, width } from '../design/tokens.json'
 
 export function addRouteLayers(map: maplibregl.Map) {
   // -- routes alternatives (en dessous) --
@@ -13,8 +13,8 @@ export function addRouteLayers(map: maplibregl.Map) {
     type: 'line',
     source: 'alt-routes',
     paint: {
-      'line-color': '#000',
-      'line-width': 6,
+      'line-color': route.otherHalo,
+      'line-width': width.otherHalo,
       'line-opacity': 0.15,
     },
   })
@@ -23,8 +23,8 @@ export function addRouteLayers(map: maplibregl.Map) {
     type: 'line',
     source: 'alt-routes',
     paint: {
-      'line-color': '#9ca3af',
-      'line-width': 3.5,
+      'line-color': route.other,
+      'line-width': width.other,
       'line-opacity': 0.5,
     },
   })
@@ -39,9 +39,9 @@ export function addRouteLayers(map: maplibregl.Map) {
     type: 'line',
     source: 'oop-routes',
     paint: {
-      'line-color': '#f97316',
-      'line-width': ['case', ['boolean', ['get', 'selected'], false], 5, 3.5],
-      'line-dasharray': [2, 1.5],
+      'line-color': route.beyond,
+      'line-width': ['case', ['boolean', ['get', 'selected'], false], width.route + 0.5, width.other],
+      'line-dasharray': dash.beyond,
       'line-opacity': 0.9,
     },
   })
@@ -57,8 +57,8 @@ export function addRouteLayers(map: maplibregl.Map) {
     type: 'line',
     source: 'route',
     paint: {
-      'line-color': '#fff',
-      'line-width': 8,
+      'line-color': route.halo,
+      'line-width': width.routeHalo,
       'line-opacity': 0.9,
     },
   })
@@ -67,8 +67,8 @@ export function addRouteLayers(map: maplibregl.Map) {
     type: 'line',
     source: 'route',
     paint: {
-      'line-color': ROUTE_COLOR,
-      'line-width': 4.5,
+      'line-color': route.line,
+      'line-width': width.route,
     },
   })
 
@@ -81,7 +81,7 @@ export function addRouteLayers(map: maplibregl.Map) {
     id: 'drawn-line',
     type: 'line',
     source: 'drawn',
-    paint: { 'line-color': '#fff', 'line-width': 5, 'line-dasharray': [1, 1.6] },
+    paint: { 'line-color': route.halo, 'line-width': width.route + 0.5, 'line-dasharray': dash.drawn },
   })
 
   // -- passages raides : par-dessus la trace, plus larges --
@@ -94,14 +94,14 @@ export function addRouteLayers(map: maplibregl.Map) {
     type: 'line',
     source: 'steep',
     layout: { 'line-cap': 'round' },
-    paint: { 'line-color': '#fff', 'line-width': 11 },
+    paint: { 'line-color': route.halo, 'line-width': width.steepHalo },
   })
   map.addLayer({
     id: 'steep-line',
     type: 'line',
     source: 'steep',
     layout: { 'line-cap': 'round' },
-    paint: { 'line-color': ['get', 'color'], 'line-width': 7 },
+    paint: { 'line-color': ['get', 'color'], 'line-width': width.steep },
   })
 
   // -- zones utilisateur --
@@ -125,7 +125,7 @@ export function addRouteLayers(map: maplibregl.Map) {
     paint: {
       'line-color': ['get', 'color'],
       'line-width': 2,
-      'line-dasharray': [3, 2],
+      'line-dasharray': dash.zone,
       'line-opacity': 0.7,
     },
   })

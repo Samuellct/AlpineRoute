@@ -34,7 +34,7 @@ export default function BasemapSelector() {
     <div className="absolute bottom-7 right-3 flex flex-col gap-2 z-10">
       {/* calques */}
       <div className="flex flex-col gap-0.5">
-        <span className="text-[10px] text-white/60 uppercase tracking-wider px-1">{t('basemap.overlays')}</span>
+        <span className="text-[10px] text-ink/60 uppercase tracking-wider px-1">{t('basemap.overlays')}</span>
         {shown.map(o => {
           const active = display.overlays.includes(o.id)
           return (
@@ -43,8 +43,8 @@ export default function BasemapSelector() {
               onClick={() => setDisplay({ overlays: toggled(display.overlays, o.id) })}
               className={`px-3 py-1 text-xs rounded shadow cursor-pointer
                 ${active
-                  ? 'bg-blue-600 text-white font-semibold'
-                  : 'bg-gray-800/80 text-white/70 hover:bg-gray-700/90'
+                  ? 'bg-layer text-ink font-semibold'
+                  : 'bg-raised/80 text-ink/70 hover:bg-control/90'
                 }`}
             >
               {o.label}
@@ -54,19 +54,19 @@ export default function BasemapSelector() {
       </div>
 
       {/* separator */}
-      <div className="border-t border-white/20" />
+      <div className="border-t border-ink/20" />
 
       {/* basemaps (exclusif) */}
       <div className="flex flex-col gap-0.5">
-        <span className="text-[10px] text-white/60 uppercase tracking-wider px-1">{t('basemap.title')}</span>
+        <span className="text-[10px] text-ink/60 uppercase tracking-wider px-1">{t('basemap.title')}</span>
         {basemaps.map(b => (
           <button
             key={b.id}
             onClick={() => setDisplay({ basemap: b.id })}
             className={`px-3 py-1.5 text-xs rounded shadow cursor-pointer
               ${display.basemap === b.id
-                ? 'bg-white text-gray-900 font-semibold'
-                : 'bg-gray-800/80 text-white hover:bg-gray-700/90'
+                ? 'bg-paper text-paper-ink font-semibold'
+                : 'bg-raised/80 text-ink hover:bg-control/90'
               }`}
           >
             {b.label}

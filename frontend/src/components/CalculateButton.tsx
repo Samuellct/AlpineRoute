@@ -17,8 +17,8 @@ export default function CalculateButton() {
         disabled={!canCalculate}
         className={`w-full py-2 rounded font-medium text-sm cursor-pointer
           ${canCalculate
-            ? 'bg-green-600 hover:bg-green-500 text-white'
-            : 'bg-gray-700 text-gray-500 cursor-not-allowed'
+            ? 'bg-accent hover:bg-accent-strong text-ink'
+            : 'bg-control text-ink-off cursor-not-allowed'
           }`}
       >
         {running ? t('calc.running') : t('calc.start')}
@@ -27,19 +27,19 @@ export default function CalculateButton() {
       {/* progress bar */}
       {running && (
         <div className="flex flex-col gap-1">
-          <div className="w-full h-2 bg-gray-700 rounded overflow-hidden">
+          <div className="w-full h-2 bg-control rounded overflow-hidden">
             <div
-              className="h-full bg-green-500 transition-all duration-300"
+              className="h-full bg-accent-strong transition-all duration-300"
               style={{ width: `${calc.progress}%` }}
             />
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-gray-400">
+            <span className="text-xs text-ink-mute">
               {tCode('steps', calc.step) ?? calc.step}
             </span>
             <button
               onClick={() => dispatch({ type: 'cancel' })}
-              className="shrink-0 px-3 py-1.5 text-xs bg-gray-800 hover:bg-gray-700 rounded cursor-pointer"
+              className="shrink-0 px-3 py-1.5 text-xs bg-raised hover:bg-control rounded cursor-pointer"
             >
               {t('common.cancel')}
             </button>
@@ -49,7 +49,7 @@ export default function CalculateButton() {
 
       {/* erreur */}
       {calc.status === 'error' && (
-        <div role="alert" className="text-xs text-red-300 bg-red-900/30 rounded p-2">
+        <div role="alert" className="text-xs text-alert-ink bg-alert-tint/60 rounded p-2">
           {calc.error}
         </div>
       )}

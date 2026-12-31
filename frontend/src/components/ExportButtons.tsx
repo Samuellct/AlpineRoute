@@ -46,10 +46,10 @@ export default function ExportButtons() {
     save(new Blob([JSON.stringify(fc, null, 2)], { type: 'application/geo+json' }), `${baseName}.geojson`)
   }
 
-  const button = 'flex-1 py-1.5 text-xs bg-gray-800 hover:bg-gray-700 rounded cursor-pointer disabled:cursor-default disabled:text-gray-400'
+  const button = 'flex-1 py-1.5 text-xs bg-raised hover:bg-control rounded cursor-pointer disabled:cursor-default disabled:text-ink-mute'
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-xs text-gray-300">{t('export.notice')}</p>
+      <p className="text-xs text-ink-soft">{t('export.notice')}</p>
       <div className="flex gap-2">
         <button onClick={handleGPX} disabled={busy} className={button}>
           {t(stale ? 'export.gpxStale' : 'export.gpx')}
@@ -60,7 +60,7 @@ export default function ExportButtons() {
           </button>
         )}
       </div>
-      {error && <div role="alert" className="text-xs text-red-300 bg-red-900/30 rounded p-2">{error}</div>}
+      {error && <div role="alert" className="text-xs text-alert-ink bg-alert-tint/60 rounded p-2">{error}</div>}
     </div>
   )
 }

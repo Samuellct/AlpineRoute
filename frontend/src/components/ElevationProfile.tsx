@@ -1,4 +1,5 @@
 // profil alti + synchro hover avec la carte
+import { marker, profile } from '../design/tokens.json'
 import { useMemo } from 'react'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ReferenceLine, ResponsiveContainer } from 'recharts'
 import { t } from '../i18n'
@@ -47,7 +48,7 @@ function ChevronDown() {
 function SunBand({ passages }: { passages: SunPassage[] }) {
   return (
     <div className="flex items-center h-4 pr-5">
-      <svg width="60" height="14" viewBox="0 0 60 14" className="shrink-0 text-yellow-300"
+      <svg width="60" height="14" viewBox="0 0 60 14" className="shrink-0 text-sun"
         fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
         <circle cx="48" cy="7" r="2.6" fill="currentColor" />
         <path d="M48 1v1.6M48 11.4V13M42 7h1.6M52.4 7H54M43.8 2.8l1.1 1.1M51.1 10.1l1.1 1.1M43.8 11.2l1.1-1.1M51.1 3.9l1.1-1.1" />
@@ -91,9 +92,9 @@ export default function ElevationProfile() {
       <button
         onClick={() => setDisplay({ profileHidden: null })}
         className="absolute bottom-2 left-1/2 -translate-x-1/2 z-10
-          bg-gray-900/80 hover:bg-gray-800 text-white/80 hover:text-white
+          bg-panel/80 hover:bg-raised text-ink/80 hover:text-ink
           rounded-t px-4 py-1 text-xs backdrop-blur-sm cursor-pointer
-          border border-gray-700 border-b-0 transition-colors"
+          border border-line border-b-0 transition-colors"
         title={t('profile.show')}
       >
         <ChevronUp />
@@ -114,11 +115,11 @@ export default function ElevationProfile() {
 
   return (
     <div className="absolute bottom-0 left-0 right-0 h-48 z-10 flex flex-col
-      bg-gray-900/90 backdrop-blur-sm border-t border-gray-700">
+      bg-panel/90 backdrop-blur-sm border-t border-line">
       {/* bouton fermer */}
       <button
         onClick={() => setDisplay({ profileHidden: result })}
-        className="absolute top-1 right-2 z-20 text-white/50 hover:text-white
+        className="absolute top-1 right-2 z-20 text-ink/50 hover:text-ink
           cursor-pointer p-1 transition-colors"
         title={t('profile.hide')}
       >
@@ -138,8 +139,8 @@ export default function ElevationProfile() {
         >
           <defs>
             <linearGradient id="altGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#22c55e" stopOpacity={0.6} />
-              <stop offset="95%" stopColor="#22c55e" stopOpacity={0.05} />
+              <stop offset="5%" stopColor={profile.line} stopOpacity={0.6} />
+              <stop offset="95%" stopColor={profile.line} stopOpacity={0.05} />
             </linearGradient>
           </defs>
           <XAxis
@@ -147,36 +148,36 @@ export default function ElevationProfile() {
             type="number"
             domain={['dataMin', 'dataMax']}
             tickFormatter={v => `${v.toFixed(1)}`}
-            tick={{ fill: '#9ca3af', fontSize: 11 }}
-            stroke="#4b5563"
-            label={{ value: 'km', position: 'insideBottomRight', fill: '#9ca3af', fontSize: 11 }}
+            tick={{ fill: profile.label, fontSize: 11 }}
+            stroke={profile.axis}
+            label={{ value: 'km', position: 'insideBottomRight', fill: profile.label, fontSize: 11 }}
           />
           <YAxis
             domain={['auto', 'auto']}
-            tick={{ fill: '#9ca3af', fontSize: 11 }}
-            stroke="#4b5563"
-            label={{ value: 'm', position: 'insideTopLeft', fill: '#9ca3af', fontSize: 11 }}
+            tick={{ fill: profile.label, fontSize: 11 }}
+            stroke={profile.axis}
+            label={{ value: 'm', position: 'insideTopLeft', fill: profile.label, fontSize: 11 }}
             width={50}
           />
           <Tooltip
             contentStyle={{
-              background: 'rgba(17,24,39,0.95)', border: '1px solid #374151',
-              borderRadius: 6, fontSize: 12, color: '#fff',
+              background: 'var(--color-panel)', border: '1px solid var(--color-line)',
+              borderRadius: 6, fontSize: 12, color: 'var(--color-ink)',
             }}
             formatter={(value) => [`${Math.round(Number(value))} m`, t('overlay.altitude')]}
             labelFormatter={(v) => passageLabel(Number(v))}
           />
           {hoverDist != null && (
-            <ReferenceLine x={hoverDist} stroke="#facc15" strokeDasharray="3 3" />
+            <ReferenceLine x={hoverDist} stroke={marker.hover} strokeDasharray="3 3" />
           )}
           <Area
             type="monotone"
             dataKey="alt"
-            stroke="#22c55e"
+            stroke={profile.line}
             fill="url(#altGrad)"
             strokeWidth={2}
             dot={false}
-            activeDot={{ r: 3, fill: '#facc15' }}
+            activeDot={{ r: 3, fill: marker.hover }}
           />
         </AreaChart>
       </ResponsiveContainer>

@@ -1,9 +1,10 @@
 // morceaux d'une trace a dessiner autrement : passages raides, parties dessinees
+import { route as c } from './design/tokens.json'
 import { coordsOf } from './types'
 import type { RouteFeature } from './types'
 
 // orange de 45 a 55 deg, rouge au-dela (memes seuils que le backend)
-export const STEEP_COLORS = { steep: '#f97316', very: '#dc2626' }
+export const STEEP_COLORS = { steep: c.steep, very: c.verySteep }
 
 function cumulativeKm(coords: number[][]): number[] {
   const out = [0]

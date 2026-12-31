@@ -1,20 +1,13 @@
 // style du fond OSM. Couches de backend/scripts/basemap.yml ; bleu, orange et rouge vifs restent a l'itineraire et aux alertes
 import type { ExpressionSpecification, FilterSpecification, LayerSpecification } from 'maplibre-gl'
+import { basemap as c } from '../design/tokens.json'
 import { FERRATA, TRAILS, TRAILS_ZOOM } from './trails'
 
 export const BASEMAP_SOURCE = 'osm'
 export const SHADE_SOURCE = 'relief-shade'
 export const PREFIX = 'osm-'
 
-const c = {
-  ground: '#fcfcfa', wood: '#dcead4', scrub: '#e9f1e1', grass: '#f4f8ee', rock: '#ececec', scree: '#f2f2f1', wetland: '#e2f0ec',
-  residential: '#efedea', building: '#d2cec8',
-  glacier: '#e6f4fd', glacierEdge: '#7fbfe6', water: '#97cdec', waterText: '#17648f',
-  contour: '#b09a80', contourIce: '#74b7dd', contourOpacity: 0.65,
-  shade: 0.22, shadeColor: '#4b5563', cliff: '#9ca3af',
-  road: '#ffffff', roadEdge: '#b3aea6', main: '#fdeeb8', motorway: '#f5d58a', track: '#a08a6c',
-  ink: '#2b2f36', halo: '#ffffff', peak: '#374151', hut: '#14532d',
-}
+const CONTOUR_OPACITY = 0.65, SHADE = 0.22
 
 const REGULAR = ['NotoSans-Regular'], MEDIUM = ['NotoSans-Medium'], ITALIC = ['NotoSans-Italic']
 
@@ -41,7 +34,7 @@ export function basemapLayers(hasRelief: boolean): LayerSpecification[] {
     paint: {
       'line-color': ['match', ['get', 'ice'], 1, c.contourIce, c.contour],
       'line-width': ['interpolate', ['linear'], ['zoom'], 12, ['case', ['has', 'major'], 0.7, 0.35], 16, ['case', ['has', 'major'], 1.6, 0.7]],
-      'line-opacity': c.contourOpacity,
+      'line-opacity': CONTOUR_OPACITY,
     },
   })
   const poi = (id: string, kinds: string[], icon: string, minzoom: number, color: string, extra: object = {}): LayerSpecification => ({
@@ -69,7 +62,7 @@ export function basemapLayers(hasRelief: boolean): LayerSpecification[] {
     { ...base('glacier', 'glacier'), type: 'fill', paint: { 'fill-color': c.glacier } },
     ...(hasRelief ? [{
       id: `${PREFIX}shade`, type: 'hillshade', source: SHADE_SOURCE,
-      paint: { 'hillshade-exaggeration': c.shade, 'hillshade-shadow-color': c.shadeColor, 'hillshade-highlight-color': '#ffffff', 'hillshade-accent-color': c.shadeColor },
+      paint: { 'hillshade-exaggeration': SHADE, 'hillshade-shadow-color': c.shadeColor, 'hillshade-highlight-color': c.halo, 'hillshade-accent-color': c.shadeColor },
     } as LayerSpecification] : []),
     { ...base('water', 'water'), type: 'fill', paint: { 'fill-color': c.water } },
     contour('contour', 12, ['==', ['%', ['get', 'ele'], 50], 0]),
@@ -92,9 +85,9 @@ export function basemapLayers(hasRelief: boolean): LayerSpecification[] {
     ...trails,
     { ...base('ferrata', 'way'), type: 'line', minzoom: 12, filter: is('class', 'ferrata'), paint: {
       'line-color': FERRATA.color, 'line-width': zoom(12, 0.7 * FERRATA.width, 17, 2 * FERRATA.width), 'line-dasharray': FERRATA.dash! } },
-    { ...base('rail', 'transport'), type: 'line', filter: is('class', 'rail'), paint: { 'line-color': '#57534e', 'line-width': zoom(11, 0.8, 17, 2.4) } },
-    { ...base('rail-ties', 'transport'), type: 'line', minzoom: 13, filter: is('class', 'rail'), paint: { 'line-color': '#57534e', 'line-width': zoom(13, 3, 17, 7), 'line-dasharray': [0.15, 2] } },
-    { ...base('lift', 'transport'), type: 'line', filter: is('class', 'lift'), paint: { 'line-color': '#78716c', 'line-width': zoom(11, 0.5, 17, 1.4) } },
+    { ...base('rail', 'transport'), type: 'line', filter: is('class', 'rail'), paint: { 'line-color': c.rail, 'line-width': zoom(11, 0.8, 17, 2.4) } },
+    { ...base('rail-ties', 'transport'), type: 'line', minzoom: 13, filter: is('class', 'rail'), paint: { 'line-color': c.rail, 'line-width': zoom(13, 3, 17, 7), 'line-dasharray': [0.15, 2] } },
+    { ...base('lift', 'transport'), type: 'line', filter: is('class', 'lift'), paint: { 'line-color': c.lift, 'line-width': zoom(11, 0.5, 17, 1.4) } },
 
     { ...base('contour-text', 'contour'), type: 'symbol', minzoom: 13, filter: ['has', 'major'], layout: {
       'symbol-placement': 'line', 'text-field': ['to-string', ['get', 'ele']], 'text-font': REGULAR, 'text-size': 9.5, 'symbol-spacing': 380, 'text-max-angle': 25 },

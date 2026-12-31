@@ -24,9 +24,9 @@ export default function Sidebar() {
       {/* toggle button -- toujours visible */}
       <button
         onClick={() => setDisplay({ sidebarOpen: !sidebarOpen })}
-        className={`absolute top-3 z-20 bg-gray-900/90 text-white
+        className={`absolute top-3 z-20 bg-panel/90 text-ink
           ${sidebarOpen ? 'left-[272px] sm:left-[330px]' : 'left-3'} w-9 h-9 rounded flex items-center justify-center
-          hover:bg-gray-700 cursor-pointer text-lg shadow`}
+          hover:bg-control cursor-pointer text-lg shadow`}
         aria-label={t(sidebarOpen ? 'panel.hide' : 'panel.show')}
       >
         {sidebarOpen ? '\u2039' : '\u203A'}
@@ -35,7 +35,7 @@ export default function Sidebar() {
       {/* panneau */}
       <div
         className={`absolute top-0 left-0 h-full w-80 z-10
-          bg-gray-900/95 backdrop-blur-sm text-white
+          bg-panel/95 backdrop-blur-sm text-ink
           transition-transform duration-300 overflow-y-auto
           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
@@ -43,13 +43,13 @@ export default function Sidebar() {
           <h1 className="text-lg font-bold tracking-tight">AlpineRoute</h1>
 
           {/* tabs */}
-          <div className="flex border-b border-gray-700">
+          <div className="flex border-b border-line">
             <button
               onClick={() => setDisplay({ tab: 'calcul' })}
               className={`flex-1 py-1.5 text-xs font-medium cursor-pointer
                 ${tab === 'calcul'
-                  ? 'text-white border-b-2 border-green-500'
-                  : 'text-gray-400 hover:text-gray-300'
+                  ? 'text-ink border-b-2 border-accent-strong'
+                  : 'text-ink-mute hover:text-ink-soft'
                 }`}
             >
               {t('panel.calc')}
@@ -58,8 +58,8 @@ export default function Sidebar() {
               onClick={() => setDisplay({ tab: 'historique' })}
               className={`flex-1 py-1.5 text-xs font-medium cursor-pointer
                 ${tab === 'historique'
-                  ? 'text-white border-b-2 border-green-500'
-                  : 'text-gray-400 hover:text-gray-300'
+                  ? 'text-ink border-b-2 border-accent-strong'
+                  : 'text-ink-mute hover:text-ink-soft'
                 }`}
             >
               {t('panel.history')}

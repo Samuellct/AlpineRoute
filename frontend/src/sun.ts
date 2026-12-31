@@ -1,5 +1,7 @@
 // heure de passage et ensoleillement le long de l'itineraire
 // le backend donne une valeur par troncon et par demi-heure, changer l'heure de depart ne recalcule rien
+import { sun as c } from './design/tokens.json'
+import { mix } from './design/mix'
 import type { Activity, RouteProperties, SunSegment } from './types'
 
 export const DEFAULT_DEPARTURE_H: Record<Activity, number> = { hiking: 8, alpinism: 5 }
@@ -55,9 +57,7 @@ export function sunPassages(p: RouteProperties, departure: number): SunPassage[]
 
 // nuit, ombre, puis du jaune sourd au jaune vif
 export function sunColor(value: number | null): string {
-  if (value === null) return '#0b1120'
-  if (value <= 0) return '#334155'
-  const t = Math.min(1, value)
-  const mix = (a: number, b: number) => Math.round(a + (b - a) * t)
-  return `rgb(${mix(133, 253)}, ${mix(105, 224)}, ${mix(50, 71)})`
+  if (value === null) return c.night
+  if (value <= 0) return c.shade
+  return mix(c.low, c.full, Math.min(1, value))
 }

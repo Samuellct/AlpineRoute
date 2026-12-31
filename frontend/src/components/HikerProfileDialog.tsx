@@ -26,10 +26,10 @@ function YesNo({ label, value, onChange }: {
   return (
     <div role="radiogroup" aria-label={label} className="flex items-center justify-between gap-3">
       <span>{label}</span>
-      <div className="flex rounded border border-gray-700 overflow-hidden shrink-0">
+      <div className="flex rounded border border-line overflow-hidden shrink-0">
         {[{ v: true, label: t('common.yes') }, { v: false, label: t('common.no') }].map(o => (
           <button key={o.label} role="radio" aria-checked={value === o.v} onClick={() => onChange(o.v)}
-            className={`px-3 py-1 cursor-pointer ${value === o.v ? 'bg-green-700 font-medium' : 'bg-gray-800 text-gray-300 hover:bg-gray-700'}`}>
+            className={`px-3 py-1 cursor-pointer ${value === o.v ? 'bg-accent-on font-medium' : 'bg-raised text-ink-soft hover:bg-control'}`}>
             {o.label}
           </button>
         ))}
@@ -49,23 +49,23 @@ function DialogBody({ initial, onCancel, onSave }: {
   const complete = max_grade !== null && glacier !== null && climbing !== null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/60 p-4"
       onClick={onCancel}>
       <div role="dialog" aria-modal="true" aria-labelledby="hiker-title"
-        className="w-full max-w-sm max-h-full overflow-y-auto rounded-lg bg-gray-900 border border-gray-700 p-4 flex flex-col gap-3 text-sm text-white"
+        className="w-full max-w-sm max-h-full overflow-y-auto rounded-lg bg-panel border border-line p-4 flex flex-col gap-3 text-sm text-ink"
         onClick={e => e.stopPropagation()}>
         <h2 id="hiker-title" className="text-base font-semibold">{t(`hiker.${p.activity}`)}</h2>
 
         <fieldset>
-          <legend className="text-gray-400 text-xs mb-1">{t('hiker.maxGrade')}</legend>
-          <div className="rounded border border-gray-700 divide-y divide-gray-700 overflow-hidden">
+          <legend className="text-ink-mute text-xs mb-1">{t('hiker.maxGrade')}</legend>
+          <div className="rounded border border-line divide-y divide-line overflow-hidden">
             {GRADES.map(grade => (
               <label key={grade}
-                className={`flex items-center gap-2 px-2 py-1.5 cursor-pointer ${max_grade === grade ? 'bg-green-900/60' : 'bg-gray-800 hover:bg-gray-700'}`}>
-                <input type="radio" name="hiker-grade" checked={max_grade === grade} className="accent-green-500"
+                className={`flex items-center gap-2 px-2 py-1.5 cursor-pointer ${max_grade === grade ? 'bg-accent-tint/60' : 'bg-raised hover:bg-control'}`}>
+                <input type="radio" name="hiker-grade" checked={max_grade === grade} className="accent-accent-strong"
                   onChange={() => setP(q => ({ ...q, max_grade: grade }))} />
                 <span className="font-medium w-6 shrink-0">{t('hiker.grade', { n: grade })}</span>
-                <span className="text-gray-300">{t(`hiker.grade${grade}`)}</span>
+                <span className="text-ink-soft">{t(`hiker.grade${grade}`)}</span>
               </label>
             ))}
           </div>
@@ -77,8 +77,8 @@ function DialogBody({ initial, onCancel, onSave }: {
         <button disabled={!complete}
           onClick={() => complete && onSave({ activity: p.activity, max_grade, glacier, climbing })}
           className={`w-full py-2 rounded font-medium ${complete
-            ? 'bg-green-600 hover:bg-green-500 text-white cursor-pointer'
-            : 'bg-gray-700 text-gray-500 cursor-not-allowed'}`}>
+            ? 'bg-accent hover:bg-accent-strong text-ink cursor-pointer'
+            : 'bg-control text-ink-off cursor-not-allowed'}`}>
           {t('common.confirm')}
         </button>
       </div>

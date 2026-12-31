@@ -22,24 +22,24 @@ const SOURCES = [
 function SourcesDialog({ onClose }: { onClose: () => void }) {
   useEscape(onClose)
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/60 p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-labelledby="sources-title"
-        className="w-full max-w-md max-h-full overflow-y-auto rounded-lg bg-gray-900 border border-gray-700 p-4 flex flex-col gap-3 text-sm text-white"
+        className="w-full max-w-md max-h-full overflow-y-auto rounded-lg bg-panel border border-line p-4 flex flex-col gap-3 text-sm text-ink"
         onClick={e => e.stopPropagation()}>
         <h2 id="sources-title" className="text-base font-semibold">{t('sources.title')}</h2>
-        <ul className="flex flex-col divide-y divide-gray-700">
+        <ul className="flex flex-col divide-y divide-line">
           {SOURCES.map(s => (
             <li key={s.name} className="py-2 flex justify-between gap-4">
               <div>
                 <a href={s.href} target="_blank" rel="noreferrer" className="font-medium underline">{s.name}</a>
-                <div className="text-gray-300">{s.use}</div>
+                <div className="text-ink-soft">{s.use}</div>
               </div>
-              <span className="text-gray-300 text-right shrink-0">{s.license}</span>
+              <span className="text-ink-soft text-right shrink-0">{s.license}</span>
             </li>
           ))}
         </ul>
         <button autoFocus onClick={onClose}
-          className="w-full py-2 rounded font-medium bg-gray-700 hover:bg-gray-600 cursor-pointer">{t('common.close')}</button>
+          className="w-full py-2 rounded font-medium bg-control hover:bg-control-strong cursor-pointer">{t('common.close')}</button>
       </div>
     </div>
   )
@@ -60,7 +60,7 @@ export default function Attribution({ shown }: { shown: BasemapId | null }) {
   return (
     <>
       <div data-testid="attribution"
-        className="absolute bottom-0 right-0 z-10 flex gap-2 px-2 py-0.5 bg-white/85 text-gray-900 text-[11px] rounded-tl">
+        className="absolute bottom-0 right-0 z-10 flex gap-2 px-2 py-0.5 bg-paper/85 text-paper-ink text-[11px] rounded-tl">
         {credits.map(c => <a key={c.name} href={c.href} target="_blank" rel="noreferrer" className="hover:underline">{c.name}</a>)}
         <button onClick={() => setOpen(true)} className="underline cursor-pointer">{t('sources.title')}</button>
       </div>

@@ -26,7 +26,7 @@ export default class ErrorBoundary extends Component<Props, { failed: boolean; k
   render() {
     if (!this.state.failed) return this.props.children
     return (
-      <div role="alert" className={`text-xs text-red-300 bg-red-950 rounded p-2 flex flex-col items-start gap-2 ${this.props.className ?? ''}`}>
+      <div role="alert" className={`text-xs text-alert-ink bg-alert-tint rounded p-2 flex flex-col items-start gap-2 ${this.props.className ?? ''}`}>
         {t('errors.display')}
         <button onClick={() => location.reload()} className="underline cursor-pointer">{t('common.reload')}</button>
       </div>

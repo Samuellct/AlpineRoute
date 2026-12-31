@@ -104,6 +104,11 @@ jobs:
         run: npm run check:terms
         working-directory: frontend
 
+      # aucune couleur hors de src/design/tokens.json
+      - name: Jetons de design
+        run: npm run check:tokens
+        working-directory: frontend
+
       - name: Client conforme au contrat
         run: npm run gen:api -- --check
         working-directory: frontend

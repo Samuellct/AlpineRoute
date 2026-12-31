@@ -1,0 +1,35 @@
+/* fichier genere par scripts/gen-tokens.mjs, ne pas modifier */
+@theme {
+  --color-*: initial;
+  --color-panel: #101828;
+  --color-raised: #1e2939;
+  --color-control: #364153;
+  --color-control-strong: #4a5565;
+  --color-line: #364153;
+  --color-line-strong: #6a7282;
+  --color-ink: #ffffff;
+  --color-ink-soft: #d1d5dc;
+  --color-ink-mute: #99a1af;
+  --color-ink-off: #6a7282;
+  --color-paper: #ffffff;
+  --color-paper-ink: #101828;
+  --color-scrim: #000000;
+  --color-accent: #00a63e;
+  --color-accent-strong: #00c950;
+  --color-accent-on: #008236;
+  --color-accent-tint: #0d542b;
+  --color-accent-ink: #05df72;
+  --color-layer: #155dfc;
+  --color-bridge: #2b7fff;
+  --color-relief: #e17100;
+  --color-alert: #e7000b;
+  --color-alert-tint: #460809;
+  --color-alert-ink: #ffa2a2;
+  --color-note: #fffbeb;
+  --color-note-line: #ffd230;
+  --color-note-ink: #973c00;
+  --color-late: #ffb900;
+  --color-sun: #ffdf20;
+  --color-ice: #74d4ff;
+  --color-rock: #ffd230;
+}

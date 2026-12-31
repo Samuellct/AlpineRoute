@@ -2,38 +2,30 @@
 import { t } from '../i18n'
 import { useCalc, useDisplay } from '../state/context'
 import { selectedIndex } from '../state/display'
-import { ALTITUDE_RAMP, ROUTE_COLOR, altitudeRange } from '../altitude'
+import { ALTITUDE_RAMP, altitudeRange } from '../altitude'
+import { grade, ignSlope, overlay, route as colors } from '../design/tokens.json'
 import { FERRATA, TRAILS } from '../map/trails'
 import { STEEP_COLORS, drawnLines } from '../steep'
 import { coordsOf, getSelectedRoute } from '../types'
 import type { OverlayId } from '../types'
 
-// gradient css vert -> jaune -> rouge
-const GRADIENT_GYR = 'linear-gradient(to right, #22c55e, #eab308, #ef4444)'
+const SCALE = `linear-gradient(to right, ${overlay.scaleLow}, ${overlay.scaleMid}, ${overlay.scaleHigh})`
 
-// cotations alpines et couleurs (match useOverlays)
-const GRADES = [
-  { grade: 'F', color: '#22c55e' },
-  { grade: 'PD', color: '#3b82f6' },
-  { grade: 'AD', color: '#f97316' },
-  { grade: 'D', color: '#dc2626' },
-  { grade: 'TD', color: '#9333ea' },
-  { grade: 'ED', color: '#6d28d9' },
-]
+const GRADES = (['F', 'PD', 'AD', 'D', 'TD', 'ED'] as const).map(id => ({ grade: id, color: grade[id] }))
 
 // classes et couleurs de la legende officielle du calque (SLOPES.MOUNTAIN-legend.png, relue le 29/12/2026)
 const SLOPES = [
-  { label: t('legend.slope30'), color: '#f1e70b' },
-  { label: t('legend.slope35'), color: '#f86f21' },
-  { label: t('legend.slope40'), color: '#e3035b' },
-  { label: t('legend.slope45'), color: '#cb87ba' },
+  { label: t('legend.slope30'), color: ignSlope.from30 },
+  { label: t('legend.slope35'), color: ignSlope.from35 },
+  { label: t('legend.slope40'), color: ignSlope.from40 },
+  { label: t('legend.slope45'), color: ignSlope.from45 },
 ]
 
 function Swatch({ label, color }: { label: string; color: string }) {
   return (
     <div className="flex items-center gap-1.5">
       <div className="w-3 h-3 rounded-sm shrink-0" style={{ backgroundColor: color }} />
-      <span className="text-[11px] text-gray-200">{label}</span>
+      <span className="text-[11px] text-ink-soft">{label}</span>
     </div>
   )
 }
@@ -41,17 +33,17 @@ function Swatch({ label, color }: { label: string; color: string }) {
 function LegendBlock({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-[10px] text-white/60 uppercase tracking-wider">{title}</span>
+      <span className="text-[10px] text-ink/60 uppercase tracking-wider">{title}</span>
       {children}
     </div>
   )
 }
 
-function GradientBar({ left, right, background = GRADIENT_GYR }: { left: string; right: string; background?: string }) {
+function GradientBar({ left, right, background = SCALE }: { left: string; right: string; background?: string }) {
   return (
     <div className="flex flex-col gap-0.5">
       <div className="h-2 w-full rounded" style={{ background }} />
-      <div className="flex justify-between text-[9px] text-gray-400">
+      <div className="flex justify-between text-[9px] text-ink-mute">
         <span>{left}</span>
         <span>{right}</span>
       </div>
@@ -72,8 +64,8 @@ function OverlayLegend({ id }: { id: OverlayId }) {
       return (
         <LegendBlock title={t('overlay.glaciers')}>
           <div className="flex items-center gap-1.5">
-            <div className="w-3 h-3 rounded-sm bg-blue-400/70" />
-            <span className="text-[10px] text-gray-300">{t('results.glacier')}</span>
+            <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: overlay.glacier }} />
+            <span className="text-[10px] text-ink-soft">{t('results.glacier')}</span>
           </div>
         </LegendBlock>
       )
@@ -90,7 +82,7 @@ function OverlayLegend({ id }: { id: OverlayId }) {
             {GRADES.map(g => (
               <div key={g.grade} className="flex items-center gap-1">
                 <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: g.color }} />
-                <span className="text-[10px] text-gray-300">{g.grade}</span>
+                <span className="text-[10px] text-ink-soft">{g.grade}</span>
               </div>
             ))}
           </div>
@@ -100,8 +92,8 @@ function OverlayLegend({ id }: { id: OverlayId }) {
       return (
         <LegendBlock title={t('legend.segments')}>
           <div className="flex items-center gap-1.5">
-            <div className="w-4 h-0.5 border-t-2 border-dashed border-yellow-500" />
-            <span className="text-[10px] text-gray-300">{t('legend.segment')}</span>
+            <div className="w-4 h-0.5 border-t-2 border-dashed" style={{ borderColor: overlay.segment }} />
+            <span className="text-[10px] text-ink-soft">{t('legend.segment')}</span>
           </div>
         </LegendBlock>
       )
@@ -127,10 +119,10 @@ function TrailLegend() {
       {rows.map(({ name, color, dash, width }) => (
         <div key={name} className="flex items-center gap-1.5">
           {/* meme fond clair que la carte, sinon le violet sombre se perd */}
-          <svg width="30" height="10" className="shrink-0 rounded-sm bg-stone-50" aria-hidden="true">
+          <svg width="30" height="10" className="shrink-0 rounded-sm bg-paper" aria-hidden="true">
             <line x1="1" x2="29" y1="5" y2="5" stroke={color} strokeWidth={width * 1.6} strokeDasharray={dash?.map(d => d * width * 1.6).join(' ')} />
           </svg>
-          <span className="text-[11px] text-gray-200">{name}</span>
+          <span className="text-[11px] text-ink-soft">{name}</span>
         </div>
       ))}
     </LegendBlock>
@@ -155,10 +147,10 @@ export default function Legend({ trails }: { trails: boolean }) {
   return (
     // a cote du panneau, sinon cachee dessous
     <div className={`absolute left-3 z-10 ${display.sidebarOpen ? 'sm:left-[332px]' : ''}
-      bottom-9 ${other ? 'flex' : 'hidden sm:flex'} flex-col gap-2 bg-gray-900/90 backdrop-blur-sm rounded-lg px-3 py-2 max-w-[180px] shadow-lg`}>
+      bottom-9 ${other ? 'flex' : 'hidden sm:flex'} flex-col gap-2 bg-panel/90 backdrop-blur-sm rounded-lg px-3 py-2 max-w-[180px] shadow-lg`}>
       {drawn && (
         <LegendBlock title={t('legend.drawn')}>
-          <div className="border-t-[3px] border-dashed bg-white" style={{ borderColor: ROUTE_COLOR }} />
+          <div className="border-t-[3px] border-dashed bg-paper" style={{ borderColor: colors.line }} />
         </LegendBlock>
       )}
       {steep.length > 0 && (
@@ -168,8 +160,8 @@ export default function Legend({ trails }: { trails: boolean }) {
             { label: t('legend.steepOver55'), color: STEEP_COLORS.very },
           ].map(l => (
             <div key={l.label} className="flex items-center gap-1.5">
-              <div className="w-4 h-1.5 rounded-full border border-white box-content" style={{ backgroundColor: l.color }} />
-              <span className="text-[10px] text-gray-300">{l.label}</span>
+              <div className="w-4 h-1.5 rounded-full border border-ink box-content" style={{ backgroundColor: l.color }} />
+              <span className="text-[10px] text-ink-soft">{l.label}</span>
             </div>
           ))}
         </LegendBlock>

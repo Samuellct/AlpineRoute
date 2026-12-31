@@ -19,6 +19,7 @@ import { drawnLines, steepLines } from '../steep'
 import { altitudeStops } from '../altitude'
 import type { MarkerPoint, RouteFeature, ShownResult, ZoneType } from '../types'
 import { useSlopesOverlay, useGlaciersOverlay, useCostOverlay, useAlpineRoutesOverlay, useSegmentsOverlay, useAltitudeOverlay } from '../hooks/useOverlays'
+import { marker as pin, zone } from '../design/tokens.json'
 import Attribution from './Attribution'
 import BasemapSelector from './BasemapSelector'
 import Legend from './Legend'
@@ -29,16 +30,6 @@ addPmtilesProtocol()
 // position par defaut
 const CENTER: [number, number] = [6.87, 45.88]
 const ZOOM = 13
-
-// couleurs zones par type
-const ZONE_COLORS: Record<ZoneType, string> = {
-  crevasse: '#3b82f6',
-  serac: '#8b5cf6',
-  cornice: '#06b6d4',
-  rockfall: '#f59e0b',
-  forbidden: '#ef4444',
-  custom: '#6b7280',
-}
 
 // la carte n'a pas besoin du z (et un z null n'est pas une position GeoJSON valide)
 function to2D(f: RouteFeature): GeoJSON.Feature<GeoJSON.LineString> {
@@ -57,7 +48,7 @@ function startView(a: MarkerPoint | null, b: MarkerPoint | null): Partial<maplib
 function MapNotice({ lines }: { lines: string[] }) {
   if (!lines.length) return null
   return (
-    <div role="status" className="absolute top-3 left-1/2 -translate-x-1/2 z-10 rounded bg-gray-900/90 px-3 py-1.5 text-xs text-white text-center shadow">
+    <div role="status" className="absolute top-3 left-1/2 -translate-x-1/2 z-10 rounded bg-panel/90 px-3 py-1.5 text-xs text-ink text-center shadow">
       {lines.map(l => <div key={l}>{l}</div>)}
     </div>
   )
@@ -205,11 +196,11 @@ export default function RouteMap() {
   }, [])
 
   useEffect(() => {
-    upsertMarker(startMarkerRef, request.start, '#22c55e', start => setRequest({ start }))
+    upsertMarker(startMarkerRef, request.start, pin.start, start => setRequest({ start }))
   }, [request.start, upsertMarker, setRequest])
 
   useEffect(() => {
-    upsertMarker(endMarkerRef, request.end, '#ef4444', end => setRequest({ end }))
+    upsertMarker(endMarkerRef, request.end, pin.end, end => setRequest({ end }))
   }, [request.end, upsertMarker, setRequest])
 
   // -- affiche la route + alternatives --
@@ -288,7 +279,7 @@ export default function RouteMap() {
       }
       const [lng, lat] = coords[Math.min(i, coords.length - 1)]
       if (marker) marker.setLngLat([lng, lat])
-      else marker = new maplibregl.Marker({ color: '#facc15' }).setLngLat([lng, lat]).addTo(map)
+      else marker = new maplibregl.Marker({ color: pin.hover }).setLngLat([lng, lat]).addTo(map)
     }
     const stop = hovered.subscribe(follow)
     return () => {
@@ -315,7 +306,7 @@ export default function RouteMap() {
             id: z.id,
             name: z.name,
             zone_type: z.zone_type,
-            color: ZONE_COLORS[z.zone_type as ZoneType] ?? '#6b7280',
+            color: zone[z.zone_type as ZoneType] ?? zone.custom,
           },
         }
       })

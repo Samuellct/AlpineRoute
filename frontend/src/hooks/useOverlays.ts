@@ -1,6 +1,7 @@
 // hooks overlay pour RouteMap
 import { useEffect, useRef } from 'react'
 import * as maplibregl from 'maplibre-gl'
+import { dash, grade, overlay } from '../design/tokens.json'
 import { fetchGlaciers, fetchJobLayer } from '../api'
 import { t } from '../i18n'
 import { loadSegments, loadTraces } from '../state/queries'
@@ -97,7 +98,7 @@ export function useGlaciersOverlay(
         id: fillId,
         type: 'fill',
         source: srcId,
-        paint: { 'fill-color': '#60a5fa', 'fill-opacity': 0.3 },
+        paint: { 'fill-color': overlay.glacier, 'fill-opacity': 0.3 },
       }, before)
     }
     if (!map.getLayer(lineId)) {
@@ -105,7 +106,7 @@ export function useGlaciersOverlay(
         id: lineId,
         type: 'line',
         source: srcId,
-        paint: { 'line-color': '#3b82f6', 'line-width': 1.5, 'line-opacity': 0.7 },
+        paint: { 'line-color': overlay.glacierEdge, 'line-width': 1.5, 'line-opacity': 0.7 },
       })
     }
 
@@ -252,23 +253,15 @@ export function useAlpineRoutesOverlay(
           'line-opacity': 0.8,
           // couleur par cotation
           'line-color': [
-            'match', ['get', 'grade'],
-            'F', '#22c55e',
-            'F+', '#4ade80',
-            'PD-', '#38bdf8',
-            'PD', '#3b82f6',
-            'PD+', '#2563eb',
-            'AD-', '#f59e0b',
-            'AD', '#f97316',
-            'AD+', '#ea580c',
-            'D-', '#ef4444',
-            'D', '#dc2626',
-            'D+', '#b91c1c',
-            'TD-', '#a855f7',
-            'TD', '#9333ea',
-            'TD+', '#7c3aed',
-            'ED', '#6d28d9',
-            '#6b7280', // fallback gris
+            // PD- et PD+ prennent la couleur de PD
+            'match', ['slice', ['concat', ['get', 'grade'], ' '], 0, 2],
+            ['F ', 'F+', 'F-'], grade.F,
+            'PD', grade.PD,
+            'AD', grade.AD,
+            ['D ', 'D+', 'D-'], grade.D,
+            'TD', grade.TD,
+            'ED', grade.ED,
+            grade.none,
           ],
         },
       }, before)
@@ -360,10 +353,10 @@ export function useSegmentsOverlay(
         type: 'line',
         source: srcId,
         paint: {
-          'line-color': '#eab308',
+          'line-color': overlay.segment,
           'line-width': 2,
           'line-opacity': 0.7,
-          'line-dasharray': [4, 2],
+          'line-dasharray': dash.segment,
         },
       }, before)
     }

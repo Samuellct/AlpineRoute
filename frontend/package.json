@@ -12,6 +12,8 @@
     "check:terms": "node scripts/check-ui-terms.mjs",
     "test": "vitest run",
     "gen:api": "node scripts/gen-api.mjs",
+    "gen:tokens": "node scripts/gen-tokens.mjs",
+    "check:tokens": "node scripts/gen-tokens.mjs --check && node scripts/check-tokens.mjs",
     "check:bundle": "node scripts/check-bundle.mjs"
   },
   "dependencies": {
