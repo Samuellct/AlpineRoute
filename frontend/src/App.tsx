@@ -7,10 +7,10 @@ import RouteMap from './components/RouteMap'
 import Sidebar from './components/Sidebar'
 import ErrorBoundary from './components/ErrorBoundary'
 import UndoBar from './components/UndoBar'
-import ZoneForm from './components/ZoneForm'
 
 // recharts pese un quart du js : charge avec le premier itineraire
 const ElevationProfile = lazy(() => import('./components/ElevationProfile'))
+const ZoneForm = lazy(() => import('./components/ZoneForm'))
 
 // carte et panneau s'arretent au-dessus du profil altimetrique : rien ne passe dessous
 function Layout() {
@@ -30,7 +30,7 @@ function Layout() {
         </ErrorBoundary>
       )}
       <UndoBar />
-      {display.drawnZone && <ZoneForm />}
+      {display.drawnZone && <Suspense><ZoneForm /></Suspense>}
     </div>
   )
 }

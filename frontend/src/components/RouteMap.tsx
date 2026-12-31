@@ -1,5 +1,5 @@
 // carte principale
-import { useEffect, useRef, useCallback, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useCallback, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 // v6 : le bundler ne retrouve pas le worker tout seul, faut lui donner l'url
@@ -7,6 +7,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useCalc, useDisplay, useRequest } from '../state/context'
 import { selectedIndex } from '../state/display'
 import { t } from '../i18n'
+import { chevronMarks } from '../map/chevrons'
 import { emptyStyle, useBasemap, useShownBasemap } from '../map/useBasemap'
 import { TRAILS_ZOOM } from '../map/trails'
 import { useCovered, useZoomFrom } from '../map/useCoverage'
@@ -18,11 +19,13 @@ import { coordsOf, getSelectedRoute } from '../types'
 import { drawnLines, offtrailLines, steepLines } from '../steep'
 import { altitudeStops } from '../altitude'
 import type { MarkerPoint, RouteFeature, ShownResult, ZoneType } from '../types'
-import { useSlopesOverlay, useGlaciersOverlay, useCostOverlay, useAlpineRoutesOverlay, useSegmentsOverlay, useAltitudeOverlay } from '../hooks/useOverlays'
-import { marker as pin, zone } from '../design/tokens.json'
+import { end as endIcon, start as startIcon } from '../design/icons.json'
+import { marker as pin, zone } from '../design/lines.gen.json'
 import Attribution from './Attribution'
 import BasemapSelector from './BasemapSelector'
-import Legend from './Legend'
+
+const Legend = lazy(() => import('./Legend'))
+const MapOverlays = lazy(() => import('./MapOverlays'))
 
 maplibregl.setWorkerUrl(workerUrl)
 addPmtilesProtocol()
@@ -48,13 +51,15 @@ function startView(a: MarkerPoint | null, b: MarkerPoint | null): Partial<maplib
 // depart rond et clair, arrivee carree et pleine : la forme suffit, sans vert ni rouge
 function endpoint(kind: 'start' | 'end'): HTMLElement {
   const el = document.createElement('div')
-  Object.assign(el.style, {
-    width: '20px', height: '20px', cursor: 'grab', boxSizing: 'border-box',
-    borderRadius: kind === 'start' ? '50%' : '3px',
-    border: `${kind === 'start' ? 5 : 3}px solid ${kind === 'start' ? pin.edge : pin.fill}`,
-    background: kind === 'start' ? pin.fill : pin.edge,
-    boxShadow: `0 0 0 2px ${kind === 'start' ? pin.fill : pin.edge}`,
-  })
+  el.style.cursor = 'grab'
+  const ns = 'http://www.w3.org/2000/svg'
+  const { box, paths } = kind === 'start' ? startIcon : endIcon
+  const svg = document.createElementNS(ns, 'svg')
+  for (const [k, v] of Object.entries({ viewBox: box, width: 26, height: 26, 'aria-hidden': true })) svg.setAttribute(k, String(v))
+  const path = document.createElementNS(ns, 'path')
+  for (const [k, v] of Object.entries({ d: paths[0], fill: pin[kind], stroke: pin.fill, 'stroke-width': 22, 'paint-order': 'stroke' })) path.setAttribute(k, String(v))
+  svg.append(path)
+  el.append(svg)
   return el
 }
 
@@ -175,12 +180,9 @@ export default function RouteMap() {
   }, [map, relief, is3D])
 
   // -- calques --
-  useSlopesOverlay(map, overlays)
-  useGlaciersOverlay(map, overlays)
-  useCostOverlay(map, overlays, result)
-  useAlpineRoutesOverlay(map, overlays)
-  useSegmentsOverlay(map, overlays)
-  useAltitudeOverlay(map, overlays, result)
+  // le code des calques arrive avec le premier calque demande, et reste ensuite pour les retirer
+  const [layersUsed, setLayersUsed] = useState(false)
+  if (overlays.length > 0 && !layersUsed) setLayersUsed(true)
 
   // helper pour creer/deplacer un marker
   const upsertMarker = useCallback((
@@ -270,6 +272,17 @@ export default function RouteMap() {
     }
   }, [map, result, selected, index])
 
+  // -- chevrons du hors sentier, reposes a chaque zoom pour garder leur pas a l'ecran --
+  useEffect(() => {
+    if (!map) return
+    const lines = offtrailLines(selected)
+    const place = () => (map.getSource('offtrail-marks') as maplibregl.GeoJSONSource | undefined)?.setData(chevronMarks(lines, map.getZoom()))
+    place()
+    if (!lines.features.length) return
+    map.on('zoomend', place)
+    return () => { map.off('zoomend', place) }
+  }, [map, selected])
+
   // -- altitude le long du trace, sur demande --
   const showAltitude = overlays.includes('track-altitude')
   useEffect(() => {
@@ -279,7 +292,7 @@ export default function RouteMap() {
       : undefined
     map.setPaintProperty('route-line', 'line-gradient', gradient)
     // les chevrons cacheraient le degrade
-    map.setLayoutProperty('offtrail-line', 'visibility', gradient ? 'none' : 'visible')
+    for (const id of ['offtrail-halo', 'offtrail-line']) map.setLayoutProperty(id, 'visibility', gradient ? 'none' : 'visible')
   }, [map, showAltitude, selected])
 
   // -- point survole sur le profil : la carte s'abonne, rien d'autre n'est redessine --
@@ -355,7 +368,8 @@ export default function RouteMap() {
         ...(is3D && !onRelief ? [t('map.noRelief')] : []),
       ]} />
       <BasemapSelector />
-      <Legend trails={shownBasemap === 'osm' && near} />
+      {layersUsed && <Suspense><MapOverlays map={map} overlays={overlays} result={result} /></Suspense>}
+      <Suspense><Legend trails={shownBasemap === 'osm' && near} /></Suspense>
       <Attribution shown={shownBasemap} />
     </div>
   )

@@ -29,7 +29,7 @@ function YesNo({ label, value, onChange }: {
       <div className="flex rounded border border-line overflow-hidden shrink-0">
         {[{ v: true, label: t('common.yes') }, { v: false, label: t('common.no') }].map(o => (
           <button key={o.label} role="radio" aria-checked={value === o.v} onClick={() => onChange(o.v)}
-            className={`px-3 py-1 cursor-pointer ${value === o.v ? 'bg-accent text-on-accent font-medium' : 'bg-raised text-ink-soft hover:bg-control'}`}>
+            className={`px-3 py-1 cursor-pointer ${value === o.v ? 'bg-layer text-panel font-medium' : 'bg-raised text-ink-soft hover:bg-control'}`}>
             {o.label}
           </button>
         ))}
@@ -61,8 +61,8 @@ function DialogBody({ initial, onCancel, onSave }: {
           <div className="rounded border border-line divide-y divide-line overflow-hidden">
             {GRADES.map(grade => (
               <label key={grade}
-                className={`flex items-center gap-2 px-2 py-1.5 cursor-pointer ${max_grade === grade ? 'bg-accent-tint/60' : 'bg-raised hover:bg-control'}`}>
-                <input type="radio" name="hiker-grade" checked={max_grade === grade} className="accent-accent"
+                className={`flex items-center gap-2 px-2 py-1.5 cursor-pointer ${max_grade === grade ? 'bg-control' : 'bg-raised hover:bg-control'}`}>
+                <input type="radio" name="hiker-grade" checked={max_grade === grade} className="accent-layer"
                   onChange={() => setP(q => ({ ...q, max_grade: grade }))} />
                 <span className="font-medium w-6 shrink-0">{t('hiker.grade', { n: grade })}</span>
                 <span className="text-ink-soft">{t(`hiker.grade${grade}`)}</span>

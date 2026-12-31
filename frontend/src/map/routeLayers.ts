@@ -1,7 +1,7 @@
 // couches de l'itineraire et des zones, vides au depart
 import type * as maplibregl from 'maplibre-gl'
-import { dash, route, width } from '../design/tokens.json'
-import { addChevrons } from './icons'
+import { dash, route, width } from '../design/lines.gen.json'
+import { addChevrons } from './chevrons'
 
 export function addRouteLayers(map: maplibregl.Map) {
   // -- routes alternatives (en dessous) --
@@ -75,11 +75,26 @@ export function addRouteLayers(map: maplibregl.Map) {
     type: 'geojson',
     data: { type: 'FeatureCollection', features: [] },
   })
+  // lisere blanc dessous, les pointes seules se perdent sur le glacier
   map.addLayer({
-    id: 'offtrail-line',
+    id: 'offtrail-halo',
     type: 'line',
     source: 'offtrail',
-    paint: { 'line-pattern': ['get', 'pattern'], 'line-width': width.offtrail },
+    layout: { 'line-join': 'round', 'line-cap': 'round' },
+    paint: { 'line-color': route.halo, 'line-width': width.routeHalo },
+  })
+  map.addSource('offtrail-marks', {
+    type: 'geojson',
+    data: { type: 'FeatureCollection', features: [] },
+  })
+  map.addLayer({
+    id: 'offtrail-line',
+    type: 'symbol',
+    source: 'offtrail-marks',
+    layout: {
+      'icon-image': ['get', 'pattern'], 'icon-rotate': ['get', 'turn'], 'icon-rotation-alignment': 'map',
+      'icon-allow-overlap': true, 'icon-ignore-placement': true,
+    },
   })
 
   // -- partie dessinee, pas relevee : double trait --

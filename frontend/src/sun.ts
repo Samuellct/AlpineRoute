@@ -1,6 +1,6 @@
 // heure de passage et ensoleillement le long de l'itineraire
 // le backend donne une valeur par troncon et par demi-heure, changer l'heure de depart ne recalcule rien
-import { sun as c } from './design/tokens.json'
+import { sun as c } from './design/lines.gen.json'
 import { mix } from './design/mix'
 import type { Activity, RouteProperties, SunSegment } from './types'
 

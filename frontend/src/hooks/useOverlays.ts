@@ -1,7 +1,7 @@
 // hooks overlay pour RouteMap
 import { useEffect, useRef } from 'react'
 import * as maplibregl from 'maplibre-gl'
-import { dash, grade, overlay } from '../design/tokens.json'
+import { dash, grade, overlay } from '../design/lines.gen.json'
 import { fetchGlaciers, fetchJobLayer } from '../api'
 import { t } from '../i18n'
 import { loadSegments, loadTraces } from '../state/queries'

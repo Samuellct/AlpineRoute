@@ -3,8 +3,8 @@ import { t } from '../i18n'
 import { useCalc, useDisplay } from '../state/context'
 import { selectedIndex } from '../state/display'
 import { ALTITUDE_RAMP, altitudeRange } from '../altitude'
-import { grade, ignSlope, overlay, route as colors, width } from '../design/tokens.json'
-import { CHEVRON } from '../map/icons'
+import { grade, ignSlope, overlay, route as colors, width } from '../design/lines.gen.json'
+import { chevron } from '../design/icons.json'
 import { FERRATA, TRAILS } from '../map/trails'
 import { STEEP_COLORS, drawnLines, offtrailLines } from '../steep'
 import { coordsOf, getSelectedRoute } from '../types'
@@ -114,7 +114,7 @@ function RouteLine({ color, core, chevrons }: { color: string; core?: boolean; c
   return (
     <svg width="44" height="11" className="rounded-sm bg-paper" aria-hidden="true">
       {chevrons
-        ? [0, 1, 2, 3].map(i => <path key={i} d={CHEVRON.path} transform={`translate(${i * CHEVRON.width} 1)`} fill="none" stroke={color} strokeWidth="2.6" strokeLinejoin="round" />)
+        ? [0, 1, 2, 3].map(i => <svg key={i} x={i * 10} width="13" height="11" viewBox={chevron.box}><path d={chevron.paths[0]} fill={color} stroke={color} strokeWidth="14" /></svg>)
         : <path d="M2 5.5h40" stroke={color} strokeWidth={width.route} />}
       {core && <path d="M2 5.5h40" stroke={colors.halo} strokeWidth={width.core} />}
     </svg>

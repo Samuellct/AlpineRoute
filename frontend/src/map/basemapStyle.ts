@@ -1,6 +1,6 @@
 // style du fond OSM. Couches de backend/scripts/basemap.yml ; bleu, orange et rouge vifs restent a l'itineraire et aux alertes
 import type { ExpressionSpecification, FilterSpecification, LayerSpecification } from 'maplibre-gl'
-import { basemap as c } from '../design/tokens.json'
+import c from '../design/basemap.gen.json'
 import { FERRATA, TRAILS, TRAILS_ZOOM } from './trails'
 
 export const BASEMAP_SOURCE = 'osm'

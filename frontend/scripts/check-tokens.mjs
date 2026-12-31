@@ -13,7 +13,7 @@ const errors = []
 const HARD = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|\b(?:rgba?|hsla?|oklch)\(/gi
 // une classe de couleur qui n'est pas un jeton ne produit aucun css : l'element reste nu, sans erreur
 const CLASS = /(?<![\w-])(?:bg|text|border|divide|accent|ring|outline|fill|stroke|from|to|via|placeholder)-([a-z][a-z-]*(?:-\d+)?)(?:\/\d+)?(?![\w[-])/g
-const NOT_COLOR = new Set(('xs sm base lg left right center truncate wrap nowrap balance ' +
+const NOT_COLOR = new Set(('width xs sm base lg left right center truncate wrap nowrap balance ' +
   't b l r x y box none solid dashed dotted collapse transparent current inherit').split(' '))
 
 const files = fs.readdirSync(SRC, { recursive: true }).map(String)
@@ -38,7 +38,7 @@ const TEXTS = {
   panel: ['ink', 'ink-soft', 'ink-mute', 'alert-ink', 'accent-ink', 'late'],
   raised: ['ink', 'ink-soft', 'ink-mute', 'ink-off'],
   control: ['ink', 'ink-soft'],
-  accent: ['on-accent'], 'accent-strong': ['on-accent'], layer: ['on-accent'], alert: ['on-accent'],
+  accent: ['on-accent'], 'accent-strong': ['on-accent'], layer: ['panel'], alert: ['panel'],
   'accent-tint': ['ink', 'ink-soft'], 'alert-tint': ['alert-ink'],
   note: ['note-ink'], paper: ['paper-ink'],
 }

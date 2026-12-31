@@ -1,6 +1,6 @@
 // couleur du trace : un seul bleu, ou du clair au fonce selon l'altitude si on la demande
 // orange et rouge restent aux passages raides et au hors profil
-import { route } from './design/tokens.json'
+import { route } from './design/lines.gen.json'
 import { mix } from './design/mix'
 import type { Coord3D } from './types'
 

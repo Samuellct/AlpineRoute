@@ -33,5 +33,5 @@ describe('ensoleillement', () => {
     expect(sunPassages(route, 23)[0].value).toBeNull()
   })
   it('rien sans donnees', () => expect(sunPassages(base, 9)).toEqual([]))
-  it('couleurs', () => expect([null, 0, 1].map(sunColor)).toEqual(['#0b1120', '#334155', 'rgb(253, 224, 71)']))
+  it('couleurs', () => expect([null, 0, 1].map(sunColor)).toEqual(['#1a2230', '#5c6468', 'rgb(247, 207, 45)']))
 })

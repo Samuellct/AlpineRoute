@@ -1,5 +1,5 @@
 // traits des sentiers du fond OSM, partages avec la legende. Indice = cotation SAC, 0 = sans cotation
-import { dash, trail, width } from '../design/tokens.json'
+import { dash, trail, width } from '../design/lines.gen.json'
 
 export interface Stroke { color: string; dash: number[] | null; width: number }
 

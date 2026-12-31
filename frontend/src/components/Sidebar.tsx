@@ -4,8 +4,8 @@ import { t } from '../i18n'
 import { useCalc, useDisplay } from '../state/context'
 import ParamsForm from './ParamsForm'
 import CalculateButton from './CalculateButton'
-import ZonePanel from './ZonePanel'
 import ErrorBoundary from './ErrorBoundary'
+import ZonePanel from './ZonePanel'
 
 // rien de tout ca n'est utile avant le premier geste
 const RouteStats = lazy(() => import('./RouteStats'))

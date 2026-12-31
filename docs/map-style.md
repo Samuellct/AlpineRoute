@@ -32,3 +32,20 @@ Le trait plein de l'itinéraire se distingue par sa largeur et son liseré blanc
 L'écart est la plus petite distance CIE76 entre deux couleurs, en vision normale, en protanopie et en deutéranopie simulées (Machado et al., 2009). Le contrôle échoue sous 15. `node scripts/check-tokens.mjs --list` donne les paires les plus proches de chaque famille. Les quatre couleurs des pentes sont celles de l'IGN et ne se changent pas ici.
 
 La simulation ne remplace pas l'avis d'une personne daltonienne.
+
+## Police et pictogrammes
+
+Hanken Grotesk, sous-ensemble latin de 35 ko servi par l'app (`frontend/src/assets/fonts/`, licence OFL).
+
+Les pictogrammes de `frontend/src/design/icons.json` viennent de bibliothèques libres, la source de chacun est dans le champ `source` :
+
+| bibliothèque | licence |
+|---|---|
+| Phosphor, Tabler | MIT |
+| Lucide | ISC |
+| Material Design Icons | Apache 2.0 |
+| Maki | CC0 |
+| Font Awesome Free (flocon) | CC BY 4.0 |
+| Game-icons (grimpeur) | CC BY 3.0 |
+
+Seul le symbole de col du fond de carte est dessiné dans le code.

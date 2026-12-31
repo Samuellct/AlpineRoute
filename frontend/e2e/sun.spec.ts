@@ -23,7 +23,7 @@ test('la bande de soleil suit l\'heure de depart, sans nouveau calcul', async ({
   const parts = page.getByTestId('sun-band').locator('div')
   await expect(parts).toHaveCount(2)
   const colors = () => parts.evaluateAll(els => els.map(e => getComputedStyle(e).backgroundColor))
-  const NIGHT = 'rgb(11, 17, 32)', SHADE = 'rgb(51, 65, 85)', SUN = 'rgb(253, 224, 71)'
+  const NIGHT = 'rgb(26, 34, 48)', SHADE = 'rgb(92, 100, 104)', SUN = 'rgb(247, 207, 45)'
   expect(await colors()).toEqual([NIGHT, SHADE])         // 5 h 30 puis 6 h 30
   await page.getByLabel('Heure de départ').fill('08:45') // 9 h 15 puis 10 h 15
   await expect.poll(colors).toEqual([SHADE, SUN])

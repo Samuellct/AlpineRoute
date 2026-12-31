@@ -1,5 +1,5 @@
 // morceaux d'une trace a dessiner autrement : passages raides, parties dessinees, hors sentier
-import { route as c } from './design/tokens.json'
+import { route as c } from './design/lines.gen.json'
 import { coordsOf } from './types'
 import type { RouteFeature } from './types'
 

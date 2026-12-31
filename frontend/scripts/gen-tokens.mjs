@@ -1,5 +1,5 @@
-// src/design/tokens.json -> tokens.css pour tailwind. Le meme json sert a la carte, aux graphiques, et plus tard a android
-// usage : npm run gen:tokens [-- --check]   (--check : echoue si le css ne suit plus le json)
+// src/design/tokens.json -> tokens.css pour tailwind, et deux morceaux lus par la carte et les graphiques. Android lira tokens.json
+// usage : npm run gen:tokens [-- --check]   (--check : echoue si un fichier genere ne suit plus)
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -16,10 +16,16 @@ const css = [
   '}', '',
 ].join('\n')
 
-const out = path.join(DIR, 'tokens.css')
-if (process.argv.includes('--check')) {
-  if (fs.readFileSync(out, 'utf8').replace(/\r/g, '') !== css) {
-    console.error('src/design/tokens.css ne suit plus tokens.json : npm run gen:tokens')
-    process.exit(1)
+// le fond de carte arrive apres le premier affichage : ses couleurs a part. ui ne sert qu'au css
+const { ui: _ui, basemap, space: _space, ...lines } = tokens
+const json = o => JSON.stringify(o, null, 2) + '\n'
+const files = { 'tokens.css': css, 'lines.gen.json': json(lines), 'basemap.gen.json': json(basemap) }
+
+for (const [name, text] of Object.entries(files)) {
+  const out = path.join(DIR, name)
+  if (!process.argv.includes('--check')) fs.writeFileSync(out, text)
+  else if (!fs.existsSync(out) || fs.readFileSync(out, 'utf8').replace(/\r/g, '') !== text) {
+    console.error(`src/design/${name} ne suit plus tokens.json : npm run gen:tokens`)
+    process.exitCode = 1
   }
-} else fs.writeFileSync(out, css)
+}
