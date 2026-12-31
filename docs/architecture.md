@@ -6,7 +6,7 @@ AlpineRoute prend 2 coordonnées GPS (départ, arrivée) et calcule un itinérai
 
 ## Stratégies de routage
 
-Le pipeline détecte automatiquement la meilleure stratégie :
+Le pipeline choisit entre trois stratégies :
 
 - **Reseau** : départ et arrivée proches du réseau OSM. Valhalla gère tout, pas de calcul raster.
 - **Hybride** : approche par le réseau OSM (Valhalla), puis section hors-piste sur grille lidar. Peut aussi passer par le graphe GPX (traces alpinisme indexées) si des portails existent dans le corridor.

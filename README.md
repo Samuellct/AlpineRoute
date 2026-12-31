@@ -1,6 +1,8 @@
 # AlpineRoute
 
-Calcul d'itinéraires optimaux pour l'alpinisme dans les Alpes. Générer des traces GPS en tenant compte de la topographie réelle du terrain à partir de données lidar MNT haute résolution.
+Calcul d'itinéraires à pied en montagne l'été, randonnée et alpinisme, sur le massif du Mont-Blanc d'abord. L'app dit, tronçon par tronçon, d'où vient le tracé (sentier OpenStreetMap, trace GPX, calcul sur le relief) et où il dépasse le niveau choisi.
+
+Un tracé calculé n'a pas été parcouru. Il se relit sur une carte avant de partir, et l'app ne connaît ni les crevasses, ni les chutes de pierres, ni les conditions du jour.
 
 Présentation du projet : [samuel-lecomte.fr](https://www.samuel-lecomte.fr/fr/projects/personal/alpine-route)
 
@@ -80,22 +82,34 @@ cd frontend
 npm run dev
 ```
 
-## Donnees et licences
+## Données et licences
 
-| Source | Resolution | Couverture | Licence |
+| Source | Résolution | Couverture | Licence |
 |--------|-----------|------------|---------|
-| IGN Lidar HD MNT | 50 cm | France metropolitaine | Etalab 2.0 |
-| IGN BD TOPO V3 | Vectoriel | France | Etalab 2.0 |
-| Copernicus GLO-30 | ~30 m | Mondial | Libre |
-| RGI 7.0 | Contours vectoriels | Mondial | CC-BY 4.0 |
-| ESA WorldCover v200 | 10 m | Mondial | CC-BY 4.0 |
-| OSM PBF Alps | Reseau routier | Arc alpin | ODbL |
+| IGN Lidar HD MNT | 50 cm | France métropolitaine | Etalab 2.0 |
+| IGN BD TOPO V3 | vectoriel | France | Etalab 2.0 |
+| Copernicus GLO-30 | environ 30 m | mondiale | libre, crédit demandé |
+| RGI 7.0 | contours vectoriels | mondiale | CC BY 4.0 |
+| ESA WorldCover v200 | 10 m | mondiale | CC BY 4.0 |
+| OSM PBF Alps | réseau de chemins | arc alpin | ODbL |
+
+## Ce qui est mesuré
+
+Le banc compare les tracés à des traces relevées par des marcheurs. Un tracé est réussi quand 80 % de sa longueur reste à moins de 60 m de la trace humaine, et inversement. Lecture du 30/12/2026 sur 167 trajets mis de côté (`backend/bench/results/control.md`) :
+
+| terrain | tracés réussis | cible |
+|---|---|---|
+| sentier | 52 sur 83 (63 %) | 50 % |
+| mixte | 7 sur 24 (29 %) | 40 % |
+| hors sentier | 5 sur 60 (8 %) | 30 % |
+
+Hors sentier, la cible est loin : le tracé calculé donne une idée du passage, à vérifier sur place. La neige probable vient d'une règle par mois et par altitude ; sur 304 sorties enneigées gardées pour le contrôle, 98,8 % étaient signalées, et 56 % des sorties sans neige l'étaient aussi (`backend/bench/results/snow.json`).
 
 ## Statut du projet
 
-V2, en cours de validation.
+Usage personnel : pas de version en ligne, le calcul tourne en local. Versions et changements : [CHANGELOG](CHANGELOG.md).
 
-Voir les details dans la [documentation technique](docs/README.md).
+Détails dans la [documentation technique](docs/README.md).
 
 ## Licence
 
