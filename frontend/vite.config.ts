@@ -1,11 +1,22 @@
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { readFileSync } from 'node:fs'
+
+// npm run preview : la meme csp qu'en ligne
+const csp = readFileSync(new URL('./nginx.conf', import.meta.url), 'utf8').match(/set \$csp "([^"]+)"/)?.[1] ?? ''
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   // deux serveurs de test en meme temps : un cache chacun
   cacheDir: process.env.VITE_CACHE_DIR || undefined,
+  build: {
+    // la carte change rarement et pese lourd : son propre fichier, seul au-dessus de 500 ko
+    chunkSizeWarningLimit: 1300,
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'maplibre', test: /node_modules[\\/]maplibre-gl/ }] } } },
+  },
+  test: { include: ['src/**/*.test.ts'] },
+  preview: { headers: { 'Content-Security-Policy': csp } },
   server: {
     // proxy dev: le front appelle /api/calculate, le backend ecoute sur /calculate, le rewrite enleve le prefix /api avant de transmettre a uvicorn
     // en prod (docker), c'est nginx qui fait la meme chose via le trailing slash dans proxy_pass http://backend:8000/

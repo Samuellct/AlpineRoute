@@ -1,9 +1,10 @@
 // export GPX (ecrit par le serveur), et GeoJSON en mode dev
 import { useState } from 'react'
-import { useApp, isStale } from '../context'
+import { useApp } from '../context'
+import { isStale } from '../state/app'
 import { getSelectedRoute } from '../types'
 import { errorText, exportGPX } from '../api'
-import { EXPORT_TEXT } from '../gpx'
+import { t } from '../i18n'
 
 function save(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob)
@@ -47,7 +48,7 @@ export default function ExportButtons() {
   const button = 'flex-1 py-1.5 text-xs bg-gray-800 hover:bg-gray-700 rounded cursor-pointer disabled:cursor-default disabled:text-gray-400'
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-xs text-gray-300">{EXPORT_TEXT}</p>
+      <p className="text-xs text-gray-300">{t('export.notice')}</p>
       <div className="flex gap-2">
         <button onClick={handleGPX} disabled={busy} className={button}>
           {stale ? 'Export GPX périmé' : 'Export GPX'}

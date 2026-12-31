@@ -75,7 +75,7 @@ export default function ZonePanel() {
           <div className="flex-1 truncate">
             <span className="text-white">{z.name}</span>
             <span className="text-gray-400 ml-1.5 text-xs">
-              {ZONE_LABELS[z.zone_type] || z.zone_type}
+              {ZONE_LABELS[z.zone_type as ZoneType] ?? z.zone_type}
             </span>
           </div>
           <button

@@ -13,8 +13,13 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } }],
   // le deuxieme sans cle maptiler ; la fausse cle ne sort jamais, tout est simule
-  webServer: [{ port: 5179, key: 'test' }, { port: 5180, key: '' }].map(({ port, key }) => ({
-    command: `npm run dev -- --port ${port} --strictPort`,
+  // le troisieme sert le build, avec la csp de nginx
+  webServer: [
+    { port: 5179, key: 'test', run: 'npm run dev --' },
+    { port: 5180, key: '', run: 'npm run dev --' },
+    { port: 5181, key: '', run: 'npx vite build --outDir node_modules/.e2e-dist && npx vite preview --outDir node_modules/.e2e-dist' },
+  ].map(({ port, key, run }) => ({
+    command: `${run} --port ${port} --strictPort`,
     url: `http://localhost:${port}`,
     env: { VITE_MAPTILER_KEY: key, VITE_CACHE_DIR: `node_modules/.vite-${port}` },
     reuseExistingServer: !process.env.CI,

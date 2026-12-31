@@ -104,11 +104,23 @@ jobs:
         run: npm run check:terms
         working-directory: frontend
 
+      - name: Client conforme au contrat
+        run: npm run gen:api -- --check
+        working-directory: frontend
+
+      - name: Tests unitaires
+        run: npm test
+        working-directory: frontend
+
       - name: Build
         run: npm run build
         working-directory: frontend
 
-  # playwright sur le serveur de dev, api et tuiles simulees (pas de reseau)
+      - name: Poids du javascript
+        run: npm run check:bundle
+        working-directory: frontend
+
+  # playwright sur le serveur de dev et sur le build, api et tuiles simulees (pas de reseau)
   e2e:
     runs-on: ubuntu-latest
 

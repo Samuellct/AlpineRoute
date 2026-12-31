@@ -10,6 +10,7 @@ import ts from 'typescript'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const SRC = path.join(here, '..', 'src')
+const LOCALE = path.join(SRC, 'locales', 'fr.json')
 const REGISTRY = path.join(here, '..', '..', 'docs', 'ui-terms.md')
 
 // attributs jsx qui finissent a l'ecran (ou dans un lecteur d'ecran)
@@ -135,12 +136,6 @@ function collectFile(file) {
       node.arguments.forEach(a => textParts(a, out))
       add(node, out)
     }
-    // seul api.ts remonte ses messages d'erreur a l'ecran
-    else if (ts.isNewExpression(node) && node.expression.getText(sf) === 'Error' && path.basename(file) === 'api.ts') {
-      const out = []
-      ;(node.arguments || []).forEach(a => textParts(a, out))
-      add(node, out)
-    }
     else if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken
       && /\.textContent$/.test(node.left.getText(sf))) {
       const out = []
@@ -162,20 +157,26 @@ function walk(dir) {
   })
 }
 
+// textes de locales/fr.json ; {nom} est rendu par {} comme ceux du serveur
+const locale = JSON.parse(fs.readFileSync(LOCALE, 'utf8'))
+const collectLocale = () => Object.entries(locale)
+  .map(([key, text]) => ({ text: normalize(text.replace(/\{\w+\}/g, '{}')), where: `locales/fr.json ${key}` }))
+
 export function collectAll() {
-  return walk(SRC).flatMap(collectFile)
+  return [...walk(SRC).flatMap(collectFile), ...collectLocale()]
 }
 
-// textes envoyes par le backend, tires du code python ({} = valeur calculee)
-function collectServer() {
+// releve du code python, sans l'executer : textes ({} = valeur calculee) ou codes
+function readServer(...args) {
   const script = path.join(here, '..', '..', 'backend', 'scripts', 'list_server_texts.py')
   for (const py of ['python3', 'python']) {
-    const r = spawnSync(py, [script], { encoding: 'utf8' })
-    if (r.status === 0) return JSON.parse(r.stdout).map(t => ({ ...t, text: normalize(t.text) }))
+    const r = spawnSync(py, [script, ...args], { encoding: 'utf8' })
+    if (r.status === 0) return JSON.parse(r.stdout)
   }
   console.error('textes du serveur illisibles : python introuvable ou list_server_texts.py en echec')
   process.exit(1)
 }
+const collectServer = () => readServer().map(t => ({ ...t, text: normalize(t.text) }))
 
 // aucune promesse sur un terrain ou un itineraire ; "non vérifié" reste permis
 const FORBIDDEN = /(?<![\p{L}])(sûre?s?|optima(?:le?s?|ux)|(?<!non |pas )vérifiée?s?)(?![\p{L}])/iu
@@ -208,5 +209,9 @@ if (missing.length) {
   console.error('termes hors registre (docs/ui-terms.md) :')
   for (const m of missing) console.error(`  ${m.where}  "${m.text}"`)
 }
-if (missing.length || promises.length || pending.length) process.exit(1)
+// chaque code que le serveur envoie seul doit se dire en francais
+const mute = Object.entries(readServer('--codes'))
+  .flatMap(([family, codes]) => Object.entries(codes).filter(([c]) => !locale[`${family}.${c}`]).map(([c, where]) => `${family}.${c} (${where})`))
+for (const m of mute) console.error(`code sans libelle dans locales/fr.json : ${m}`)
+if (missing.length || promises.length || pending.length || mute.length) process.exit(1)
 console.log(`ui-terms ok : ${found.length} chaines, ${terms.size} termes au registre`)

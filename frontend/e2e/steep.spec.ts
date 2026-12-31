@@ -1,41 +1,15 @@
 import { test, expect } from '@playwright/test'
-import type { Page, Route } from '@playwright/test'
-import { chooseAlpinism, mockNetwork, waitMapIdle } from './mocks'
-import routeDetail from './fixtures/route.json' with { type: 'json' }
+import { calcMocks, calculate, chooseAlpinism, open, place, result } from './mocks'
 
-const JOB = 'b3f1c2d4e5b60718293a4b5c6d7e8f91'
 const PASSAGES = [
   { from_km: 1, to_km: 1.1, length_m: 100, max_deg: 61, on_trail: false, very_steep: [[1.04, 1.06]] },
   { from_km: 2, to_km: 2.02, length_m: 20, max_deg: 47, on_trail: true, very_steep: [] },
 ]
-const route = {
-  ...routeDetail.geojson,
-  properties: { ...routeDetail.geojson.properties, distance_km: 3.72, steep_passages: PASSAGES },
-}
-
-async function calculate(page: Page, bodies: unknown[], shown: object = route) {
-  await mockNetwork(page, {
-    '/jobs': (r: Route) => {
-      bodies.push(r.request().postDataJSON())
-      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ job_id: JOB }) })
-    },
-    [`/jobs/${JOB}/events`]: (r: Route) => r.fulfill({
-      status: 200,
-      contentType: 'text/event-stream',
-      body: `data: ${JSON.stringify({ progress: 100, step: 'done', message: '', status: 'completed',
-        result: { status: 'ok', route: shown, computation_time_s: 1, strategy: 'raster', job_id: JOB } })}\n\n`,
-    }),
-  })
-  await page.goto('/')
-  await waitMapIdle(page)
-  const box = (await page.locator('canvas.maplibregl-canvas').boundingBox())!
-  await page.mouse.click(box.x + box.width * 0.45, box.y + box.height * 0.5)
-  await page.mouse.click(box.x + box.width * 0.55, box.y + box.height * 0.4)
-}
 
 test('alpinisme : profil envoye, passages raides colores', async ({ page }) => {
   const bodies: { profile: Record<string, unknown> }[] = []
-  await calculate(page, bodies)
+  await open(page, calcMocks(result({ steep_passages: PASSAGES }), bodies), { profile: null })
+  await place(page)
   await page.getByRole('radio', { name: 'Alpinisme' }).click()
   await chooseAlpinism(page)
   await page.getByRole('button', { name: 'Calculer' }).click()
@@ -50,11 +24,8 @@ test('alpinisme : profil envoye, passages raides colores', async ({ page }) => {
 })
 
 test('partie dessinee en pointille, avec sa legende', async ({ page }) => {
-  const drawn = { ...route, properties: { ...route.properties, steep_passages: [], drawn_km: 1.5, drawn_spans: [[1, 2.5]] } }
-  await calculate(page, [], drawn)
-  await page.getByRole('radio', { name: 'Alpinisme' }).click()
-  await chooseAlpinism(page)
-  await page.getByRole('button', { name: 'Calculer' }).click()
+  await open(page, calcMocks(result({ drawn_km: 1.5, drawn_spans: [[1, 2.5]] })))
+  await calculate(page)
   await expect(page.getByText('Trace dessinée')).toBeVisible()
   const n = await page.evaluate(async () => {
     const m = (window as unknown as { __map: { getSource(id: string): { getData(): Promise<{ features: unknown[] }> } } }).__map
@@ -65,9 +36,8 @@ test('partie dessinee en pointille, avec sa legende', async ({ page }) => {
 
 test('chaque activite garde ses reglages', async ({ page }) => {
   const bodies: { profile: Record<string, unknown> }[] = []
-  await page.addInitScript(() => localStorage.getItem('alpineroute.hikerProfile')
-    ?? localStorage.setItem('alpineroute.hikerProfile', JSON.stringify({ max_grade: 2, glacier: false, climbing: false })))
-  await calculate(page, bodies)
+  await open(page, calcMocks(result(), bodies), { profile: { version: undefined, max_grade: 2, glacier: false, climbing: false } })
+  await place(page)
   // un profil d'avant cette version est un profil de randonnee
   await expect(page.getByRole('radio', { name: 'Randonnée' })).toHaveAttribute('aria-checked', 'true')
   await page.getByRole('radio', { name: 'Alpinisme' }).click()

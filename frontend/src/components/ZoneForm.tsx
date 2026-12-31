@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useApp } from '../context'
 import { createZone, errorText } from '../api'
 import { useEscape } from '../hooks/useEscape'
-import type { ZoneType, ZoneCreatePayload } from '../types'
+import type { ZoneType, ZoneCreate } from '../types'
 
 const ZONE_TYPE_OPTIONS: { value: ZoneType; label: string }[] = [
   { value: 'crevasse', label: 'Crevasse' },
@@ -29,17 +29,17 @@ export default function ZoneForm() {
     setSaving(true)
     setError(null)
     try {
-      const payload: ZoneCreatePayload = {
+      const payload: ZoneCreate & { cost_multiplier: number } = {
         name: name.trim(),
         zone_type: zoneType,
         cost_multiplier: multiplier,
-        geojson: state.pendingZoneGeojson,
+        geojson: state.pendingZoneGeojson as Record<string, unknown>,
         active: true,
       }
-      const resp = await createZone(payload)
+      const id = await createZone(payload)
       dispatch({
         type: 'ADD_ZONE',
-        zone: { ...payload, id: resp.id },
+        zone: { ...payload, id, active: 1, created_at: '' },
       })
       handleClose()
     } catch (e) {

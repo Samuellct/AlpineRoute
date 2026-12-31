@@ -6,6 +6,7 @@ import RouteStats from './RouteStats'
 import ExportButtons from './ExportButtons'
 import ZonePanel from './ZonePanel'
 import HistoryPanel from './HistoryPanel'
+import ErrorBoundary from './ErrorBoundary'
 import HikerProfileDialog from './HikerProfileDialog'
 
 export default function Sidebar() {
@@ -65,12 +66,16 @@ export default function Sidebar() {
             <>
               <ParamsForm />
               <CalculateButton />
-              {state.routeResult && <RouteStats />}
-              {state.routeResult && <ExportButtons />}
+              {state.routeResult && (
+                <ErrorBoundary resetKey={state.routeResult}>
+                  <RouteStats />
+                  <ExportButtons />
+                </ErrorBoundary>
+              )}
               <ZonePanel />
             </>
           ) : (
-            <HistoryPanel />
+            <ErrorBoundary><HistoryPanel /></ErrorBoundary>
           )}
         </div>
       </div>

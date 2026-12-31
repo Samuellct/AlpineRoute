@@ -1,7 +1,7 @@
 // lecture du resultat : danger, credits, controles jamais recouverts
 import { test, expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { calcMocks, calculate, open, result } from './calc'
+import { calcMocks, calculate, open, result } from './mocks'
 
 const GLACIER = { code: 'glacier', message: 'Glacier sur 3,4 km, contours de 2024. Crevasses non connues.' }
 const STEEP = [
@@ -10,7 +10,7 @@ const STEEP = [
 ]
 const rich = result({
   steep_passages: STEEP, out_of_profile: [{ reason: 'slope', km: 0.04 }, { reason: 'glacier', km: 3.4 }], warnings: [GLACIER],
-  duration: { activity: 'alpinism', moving_h: 1.1, p25_h: 1.6, p50_h: 2, p75_h: 2.42, p90_h: 3.85 },
+  duration: { activity: 'alpinism' as const, moving_h: 1.1, p25_h: 1.6, p50_h: 2, p75_h: 2.42, p90_h: 3.85 },
   daylight: { month: 7, sunrise_h: 6, sunset_h: 21 },
 }, { job_id: 'a', dev_layers: ['altitude', 'cost'], warnings: [GLACIER] })
 
@@ -75,7 +75,7 @@ test('les credits suivent le fond, Echap ferme les sources', async ({ page }) =>
 test('sans cle maptiler : fonds IGN seuls, relief signale', async ({ page }) => {
   const asked: string[] = []
   page.on('request', r => { if (r.url().includes('maptiler')) asked.push(r.url()) })
-  await open(page, {}, 'http://localhost:5180/')
+  await open(page, {}, { url: 'http://localhost:5180/' })
   await expect(page.getByLabel('Relief 3D indisponible')).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Topo', exact: true })).toHaveCount(0)
   await expect(page.getByTestId('attribution')).toHaveText('© IGNSources')

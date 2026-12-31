@@ -1,8 +1,7 @@
 // suivi du calcul : un seul a la fois, coupures, erreurs, resultat perime
 import { test, expect } from '@playwright/test'
 import type { Page, Route } from '@playwright/test'
-import { calcMocks, calculate, distance, done, gpxFile, json, open, result, sse } from './calc'
-import routeDetail from './fixtures/route.json' with { type: 'json' }
+import { calcMocks, calculate, distance, done, gpxFile, history, json, open, result, sse } from './mocks'
 
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
 
@@ -16,7 +15,7 @@ function race() {
   return {
     '/jobs': (r: Route) => json(r, { job_id: ++n === 1 ? 'a' : 'b' }),
     '/jobs/a/events': late(4000, 99.99), '/jobs/b/events': late(100, 22.22),
-    '/routes': { routes: [{ ...routeDetail, geojson: undefined }], count: 1 }, '/routes/1': routeDetail,
+    ...history(),
   }
 }
 

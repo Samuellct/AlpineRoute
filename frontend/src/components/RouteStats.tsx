@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
-import { useApp, departureOf, isStale } from '../context'
-import { REASON_LABELS, STALE_TEXT, warningsOf } from '../gpx'
+import { useApp } from '../context'
+import { departureOf, isStale } from '../state/app'
+import { t, tCode } from '../i18n'
+import { warningsOf } from '../warnings'
 import { formatDuration, formatHour, latestDeparture } from '../sun'
 import { getSelectedRoute } from '../types'
 import type { RouteFeature, SteepPassage } from '../types'
@@ -10,6 +12,7 @@ const STRATEGY_LABELS: Record<string, { label: string; color: string }> = {
   hybrid: { label: 'Sentiers et hors sentier', color: 'bg-blue-600' },
   raster: { label: 'Hors sentier', color: 'bg-amber-600' },
   gpx_hybrid: { label: 'Traces GPX', color: 'bg-blue-600' },
+  gpx_trail_hybrid: { label: 'Traces GPX', color: 'bg-blue-600' },
   hybrid_bridge: { label: 'Sentiers reliés hors sentier', color: 'bg-blue-500' },
 }
 
@@ -113,7 +116,7 @@ export default function RouteStats() {
       {routes.length > 1 && <RouteList routes={routes} />}
 
       {stale && (
-        <div role="status" className="bg-amber-50 border border-amber-300 text-amber-800 text-xs p-2 rounded mb-2">{STALE_TEXT}</div>
+        <div role="status" className="bg-amber-50 border border-amber-300 text-amber-800 text-xs p-2 rounded mb-2">{t('results.stale')}</div>
       )}
 
       <div className={stale ? 'opacity-60' : ''}>
@@ -129,7 +132,7 @@ export default function RouteStats() {
       {/* layers */}
       {state.routeResult.layers_used && state.routeResult.layers_used.length > 0 && (
         <div className="flex flex-wrap gap-1 mb-2">
-          {state.routeResult.layers_used.map(l => (
+          {[...new Set(state.routeResult.layers_used.map(l => tCode('layers', l) ?? l))].map(l => (
             <span key={l} className="text-[10px] px-1.5 py-0.5 rounded bg-gray-700 text-gray-300">
               {l}
             </span>
@@ -165,7 +168,7 @@ export default function RouteStats() {
         <Section title="Hors profil">
           {reasons.map(r => (
             <li key={r.reason} className="flex justify-between gap-3">
-              <span>{REASON_LABELS[r.reason]}</span>
+              <span>{tCode('reasons', r.reason) ?? r.reason}</span>
               <span className="shrink-0">{r.km < 0.1 ? `${Math.round(r.km * 1000)} m` : `${formatKm(r.km)} km`}</span>
             </li>
           ))}

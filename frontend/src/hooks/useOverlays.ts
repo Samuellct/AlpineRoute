@@ -1,8 +1,8 @@
 // hooks overlay pour RouteMap
 import { useEffect, useRef } from 'react'
 import * as maplibregl from 'maplibre-gl'
-import { fetchGlaciers, fetchJobLayer, fetchAlpineRoutesGeoJSON, fetchSegmentsGeoJSON } from '../api'
-import type { DevLayer, OverlayId, RouteResult } from '../types'
+import { fetchGlaciers, fetchJobLayer, fetchTraces, fetchSegments } from '../api'
+import type { DevLayer, OverlayId, ShownResult } from '../types'
 
 const SLOPES_OVERLAY_URL = 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.SLOPES.MOUNTAIN&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}'
 
@@ -140,7 +140,7 @@ export function useGlaciersOverlay(
 function useJobLayerOverlay(
   map: maplibregl.Map | null,
   overlays: OverlayId[],
-  routeResult: RouteResult | null,
+  routeResult: ShownResult | null,
   kind: DevLayer,
 ) {
   const urlRef = useRef<string | null>(null)
@@ -203,7 +203,7 @@ function useJobLayerOverlay(
   }, [map, overlays, jobId, kind])
 }
 
-export function useCostOverlay(map: maplibregl.Map | null, overlays: OverlayId[], routeResult: RouteResult | null) {
+export function useCostOverlay(map: maplibregl.Map | null, overlays: OverlayId[], routeResult: ShownResult | null) {
   useJobLayerOverlay(map, overlays, routeResult, 'cost')
 }
 
@@ -275,7 +275,7 @@ export function useAlpineRoutesOverlay(
     // charger les donnees (une seule fois)
     if (!loadedRef.current) {
       loadedRef.current = true
-      fetchAlpineRoutesGeoJSON()
+      fetchTraces()
         .then(geojson => {
           const src = map.getSource(srcId) as maplibregl.GeoJSONSource | undefined
           if (src) src.setData(geojson)
@@ -368,7 +368,7 @@ export function useSegmentsOverlay(
 
     if (!loadedRef.current) {
       loadedRef.current = true
-      fetchSegmentsGeoJSON()
+      fetchSegments()
         .then(geojson => {
           const src = map.getSource(srcId) as maplibregl.GeoJSONSource | undefined
           if (src) src.setData(geojson)
@@ -415,6 +415,6 @@ export function useSegmentsOverlay(
 }
 
 
-export function useAltitudeOverlay(map: maplibregl.Map | null, overlays: OverlayId[], routeResult: RouteResult | null) {
+export function useAltitudeOverlay(map: maplibregl.Map | null, overlays: OverlayId[], routeResult: ShownResult | null) {
   useJobLayerOverlay(map, overlays, routeResult, 'altitude')
 }

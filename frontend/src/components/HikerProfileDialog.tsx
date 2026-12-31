@@ -1,6 +1,7 @@
 // profil du marcheur, demande avant le 1er calcul de chaque activite puis modifiable
 import { useState } from 'react'
-import { useApp, profileFor, saveHikerProfile } from '../context'
+import { useApp } from '../context'
+import { profileFor, saveHikerProfile } from '../state/app'
 import { useEscape } from '../hooks/useEscape'
 import type { Activity, HikerProfile, ProfileDraft } from '../types'
 

@@ -1,7 +1,7 @@
 // suivi du calcul demande : monte au-dessus des onglets, un seul a la fois
 import { useEffect } from 'react'
 import { useApp } from '../context'
-import { calculateRouteAsync, cancelJob, errorText, subscribeProgress } from '../api'
+import { cancelJob, errorText, followJob, jobFailure, startJob } from '../api'
 
 export function useCalculation() {
   const { state, dispatch } = useApp()
@@ -15,12 +15,12 @@ export function useCalculation() {
     let pending: string | null = null // calcul que le serveur fait encore
     const start = async () => {
       try {
-        const jobId = await calculateRouteAsync(calcInput, abort.signal)
+        const jobId = await startJob(calcInput, abort.signal)
         pending = jobId
-        unsubscribe = subscribeProgress(jobId, msg => {
+        unsubscribe = followJob(jobId, msg => {
           if (['completed', 'error', 'cancelled'].includes(msg.status)) pending = null
           if (msg.status === 'completed' && msg.result) dispatch({ type: 'CALC_DONE', calcId, result: msg.result })
-          else if (msg.status === 'error' || msg.status === 'cancelled') dispatch({ type: 'CALC_ERROR', calcId, message: msg.message })
+          else if (msg.status === 'error' || msg.status === 'cancelled') dispatch({ type: 'CALC_ERROR', calcId, message: jobFailure(msg) })
           else dispatch({ type: 'CALC_PROGRESS', calcId, progress: msg.progress, step: msg.step })
         }, message => dispatch({ type: 'CALC_ERROR', calcId, message }))
       } catch (e) {

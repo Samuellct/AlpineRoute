@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
-import { useApp, departureOf, profileFor, saveHikerProfile } from '../context'
+import { useApp } from '../context'
+import { departureOf, profileFor, saveHikerProfile } from '../state/app'
 import { fromTimeInput, toTimeInput } from '../sun'
 import { useGeocode } from '../hooks/useGeocode'
 import { MT_KEY } from '../maptiler'

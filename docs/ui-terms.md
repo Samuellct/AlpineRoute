@@ -2,6 +2,8 @@
 
 Chaque texte visible du frontend a une ligne ici, avec d'où vient le terme. `npm run check:terms` (job frontend de la CI) relève les chaînes de `frontend/src` et échoue sur toute chaîne absente du registre, sauf si elle n'est faite que de nombres, d'unités et de noms propres listés plus bas. `node scripts/check-ui-terms.mjs --list` donne le relevé complet avec fichier et ligne.
 
+Les textes vivent dans `frontend/src/locales/fr.json`. Chaque code que le serveur envoie seul (erreur, étape, couche, motif) y a sa phrase, sinon le contrôle échoue.
+
 Un nouveau texte d'interface entre au registre avec son assise avant d'être affiché. Une entrée marquée « à corriger » ou « à revoir » fait échouer le contrôle, comme les mots « sûr », « optimal » et « vérifié » (« non vérifié » est permis).
 
 La colonne « relu » indique que le libellé et son assise ont été relus.
@@ -215,6 +217,22 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | Serveur injoignable. Vérifier qu'il est lancé, puis réessayer | serveur arrêté ou réseau coupé | oui |
 | Erreur du serveur. Réessayer plus tard | erreur 500 sans détail | oui |
 | Calcul perdu, le serveur a redémarré. Relancer le calcul | calcul inconnu du serveur | oui |
+| Demande refusée par le serveur | adresse ou méthode refusée | oui |
+| Zone affichée trop grande | calque demandé sur une vue trop large | oui |
+| Zone affichée invalide | calque demandé sur une vue sans surface | oui |
+| Tracé refusé par le serveur | tracé fourni illisible, sans détail | oui |
+| Réponse du serveur illisible. Réessayer plus tard | réponse qui ne suit pas le contrat | oui |
+| Calcul annulé | calcul arrêté côté serveur | oui |
+| Cette partie de l'écran n'a pas pu s'afficher | erreur d'affichage limitée à un bloc | oui |
+| Recharger la page | interface courante | oui |
+| Relief | couche du calcul : modèle de terrain | oui |
+| Pente | couche du calcul : pente du terrain | oui |
+| Réseau de sentiers | couche du calcul : sentiers reliés, OpenStreetMap | oui |
+| Obstacles OSM | couche du calcul : falaises, cours d'eau, voies rapides | oui |
+| Tronçons | couche du calcul : itinéraire décrit par morceaux | oui |
+| Raccords | couche du calcul : du point demandé au sentier | oui |
+| Zones | couche du calcul : zones de danger tracées | oui |
+| Espaces protégés | couche du calcul : réserves et parcs | oui |
 
 ## Textes du serveur
 

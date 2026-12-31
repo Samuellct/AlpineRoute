@@ -83,11 +83,9 @@ def test_crash_says_nothing(client):
     assert r.status_code == 500 and r.json()["code"] == "internal_error" and "secret" not in r.text
 
 
-def test_old_addresses_still_answer(client):
-    assert client.get("/routes").json() == client.get("/v1/routes").json()
-    with patch.object(main, "run_pipeline", lambda *a, **k: {"status": "ok"}):
-        jid = client.post("/calculate-async", json=BODY).json()["job_id"]
-        assert '"completed"' in client.get(f"/progress/{jid}").text
+def test_old_addresses_are_gone(client):
+    assert client.post("/calculate-async", json=BODY).status_code == 404
+    assert client.get("/routes").status_code == 404
 
 
 def _events(text):

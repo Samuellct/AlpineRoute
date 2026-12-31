@@ -4,14 +4,12 @@ import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 // v6 : le bundler ne retrouve pas le worker tout seul, faut lui donner l'url
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
-import { TerraDraw, TerraDrawPolygonMode } from 'terra-draw'
-import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter'
 import { useApp } from '../context'
-import { getSelectedRoute } from '../types'
+import { coordsOf, getSelectedRoute } from '../types'
 import { drawnLines, steepLines } from '../steep'
 import { ROUTE_COLOR, altitudeStops } from '../altitude'
 import { MT_KEY } from '../maptiler'
-import type { BasemapId, Coord3D, RouteFeature, RouteResult, ZoneType } from '../types'
+import type { BasemapId, RouteFeature, ShownResult, ZoneType } from '../types'
 import { useSlopesOverlay, useGlaciersOverlay, useCostOverlay, useAlpineRoutesOverlay, useSegmentsOverlay, useAltitudeOverlay } from '../hooks/useOverlays'
 import Attribution from './Attribution'
 import BasemapSelector from './BasemapSelector'
@@ -45,7 +43,7 @@ const ZONE_COLORS: Record<ZoneType, string> = {
 function to2D(f: RouteFeature): GeoJSON.Feature<GeoJSON.LineString> {
   return {
     ...f,
-    geometry: { type: 'LineString', coordinates: f.geometry.coordinates.map(c => [c[0], c[1]]) },
+    geometry: { type: 'LineString', coordinates: coordsOf(f).map(c => [c[0], c[1]]) },
   }
 }
 
@@ -58,9 +56,8 @@ export default function RouteMap() {
   const startMarkerRef = useRef<maplibregl.Marker | null>(null)
   const endMarkerRef = useRef<maplibregl.Marker | null>(null)
   const hoverMarkerRef = useRef<maplibregl.Marker | null>(null)
-  const drawRef = useRef<TerraDraw | null>(null)
 
-  const fittedRef = useRef<RouteResult | null>(null)
+  const fittedRef = useRef<ShownResult | null>(null)
 
   // ref stable pour lire le state dans les callbacks map
   const stateRef = useRef(state)
@@ -407,7 +404,7 @@ export default function RouteMap() {
     if (fittedRef.current === result) return
     fittedRef.current = result
     map.resize() // le profil vient de prendre le bas de l'ecran
-    const allCoords = allRoutes.flatMap(r => r.geometry.coordinates as Coord3D[])
+    const allCoords = allRoutes.flatMap(r => coordsOf(r))
     if (allCoords.length > 0) {
       const bounds = allCoords.reduce(
         (b, c) => b.extend([c[0], c[1]]),
@@ -423,7 +420,7 @@ export default function RouteMap() {
     if (!map) return
     const selected = getSelectedRoute(state.routeResult, state.selectedRouteIndex)
     const gradient: maplibregl.ExpressionSpecification | undefined = showAltitude && selected
-      ? ['interpolate', ['linear'], ['line-progress'], ...altitudeStops(selected.geometry.coordinates).flat()]
+      ? ['interpolate', ['linear'], ['line-progress'], ...altitudeStops(coordsOf(selected)).flat()]
       : undefined
     map.setPaintProperty('route-line', 'line-gradient', gradient)
   }, [map, showAltitude, state.routeResult, state.selectedRouteIndex])
@@ -443,7 +440,7 @@ export default function RouteMap() {
 
     const selected = getSelectedRoute(state.routeResult, state.selectedRouteIndex)
     if (!selected) return
-    const coords = selected.geometry.coordinates
+    const coords = coordsOf(selected)
     const idx = Math.min(state.hoveredIndex, coords.length - 1)
     const [lng, lat] = coords[idx]
 
@@ -473,7 +470,7 @@ export default function RouteMap() {
             id: z.id,
             name: z.name,
             zone_type: z.zone_type,
-            color: ZONE_COLORS[z.zone_type] || '#6b7280',
+            color: ZONE_COLORS[z.zone_type as ZoneType] ?? '#6b7280',
           },
         }
       })
@@ -481,45 +478,23 @@ export default function RouteMap() {
     src.setData({ type: 'FeatureCollection', features })
   }, [map, state.zones])
 
-  // -- terra-draw pour dessiner des zones --
+  // -- dessin d'une zone --
   useEffect(() => {
     const map = mapRef.current
-    if (!map) return
-
-    if (state.drawingMode) {
-      // creer l'instance terra-draw
-      const adapter = new TerraDrawMapLibreGLAdapter({ map })
-      const draw = new TerraDraw({
-        adapter,
-        modes: [new TerraDrawPolygonMode()],
-      })
-      draw.start()
-      draw.setMode('polygon')
-
-      draw.on('finish', (id) => {
-        const snapshot = draw.getSnapshot()
-        const feat = snapshot.find(f => f.id === id)
-        if (feat) {
-          dispatch({ type: 'SET_PENDING_ZONE', geojson: feat })
-          dispatch({ type: 'SET_ZONE_FORM_OPEN', open: true })
-        }
+    if (!map || !state.drawingMode) return
+    let stop = () => {}
+    let left = false
+    import('../map/draw').then(({ startDrawing }) => {
+      if (left) return
+      stop = startDrawing(map, geojson => {
+        dispatch({ type: 'SET_PENDING_ZONE', geojson })
+        dispatch({ type: 'SET_ZONE_FORM_OPEN', open: true })
         dispatch({ type: 'SET_DRAWING_MODE', active: false })
       })
-
-      drawRef.current = draw
-    } else {
-      // cleanup
-      if (drawRef.current) {
-        try { drawRef.current.stop() } catch { /* deja stoppe */ }
-        drawRef.current = null
-      }
-    }
-
+    }).catch(() => dispatch({ type: 'SET_DRAWING_MODE', active: false }))
     return () => {
-      if (drawRef.current) {
-        try { drawRef.current.stop() } catch { /* cleanup */ }
-        drawRef.current = null
-      }
+      left = true
+      stop()
     }
   }, [state.drawingMode, dispatch])
 

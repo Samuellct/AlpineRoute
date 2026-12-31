@@ -1,7 +1,7 @@
 // historique -liste des routes calc
 import { useEffect, useCallback, useState } from 'react'
 import { useApp } from '../context'
-import { fetchRouteHistory, fetchRouteDetail, deleteRoute, errorText } from '../api'
+import { fetchRoutes, fetchRoute, deleteRoute, errorText } from '../api'
 
 export default function HistoryPanel() {
   const { state, dispatch } = useApp()
@@ -9,7 +9,7 @@ export default function HistoryPanel() {
 
   const loadHistory = useCallback(() => {
     dispatch({ type: 'HISTORY_LOADING' })
-    return fetchRouteHistory(50, 0)
+    return fetchRoutes()
       .then(routes => {
         dispatch({ type: 'HISTORY_LOADED', routes })
         setError(null)
@@ -28,7 +28,7 @@ export default function HistoryPanel() {
 
   async function handleLoad(id: number) {
     try {
-      const detail = await fetchRouteDetail(id)
+      const detail = await fetchRoute(id)
       dispatch({ type: 'LOAD_HISTORY_ROUTE', detail })
     } catch (e) {
       setError(errorText(e))

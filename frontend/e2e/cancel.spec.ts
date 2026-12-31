@@ -1,7 +1,7 @@
 // annuler : le serveur est prevenu, l'ecran revient au repos
 import { test, expect } from '@playwright/test'
 import type { Route } from '@playwright/test'
-import { calculate, distance, done, json, open, result, sse } from './calc'
+import { calculate, distance, done, json, open, result, sse } from './mocks'
 
 for (const width of [1280, 390]) {
   test(`annuler un calcul, ${width} px`, async ({ page }) => {
@@ -9,7 +9,7 @@ for (const width of [1280, 390]) {
     const calls: string[] = []
     await open(page, {
       '/jobs': { job_id: 'a' },
-      '/jobs/a': (r: Route) => { calls.push(r.request().method()); return json(r, { status: 'cancelled' }) },
+      '/jobs/a': (r: Route) => { calls.push(r.request().method()); return json(r, { status: 'cancelled', progress: 0, step: 'init', message: '', seq: 3 }) },
       '/jobs/a/events': async (r: Route) => {
         await new Promise(res => setTimeout(res, 2500))
         await sse(r, done(result())).catch(() => {})

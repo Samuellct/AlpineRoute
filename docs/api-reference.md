@@ -725,7 +725,6 @@ Recharge l'index des traces GPX depuis `data/gpx/index.json` et synchronise la b
 - Les coordonnees sont en WGS84 (EPSG:4326) en entrée/sortie. Le calcul interne se fait en Lambert-93.
 - Le GeoJSON retourné contient des coordonnees 3D (lon, lat, élévation).
 - Le contrat complet, champ par champ, est dans [openapi.json](openapi.json) : `python backend/scripts/export_openapi.py` le réécrit, un test échoue s'il ne correspond plus au code.
-- Les adresses sans `/v1` répondent encore pendant une version (`/calculate-async` et `/progress/{job_id}` compris).
 - Si la route dépasse 5000 points, elle est sous-echantillonnée coté serveur.
 - La validation des inputs (lat/lon, résolutions autorisées, types de zone) est faite par Pydantic. Les erreurs de validation retournent un 422. Toute erreur a la même forme : `{"code": "invalid_input", "detail": "phrase affichable"}`. Le code est stable.
 - Une écriture (POST, PUT, DELETE) venue d'une page d'une autre origine reçoit un 403 (`forbidden_origin`), un corps de plus de 1 Mo un 413 (`body_too_large`), un nom d'hôte inconnu un 400. Voir `ALPINEROUTE_CORS_ORIGINS` et `ALPINEROUTE_ALLOWED_HOSTS` dans [installation.md](installation.md).

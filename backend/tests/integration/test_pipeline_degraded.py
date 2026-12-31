@@ -222,7 +222,7 @@ def test_pipeline_wfs_400_raises_download_error(tmp_path):
 
 
 def test_calculate_wfs_400_typed(api):
-    r = api.post("/calculate", json=BODY)
+    r = api.post("/v1/calculate", json=BODY)
     assert r.status_code == 502
     data = r.json()
     assert data["code"] == "dem_unavailable"
@@ -251,7 +251,7 @@ def test_sse_wfs_400_typed(api):
 
 def test_unexpected_error_is_generic(api):
     with patch("alpineroute.api.main.run_pipeline", side_effect=RuntimeError("boom C:/interne/secret")):
-        r = api.post("/calculate", json=BODY)
+        r = api.post("/v1/calculate", json=BODY)
         assert r.status_code == 500
         assert r.json()["code"] == "internal_error"
         assert "secret" not in r.text

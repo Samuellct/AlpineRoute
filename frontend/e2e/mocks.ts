@@ -1,4 +1,9 @@
+// reseau simule, resultats types par le contrat, gestes communs aux parcours
 import type { Page, Route } from '@playwright/test'
+import type { HikerProfile, JobState, RouteDetail, RouteFeature, RouteProperties, RouteResult, RouteSummary } from '../src/types'
+import saved from './fixtures/route.json' with { type: 'json' }
+
+type Mock = unknown | ((r: Route) => unknown)
 
 // png 1x1 transparent pour toutes les tuiles raster
 export const PNG = Buffer.from(
@@ -9,7 +14,7 @@ export const PNG = Buffer.from(
 const EMPTY_FC = { type: 'FeatureCollection', features: [] }
 
 // coupe tout le reseau externe + repond a l'api ; extra = routes /api specifiques au test
-export async function mockNetwork(page: Page, extra: Record<string, unknown | ((r: Route) => unknown)> = {}) {
+export async function mockNetwork(page: Page, extra: Record<string, Mock> = {}) {
   // latence des tuiles : le style reste "en chargement" un moment, comme en vrai
   await page.route(/data\.geopf\.fr/, async r => {
     await new Promise(res => setTimeout(res, 250))
@@ -19,7 +24,7 @@ export async function mockNetwork(page: Page, extra: Record<string, unknown | ((
   await page.route(/api\.maptiler\.com/, r => r.fulfill({ status: 404, body: '' }))
   await page.route(/nominatim\.openstreetmap\.org/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }))
 
-  await page.route('**/api/**', route => {
+  await page.route(/^http:\/\/[^/]+\/api\//, route => {
     const url = new URL(route.request().url())
     const path = url.pathname.replace(/^\/api\/v1/, '')
     if (path in extra) {
@@ -27,7 +32,7 @@ export async function mockNetwork(page: Page, extra: Record<string, unknown | ((
       if (typeof v === 'function') return v(route)
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(v) })
     }
-    if (path === '/routes') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ routes: [], total: 0 }) })
+    if (path === '/routes') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ routes: [], count: 0 }) })
     if (path === '/zones') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ zones: [], count: 0 }) })
     if (path === '/glaciers' || path.endsWith('/geojson')) {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(EMPTY_FC) })
@@ -52,3 +57,73 @@ export async function chooseAlpinism(page: Page) {
   await dialog.getByRole('radiogroup', { name: 'Escalade et via ferrata' }).getByRole('radio', { name: 'Oui' }).click()
   await dialog.getByRole('button', { name: 'Valider' }).click()
 }
+
+// ---- reponses ----
+
+export const detail = (props: Partial<RouteProperties> = {}, extra: Partial<RouteDetail> = {}): RouteDetail =>
+  ({ ...(saved as RouteDetail), geojson: feature(props), ...extra })
+export function summary(d: RouteDetail = detail()): RouteSummary {
+  const row: Partial<RouteDetail> = { ...d }
+  delete row.geojson
+  delete row.warnings
+  return row as RouteSummary
+}
+export const history = (d: RouteDetail = detail()) => ({
+  '/routes': { routes: [summary(d)], count: 1 }, [`/routes/${d.id}`]: d,
+})
+
+export const feature = (props: Partial<RouteProperties> = {}): RouteFeature => ({
+  ...(saved.geojson as RouteFeature), properties: { ...saved.geojson.properties, distance_km: 3.72, ...props },
+})
+export const result = (props: Partial<RouteProperties> = {}, extra: Partial<RouteResult> = {}): RouteResult => ({
+  status: 'ok', computation_time_s: 1, strategy: 'raster', route: feature(props),
+  decision: { branch: null, reason: '', fallbacks: [] },
+  validity: { profile: null, month: 7, snow_rule: '', edition: null, relief: null, osm_date: null, glaciers: null, elevation_source: '' },
+  ...extra,
+})
+export const done = (res: RouteResult): JobState => ({ progress: 100, step: 'done', message: '', status: 'completed', seq: 9, result: res })
+
+export const json = (r: Route, body: unknown, status = 200) => r.fulfill({ status, json: body })
+export const sse = (r: Route, msg: JobState) => r.fulfill({
+  contentType: 'text/event-stream', body: `data: ${JSON.stringify(msg)}\n\n`,
+})
+export const calcMocks = (res: RouteResult, sent: unknown[] = []) => ({
+  '/jobs': (r: Route) => { sent.push(r.request().postDataJSON()); return json(r, { job_id: 'a' }, 202) },
+  '/jobs/a/events': (r: Route) => sse(r, done(res)),
+})
+// le serveur ecrit le GPX ; sent recoit les demandes
+export const gpxFile = (sent: unknown[]) => (r: Route) => {
+  sent.push(r.request().postDataJSON())
+  return r.fulfill({ contentType: 'application/gpx+xml', body: '<gpx/>' })
+}
+
+// ---- gestes ----
+
+const EXPERT: HikerProfile = { activity: 'alpinism', max_grade: 6, glacier: true, climbing: true }
+
+// profile null : premiere visite, rien n'est enregistre
+export async function open(page: Page, mocks: Record<string, Mock> = {}, { url = '/', profile = EXPERT as object | null } = {}) {
+  if (profile) {
+    await page.addInitScript(p => localStorage.getItem('alpineroute.hikerProfile')
+      ?? localStorage.setItem('alpineroute.hikerProfile', p), JSON.stringify({ version: 2, ...profile }))
+  }
+  await mockNetwork(page, mocks)
+  await page.goto(url)
+  await waitMapIdle(page)
+}
+
+// depart et arrivee, dans la partie que le panneau ne couvre pas
+export async function place(page: Page) {
+  const { width, height } = page.viewportSize()!
+  const left = width < 640 ? 325 : 400
+  await page.mouse.click(left + (width - left) * 0.3, height * 0.5)
+  await page.mouse.click(left + (width - left) * 0.5, height * 0.4)
+}
+
+export async function calculate(page: Page) {
+  await place(page)
+  await page.getByRole('button', { name: 'Calculer' }).click()
+}
+
+// valeur de la ligne Distance des resultats
+export const distance = (page: Page) => page.getByText('Distance', { exact: true }).locator('..')

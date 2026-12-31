@@ -1,9 +1,10 @@
 // profil alti + synchro hover avec la carte
 import { useMemo } from 'react'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ReferenceLine, ResponsiveContainer } from 'recharts'
-import { useApp, departureOf } from '../context'
+import { useApp } from '../context'
+import { departureOf } from '../state/app'
 import { formatHour, sunColor, sunPassages, type SunPassage } from '../sun'
-import { getSelectedRoute, profileShown } from '../types'
+import { coordsOf, getSelectedRoute, profileShown } from '../types'
 
 // haversine simplifiee (m) entre deux points WGS84
 function haversine(lon1: number, lat1: number, lon2: number, lat2: number): number {
@@ -65,7 +66,7 @@ export default function ElevationProfile() {
 
   const data: DataPoint[] = useMemo(() => {
     if (!route) return []
-    const coords = route.geometry.coordinates
+    const coords = coordsOf(route)
     let cumDist = 0
     return coords.map((c, i) => {
       if (i > 0) {

@@ -1,24 +1,6 @@
 // bouton calcul + progress bar
 import { useApp } from '../context'
-
-// noms d'etapes lisibles
-const STEP_LABELS: Record<string, string> = {
-  init: 'Initialisation...',
-  network: 'Réseau routier...',
-  gpx_graph: 'Traces GPX...',
-  bbox: 'Calcul emprise...',
-  cache: 'Vérification cache...',
-  dem: 'Téléchargement MNT...',
-  terrain: 'Analyse terrain...',
-  worldcover: 'Occupation du sol...',
-  glacier: 'Détection glaciers...',
-  osm: 'Sentiers OSM...',
-  cost: 'Surface de coût...',
-  zones: 'Zones utilisateur...',
-  pathfinding: 'Recherche de chemin...',
-  result: 'Export résultats...',
-  done: 'Terminé',
-}
+import { tCode } from '../i18n'
 
 export default function CalculateButton() {
   const { state, dispatch } = useApp()
@@ -55,7 +37,7 @@ export default function CalculateButton() {
           </div>
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs text-gray-400">
-              {STEP_LABELS[state.progressStep] || state.progressStep}
+              {tCode('steps', state.progressStep) ?? state.progressStep}
             </span>
             <button
               onClick={() => dispatch({ type: 'CALC_CANCEL' })}

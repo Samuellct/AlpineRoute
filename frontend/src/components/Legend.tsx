@@ -2,7 +2,7 @@
 import { useApp } from '../context'
 import { ALTITUDE_RAMP, ROUTE_COLOR, altitudeRange } from '../altitude'
 import { STEEP_COLORS, drawnLines } from '../steep'
-import { getSelectedRoute } from '../types'
+import { coordsOf, getSelectedRoute } from '../types'
 import type { OverlayId } from '../types'
 
 // gradient css vert -> jaune -> rouge
@@ -122,7 +122,7 @@ export default function Legend() {
   const route = getSelectedRoute(state.routeResult, state.selectedRouteIndex)
   const steep = route?.properties.steep_passages ?? []
   const drawn = drawnLines(route).features.length > 0
-  const range = state.activeOverlays.includes('track-altitude') && route ? altitudeRange(route.geometry.coordinates) : null
+  const range = state.activeOverlays.includes('track-altitude') && route ? altitudeRange(coordsOf(route)) : null
 
   if (active.length === 0 && steep.length === 0 && !drawn && !range) return null
 

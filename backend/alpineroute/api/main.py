@@ -1,5 +1,5 @@
 # API FastAPI : calcul suivi, historique, zones, traces
-# adresses sous /v1, contrat dans docs/openapi.json (scripts/export_openapi.py). Sans prefixe : anciens chemins, encore une version
+# adresses sous /v1, contrat dans docs/openapi.json (scripts/export_openapi.py)
 
 import os
 import json
@@ -88,7 +88,6 @@ _ERRORS = {"4XX": {"model": out.Error, "description": "Demande refusée"},
 # exclude_unset : un champ absent du calcul reste absent
 _JSON = dict(response_model_exclude_unset=True)
 api = APIRouter(responses=_ERRORS)
-old = APIRouter()           # noms d'avant /v1
 
 app.add_middleware(
     CORSMiddleware,
@@ -284,7 +283,6 @@ def _known_job(job):
     return _job_state(job)
 
 
-@old.post("/calculate-async")
 @api.post("/jobs", status_code=202, response_model=out.JobCreated)
 async def calculate_async(req: RouteRequest):
     try:
@@ -306,7 +304,6 @@ def api_cancel_job(job_id: str):
     return _known_job(jobs.cancel(job_id))
 
 
-@old.get("/progress/{job_id}")
 @api.get("/jobs/{job_id}/events", response_class=StreamingResponse, responses={200: {
     "description": "Un message JobState à chaque changement, puis fin du flux. id = seq",
     "content": {"text/event-stream": {"schema": {"$ref": "#/components/schemas/JobState"}}}}})
@@ -643,9 +640,6 @@ async def api_cache_stats():
 # --- montage ---
 
 app.include_router(api, prefix="/v1")
-# TODO: a retirer apres la 2.14, avec les noms de old
-app.include_router(api, include_in_schema=False)
-app.include_router(old, include_in_schema=False)
 
 
 def _openapi():

@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/test'
 import type { Page, Route } from '@playwright/test'
-import { mockNetwork, waitMapIdle, PNG } from './mocks'
-import routeDetail from './fixtures/route.json' with { type: 'json' }
+import { PNG, calcMocks, calculate, history, mockNetwork, open, result, waitMapIdle } from './mocks'
+
+// petite carte : le webgl logiciel de la CI suit mieux
+test.use({ viewport: { width: 900, height: 600 } })
 
 // les 6 calques : bouton -> layer maplibre attendu ; dev = calque rattache au job du calcul
 const OVERLAYS = [
@@ -12,10 +14,6 @@ const OVERLAYS = [
   { button: 'Segments', layer: 'overlay-segments-line', dev: false },
   { button: 'Altitude', layer: 'overlay-altitude-layer', dev: true },
 ]
-
-const summary: Record<string, unknown> = { ...routeDetail }
-delete summary.geojson
-delete summary.elevation_profile
 
 // png + bornes en en-tetes, comme le backend
 const surface = (r: Route) => r.fulfill({
@@ -29,32 +27,10 @@ const surface = (r: Route) => r.fulfill({
   body: PNG,
 })
 
-// calcul simule : job, sse termine d'un coup, calques du job
-const JOB = 'a3f1c2d4e5b60718293a4b5c6d7e8f90'
-const calcResult = {
-  status: 'ok', route: routeDetail.geojson, computation_time_s: 1, strategy: 'raster',
-  job_id: JOB, dev_layers: ['altitude', 'cost'],
-}
-const calcMocks = {
-  '/jobs': { job_id: JOB },
-  [`/jobs/${JOB}/events`]: (r: Route) => r.fulfill({
-    status: 200,
-    contentType: 'text/event-stream',
-    body: `data: ${JSON.stringify({ progress: 100, step: 'done', message: 'Terminé', status: 'completed', result: calcResult })}\n\n`,
-  }),
-  [`/jobs/${JOB}/layers/cost`]: surface,
-  [`/jobs/${JOB}/layers/altitude`]: surface,
-}
-
-async function calculate(page: Page) {
-  await page.addInitScript(() => localStorage.setItem(
-    'alpineroute.hikerProfile', JSON.stringify({ max_grade: 4, glacier: false, climbing: false })))
-  await page.goto('/')
-  await waitMapIdle(page)
-  const box = (await page.locator('canvas.maplibregl-canvas').boundingBox())!
-  await page.mouse.click(box.x + box.width * 0.45, box.y + box.height * 0.5)
-  await page.mouse.click(box.x + box.width * 0.55, box.y + box.height * 0.4)
-  await page.getByRole('button', { name: 'Calculer' }).click()
+// calcul simule, avec les calques du job
+const devMocks = {
+  ...calcMocks(result({}, { job_id: 'a', dev_layers: ['altitude', 'cost'] })),
+  '/jobs/a/layers/cost': surface, '/jobs/a/layers/altitude': surface,
 }
 
 const hasLayer = (page: Page, id: string) => page.evaluate(id => {
@@ -73,15 +49,13 @@ const zoomBy = (page: Page, dz: number) => page.evaluate(async dz => {
 
 for (const o of OVERLAYS) {
   test(`calque ${o.button} : 20 bascules pendant chargement et zoom`, async ({ page }) => {
-    await mockNetwork(page, {
-      '/routes': { routes: [summary], total: 1 },
-      '/routes/1': routeDetail,
-      ...calcMocks,
-    })
     if (o.dev) {
       // cout et altitude : calques du calcul, il faut un calcul
+      await open(page, devMocks)
       await calculate(page)
+      await expect(page.getByText('Résultats')).toBeVisible()
     } else {
+      await mockNetwork(page, history())
       await page.goto('/')
       // itineraire charge pendant que la carte demarre
       await page.getByRole('button', { name: 'Historique' }).click()
@@ -112,7 +86,7 @@ for (const o of OVERLAYS) {
 }
 
 test('itineraire enregistre : pas de boutons Coût ni Altitude', async ({ page }) => {
-  await mockNetwork(page, { '/routes': { routes: [summary], total: 1 }, '/routes/1': routeDetail })
+  await mockNetwork(page, history())
   await page.goto('/')
   await page.getByRole('button', { name: 'Historique' }).click()
   await page.getByText('Route #1').click()

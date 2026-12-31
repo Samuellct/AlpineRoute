@@ -1,4 +1,5 @@
 // morceaux d'une trace a dessiner autrement : passages raides, parties dessinees
+import { coordsOf } from './types'
 import type { RouteFeature } from './types'
 
 // orange de 45 a 55 deg, rouge au-dela (memes seuils que le backend)
@@ -32,7 +33,7 @@ const NONE: Lines = { type: 'FeatureCollection', features: [] }
 
 // (de, a) en km, proprietes -> morceau de ligne
 function cutter(route: RouteFeature) {
-  const coords = route.geometry.coordinates.map(c => [c[0], c[1]])
+  const coords = coordsOf(route).map(c => [c[0], c[1]])
   const km = cumulativeKm(coords)
   // les km du backend sont en projection Lambert, on ramene a la longueur de la ligne dessinee
   const scale = route.properties.distance_km > 0 ? km[km.length - 1] / route.properties.distance_km : 1

@@ -1,34 +1,18 @@
 import { test, expect } from '@playwright/test'
-import { chooseAlpinism, mockNetwork, waitMapIdle } from './mocks'
-import routeDetail from './fixtures/route.json' with { type: 'json' }
+import { chooseAlpinism, detail, history, open } from './mocks'
 
 // soleil de 10 h a 16 h seulement, sur les deux troncons
 const day = Array.from({ length: 48 }, (_, k) => (k >= 20 && k <= 32 ? 1 : 0))
-const detail = {
-  ...routeDetail,
-  geojson: {
-    ...routeDetail.geojson,
-    properties: {
-      ...routeDetail.geojson.properties, distance_km: 3.72,
-      duration: { activity: 'alpinism', moving_h: 1.1, p25_h: 1.6, p50_h: 2, p75_h: 2.42, p90_h: 3.85 },
-      daylight: { month: 7, sunrise_h: 6, sunset_h: 21 },
-      sun: {
-        slot_h: 0.5,
-        segments: [
-          { from_km: 0, to_km: 1.86, at: 0.25, sun: day },
-          { from_km: 1.86, to_km: 3.72, at: 0.75, sun: day },
-        ],
-      },
-    },
-  },
-}
+const route = detail({
+  duration: { activity: 'alpinism', moving_h: 1.1, p25_h: 1.6, p50_h: 2, p75_h: 2.42, p90_h: 3.85 },
+  daylight: { month: 7, sunrise_h: 6, sunset_h: 21 },
+  sun: { slot_h: 0.5, segments: [{ from_km: 0, to_km: 1.86, at: 0.25, sun: day }, { from_km: 1.86, to_km: 3.72, at: 0.75, sun: day }] },
+})
 
 test('la bande de soleil suit l\'heure de depart, sans nouveau calcul', async ({ page }) => {
   let posts = 0
   page.on('request', r => { if (r.method() === 'POST') posts++ })
-  await mockNetwork(page, { '/routes': { routes: [detail], total: 1 }, '/routes/1': detail })
-  await page.goto('/')
-  await waitMapIdle(page)
+  await open(page, history(route), { profile: null })
   await expect(page.getByLabel('Heure de départ')).toHaveValue('08:00')
   await page.getByRole('radio', { name: 'Alpinisme' }).click()
   await chooseAlpinism(page)
