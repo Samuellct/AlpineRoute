@@ -9,13 +9,13 @@ import { formatDuration, formatHour, latestDeparture } from '../sun'
 import { getSelectedRoute } from '../types'
 import type { RouteFeature, ShownResult, SteepPassage } from '../types'
 
-const STRATEGIES: Record<string, { name: TextKey; color: string }> = {
-  network: { name: 'strategy.network', color: 'bg-accent' },
-  hybrid: { name: 'strategy.hybrid', color: 'bg-layer' },
-  raster: { name: 'strategy.raster', color: 'bg-relief' },
-  gpx_hybrid: { name: 'strategy.gpx', color: 'bg-layer' },
-  gpx_trail_hybrid: { name: 'strategy.gpx', color: 'bg-layer' },
-  hybrid_bridge: { name: 'strategy.bridge', color: 'bg-bridge' },
+const STRATEGIES: Record<string, TextKey> = {
+  network: 'strategy.network',
+  hybrid: 'strategy.hybrid',
+  raster: 'strategy.raster',
+  gpx_hybrid: 'strategy.gpx',
+  gpx_trail_hybrid: 'strategy.gpx',
+  hybrid_bridge: 'strategy.bridge',
 }
 
 const formatKm = (km: number) => km.toFixed(1).replace('.', ',')
@@ -105,7 +105,7 @@ export default function RouteStats() {
   ] : [] // enregistre avant la fourchette de duree
 
   const strategyKey = p.variant_name ? 'gpx_hybrid' : result.strategy
-  const strategyInfo = strategyKey ? STRATEGIES[strategyKey] : null
+  const strategy = strategyKey ? STRATEGIES[strategyKey] : null
   const reasons = p.out_of_profile ?? []
   const steep = (p.steep_passages ?? []).filter(s => s.length_m > 0)
   // le total des passages raides ferait double emploi avec leur liste
@@ -125,10 +125,10 @@ export default function RouteStats() {
 
       <div className={stale ? 'opacity-60' : ''}>
       {/* strategie */}
-      {strategyInfo && (
+      {strategy && (
         <div className="flex items-center gap-2 mb-2">
-          <span className={`text-xs px-2 py-0.5 rounded ${strategyInfo.color} text-ink`}>
-            {t(strategyInfo.name)}
+          <span className="text-xs px-2 py-0.5 rounded bg-control text-ink">
+            {t(strategy)}
           </span>
         </div>
       )}

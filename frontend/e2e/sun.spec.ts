@@ -32,7 +32,7 @@ test('la bande de soleil suit l\'heure de depart, sans nouveau calcul', async ({
   await expect(page.getByText('1 h 35 à 2 h 30')).toBeVisible()
   await expect(page.getByText('3 h 50', { exact: true })).toBeVisible()
   const limit = page.getByText('17 h 00')
-  await expect(limit).not.toHaveClass(/amber/)
+  await expect(limit).not.toHaveClass(/text-late/)
   await page.getByLabel('Heure de départ').fill('17:30')
-  await expect(limit).toHaveClass(/amber/)       // trop tard pour rentrer de jour
+  await expect(limit).toHaveClass(/text-late/)       // trop tard pour rentrer de jour
 })

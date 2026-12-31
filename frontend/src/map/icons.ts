@@ -1,6 +1,6 @@
 // symboles du fond, dessines ici : aucun fichier a charger
 import type { Map } from 'maplibre-gl'
-import { basemap as c } from '../design/tokens.json'
+import { basemap as c, route } from '../design/tokens.json'
 
 const SIZE = 18
 const RATIO = 2
@@ -34,6 +34,26 @@ export function addMapIcons(map: Map) {
       g.fillStyle = fill
       g.fill(shape, 'evenodd')
     }
+    map.addImage(id, g.getImageData(0, 0, canvas.width, canvas.height), { pixelRatio: RATIO })
+  }
+}
+
+// motif du hors sentier : pointe dans le sens de la marche, sur fond clair
+export const CHEVRON = { width: 11, height: 9, path: 'M3 1.200L7.200 4.500L3 7.800' }
+
+export function addChevrons(map: Map) {
+  for (const [id, color] of [['chevron', route.line], ['chevron-beyond', route.beyond]]) {
+    const canvas = document.createElement('canvas')
+    canvas.width = CHEVRON.width * RATIO
+    canvas.height = CHEVRON.height * RATIO
+    const g = canvas.getContext('2d')!
+    g.scale(RATIO, RATIO)
+    g.fillStyle = route.halo
+    g.fillRect(0, 0, CHEVRON.width, CHEVRON.height)
+    g.strokeStyle = color
+    g.lineWidth = 2.6
+    g.lineJoin = 'round'
+    g.stroke(new Path2D(CHEVRON.path))
     map.addImage(id, g.getImageData(0, 0, canvas.width, canvas.height), { pixelRatio: RATIO })
   }
 }

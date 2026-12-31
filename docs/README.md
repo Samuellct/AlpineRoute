@@ -11,3 +11,4 @@ Documentation du projet AlpineRoute.
 - [Guide utilisateur](user-guide.md) - utilisation de l'application, parametres, limites
 - [Reference API](api-reference.md) - endpoints, formats, exemples
 - [Traces GPX](gpx-traces.md) - indexation traces alpinisme, format, cotations
+- [Style de la carte](map-style.md) - couleurs, traits, contrôle de daltonisme

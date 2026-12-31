@@ -43,7 +43,7 @@ export default function BasemapSelector() {
               onClick={() => setDisplay({ overlays: toggled(display.overlays, o.id) })}
               className={`px-3 py-1 text-xs rounded shadow cursor-pointer
                 ${active
-                  ? 'bg-layer text-ink font-semibold'
+                  ? 'bg-layer text-on-accent font-semibold'
                   : 'bg-raised/80 text-ink/70 hover:bg-control/90'
                 }`}
             >

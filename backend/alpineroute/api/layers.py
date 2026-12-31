@@ -12,11 +12,16 @@ MAX_DIM = 500       # cote max du PNG, sous-echantillonne au-dela
 IMPASSABLE = 1e6    # cout au-dessus = infranchissable, en noir
 
 
+# memes couleurs que la legende, overlay.scale* dans frontend/src/design/tokens.json
+RAMP = np.array([(0xfd, 0xe6, 0x8a), (0xd9, 0x77, 0x9b), (0x3b, 0x07, 0x64)])
+
+
 def _ramp(norm, visible):
-    """vert (0) -> jaune (0.5) -> rouge (1), alpha 180 sur les pixels visibles"""
+    """jaune (0) -> rose (0.5) -> violet fonce (1), alpha 180 sur les pixels visibles"""
     rgba = np.zeros(norm.shape + (4,), dtype=np.uint8)
-    rgba[..., 0] = np.where(norm < 0.5, norm * 2 * 255, 255).astype(np.uint8)
-    rgba[..., 1] = np.where(norm < 0.5, 255, (1 - (norm - 0.5) * 2) * 255).astype(np.uint8)
+    at = np.nan_to_num(norm)
+    for i in range(3):
+        rgba[..., i] = np.interp(at, (0, 0.5, 1), RAMP[:, i])
     rgba[..., 3] = np.where(visible, 180, 0).astype(np.uint8)
     return rgba
 

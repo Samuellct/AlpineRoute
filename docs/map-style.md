@@ -1,0 +1,34 @@
+# Style de la carte
+
+Couleurs, traits et espacements viennent de `frontend/src/design/tokens.json`. Après un changement : `npm run gen:tokens`, puis `npm run check:tokens` (joué par la CI).
+
+## Traits de l'itinéraire
+
+| ce que c'est | trait |
+|---|---|
+| sentier, trace relevée | trait plein bleu, liseré blanc |
+| hors sentier calculé, liaison entre deux sentiers | chevrons bleus sur fond blanc, dans le sens de la marche |
+| trace dessinée, jamais relevée | double trait bleu |
+| hors du profil choisi | double trait presque noir ; ses parties hors sentier en chevrons de la même couleur |
+| passage raide, 45 à 55° | bande large brun-orange |
+| passage raide, plus de 55° | bande large bordeaux |
+
+## Pourquoi des chevrons
+
+Un tracé calculé ne doit pas se lire comme un sentier. Légende du Plan IGN relue le 31/12/2026 ([image](https://data.geopf.fr/annexes/ressources/legendes/GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2-legend.png)) :
+
+| motif | déjà pris par |
+|---|---|
+| tirets | sentier, piste cyclable, limites, cours d'eau temporaire (IGN) ; T4, T5 et sans cotation (fond OSM) |
+| points | rue piétonne, clôture (IGN) ; T6 (fond OSM) |
+| échelons serrés | escalier (IGN) ; via ferrata (fond OSM) |
+| trait plein | chemin (IGN) ; T1 à T3 (fond OSM) |
+| chevrons | rien |
+
+Le trait plein de l'itinéraire se distingue par sa largeur et son liseré blanc.
+
+## Écart entre les couleurs
+
+L'écart est la plus petite distance CIE76 entre deux couleurs, en vision normale, en protanopie et en deutéranopie simulées (Machado et al., 2009). Le contrôle échoue sous 15. `node scripts/check-tokens.mjs --list` donne les paires les plus proches de chaque famille. Les quatre couleurs des pentes sont celles de l'IGN et ne se changent pas ici.
+
+La simulation ne remplace pas l'avis d'une personne daltonienne.

@@ -1,4 +1,5 @@
 // lecture du resultat : danger, credits, controles jamais recouverts
+import tokens from '../src/design/tokens.json' with { type: 'json' }
 import { test, expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { calcMocks, calculate, open, result } from './mocks'
@@ -43,7 +44,7 @@ test('trace bleu, altitude sur demande, legende des pentes', async ({ page }) =>
   await open(page, calcMocks(result()))
   await calculate(page)
   await expect(page.getByText('Résultats')).toBeVisible()
-  expect(await paint(page, 'line-color')).toBe('#1d4ed8')
+  expect(await paint(page, 'line-color')).toBe(tokens.route.line)
   expect(await paint(page, 'line-gradient')).toBeUndefined()
   await page.getByRole('button', { name: 'Altitude du tracé' }).click()
   await expect.poll(() => paint(page, 'line-gradient')).toBeTruthy()

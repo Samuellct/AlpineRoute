@@ -17,7 +17,7 @@ export default function CalculateButton() {
         disabled={!canCalculate}
         className={`w-full py-2 rounded font-medium text-sm cursor-pointer
           ${canCalculate
-            ? 'bg-accent hover:bg-accent-strong text-ink'
+            ? 'bg-accent hover:bg-accent-strong text-on-accent'
             : 'bg-control text-ink-off cursor-not-allowed'
           }`}
       >
@@ -29,7 +29,7 @@ export default function CalculateButton() {
         <div className="flex flex-col gap-1">
           <div className="w-full h-2 bg-control rounded overflow-hidden">
             <div
-              className="h-full bg-accent-strong transition-all duration-300"
+              className="h-full bg-accent-ink transition-all duration-300"
               style={{ width: `${calc.progress}%` }}
             />
           </div>

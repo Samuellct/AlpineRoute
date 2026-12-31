@@ -1,6 +1,7 @@
 // couches de l'itineraire et des zones, vides au depart
 import type * as maplibregl from 'maplibre-gl'
 import { dash, route, width } from '../design/tokens.json'
+import { addChevrons } from './icons'
 
 export function addRouteLayers(map: maplibregl.Map) {
   // -- routes alternatives (en dessous) --
@@ -29,22 +30,18 @@ export function addRouteLayers(map: maplibregl.Map) {
     },
   })
 
-  // -- itineraires hors profil : pointilles orange --
+  // -- itineraires hors profil : double trait sombre --
   map.addSource('oop-routes', {
     type: 'geojson',
     data: { type: 'FeatureCollection', features: [] },
   })
-  map.addLayer({
-    id: 'oop-routes-line',
-    type: 'line',
-    source: 'oop-routes',
-    paint: {
-      'line-color': route.beyond,
-      'line-width': ['case', ['boolean', ['get', 'selected'], false], width.route + 0.5, width.other],
-      'line-dasharray': dash.beyond,
-      'line-opacity': 0.9,
-    },
+  const beyond = (id: string, color: string, on: number, off: number) => map.addLayer({
+    id, type: 'line', source: 'oop-routes',
+    paint: { 'line-color': color, 'line-width': ['case', ['boolean', ['get', 'selected'], false], on, off] },
   })
+  beyond('oop-routes-halo', route.halo, width.routeHalo, width.otherHalo)
+  beyond('oop-routes-line', route.beyond, width.route + 0.5, width.other)
+  beyond('oop-routes-core', route.halo, width.core, width.core * 0.7)
 
   // -- route principale --
   map.addSource('route', {
@@ -72,7 +69,20 @@ export function addRouteLayers(map: maplibregl.Map) {
     },
   })
 
-  // -- partie dessinee, pas relevee : le bleu passe en pointille --
+  // -- hors sentier calcule : des chevrons. Tirets et points sont deja des sentiers sur le plan IGN et le fond OSM --
+  addChevrons(map)
+  map.addSource('offtrail', {
+    type: 'geojson',
+    data: { type: 'FeatureCollection', features: [] },
+  })
+  map.addLayer({
+    id: 'offtrail-line',
+    type: 'line',
+    source: 'offtrail',
+    paint: { 'line-pattern': ['get', 'pattern'], 'line-width': width.offtrail },
+  })
+
+  // -- partie dessinee, pas relevee : double trait --
   map.addSource('drawn', {
     type: 'geojson',
     data: { type: 'FeatureCollection', features: [] },
@@ -81,7 +91,7 @@ export function addRouteLayers(map: maplibregl.Map) {
     id: 'drawn-line',
     type: 'line',
     source: 'drawn',
-    paint: { 'line-color': route.halo, 'line-width': width.route + 0.5, 'line-dasharray': dash.drawn },
+    paint: { 'line-color': route.halo, 'line-width': width.core },
   })
 
   // -- passages raides : par-dessus la trace, plus larges --

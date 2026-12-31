@@ -5,7 +5,7 @@ Guide pour utiliser AlpineRoute.
 ## Calcul d'un itinéraire
 
 1. Ouvrir l'application dans le navigateur (`http://localhost:5173` en dev local, ou `http://localhost:3000` via Docker).
-2. Placer le départ et l'arrivée : cliquer sur la carte (marqueur vert = départ, rouge = arrivée, ou taper un nom de lieu dans les champs texte puis Entrée, et choisir dans la liste).
+2. Placer le départ et l'arrivée : cliquer sur la carte (rond clair = départ, carré sombre = arrivée), ou taper un nom de lieu dans les champs texte puis Entrée, et choisir dans la liste.
 3. Dans le panneau latéral (onglet "Calcul"), ajuster les paramètres si besoin (voir section *Paramètres*).
 4. Cliquer sur **Calculer**. Une barre de progression affiche l'avancement du pipeline (Téléchargement Lidar, analyse terrain, calcul de coût, pathfinding...).
 5. Le calcul prend en moyenne entre 10s et 3min selon la taille de la zone et la résolution choisie. Le premier calcul sur une zone est plus lent car il faut télécharger les dalles lidar depuis l'API IGN.
@@ -14,7 +14,7 @@ Guide pour utiliser AlpineRoute.
 
 Une fois le calcul terminé :
 
-- L'itinéraire s'affiche en bleu foncé. L'orange et le rouge sont réservés aux passages raides et aux tracés hors profil.
+- L'itinéraire s'affiche en bleu foncé, avec des chevrons là où il est calculé hors sentier. Un tracé hors profil est en double trait sombre. Le brun-orange et le bordeaux sont réservés aux passages raides ([détail des traits](map-style.md)).
 - Si des routes alternatives ont été demandées, elles s'affichent en gris. Cliquer sur une route alternative pour la sélectionner.
 - Une étiquette dit comment le tracé est fait : « Sentiers » (réseau OpenStreetMap), « Hors sentier » (calcul sur le relief), « Sentiers et hors sentier », ou « Sentiers reliés hors sentier ».
 - Le panneau latéral affiche la distance, le dénivelé, la durée, la part de glacier et le temps de calcul, puis ce qui dépasse le profil (motif et longueur) et chaque passage raide (kilomètre, longueur, pente).
@@ -83,9 +83,9 @@ Les calques sont accessibles depuis le sélecteur en bas à droite de la carte :
 - **Altitude du tracé** : l'itinéraire du bleu clair au bleu foncé selon l'altitude. Proposé après un calcul.
 - **Pentes** : carte des pentes de l'IGN, en quatre classes : 30 à 35° (jaune), 35 à 40° (orange), 40 à 45° (rouge), plus de 45° (mauve). Rien n'est coloré sous 30°.
 - **Glaciers** : contours glaciaires en bleu semi-transparent. Se rafraîchit au déplacement de la carte.
-- **Cout** : heatmap de la surface de cout du chemin (vert = facile, rouge = difficile). Disponible uniquement après un calcul de trace.
+- **Cout** : heatmap de la surface de cout du chemin (du jaune, facile, au violet foncé, difficile). Disponible uniquement après un calcul de trace.
 - **Traces alpinisme** : courses indexées depuis les fichiers GPX, colorées par cotation. Tooltip au survol.
-- **Segments terrain** : connexions locales (échelles, passages glaciers, etc.) en pointillé jaune.
+- **Segments terrain** : connexions locales (échelles, passages glaciers, etc.) en tirets verts.
 
 ## Durée et ensoleillement
 
@@ -95,7 +95,7 @@ Sous le profil altimétrique, une bande montre le soleil direct à l'heure de pa
 
 ## Passages raides
 
-Les parties de la trace à plus de 45° sont surlignées : orange de 45 à 55°, rouge au-delà. Chacun est listé sous les résultats, avec son kilomètre, sa longueur et sa pente la plus forte. Un itinéraire calculé seulement sur des sentiers OSM par Valhalla n'est pas concerné.
+Les parties de la trace à plus de 45° sont surlignées : brun-orange de 45 à 55°, bordeaux au-delà. Chacun est listé sous les résultats, avec son kilomètre, sa longueur et sa pente la plus forte. Un itinéraire calculé seulement sur des sentiers OSM par Valhalla n'est pas concerné.
 
 Pour écarter un passage, dessiner dessus une zone « Interdit » puis recalculer.
 

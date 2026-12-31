@@ -3,9 +3,10 @@ import { t } from '../i18n'
 import { useCalc, useDisplay } from '../state/context'
 import { selectedIndex } from '../state/display'
 import { ALTITUDE_RAMP, altitudeRange } from '../altitude'
-import { grade, ignSlope, overlay, route as colors } from '../design/tokens.json'
+import { grade, ignSlope, overlay, route as colors, width } from '../design/tokens.json'
+import { CHEVRON } from '../map/icons'
 import { FERRATA, TRAILS } from '../map/trails'
-import { STEEP_COLORS, drawnLines } from '../steep'
+import { STEEP_COLORS, drawnLines, offtrailLines } from '../steep'
 import { coordsOf, getSelectedRoute } from '../types'
 import type { OverlayId } from '../types'
 
@@ -108,6 +109,18 @@ function OverlayLegend({ id }: { id: OverlayId }) {
   }
 }
 
+// memes traits que sur la carte (map/routeLayers.ts)
+function RouteLine({ color, core, chevrons }: { color: string; core?: boolean; chevrons?: boolean }) {
+  return (
+    <svg width="44" height="11" className="rounded-sm bg-paper" aria-hidden="true">
+      {chevrons
+        ? [0, 1, 2, 3].map(i => <path key={i} d={CHEVRON.path} transform={`translate(${i * CHEVRON.width} 1)`} fill="none" stroke={color} strokeWidth="2.6" strokeLinejoin="round" />)
+        : <path d="M2 5.5h40" stroke={color} strokeWidth={width.route} />}
+      {core && <path d="M2 5.5h40" stroke={colors.halo} strokeWidth={width.core} />}
+    </svg>
+  )
+}
+
 function TrailLegend() {
   const rows = [
     ...TRAILS.map((s, sac) => ({ ...s, name: t('hiker.grade', { n: sac }) })).slice(1),
@@ -116,11 +129,11 @@ function TrailLegend() {
   ]
   return (
     <LegendBlock title={t('legend.trails')}>
-      {rows.map(({ name, color, dash, width }) => (
+      {rows.map(({ name, color, dash, width: w }) => (
         <div key={name} className="flex items-center gap-1.5">
           {/* meme fond clair que la carte, sinon le violet sombre se perd */}
           <svg width="30" height="10" className="shrink-0 rounded-sm bg-paper" aria-hidden="true">
-            <line x1="1" x2="29" y1="5" y2="5" stroke={color} strokeWidth={width * 1.6} strokeDasharray={dash?.map(d => d * width * 1.6).join(' ')} />
+            <line x1="1" x2="29" y1="5" y2="5" stroke={color} strokeWidth={w * 1.6} strokeDasharray={dash?.map(d => d * w * 1.6).join(' ')} />
           </svg>
           <span className="text-[11px] text-ink-soft">{name}</span>
         </div>
@@ -139,19 +152,25 @@ export default function Legend({ trails }: { trails: boolean }) {
   const route = getSelectedRoute(result, selectedIndex(display, result))
   const steep = route?.properties.steep_passages ?? []
   const drawn = drawnLines(route).features.length > 0
+  const offtrail = offtrailLines(route).features.length > 0
+  const beyond = !!route?.properties.out_of_profile?.length
   const range = display.overlays.includes('track-altitude') && route ? altitudeRange(coordsOf(route)) : null
 
-  const other = active.length > 0 || steep.length > 0 || drawn || !!range
+  const other = active.length > 0 || steep.length > 0 || drawn || offtrail || beyond || !!range
   if (!other && !trails) return null
 
   return (
     // a cote du panneau, sinon cachee dessous
     <div className={`absolute left-3 z-10 ${display.sidebarOpen ? 'sm:left-[332px]' : ''}
-      bottom-9 ${other ? 'flex' : 'hidden sm:flex'} flex-col gap-2 bg-panel/90 backdrop-blur-sm rounded-lg px-3 py-2 max-w-[180px] shadow-lg`}>
+      bottom-9 ${other ? 'flex' : 'hidden sm:flex'} flex-col gap-2 bg-panel/90 backdrop-blur-sm rounded-lg px-3 py-2 max-w-[180px] max-h-[calc(100%-6rem)] overflow-y-auto shadow-lg`}>
+      {offtrail && (
+        <LegendBlock title={t('strategy.raster')}><RouteLine color={beyond ? colors.beyond : colors.line} chevrons /></LegendBlock>
+      )}
+      {beyond && (
+        <LegendBlock title={t('results.outOfProfileTitle')}><RouteLine color={colors.beyond} core /></LegendBlock>
+      )}
       {drawn && (
-        <LegendBlock title={t('legend.drawn')}>
-          <div className="border-t-[3px] border-dashed bg-paper" style={{ borderColor: colors.line }} />
-        </LegendBlock>
+        <LegendBlock title={t('legend.drawn')}><RouteLine color={colors.line} core /></LegendBlock>
       )}
       {steep.length > 0 && (
         <LegendBlock title={t('legend.steep')}>

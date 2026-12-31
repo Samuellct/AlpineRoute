@@ -48,7 +48,7 @@ export default function Sidebar() {
               onClick={() => setDisplay({ tab: 'calcul' })}
               className={`flex-1 py-1.5 text-xs font-medium cursor-pointer
                 ${tab === 'calcul'
-                  ? 'text-ink border-b-2 border-accent-strong'
+                  ? 'text-ink border-b-2 border-accent-ink'
                   : 'text-ink-mute hover:text-ink-soft'
                 }`}
             >
@@ -58,7 +58,7 @@ export default function Sidebar() {
               onClick={() => setDisplay({ tab: 'historique' })}
               className={`flex-1 py-1.5 text-xs font-medium cursor-pointer
                 ${tab === 'historique'
-                  ? 'text-ink border-b-2 border-accent-strong'
+                  ? 'text-ink border-b-2 border-accent-ink'
                   : 'text-ink-mute hover:text-ink-soft'
                 }`}
             >

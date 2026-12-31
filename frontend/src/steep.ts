@@ -1,9 +1,9 @@
-// morceaux d'une trace a dessiner autrement : passages raides, parties dessinees
+// morceaux d'une trace a dessiner autrement : passages raides, parties dessinees, hors sentier
 import { route as c } from './design/tokens.json'
 import { coordsOf } from './types'
 import type { RouteFeature } from './types'
 
-// orange de 45 a 55 deg, rouge au-dela (memes seuils que le backend)
+// brun-orange de 45 a 55 deg, bordeaux au-dela (memes seuils que le backend)
 export const STEEP_COLORS = { steep: c.steep, very: c.verySteep }
 
 function cumulativeKm(coords: number[][]): number[] {
@@ -47,10 +47,18 @@ function cutter(route: RouteFeature) {
 
 export function drawnLines(route: RouteFeature | null): Lines {
   const spans = route?.properties.drawn_spans ?? []
-  // un itineraire hors profil est deja en pointille
+  // un itineraire hors profil est deja en double trait
   if (!route || spans.length === 0 || route.properties.out_of_profile?.length) return NONE
   const cut = cutter(route)
   return { type: 'FeatureCollection', features: spans.map(([a, b]) => cut(a, b)) }
+}
+
+export function offtrailLines(route: RouteFeature | null): Lines {
+  const spans = (route?.properties.segments ?? []).filter(s => s.kind === 'offtrail' && s.to_km > s.from_km)
+  if (!route || spans.length === 0) return NONE
+  const cut = cutter(route)
+  const pattern = route.properties.out_of_profile?.length ? 'chevron-beyond' : 'chevron'
+  return { type: 'FeatureCollection', features: spans.map(s => cut(s.from_km, s.to_km, { pattern })) }
 }
 
 export function steepLines(route: RouteFeature | null): Lines {
@@ -59,7 +67,7 @@ export function steepLines(route: RouteFeature | null): Lines {
   const cut = cutter(route)
   return {
     type: 'FeatureCollection',
-    // le rouge en dernier, par-dessus l'orange
+    // le plus raide par-dessus
     features: [
       ...passages.map(p => cut(p.from_km, p.to_km, { color: STEEP_COLORS.steep })),
       ...passages.flatMap(p => p.very_steep.map(([a, b]) => cut(a, b, { color: STEEP_COLORS.very }))),

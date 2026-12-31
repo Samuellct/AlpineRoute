@@ -87,7 +87,7 @@ export default function ZoneForm() {
             <button
               onClick={handleSave}
               disabled={!name.trim() || saving}
-              className="flex-1 py-1.5 bg-accent hover:bg-accent-strong text-ink
+              className="flex-1 py-1.5 bg-accent hover:bg-accent-strong text-on-accent
                 rounded text-xs cursor-pointer disabled:bg-control disabled:text-ink-off"
             >
               {t(saving ? 'common.saving' : 'common.save')}

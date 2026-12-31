@@ -19,7 +19,7 @@ export default function ZonePanel() {
         onClick={() => setDisplay({ drawing: !drawing })}
         className={`w-full py-1.5 text-xs rounded cursor-pointer mb-2
           ${drawing
-            ? 'bg-alert/80 hover:bg-alert text-ink'
+            ? 'bg-alert hover:bg-alert text-on-accent'
             : 'bg-raised hover:bg-control text-ink'
           }`}
       >

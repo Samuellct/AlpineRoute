@@ -118,7 +118,7 @@ export default function ParamsForm() {
           return (
             <button key={id} role="radio" aria-checked={on}
               onClick={() => chooseActivity(id)}
-              className={`py-1.5 cursor-pointer ${on ? 'bg-accent-on text-ink font-medium' : 'bg-raised text-ink-soft hover:bg-control'}`}
+              className={`py-1.5 cursor-pointer ${on ? 'bg-accent text-on-accent font-medium' : 'bg-raised text-ink-soft hover:bg-control'}`}
             >
               {t(`activity.${id}`)}
             </button>
@@ -190,7 +190,7 @@ export default function ParamsForm() {
           type="checkbox"
           checked={params.acclimatized}
           onChange={e => setParams({ acclimatized: e.target.checked })}
-          className="accent-accent-strong"
+          className="accent-accent"
         />
         <span>{t('form.acclimatized')}</span>
       </label>
@@ -202,7 +202,7 @@ export default function ParamsForm() {
           checked={is3D}
           disabled={!relief}
           onChange={() => setDisplay({ is3D: !is3D })}
-          className="accent-accent-strong"
+          className="accent-accent"
         />
         <span>{t('form.relief')}</span>
       </label>

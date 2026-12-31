@@ -15,7 +15,7 @@ import { useMapFiles, useZones } from '../state/queries'
 import { hovered } from '../state/store'
 import { addRouteLayers } from '../map/routeLayers'
 import { coordsOf, getSelectedRoute } from '../types'
-import { drawnLines, steepLines } from '../steep'
+import { drawnLines, offtrailLines, steepLines } from '../steep'
 import { altitudeStops } from '../altitude'
 import type { MarkerPoint, RouteFeature, ShownResult, ZoneType } from '../types'
 import { useSlopesOverlay, useGlaciersOverlay, useCostOverlay, useAlpineRoutesOverlay, useSegmentsOverlay, useAltitudeOverlay } from '../hooks/useOverlays'
@@ -43,6 +43,19 @@ function to2D(f: RouteFeature): GeoJSON.Feature<GeoJSON.LineString> {
 function startView(a: MarkerPoint | null, b: MarkerPoint | null): Partial<maplibregl.MapOptions> {
   if (a && b) return { bounds: new maplibregl.LngLatBounds(a, a).extend(b), fitBoundsOptions: { padding: 120, maxZoom: 15 } }
   return { center: a ?? b ?? CENTER, zoom: ZOOM }
+}
+
+// depart rond et clair, arrivee carree et pleine : la forme suffit, sans vert ni rouge
+function endpoint(kind: 'start' | 'end'): HTMLElement {
+  const el = document.createElement('div')
+  Object.assign(el.style, {
+    width: '20px', height: '20px', cursor: 'grab', boxSizing: 'border-box',
+    borderRadius: kind === 'start' ? '50%' : '3px',
+    border: `${kind === 'start' ? 5 : 3}px solid ${kind === 'start' ? pin.edge : pin.fill}`,
+    background: kind === 'start' ? pin.fill : pin.edge,
+    boxShadow: `0 0 0 2px ${kind === 'start' ? pin.fill : pin.edge}`,
+  })
+  return el
 }
 
 function MapNotice({ lines }: { lines: string[] }) {
@@ -173,7 +186,7 @@ export default function RouteMap() {
   const upsertMarker = useCallback((
     ref: React.RefObject<maplibregl.Marker | null>,
     point: MarkerPoint | null,
-    color: string,
+    kind: 'start' | 'end',
     onDragEnd: (p: MarkerPoint) => void,
   ) => {
     const map = mapRef.current
@@ -187,7 +200,7 @@ export default function RouteMap() {
       ref.current.setLngLat(point)
       return
     }
-    const marker = new maplibregl.Marker({ color, draggable: true }).setLngLat(point).addTo(map)
+    const marker = new maplibregl.Marker({ element: endpoint(kind), draggable: true }).setLngLat(point).addTo(map)
     marker.on('dragend', () => {
       const { lng, lat } = marker.getLngLat()
       onDragEnd({ lng, lat })
@@ -196,11 +209,11 @@ export default function RouteMap() {
   }, [])
 
   useEffect(() => {
-    upsertMarker(startMarkerRef, request.start, pin.start, start => setRequest({ start }))
+    upsertMarker(startMarkerRef, request.start, 'start', start => setRequest({ start }))
   }, [request.start, upsertMarker, setRequest])
 
   useEffect(() => {
-    upsertMarker(endMarkerRef, request.end, pin.end, end => setRequest({ end }))
+    upsertMarker(endMarkerRef, request.end, 'end', end => setRequest({ end }))
   }, [request.end, upsertMarker, setRequest])
 
   // -- affiche la route + alternatives --
@@ -212,10 +225,12 @@ export default function RouteMap() {
     const oopSrc = map.getSource('oop-routes') as maplibregl.GeoJSONSource | undefined
     const steepSrc = map.getSource('steep') as maplibregl.GeoJSONSource | undefined
     const drawnSrc = map.getSource('drawn') as maplibregl.GeoJSONSource | undefined
-    if (!routeSrc || !altSrc || !oopSrc || !steepSrc || !drawnSrc) return
+    const offSrc = map.getSource('offtrail') as maplibregl.GeoJSONSource | undefined
+    if (!routeSrc || !altSrc || !oopSrc || !steepSrc || !drawnSrc || !offSrc) return
 
     steepSrc.setData(steepLines(selected))
     drawnSrc.setData(drawnLines(selected))
+    offSrc.setData(offtrailLines(selected))
     if (!result || !selected) {
       routeSrc.setData({ type: 'FeatureCollection', features: [] })
       altSrc.setData({ type: 'FeatureCollection', features: [] })
@@ -233,7 +248,7 @@ export default function RouteMap() {
     const altFeatures = allRoutes.filter((r, i) => i !== index && !isOop(r))
     altSrc.setData({ type: 'FeatureCollection', features: altFeatures.map(to2D) })
 
-    // hors profil -> 'oop-routes' (pointilles orange, plus epais si selectionne)
+    // hors profil -> 'oop-routes' (double trait sombre, plus epais si selectionne)
     const oopFeatures = allRoutes.filter(isOop).map(r => {
       const f = to2D(r)
       f.properties = { ...f.properties, selected: r === selected }
@@ -263,6 +278,8 @@ export default function RouteMap() {
       ? ['interpolate', ['linear'], ['line-progress'], ...altitudeStops(coordsOf(selected)).flat()]
       : undefined
     map.setPaintProperty('route-line', 'line-gradient', gradient)
+    // les chevrons cacheraient le degrade
+    map.setLayoutProperty('offtrail-line', 'visibility', gradient ? 'none' : 'visible')
   }, [map, showAltitude, selected])
 
   // -- point survole sur le profil : la carte s'abonne, rien d'autre n'est redessine --
