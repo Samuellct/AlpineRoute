@@ -158,6 +158,9 @@ export const fetchTraces = () => features(client.GET('/v1/alpine-routes/geojson'
 export const fetchSegments = () => features(client.GET('/v1/terrain-segments/geojson'))
 export const fetchGlaciers = (bbox: string) => features(client.GET('/v1/glaciers', { params: { query: { bbox } } }))
 
+// fond et relief prepares sur le serveur
+export const fetchMapFiles = () => read(client.GET('/v1/map'), 'MapFiles')
+
 // passe par le serveur (UA du projet, 1 req/s)
 export const searchPlace = async (q: string) =>
   (await read(client.GET('/v1/geocode', { params: { query: { q } } }), 'PlaceList')).results

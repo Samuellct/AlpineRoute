@@ -37,10 +37,6 @@ for (const c of cases) {
     await page.goto('/')
     await waitMapIdle(page)
 
-    // vue a plat, sinon le pitch decale la projection
-    await page.getByLabel('Relief 3D').uncheck()
-    await waitMapIdle(page)
-
     await page.getByRole('button', { name: c.button, exact: true }).click()
     await expect.poll(() => page.evaluate(id => {
       const m = (window as unknown as { __map: { getLayer(id: string): unknown } }).__map

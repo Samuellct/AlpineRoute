@@ -56,7 +56,6 @@ test('trace bleu, altitude sur demande, legende des pentes', async ({ page }) =>
 test('les credits suivent le fond, Echap ferme les sources', async ({ page }) => {
   await open(page, calcMocks(result()))
   const credits = page.getByTestId('attribution')
-  await page.getByLabel('Relief 3D').uncheck()
   await expect(credits).toHaveText('© IGNSources')
   await page.getByRole('button', { name: 'Topo', exact: true }).click()
   await expect(credits).toHaveText('© MapTiler© OpenStreetMapSources')
@@ -72,11 +71,10 @@ test('les credits suivent le fond, Echap ferme les sources', async ({ page }) =>
   await expect(dialog).toHaveCount(0)
 })
 
-test('sans cle maptiler : fonds IGN seuls, relief signale', async ({ page }) => {
+test('sans cle maptiler : fonds IGN seuls', async ({ page }) => {
   const asked: string[] = []
   page.on('request', r => { if (r.url().includes('maptiler')) asked.push(r.url()) })
   await open(page, {}, { url: 'http://localhost:5180/' })
-  await expect(page.getByLabel('Relief 3D indisponible')).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Topo', exact: true })).toHaveCount(0)
   await expect(page.getByTestId('attribution')).toHaveText('© IGNSources')
   expect(asked.filter(u => u.includes('api.maptiler.com'))).toEqual([])

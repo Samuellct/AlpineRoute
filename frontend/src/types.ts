@@ -17,6 +17,7 @@ export type SunSegment = Schemas['SunPart']
 export type JobState = Schemas['JobState']
 export type PlaceResult = Schemas['Place']
 export type UserZone = Schemas['Zone']
+export type MapFile = Schemas['MapFile']
 export type ZoneCreate = Schemas['ZoneCreate']
 export type FeatureCollection = GeoJSON.FeatureCollection
 

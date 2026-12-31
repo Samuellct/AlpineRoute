@@ -15,7 +15,8 @@ edition/
     ├── glaciers/        # glaciers.fgb
     ├── landcover/       # landcover.tif (2 m)
     ├── protected/       # areas.fgb
-    └── horizon/         # horizon.tif (10 m, 36 directions)
+    ├── horizon/         # horizon.tif (10 m, 36 directions)
+    └── map/             # fichiers de la carte affichée, avec leur propre manifest.json
 ```
 
 | bloc | emprise | si on en sort |
@@ -55,6 +56,20 @@ conda run -n alpineroute python scripts/_edition.py activate <v>                
 
 Sentiers, liste des via ferrata et tuiles Valhalla doivent venir du même extrait OSM. `_edition.py tiles` le vérifie et
 note la date des tuiles ; au démarrage et à chaque calcul, une différence est signalée (`data_mismatch`).
+
+### Carte affichée
+
+`map/` ne sert qu'à l'affichage. Son manifeste est à part : refaire le relief ou le fond ne périme ni le cache de coût ni
+la mesure du banc. Le serveur envoie ces fichiers PMTiles par morceaux (`/v1/map`), sans réseau extérieur.
+
+```bash
+conda run -n alpineroute python scripts/build_relief.py --version <v> --sample   # taille estimée
+conda run -n alpineroute python scripts/build_relief.py --version <v>            # ~4 min, 420 Mo, 500 Mo de Copernicus en cache
+```
+
+`relief.pmtiles` porte le Lidar à 1 m du rectangle jusqu'à 1,7 m par pixel, puis Copernicus à 30 m sur l'emprise des sentiers,
+fondus l'un dans l'autre sur 300 m. Le long des traces du banc, l'altitude affichée s'écarte du Lidar de 0,1 m en médiane et de
+moins de 2 m sur 99,9 % des points.
 
 ## IGN Lidar HD MNT
 

@@ -2,11 +2,11 @@
 import { useState } from 'react'
 import { t } from '../i18n'
 import { useCalc, useDisplay } from '../state/context'
-import { MT_KEY } from '../maptiler'
 import { useEscape } from '../hooks/useEscape'
 
 const OSM = { name: '© OpenStreetMap', href: 'https://www.openstreetmap.org/copyright' }
 const MAPTILER = { name: '© MapTiler', href: 'https://www.maptiler.com/copyright/' }
+const COPERNICUS = { name: '© Copernicus', href: 'https://doi.org/10.5270/ESA-c5d3d65' }
 const IGN = { name: '© IGN', href: 'https://geoservices.ign.fr/' }
 
 const SOURCES = [
@@ -52,11 +52,11 @@ export default function Attribution() {
   const global = basemap.includes('global')
   const credits = [
     ...(global ? [MAPTILER] : [IGN]),
-    ...(!global && is3D && MT_KEY ? [MAPTILER] : []),
+    ...(is3D ? [IGN, COPERNICUS] : []),
     // sentiers du fond maptiler, ou itineraire calcule dessus
     ...(global || result ? [OSM] : []),
     ...(global && overlays.includes('slopes') ? [IGN] : []),
-  ]
+  ].filter((c, i, all) => all.indexOf(c) === i)
   return (
     <>
       <div data-testid="attribution"

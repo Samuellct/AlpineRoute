@@ -6,7 +6,10 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useCalc, useDisplay, useRequest } from '../state/context'
 import { selectedIndex } from '../state/display'
-import { useZones } from '../state/queries'
+import { t } from '../i18n'
+import { useCovered } from '../map/useCoverage'
+import { addPmtilesProtocol, pmtilesUrl } from '../map/pmtiles'
+import { useMapFiles, useZones } from '../state/queries'
 import { hovered } from '../state/store'
 import { addRouteLayers } from '../map/routeLayers'
 import { coordsOf, getSelectedRoute } from '../types'
@@ -20,6 +23,7 @@ import BasemapSelector from './BasemapSelector'
 import Legend from './Legend'
 
 maplibregl.setWorkerUrl(workerUrl)
+addPmtilesProtocol()
 
 // position par defaut
 const CENTER: [number, number] = [6.87, 45.88]
@@ -62,6 +66,7 @@ export default function RouteMap() {
   const [{ result }] = useCalc()
   const [display, setDisplay] = useDisplay()
   const { data: zones } = useZones()
+  const relief = useMapFiles()?.relief
   const { basemap, is3D, overlays, drawing } = display
   const index = selectedIndex(display, result)
   const selected = getSelectedRoute(result, index)
@@ -94,14 +99,6 @@ export default function RouteMap() {
             tileSize: 256,
             maxzoom: 18,
           },
-          ...(MT_KEY && {
-            'terrain-dem': {
-              type: 'raster-dem' as const,
-              tiles: [`https://api.maptiler.com/tiles/terrain-rgb-v2/{z}/{x}/{y}.webp?key=${MT_KEY}`],
-              tileSize: 256,
-              maxzoom: 14,
-            },
-          }),
         },
         layers: [{
           id: 'basemap-layer',
@@ -110,11 +107,10 @@ export default function RouteMap() {
           minzoom: 0,
           maxzoom: 18,
         }],
-        ...(is3D && { terrain: { source: 'terrain-dem', exaggeration: 1.2 } }),
       },
       attributionControl: false,    // les credits sont dans Attribution, ils suivent le fond
       ...startView(request.start, request.end),
-      pitch: is3D ? 60 : 0,
+      pitch: 0,
       bearing: -20,
       maxPitch: 75,
     })
@@ -180,17 +176,21 @@ export default function RouteMap() {
     }
   }, [basemap])
 
-  // -- terrain 3D --
+  const onRelief = useCovered(map, relief?.bounds)
+
+  // -- relief 3D : charge a la premiere demande, a sa vraie hauteur --
   useEffect(() => {
-    if (!map || !MT_KEY) return
-    if (is3D) {
-      map.setTerrain({ source: 'terrain-dem', exaggeration: 1.2 })
-      map.easeTo({ pitch: 60, duration: 500 })
-    } else {
+    if (!map || !relief || !is3D) return
+    if (!map.getSource('relief')) {
+      map.addSource('relief', { type: 'raster-dem', url: pmtilesUrl(relief.url), tileSize: 512, encoding: 'mapbox' })
+    }
+    map.setTerrain({ source: 'relief', exaggeration: 1 })
+    map.easeTo({ pitch: 60, duration: 500 })
+    return () => {
       map.setTerrain(null)
       map.easeTo({ pitch: 0, duration: 500 })
     }
-  }, [map, is3D])
+  }, [map, relief, is3D])
 
   // -- calques --
   useSlopesOverlay(map, overlays)
@@ -364,6 +364,11 @@ export default function RouteMap() {
   return (
     <div className="w-full h-full relative">
       <div ref={containerRef} className="w-full h-full" />
+      {is3D && !onRelief && (
+        <div role="status" className="absolute top-3 left-1/2 -translate-x-1/2 z-10 rounded bg-gray-900/90 px-3 py-1.5 text-xs text-white shadow">
+          {t('map.noRelief')}
+        </div>
+      )}
       <BasemapSelector />
       <Legend />
       <Attribution />

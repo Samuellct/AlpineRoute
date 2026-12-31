@@ -492,6 +492,22 @@ Supprime une zone.
 
 ---
 
+### GET /v1/map
+
+Fichiers de la carte préparés avec l'édition : `basemap` (fond vectoriel OSM) et `relief` (raster-dem, codage `mapbox`, tuiles de
+512 px). Un fichier absent n'est pas cité.
+
+**Réponse** : `{"relief": {"url": "/v1/map/relief.pmtiles", "bounds": [5.3, 43.6, 8.0, 46.6], "fine_bounds": [...], "date": "2026-04-28", "sources": {...}, "licence": "...", "bytes": 423351418}}`.
+`fine_bounds` : là où le fichier a sa pleine finesse (Lidar, courbes de niveau).
+
+---
+
+### GET /v1/map/{name}.pmtiles
+
+Archive [PMTiles](https://docs.protomaps.com/pmtiles/) v3, lue par morceaux avec `Range` (réponse 206) ou en entier. 404 (`map_not_found`) si le fichier n'est pas fabriqué.
+
+---
+
 ### GET /v1/glaciers
 
 Retourne les contours glaciaires (BD TOPO en France, RGI 7.0 ailleurs) dans une bounding box.

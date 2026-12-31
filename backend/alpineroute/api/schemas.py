@@ -385,6 +385,24 @@ class FeatureCollection(Out):
     features: list[dict[str, Any]]
 
 
+Bounds = Annotated[list[float], Field(min_length=4, max_length=4, description="ouest, sud, est, nord")]
+
+
+class MapFile(Out):
+    url: str = Field(description="Archive PMTiles, à lire par morceaux (Range)")
+    bytes: int
+    bounds: Bounds
+    fine_bounds: Bounds = Field(description="Là où le fichier a sa pleine finesse : Lidar à 1 m, courbes de niveau")
+    date: str = Field(description="Date des données")
+    sources: dict[str, str]
+    licence: str
+
+
+class MapFiles(Out):
+    basemap: Optional[MapFile] = Field(None, description="Fond vectoriel tiré de l'extrait OSM du calcul")
+    relief: Optional[MapFile] = Field(None, description="Relief raster-dem, codage mapbox, tuiles de 512 px")
+
+
 class Place(Out):
     display_name: str
     lat: str

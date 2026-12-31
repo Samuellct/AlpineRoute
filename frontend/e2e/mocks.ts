@@ -1,6 +1,7 @@
 // reseau simule, resultats types par le contrat, gestes communs aux parcours
 import type { Page, Route } from '@playwright/test'
-import type { HikerProfile, JobState, RouteDetail, RouteFeature, RouteProperties, RouteResult, RouteSummary } from '../src/types'
+import type { HikerProfile, JobState, MapFile, RouteDetail, RouteFeature, RouteProperties, RouteResult, RouteSummary } from '../src/types'
+import { readFileSync } from 'node:fs'
 import saved from './fixtures/route.json' with { type: 'json' }
 
 type Mock = unknown | ((r: Route) => unknown)
@@ -12,6 +13,20 @@ export const PNG = Buffer.from(
 )
 
 const EMPTY_FC = { type: 'FeatureCollection', features: [] }
+
+// fichiers de carte tout petits, servis par morceaux comme le vrai serveur
+const bounds = [5.3, 43.6, 8, 46.6]
+const file = (name: string): MapFile => ({
+  url: `/v1/map/${name}.pmtiles`, bytes: 1, bounds, fine_bounds: [6.64, 45.68, 7.06, 46], date: '2026-12-23', sources: {}, licence: '',
+})
+export const MAP = { relief: file('relief') }
+
+function ranged(route: Route, path: string) {
+  const body = readFileSync(new URL(`./fixtures/${path.split('/').pop()}`, import.meta.url))
+  const [from, to] = (route.request().headers().range ?? '').replace('bytes=', '').split('-').map(Number)
+  const part = body.subarray(from, Math.min(to + 1, body.length))
+  return route.fulfill({ status: 206, body: part, headers: { 'content-range': `bytes ${from}-${from + part.length - 1}/${body.length}`, etag: '"1"' } })
+}
 
 // coupe tout le reseau externe + repond a l'api ; extra = routes /api specifiques au test
 export async function mockNetwork(page: Page, extra: Record<string, Mock> = {}) {
@@ -32,6 +47,8 @@ export async function mockNetwork(page: Page, extra: Record<string, Mock> = {}) 
       if (typeof v === 'function') return v(route)
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(v) })
     }
+    if (path === '/map') return route.fulfill({ json: MAP })
+    if (path.endsWith('.pmtiles')) return ranged(route, path)
     if (path === '/routes') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ routes: [], count: 0 }) })
     if (path === '/zones') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ zones: [], count: 0 }) })
     if (path === '/glaciers' || path.endsWith('/geojson')) {

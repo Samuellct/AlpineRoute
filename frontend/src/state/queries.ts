@@ -1,6 +1,6 @@
 // donnees du serveur : historique, zones, calques
 import { QueryClient, useQuery } from '@tanstack/react-query'
-import { deleteRoute, deleteZone, fetchRoutes, fetchSegments, fetchTraces, fetchZones } from '../api'
+import { deleteRoute, deleteZone, fetchMapFiles, fetchRoutes, fetchSegments, fetchTraces, fetchZones } from '../api'
 import { ApiError } from '../api/errors'
 import type { RouteSummary, UserZone } from '../types'
 import { deletions, isDeleted, onDelete } from './deletions'
@@ -37,6 +37,8 @@ onDelete(async ({ kind, id }) => {
   }
   queryClient.setQueryData<(RouteSummary | UserZone)[]>(kind === 'route' ? ROUTES : ZONES, list => list?.filter(x => x.id !== id))
 })
+
+export const useMapFiles = () => useQuery({ queryKey: ['map'], queryFn: fetchMapFiles, staleTime: Infinity }).data
 
 // calques qui ne changent pas pendant une visite
 export const loadTraces = () => queryClient.fetchQuery({ queryKey: ['traces'], queryFn: fetchTraces, staleTime: Infinity })

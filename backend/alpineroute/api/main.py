@@ -27,6 +27,7 @@ from alpineroute.api.models import LineRequest, RouteRequest, ZoneCreate, ZoneUp
 from alpineroute.api import schemas as out
 from alpineroute.api.jobs import FINISHED, JobStore, BusyError
 from alpineroute.api.layers import render_layer
+from alpineroute.api import tiles
 from alpineroute import geocode
 from alpineroute.calc_scope import checkpoint
 from alpineroute.evaluate import evaluate
@@ -438,6 +439,24 @@ def api_export_gpx(req: out.GpxRequest):
     """GPX d'un itinéraire reçu du serveur, enregistré ou non, même si le calcul a expiré."""
     return _gpx_file(to_gpx(req.route.model_dump(exclude_unset=True), req.name, [w.model_dump() for w in req.warnings], req.stale),
                      "alpineroute.gpx")
+
+
+# --- Fichiers de la carte ---
+
+@api.get("/map", response_model=out.MapFiles, **_JSON)
+def api_map():
+    """Fond et relief préparés avec l'édition. Un fichier absent n'est pas cité."""
+    return tiles.files()
+
+
+@api.get("/map/{name}.pmtiles", response_class=FileResponse, responses={
+    200: {"description": "Archive PMTiles entière", "content": {"application/vnd.pmtiles": {}}},
+    206: {"description": "Morceau demandé par Range", "content": {"application/vnd.pmtiles": {}}}})
+def api_map_file(name: str):
+    try:
+        return tiles.response(name)
+    except DataNotFoundError:
+        raise Refused(404, "map_not_found", "Fichier de carte absent du serveur.")
 
 
 # --- Calques (overlays) ---

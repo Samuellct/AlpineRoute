@@ -207,7 +207,8 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 | Personnalisé | zone de type libre | oui |
 | Multiplicateur de coût | facteur appliqué au temps de marche dans la zone, décrit dans le guide | oui |
 | Crevasses du Géant | exemple de nom de zone (glacier du Géant) | oui |
-| Relief 3D indisponible, clé MapTiler absente | le relief vient de MapTiler | oui |
+| Pas de relief 3D ici | vue 3D hors de l'emprise du relief préparé | oui |
+| Fichier de carte absent du serveur | fond ou relief pas encore fabriqué | oui |
 | Sources | fenêtre des données utilisées et de leurs licences | oui |
 | © OpenStreetMap | mention demandée par la licence ODbL | oui |
 | © MapTiler | mention demandée par MapTiler | oui |

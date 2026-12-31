@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useReducer, type ReactNode } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { MT_KEY } from '../maptiler'
 import { calcReducer, noCalc } from './calc'
 import { CalcContext, DisplayContext, RequestContext } from './context'
 import { flushDeletions } from './deletions'
@@ -12,7 +11,7 @@ import { emptyRequest, fromHash, toHash, type RouteRequest } from './request'
 const patch = <T,>(s: T, p: Partial<T>): T => ({ ...s, ...p })
 
 const initialDisplay: DisplayState = {
-  basemap: 'plan', overlays: [], is3D: !!MT_KEY, sidebarOpen: true, tab: 'calcul',
+  basemap: 'plan', overlays: [], is3D: false, sidebarOpen: true, tab: 'calcul',
   selected: null, profileHidden: null, dialog: null, drawing: false, drawnZone: null,
 }
 

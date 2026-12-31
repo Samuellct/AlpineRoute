@@ -12,7 +12,7 @@ const OUT = path.join(here, '..', 'src', 'api')
 const HEADER = '// fichier genere par scripts/gen-api.mjs, ne pas modifier\n'
 
 // reponses lues par l'app
-const CHECKED = ['JobCreated', 'JobState', 'RouteList', 'RouteDetail', 'ZoneList', 'Done', 'PlaceList', 'FeatureCollection']
+const CHECKED = ['JobCreated', 'JobState', 'RouteList', 'RouteDetail', 'ZoneList', 'Done', 'PlaceList', 'FeatureCollection', 'MapFiles']
 
 const doc = JSON.parse(fs.readFileSync(CONTRACT, 'utf8'))
 

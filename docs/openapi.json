@@ -971,6 +971,96 @@
     "title": "LineString",
     "type": "object"
    },
+   "MapFile": {
+    "additionalProperties": true,
+    "properties": {
+     "bounds": {
+      "description": "ouest, sud, est, nord",
+      "items": {
+       "type": "number"
+      },
+      "maxItems": 4,
+      "minItems": 4,
+      "title": "Bounds",
+      "type": "array"
+     },
+     "bytes": {
+      "title": "Bytes",
+      "type": "integer"
+     },
+     "date": {
+      "description": "Date des données",
+      "title": "Date",
+      "type": "string"
+     },
+     "fine_bounds": {
+      "description": "Là où le fichier a sa pleine finesse : Lidar à 1 m, courbes de niveau",
+      "items": {
+       "type": "number"
+      },
+      "maxItems": 4,
+      "minItems": 4,
+      "title": "Fine Bounds",
+      "type": "array"
+     },
+     "licence": {
+      "title": "Licence",
+      "type": "string"
+     },
+     "sources": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Sources",
+      "type": "object"
+     },
+     "url": {
+      "description": "Archive PMTiles, à lire par morceaux (Range)",
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "url",
+     "bytes",
+     "bounds",
+     "fine_bounds",
+     "date",
+     "sources",
+     "licence"
+    ],
+    "title": "MapFile",
+    "type": "object"
+   },
+   "MapFiles": {
+    "additionalProperties": true,
+    "properties": {
+     "basemap": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MapFile"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Fond vectoriel tiré de l'extrait OSM du calcul"
+     },
+     "relief": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MapFile"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Relief raster-dem, codage mapbox, tuiles de 512 px"
+     }
+    },
+    "title": "MapFiles",
+    "type": "object"
+   },
    "Outlines": {
     "additionalProperties": true,
     "properties": {
@@ -3964,6 +4054,96 @@
      }
     },
     "summary": "Api Job Layer"
+   }
+  },
+  "/v1/map": {
+   "get": {
+    "description": "Fond et relief préparés avec l'édition. Un fichier absent n'est pas cité.",
+    "operationId": "api_map_v1_map_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MapFiles"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "description": "Demande refusée"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "description": "Panne du serveur ou d'une source"
+     }
+    },
+    "summary": "Api Map"
+   }
+  },
+  "/v1/map/{name}.pmtiles": {
+   "get": {
+    "operationId": "api_map_file_v1_map__name__pmtiles_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "title": "Name",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/vnd.pmtiles": {}
+      },
+      "description": "Archive PMTiles entière"
+     },
+     "206": {
+      "content": {
+       "application/vnd.pmtiles": {}
+      },
+      "description": "Morceau demandé par Range"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "description": "Demande refusée"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "description": "Panne du serveur ou d'une source"
+     }
+    },
+    "summary": "Api Map File"
    }
   },
   "/v1/routes": {

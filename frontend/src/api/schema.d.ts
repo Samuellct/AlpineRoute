@@ -322,6 +322,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Api Map
+         * @description Fond et relief préparés avec l'édition. Un fichier absent n'est pas cité.
+         */
+        get: operations["api_map_v1_map_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/map/{name}.pmtiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Api Map File */
+        get: operations["api_map_file_v1_map__name__pmtiles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/routes": {
         parameters: {
             query?: never;
@@ -798,6 +835,44 @@ export interface components {
              * @constant
              */
             type: "LineString";
+        };
+        /** MapFile */
+        MapFile: {
+            /**
+             * Bounds
+             * @description ouest, sud, est, nord
+             */
+            bounds: number[];
+            /** Bytes */
+            bytes: number;
+            /**
+             * Date
+             * @description Date des données
+             */
+            date: string;
+            /**
+             * Fine Bounds
+             * @description Là où le fichier a sa pleine finesse : Lidar à 1 m, courbes de niveau
+             */
+            fine_bounds: number[];
+            /** Licence */
+            licence: string;
+            /** Sources */
+            sources: {
+                [key: string]: string;
+            };
+            /**
+             * Url
+             * @description Archive PMTiles, à lire par morceaux (Range)
+             */
+            url: string;
+        };
+        /** MapFiles */
+        MapFiles: {
+            /** @description Fond vectoriel tiré de l'extrait OSM du calcul */
+            basemap?: components["schemas"]["MapFile"] | null;
+            /** @description Relief raster-dem, codage mapbox, tuiles de 512 px */
+            relief?: components["schemas"]["MapFile"] | null;
         };
         /** Outlines */
         Outlines: {
@@ -2190,6 +2265,93 @@ export interface operations {
                 };
                 content: {
                     "image/png": unknown;
+                };
+            };
+            /** @description Demande refusée */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Panne du serveur ou d'une source */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    api_map_v1_map_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapFiles"];
+                };
+            };
+            /** @description Demande refusée */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Panne du serveur ou d'une source */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    api_map_file_v1_map__name__pmtiles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archive PMTiles entière */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.pmtiles": unknown;
+                };
+            };
+            /** @description Morceau demandé par Range */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.pmtiles": unknown;
                 };
             };
             /** @description Demande refusée */

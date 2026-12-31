@@ -21,7 +21,7 @@ export default defineConfig(({ mode }) => ({
     // en prod (docker), c'est nginx qui fait la meme chose via le trailing slash dans proxy_pass http://backend:8000/
     proxy: {
       '/api': {
-        target: 'http://localhost:8000',
+        target: process.env.ALPINEROUTE_API ?? 'http://localhost:8000',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ''),
       },

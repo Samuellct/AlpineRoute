@@ -38,6 +38,7 @@
   "errors.geocode_unavailable": "La recherche de lieu est indisponible pour le moment. Réessayer plus tard.",
   "errors.invalid_request": "Demande de calcul refusée.",
   "errors.glaciers_unavailable": "Contours des glaciers indisponibles pour le moment.",
+  "errors.map_not_found": "Fichier de carte absent du serveur.",
   "errors.reload_failed": "Relecture des traces impossible, voir le journal du serveur.",
   "errors.not_found": "Introuvable sur le serveur.",
   "errors.method_not_allowed": "Demande refusée par le serveur.",
@@ -76,7 +77,6 @@
   "form.alternatives": "Routes alternatives",
   "form.acclimatized": "Acclimatation altitude",
   "form.relief": "Relief 3D",
-  "form.reliefMissing": "Relief 3D indisponible, clé MapTiler absente",
   "form.reset": "Réinitialiser",
 
   "hiker.hiking": "Profil de randonnée",
@@ -132,6 +132,8 @@
   "legend.steepOver45": "45 à 55°",
   "legend.steepOver55": "Plus de 55°",
   "legend.traces": "Traces alpines",
+
+  "map.noRelief": "Pas de relief 3D ici",
 
   "months.1": "Janvier",
   "months.2": "Février",

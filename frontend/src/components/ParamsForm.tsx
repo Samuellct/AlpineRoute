@@ -5,7 +5,7 @@ import { useDisplay, useRequest } from '../state/context'
 import { departureOf } from '../state/request'
 import { fromTimeInput, toTimeInput } from '../sun'
 import { useGeocode } from '../hooks/useGeocode'
-import { MT_KEY } from '../maptiler'
+import { useMapFiles } from '../state/queries'
 import type { Activity, MarkerPoint } from '../types'
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1)
@@ -94,6 +94,7 @@ export default function ParamsForm() {
   const [{ is3D }, setDisplay] = useDisplay()
   const { chooseActivity, reset } = useActions()
   const { params, profile } = request
+  const relief = useMapFiles()?.relief
   const setParams = (p: Partial<typeof params>) => setRequest({ params: { ...params, ...p } })
 
   return (
@@ -199,11 +200,11 @@ export default function ParamsForm() {
         <input
           type="checkbox"
           checked={is3D}
-          disabled={!MT_KEY}
+          disabled={!relief}
           onChange={() => setDisplay({ is3D: !is3D })}
           className="accent-green-500"
         />
-        <span>{t(MT_KEY ? 'form.relief' : 'form.reliefMissing')}</span>
+        <span>{t('form.relief')}</span>
       </label>
 
       {/* reset */}
