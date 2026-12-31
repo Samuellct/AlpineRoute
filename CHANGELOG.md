@@ -1,5 +1,14 @@
 # Changelog
 
+# [2.15.0](https://github.com/Samuellct/AlpineRoute/compare/v2.14.0...v2.15.0) (2026-12-31)
+
+
+### Features
+
+* **carte:** fond OpenStreetMap du projet, MapTiler retiré ([4ebfa77](https://github.com/Samuellct/AlpineRoute/commit/4ebfa77c07479d307a7013e5a967242b11ad19d1))
+* **carte:** relief 3D tiré du Lidar du projet ([1acaea1](https://github.com/Samuellct/AlpineRoute/commit/1acaea1f21909d6f22cab6674f9a1dff59cfecd7))
+* **ui:** demande gardée dans l'adresse, suppressions rétablissables ([7371f9d](https://github.com/Samuellct/AlpineRoute/commit/7371f9de825de5876d1b0f0fe26fe3a76f6eeb61))
+
 # [2.14.0](https://github.com/Samuellct/AlpineRoute/compare/v2.13.0...v2.14.0) (2026-12-30)
 
 
