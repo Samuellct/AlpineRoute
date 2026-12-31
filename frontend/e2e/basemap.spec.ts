@@ -19,7 +19,8 @@ const outside = (page: Page) => {
 test('fond OSM par defaut : sentiers cotes, rien demande ailleurs', async ({ page }) => {
   const asked = outside(page)
   const wrong: string[] = []     // style refuse, police ou symbole absent
-  page.on('console', m => { if (m.type() !== 'log') wrong.push(m.text()) })
+  // les runners rendent sans carte graphique : le pilote s'y plaint de sa lenteur
+  page.on('console', m => { if (m.type() !== 'log' && !m.text().includes('GL Driver Message')) wrong.push(m.text()) })
   await open(page)
   await expect.poll(() => drawn(page)).toEqual(['osm-road'])
   await ask(page, m => m.jumpTo({ center: [6.8705, 45.881], zoom: 14.5 }))

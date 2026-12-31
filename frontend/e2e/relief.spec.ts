@@ -21,7 +21,8 @@ test('2D au premier chargement, 3D sur demande', async ({ page }) => {
   expect(await ask(page, m => [m.getPitch(), m.getTerrain()])).toEqual([0, null])
 
   await box.check()
-  await expect.poll(() => ask(page, m => m.queryTerrainElevation([6.87, 45.88]))).toBeCloseTo(2000, 0)
+  // premiere vue en 3D : plus de 10 s en webgl logiciel sur un runner
+  await expect.poll(() => ask(page, m => m.queryTerrainElevation([6.87, 45.88])), { timeout: 60_000 }).toBeCloseTo(2000, 0)
   expect(await ask(page, m => m.getTerrain())).toMatchObject({ exaggeration: 1 })
   expect(asked.every(u => u.includes('/api/v1/map/relief.pmtiles'))).toBe(true)
   await expect(page.getByTestId('attribution')).toContainText('© Copernicus')
