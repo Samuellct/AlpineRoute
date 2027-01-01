@@ -145,7 +145,7 @@ Un itinéraire réseau est comparé au hors sentier, en durée, quand il dépass
 
 Hors sentier plus raide que le profil, raccords compris : toujours signalé par `beyond_profile`, et mesuré dans
 `properties.too_steep` (`length_m`, `longest_m`, `max_deg`). L'itinéraire passe hors profil au-delà de 20 m d'affilée
-(40 m si le profil admet des ressauts), ou de 5 m à plus de 60° en randonnée.
+(40 m si le profil admet des ressauts, ou la longueur d'un ressaut de la hauteur demandée), ou de 5 m à plus de 60° en randonnée.
 
 Contrôle du profil : chaque tracé fini est relu contre les glaciers, la cotation, la via ferrata et la pente, quel que
 soit le moyen qui l'a produit. Un tracé hors profil n'est jamais dans `route` ; il reste dans `routes`, avec
@@ -173,7 +173,10 @@ toléré et signalé jusqu'à 100 m au total, alternative seulement au-delà, av
 `elevation_unknown` : altitude inconnue sur une partie du tracé, comptée à plat. `data_mismatch` : sentiers et moteur
 tirés de deux extraits OSM différents.
 
-`snow_possible` : le mois et l'altitude rendent la neige probable sur la longueur indiquée. Seuils `SNOW_LIKELY_ABOVE_M`,
+`snow_image` : ce que vaut l'image satellite du jour demandé, ou pourquoi il n'y en a pas. `properties.snow_image` en donne
+les jours et la longueur enneigée, sans neige et masquée (`snow_m`, `bare_m`, `unknown_m`).
+
+`snow_possible` : le mois et l'altitude, ou l'image, rendent la neige probable sur la longueur indiquée. Seuils `SNOW_LIKELY_ABOVE_M`,
 calés sur des sorties datées du massif (`backend/bench/results/snow.json`). `properties.warnings` porte les avertissements propres à chaque tracé ; ceux du premier
 sont aussi dans `warnings`. Ils sont enregistrés avec l'itinéraire, rendus par `GET /v1/routes/{id}` et écrits dans le GPX,
 où un tracé hors profil porte « HORS PROFIL » et son motif dans le nom et la description.
@@ -194,7 +197,8 @@ voisin.
 | `glacier`, `glacier_years` | `null` : contours indisponibles |
 | `relief` | `lidar_1m`, `copernicus_30m`, `none` ; `relief_edge` au bord d'un vide |
 | `objective_hazards` | `not_assessed` : glacier, pied de falaise (pente de plus de 60° à moins de 50 m, plus haut) ou relief insuffisant. `none_reported` : rien de relevé, ce qui ne garantit rien |
-| `snow_likely` | règle par altitude et par mois, pas une observation |
+| `snow_likely` | règle par altitude et par mois, complétée par la neige vue sur l'image |
+| `snow_seen`, `snow_day` | `snow`, `bare` ou `unknown`, et le jour de l'image. Absents sans `date` ni image |
 | `observed`, `trace` | date de l'observation (`null` : inconnue), trace suivie |
 
 `validity`, dans la réponse et dans chaque itinéraire enregistré, dit sur quoi tout repose : profil, mois, édition des
@@ -276,7 +280,7 @@ Le flux n'est jamais compressé, les réponses JSON le sont. Calcul inconnu : `e
 
 Relit une ligne fournie sans la recalculer : tronçons, motifs hors profil, durée, avertissements.
 
-**Body** : `gpx` (contenu du fichier) ou `line` (LineString GeoJSON), l'un des deux ; `month`, `profile`, `acclimatized`,
+**Body** : `gpx` (contenu du fichier) ou `line` (LineString GeoJSON), l'un des deux ; `month`, `date`, `conditions`, `profile`, `acclimatized`,
 et `observed`, la date du relevé de `line`. Pour un GPX, elle vient des horodatages.
 
 **Réponse** : `routes` (une par segment du fichier, géométrie inchangée), `validity`, `degraded_layers`.
@@ -717,12 +721,24 @@ Recharge l'index des traces GPX depuis `data/gpx/index.json` et synchronise la b
 | `end_lat` | float | requis | Latitude de l'arrivee |
 | `end_lon` | float | requis | Longitude de l'arrivee |
 | `resolution` | float | null | Maille du calcul en m (0.5, 1, 2, 5, 10). Vide : 5 m sur toute la zone puis 1 ou 2 m autour du tracé, selon la mémoire. Une valeur trop fine pour la zone renvoie `grid_too_large` |
-| `month` | int | 7 | Mois de la sortie (1-12), fixe la course du soleil, sans effet sur le tracé |
+| `month` | int | 7 | Mois de la sortie (1-12), fixe la course du soleil et la neige probable, sans effet sur le tracé |
+| `date` | date | null | Jour de la sortie, dans ce mois. Ajoute la neige vue par satellite si une image a 15 jours au plus |
+| `conditions` | string | `unknown` | Terrain dit par le marcheur : `unknown`, `dry`, `snowy`. Change l'alerte neige, pas le tracé |
 | `acclimatized` | bool | true | Faux : `p75_h` et `p90_h` allongés au-dessus de 2 500 m ; sans effet sur le tracé |
 | `n_alternatives` | int | 2 | Nombre de routes alternatives (0-5) |
 | `save` | bool | true | Sauvegarder automatiquement la route en DB |
 | `name` | string | null | Nom optionnel pour la route |
 | `profile` | object | T2, sans glacier ni escalade | `max_grade` (1-6), `glacier`, `climbing`, `activity` : `hiking` (défaut) ou `alpinism`. Fixe les pentes acceptées hors sentier, voir `cost-function.md` |
+
+`profile` accepte aussi des réglages fins. Absents, les limites viennent de la cotation ou de l'activité. Hors bornes : 422.
+
+| Champ | Bornes | Effet |
+|-------|--------|-------|
+| `max_slope_deg` | 20 à 45 en randonnée, 30 à 60 en alpinisme | pente libre hors sentier |
+| `max_step_m` | 0 à 60 | hauteur des passages plus raides, si le profil en admet |
+| `stay_on_trails` | booléen, faux | un chemin connu dans le profil passe toujours devant le hors sentier |
+| `avoid_glacier` | booléen, vrai | faux : le glacier ne coûte pas plus cher. En alpinisme avec `glacier` seulement |
+| `pace` | 0,7 à 1,5 | allure. Change les durées, pas le tracé ; au-dessus de 1, `p90_h` ne baisse pas |
 
 ### ZoneCreate
 

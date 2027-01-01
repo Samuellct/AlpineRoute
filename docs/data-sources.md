@@ -204,6 +204,19 @@ Couverture du sol a 10 m. En altitude elle prend des éboulis pour de l'eau et d
 
 Les multiplicateurs par classe sont definis dans `config.py` (`LANDCOVER_MULTIPLIERS`). Voir [cost-function.md](cost-function.md) pour le detail.
 
+## Sentinel-2 (neige vue)
+
+Images publiques du programme Copernicus, lues par une tâche de fond du serveur. Une sortie proche y prend la neige visible.
+
+- **Produit** : Sentinel-2 L2A, bandes verte, rouge, 1,6 µm et carte de classes (SCL)
+- **Acces** : catalogue `earth-search.aws.element84.com`, fichiers COG sur S3 public, sans compte. La demande porte toujours sur le rectangle entier de l'édition
+- **Rythme** : une image tous les 2 à 5 jours, en ligne 5 à 12 h après la prise de vue
+- **Calcul** : neige si l'indice NDSI dépasse 0,40 et la réflectance rouge 0,20. Entre ces seuils et ceux des versants à l'ombre (0,15 et 0,04, Gascoin et al. 2019), la réponse dépend du seuil : inconnu. Nuage et 60 m autour, ombre, eau, forêt : inconnu
+- **Licence** : accès libre, mention « données Copernicus Sentinel modifiées »
+- **Mesure** : 181 sorties d'été datées, `backend/bench/results/snow_image.json`. Avec l'image, 98,2 % de la neige rapportée est signalée (97,6 % avec la règle seule)
+
+Hors du rectangle de l'édition, rien n'est lu : la règle par mois reste seule.
+
 ## OSM PBF
 
 Un seul extrait daté sert aux tuiles de Valhalla et aux couches sentiers, obstacles et falaises du raster.

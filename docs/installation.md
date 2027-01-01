@@ -139,6 +139,7 @@ Optionnelles, valeurs par défaut adaptées au dev local.
 | `ALPINEROUTE_JOB_QUEUE` | `4` | Calculs en attente au-delà ; ensuite 429 |
 | `ALPINEROUTE_JOB_TTL_S` | `900` | Durée de vie d'un job fini (résultat, calques) |
 | `ALPINEROUTE_DEV_LAYERS` | `0` | `1` : calques Coût et Altitude du calcul (mode dev, actif dans `docker-compose.yml`) |
+| `ALPINEROUTE_SNOW_WATCH` | `1` | `0` : aucun relevé de neige par satellite, la règle par mois reste seule |
 
 ---
 

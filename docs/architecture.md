@@ -2,15 +2,20 @@
 
 ## Vue d'ensemble
 
-Izardo prend 2 coordonnées GPS (départ, arrivée) et calcule un itinéraire en montagne. Le routage est adaptatif : si un réseau routier/sentier existe (via Valhalla), il est utilisé pour les portions sur sentier. Les sections hors-piste sont calculées sur une grille lidar MNT implicite (8-connectée) où le coût de chaque pixel dépend de la topographie, des glaciers et de la couverture du sol.
+Izardo prend 2 coordonnées GPS (départ, arrivée) et calcule un itinéraire en montagne. Les portions sur sentier viennent de Valhalla, les traces de courses de la bibliothèque GPX, et le hors sentier d'une grille Lidar (8-connectée) où le coût de chaque cellule dépend de la pente, de la rugosité, des glaciers et du sol. Un arbitre compare ces moyens et choisit le premier itinéraire.
 
 ## Stratégies de routage
 
-Le pipeline choisit entre trois stratégies :
+`strategy`, dans la réponse, dit d'où vient le premier itinéraire :
 
-- **Reseau** : départ et arrivée proches du réseau OSM. Valhalla gère tout, pas de calcul raster.
-- **Hybride** : approche par le réseau OSM (Valhalla), puis section hors-piste sur grille lidar. Peut aussi passer par le graphe GPX (traces alpinisme indexées) si des portails existent dans le corridor.
-- **Raster** : pathfinding complet sur grille lidar MNT. Fallback quand Valhalla est indisponible ou que les points sont loin du réseau.
+| stratégie | sens |
+|---|---|
+| `network` | sentiers OSM par Valhalla, raccords à pied aux deux bouts |
+| `hybrid` | sentiers, puis hors sentier jusqu'au point demandé, ou l'inverse |
+| `hybrid_bridge` | sentiers dont un détour est coupé par un court passage hors sentier |
+| `gpx_hybrid`, `gpx_trail_hybrid` | trace de la bibliothèque, rejointe par les sentiers ou à pied |
+| `raster` | hors sentier d'un bout à l'autre, ou repli si Valhalla ne répond pas |
+| `out_of_profile` | rien ne tient dans le profil : itinéraires montrés en alternative seulement |
 
 ## Pipeline
 
@@ -42,7 +47,7 @@ flowchart LR
 
 Le code backend est dans `backend/alpineroute/` :
 
-| Module | Fichier(s) | Role |
+| Module | Fichier(s) | Rôle |
 |--------|-----------|------|
 | `config` | `config.py` | Constantes et parametres du pipeline. Aucune constante magique dans les autres modules. |
 | `utils` | `utils.py` | I/O raster, reprojection, stats de trajet, exceptions custom. |
@@ -60,18 +65,33 @@ Le code backend est dans `backend/alpineroute/` :
 | `cost/landcover` | `cost/landcover.py` | Classes de sol de l'edition (repli WorldCover ESA en ligne), multiplicateurs par classe, lacs. |
 | `cost/trails` | `cost/trails.py` | Sentiers OSM : lecture de l'edition, classification 12 niveaux, rasterisation sur grille lidar. |
 | `cost/barriers` | `cost/barriers.py` | Barrieres OSM : rivieres, voies rapides, falaises infranchissables, detection ponts. |
+| `cost/glacier` | `cost/glacier.py` | Contours des glaciers : BD TOPO de l'édition, RGI ailleurs. |
+| `cost/zones` | `cost/zones.py` | Zones de l'utilisateur sur la grille, et contours interdits envoyés à Valhalla. |
+| `snow` | `snow/scenes.py`, `snow/observed.py` | Neige vue par satellite : relevé en tâche de fond, puis lecture le long d'un tracé. |
 | `dem/grid` | `dem/grid.py` | Marge et mailles des deux passes, sous le budget memoire. |
 | `routing/engine` | `routing/engine.py` | Moteur A* compile (numba), cout par arete selon le sens de marche. |
 | `routing/pathfinding` | `routing/pathfinding.py` | Chemin, variantes par penalite, couloir autour d'un trace. |
 | `routing/valhalla_client` | `routing/valhalla_client.py` | Appels HTTP a Valhalla : reprise sur coupure (13 s), etat garde 30 s. |
 | `routing/network` | `routing/network.py` | Client Valhalla : route, locate, matrice, status. |
 | `routing/junction` | `routing/junction.py` | Raccords à pied entre les points demandés et le réseau. |
+| `routing/choice` | `routing/choice.py` | Arbitre entre sentiers, traces GPX et hors sentier. Fonctions pures. |
+| `routing/check` | `routing/check.py` | Tracé fini relu contre le profil, les zones, le relief à 30 m et les espaces protégés. |
+| `routing/segments` | `routing/segments.py` | Tronçons typés : nature, source, cotation, pente, glacier, neige probable, dangers non évalués. |
+| `routing/profile` | `routing/profile.py` | Itinéraire Valhalla qui reste dans la cotation du profil, tronçon par tronçon. |
+| `routing/trail_graph` | `routing/trail_graph.py` | Graphe local des sentiers de l'édition, là où Valhalla n'a rien. |
 | `routing/hybrid` | `routing/hybrid.py` | Assemblage route hybride : segments Valhalla + raster. |
 | `routing/gpx_graph` | `routing/gpx_graph.py` | Réseau orienté des traces GPX (nœuds aux croisements, poids en temps), portails vers le reseau OSM. |
 | `alpine/index` | `alpine/index.py` | Indexation traces GPX depuis index.json, sync SQLite. |
 | `alpine/routes` | `alpine/routes.py` | Parsing GPX, conversion GeoJSON, cotations. |
-| `api/main` | `api/main.py` | App FastAPI : endpoints calcul, routes, zones, admin, glaciers. |
-| `api/models` | `api/models.py` | Schemas Pydantic (RouteRequest, ZoneCreate, etc.). |
+| `evaluate` | `evaluate.py` | Ligne fournie (GPX ou GeoJSON) relue comme un itinéraire, sans la recalculer. |
+| `gpx_export` | `gpx_export.py` | Fichier GPX : un `trkseg` par tronçon, réglages, avertissements, dates et crédits. |
+| `calc_scope` | `calc_scope.py` | Annulation d'un calcul et lectures gardées le temps qu'il dure. |
+| `geocode` | `geocode.py` | Recherche de lieu (Nominatim), une demande par seconde. |
+| `api/main` | `api/main.py` | App FastAPI : adresses sous `/v1`, santé, administration. |
+| `api/models`, `api/schemas` | `api/models.py`, `api/schemas.py` | Ce que l'API reçoit, ce qu'elle renvoie. `docs/openapi.json` en sort. |
+| `api/jobs` | `api/jobs.py` | File de calcul bornée, suivi et annulation. |
+| `api/guard` | `api/guard.py` | Refuse une écriture venue d'un autre site, ou trop grosse. |
+| `api/tiles`, `api/layers`, `api/library` | `api/*.py` | Fichiers de carte par morceaux, calques du mode développeur, traces GPX pour la carte. |
 | `db/schema` | `db/schema.py` | Schema SQLite : tables routes, zones, alpine_routes, terrain_segments. |
 | `db/crud` | `db/crud.py` | Operations CRUD routes et zones. |
 
@@ -122,9 +142,31 @@ Les raccords tracés et la comparaison en durée avec le hors sentier demandent 
 
 Hors sentier, les cellules à 30 m et celles d'un espace interdit au profil sont d'abord des murs. Si rien ne passe, elles rouvrent avec un surcoût, en gardant la pente du profil ; en dernier, le profil lui-même s'ouvre. Le contrôle final mesure ce qui reste sur le tracé : plus de 100 m au total, et il devient une alternative. À 30 m, les barres rocheuses disparaissent : 84 % des cellules fermées à un alpiniste sembleraient praticables.
 
+### Réglages du marcheur
+
+`max_slope_deg` et `max_step_m` remplacent la pente libre et la hauteur des ressauts tirées de la cotation ou de l'activité (`cost/steep.py`), pour les murs de la grille comme pour le contrôle final. `stay_on_trails` saute la comparaison avec le hors sentier dès qu'un chemin connu tient dans le profil. `avoid_glacier: false` retire le facteur glacier au moment de composer le coût : il est déjà dans la grille en cache, qui sert ainsi aux deux. `pace` ne change que les durées, et marcher vite ne baisse pas `p90_h`, d'où vient l'heure limite de départ. Sans ces champs, le calcul est celui de la cotation seule.
+
+### Neige
+
+La neige signale, elle ne change jamais le tracé.
+
+1. Règle de base : une altitude par mois, calée sur des sorties datées (`backend/bench/results/snow.json`).
+2. Ce que dit le marcheur (`conditions`) : `snowy` prend le plus bas des seuils du mois et de ses deux voisins, `dry` ne garde l'alerte que sur glacier.
+3. L'image, si la demande porte une `date` : la dernière qui voit le sol en chaque point, à 15 jours au plus avant la sortie. La neige vue s'ajoute à la règle. Un sol nu ne l'efface pas : sur 181 sorties datées, effacer perdait des alertes justes sans en ôter de fausses. Nuage, bord de nuage, ombre, forêt et versant sombre : inconnu.
+
+Les images sont des Sentinel-2 L2A publiques. Un fil du serveur interroge le catalogue au démarrage puis toutes les 6 heures, toujours pour le massif entier, et garde 30 jours de grilles à 20 m dans `<cache>/snow` (environ 0,2 Mo par jour, 200 Mo au plus). Le calcul ne lit que ces fichiers. `ALPINEROUTE_SNOW_WATCH=0` coupe le relevé. Mesures : `backend/bench/results/snow_image.json`.
+
+### Caches
+
+| dossier | contenu | vie |
+|---|---|---|
+| `dem` | dalles de relief hors de l'édition | sans limite |
+| `cost` | grille de coût par zone, maille et version des données | 90 jours, 5 Go, la moins utilisée part d'abord |
+| `snow` | neige vue, une grille par jour | 30 jours |
+
 ### SQLite
 
-Le schéma stocke les routes calculées, les zones utilisateur, les traces d'alpinisme et le cache lidar.
+Le schéma stocke les itinéraires calculés, les zones de l'utilisateur et l'index des traces GPX.
 
 ### FastAPI + SSE
 

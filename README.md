@@ -95,6 +95,7 @@ npm run dev
 | Copernicus GLO-30 | environ 30 m | mondiale | libre, crédit demandé |
 | RGI 7.0 | contours vectoriels | mondiale | CC BY 4.0 |
 | ESA WorldCover v200 | 10 m | mondiale | CC BY 4.0 |
+| Copernicus Sentinel-2 L2A (neige) | 20 m | massif du Mont-Blanc, 30 derniers jours | libre, « données Copernicus Sentinel modifiées » |
 | OSM PBF Alps | réseau de chemins | arc alpin | ODbL |
 
 ## Ce qui est mesuré
@@ -107,7 +108,7 @@ Le banc compare les tracés à des traces relevées par des marcheurs. Un tracé
 | mixte | 7 sur 24 (29 %) | 40 % |
 | hors sentier | 5 sur 60 (8 %) | 30 % |
 
-Hors sentier, la cible est loin : le tracé calculé donne une idée du passage, à vérifier sur place. La neige probable vient d'une règle par mois et par altitude ; sur 304 sorties enneigées gardées pour le contrôle, 98,8 % étaient signalées, et 56 % des sorties sans neige l'étaient aussi (`backend/bench/results/snow.json`).
+Hors sentier, la cible est loin : le tracé calculé donne une idée du passage, à vérifier sur place. La neige probable vient d'une règle par mois et par altitude ; sur 304 sorties enneigées gardées pour le contrôle, 98,8 % étaient signalées, et 56 % des sorties sans neige l'étaient aussi (`backend/bench/results/snow.json`). Pour une sortie proche, la neige vue par satellite s'y ajoute ; elle n'efface jamais l'alerte du mois (`backend/bench/results/snow_image.json`).
 
 ## Statut du projet
 

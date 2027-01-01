@@ -50,12 +50,12 @@ $$f = 1 + 1{,}5 \cdot r$$
 
 $r$ est la moyenne de $|z - \bar{z}|$ sur un disque ($\bar{z}$ étant la moyenne du même disque), en mètres. Elle est nulle sur un versant lisse, quelle que soit sa pente. Elle se calcule à 1 m puis se moyenne à la maille du calcul.
 
-La forme vient de STRIDE (Campbell et al. 2024), dont le coefficient publié est 16,5. Les traces réelles hors sentier n'en montrent pas autant : leur intervalle va de 0 à 3,2.
+La forme vient de STRIDE (Campbell et al. 2024), dont le coefficient publié est 16,5. Les traces réelles hors sentier ne permettent pas de mesurer le coefficient : la meilleure valeur est 0, l'intervalle va de 0 à 3,2, et la rugosité monte avec la pente, qui ralentit déjà. 1,5 est donc un choix, au milieu de cet intervalle.
 
 | paramètre | valeur | unité | origine |
 |---|---|---|---|
 | `ROUGHNESS_RADIUS_M` | 2 | m, rayon du disque | publié |
-| `ROUGHNESS_PER_M` | 1,5 | par mètre de rugosité | mesuré, 0 à 3,2 |
+| `ROUGHNESS_PER_M` | 1,5 | par mètre de rugosité | choix, non identifiable (0, intervalle 0 à 3,2) |
 
 ## Sol, glacier, ruisseaux
 

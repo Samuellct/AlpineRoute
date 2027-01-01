@@ -6,7 +6,7 @@ Guide pour utiliser Izardo.
 
 1. Ouvrir l'application dans le navigateur (`http://localhost:5173` en dev local, ou `http://localhost:3000` via Docker).
 2. Placer le départ (rond vert) et l'arrivée (carré rouge) : cliquer sur la carte, ou taper un nom de lieu puis Entrée et choisir dans la liste. « Choisir sur la carte », au bas de la liste, replace un point déjà posé. Les deux marqueurs se déplacent aussi à la souris ou au doigt.
-3. Choisir randonnée ou alpinisme, le mois et l'heure de départ.
+3. Choisir randonnée ou alpinisme, le mois et l'heure de départ. « Neige sur place » reste sur « Je ne sais pas » tant qu'on n'a pas d'information récente.
 4. Cliquer sur **Calculer**. La première fois, une fenêtre demande le niveau. L'étape en cours s'affiche à la place des boutons, avec « Annuler ».
 
 Le calcul prend de quelques secondes à deux minutes environ, plus sur une zone jamais calculée hors du Mont-Blanc français, le temps de télécharger le relief.
@@ -23,7 +23,8 @@ De haut en bas :
 - la durée, la distance et le dénivelé positif ;
 - le passage clé, c'est-à-dire l'endroit le plus difficile, avec son kilomètre et l'origine du tracé ;
 - ce qui demande de la vigilance, en gras : autres passages raides, glacier, hors sentier calculé, heure limite de départ. Une flèche à droite : la ligne s'ouvre pour donner le détail ;
-- « Bon à savoir », replié : neige probable, espace protégé, trace dessinée, sentiers sans cotation, données anciennes ;
+- la neige vue par satellite, si un jour est donné et qu'il y en a ;
+- « Bon à savoir », replié : neige probable, image de neige, espace protégé, trace dessinée, sentiers sans cotation, données anciennes ;
 - le parcours, en quelques étapes : les sentiers de difficulté voisine vont ensemble, avec la longueur et l'heure. Ouvrir une étape montre ses tronçons, puis la pente, le kilomètre, l'origine du tracé et sa date. Le tronçon choisi ressort sur la carte et sur le profil. Toucher le tracé sur la carte fait pareil ;
 - les autres itinéraires, avec l'écart de durée ; un clic les affiche ;
 - la date des sentiers, un lien vers les conditions du massif et le 112 ;
@@ -51,11 +52,27 @@ S'il n'y a pas d'autre chemin, l'itinéraire qui la traverse est montré quand m
 |---|---|
 | Difficulté maximale, T1 à T6 | Plafond des sentiers, et pente acceptée hors sentier. T2 d'office en randonnée, rien d'office en alpinisme. |
 | Glacier, escalade et via ferrata | Exclus, ils n'apparaissent que dans un itinéraire signalé hors du niveau. |
+| Pente maximale hors sentier | De 20 à 45° en randonnée, de 30 à 60° en alpinisme. Sans choix, elle suit la difficulté maximale. |
+| Hauteur des ressauts | Passages plus raides que cette pente, de 0 à 60 m de haut. En alpinisme, ou avec l'escalade. |
+| Rester sur les sentiers | Un chemin connu passe toujours devant le hors sentier, même beaucoup plus long. |
+| Éviter le glacier | En alpinisme, glacier accepté. Actif d'office : un passage hors glacier est pris s'il n'est pas deux fois plus long. |
+| Allure | Lente, normale ou rapide. Change les durées ; rapide ne change pas l'heure limite de départ. |
 | Acclimaté à l'altitude | Sinon, les durées s'allongent au-dessus de 2 500 m. Sans effet sur le tracé. |
 | Autres itinéraires | De 0 à 5, 2 d'office. |
 | Zones à éviter | Liste, suppression et dessin. |
 
-Chaque activité garde son niveau. En alpinisme, le calcul passe jusqu'à 55°, et par des passages courts jusqu'à 75°. S'il existe un chemin ou une course connus, même deux fois plus longs, ils restent devant une face raide calculée sur le relief ; elle est proposée ensuite, sous le nom « Hors sentier raide ». Le mois fixe la course du soleil et la neige probable, sans effet sur le tracé.
+Chaque activité garde son niveau et ses réglages. En alpinisme, la fenêtre du niveau propose 45° et des ressauts de 30 m, à changer selon son habitude ; un ressaut ne dépasse jamais 75°. S'il existe un chemin ou une course connus, même deux fois plus longs, ils restent devant une face raide calculée sur le relief ; elle est proposée ensuite, sous le nom « Hors sentier raide ». Le mois fixe la course du soleil et la neige probable, sans effet sur le tracé.
+
+## Neige
+
+Le calcul suppose un terrain sec. La neige ne change pas l'itinéraire, elle est signalée.
+
+- **Sans rien préciser**, une règle par mois et par altitude dit où elle est probable.
+- **Névés** : la neige est signalée plus bas, comme au mois voisin le plus enneigé.
+- **Terrain sec** : plus d'alerte hors des glaciers, sauf là où une image montre de la neige.
+- **Jour (facultatif)** : ce champ n'apparaît que si le mois choisi touche les 15 prochains jours. Izardo regarde alors la dernière image satellite du massif. La fiche donne la date de l'image, et dit si elle montre de la neige ou non. Une image sans neige n'efface pas l'alerte du mois.
+
+Une image vaut quelques jours. Elle ne voit rien sous les nuages, à l'ombre ou en forêt : là, seule la règle par mois reste. Elle ne dit ni l'épaisseur, ni la dureté, ni le risque d'avalanche, et sur un glacier la neige cache les crevasses.
 
 ## Zones à éviter
 
