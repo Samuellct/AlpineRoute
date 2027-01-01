@@ -1,6 +1,6 @@
 # Documentation
 
-Documentation du projet AlpineRoute.
+Documentation d'Izardo (dépôt et paquet `alpineroute`).
 
 ## Contenu
 

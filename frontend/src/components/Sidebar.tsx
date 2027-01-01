@@ -40,7 +40,7 @@ export default function Sidebar() {
           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <div className="p-4 flex flex-col gap-4">
-          <h1 className="text-lg font-bold tracking-tight">AlpineRoute</h1>
+          <h1 className="text-lg font-bold tracking-tight">Izardo</h1>
 
           {/* tabs */}
           <div className="flex border-b border-line">

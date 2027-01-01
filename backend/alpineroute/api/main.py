@@ -82,7 +82,7 @@ async def lifespan(app):
     jobs.shutdown()
 
 
-app = FastAPI(title="AlpineRoute", version=API_VERSION, lifespan=lifespan)
+app = FastAPI(title="Izardo", version=API_VERSION, lifespan=lifespan)
 
 _ERRORS = {"4XX": {"model": out.Error, "description": "Demande refusée"},
            "5XX": {"model": out.Error, "description": "Panne du serveur ou d'une source"}}

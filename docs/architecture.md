@@ -2,7 +2,7 @@
 
 ## Vue d'ensemble
 
-AlpineRoute prend 2 coordonnées GPS (départ, arrivée) et calcule un itinéraire en montagne. Le routage est adaptatif : si un réseau routier/sentier existe (via Valhalla), il est utilisé pour les portions sur sentier. Les sections hors-piste sont calculées sur une grille lidar MNT implicite (8-connectée) où le coût de chaque pixel dépend de la topographie, des glaciers et de la couverture du sol.
+Izardo prend 2 coordonnées GPS (départ, arrivée) et calcule un itinéraire en montagne. Le routage est adaptatif : si un réseau routier/sentier existe (via Valhalla), il est utilisé pour les portions sur sentier. Les sections hors-piste sont calculées sur une grille lidar MNT implicite (8-connectée) où le coût de chaque pixel dépend de la topographie, des glaciers et de la couverture du sol.
 
 ## Stratégies de routage
 

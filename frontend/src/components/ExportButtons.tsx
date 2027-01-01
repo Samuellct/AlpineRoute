@@ -27,7 +27,7 @@ export default function ExportButtons() {
 
   const p = route.properties
   const suffix = p.rank > 1 ? `_alt${p.rank - 1}` : ''
-  const baseName = `AlpineRoute_${p.distance_km}km_D+${p.dplus_m}m${suffix}`
+  const baseName = `Izardo_${p.distance_km}km_D+${p.dplus_m}m${suffix}`
 
   async function handleGPX() {
     setBusy(true)

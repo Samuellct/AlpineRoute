@@ -10,7 +10,9 @@ La colonne « relu » indique que le libellé et son assise ont été relus.
 
 ## Noms propres
 
-- AlpineRoute
+Izardo est le nom affiché de l'app. Identifiant Android prévu : `io.github.samuellct.izardo`.
+
+- Izardo
 - IGN
 - OSM
 - Valhalla

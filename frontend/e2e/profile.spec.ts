@@ -32,7 +32,7 @@ test('premier calcul : T2 propose, puis export hors profil', async ({ page }) =>
   await expect(page.getByText('Tracé non vérifié sur le terrain')).toBeVisible()
   const wait = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Export GPX' }).click()
-  expect((await wait).suggestedFilename()).toMatch(/^AlpineRoute_.*\.gpx$/)
+  expect((await wait).suggestedFilename()).toMatch(/^Izardo_.*\.gpx$/)
   expect(exported).toHaveLength(1)
   expect(exported[0]).toMatchObject({ stale: false, route: { properties: { rank: 1 } } })
   expect(exported[0].warnings.map(w => w.message)).toContain(SNOW.message)

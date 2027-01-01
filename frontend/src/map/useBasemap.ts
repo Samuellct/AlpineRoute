@@ -18,7 +18,7 @@ const RASTER = 'basemap-ign'
 
 export const emptyStyle: maplibregl.StyleSpecification = {
   version: 8,
-  name: 'AlpineRoute',
+  name: 'Izardo',
   glyphs: `${location.origin}/fonts/{fontstack}/{range}.pbf`,
   sources: {},
   layers: [{ id: TOP, type: 'background', layout: { visibility: 'none' } }],

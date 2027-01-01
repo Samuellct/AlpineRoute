@@ -127,7 +127,7 @@ def to_gpx(feature, name, warnings=(), stale=False):
 
     gpx = gpxpy.gpx.GPX()
     gpx.nsmap["alpineroute"] = NS
-    gpx.creator = "AlpineRoute"
+    gpx.creator = "Izardo"
     gpx.name, gpx.description, gpx.time = title, text, datetime.now(timezone.utc)
     gpx.copyright_author, gpx.copyright_license = DATA_CREDIT, ODBL
     track = gpxpy.gpx.GPXTrack(name=title, description=text)

@@ -1,6 +1,6 @@
 # Guide utilisateur
 
-Guide pour utiliser AlpineRoute.
+Guide pour utiliser Izardo.
 
 ## Calcul d'un itinéraire
 

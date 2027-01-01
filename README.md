@@ -1,8 +1,12 @@
-# AlpineRoute
+# Izardo
 
-Calcul d'itinéraires à pied en montagne l'été, randonnée et alpinisme, sur le massif du Mont-Blanc d'abord. L'app dit, tronçon par tronçon, d'où vient le tracé (sentier OpenStreetMap, trace GPX, calcul sur le relief) et où il dépasse le niveau choisi.
+Tu choisis un départ, une arrivée et ton niveau. L'app calcule l'itinéraire à pied et te montre les passages difficiles avant que tu partes.
+
+Elle couvre la randonnée et l'alpinisme d'été, sur le massif du Mont-Blanc d'abord. Elle dit, tronçon par tronçon, d'où vient le tracé (sentier OpenStreetMap, trace GPX, calcul sur le relief) et où il dépasse le niveau choisi.
 
 Un tracé calculé n'a pas été parcouru. Il se relit sur une carte avant de partir, et l'app ne connaît ni les crevasses, ni les chutes de pierres, ni les conditions du jour.
+
+Izardo vient de l'isard, le chamois des Pyrénées. Le dépôt et le paquet Python gardent le premier nom du projet, AlpineRoute.
 
 Présentation du projet : [samuel-lecomte.fr](https://www.samuel-lecomte.fr/fr/projects/personal/alpine-route)
 
