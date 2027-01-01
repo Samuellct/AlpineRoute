@@ -55,6 +55,7 @@ def _control(ctx, result):
     known = _measure(ctx, routes)
     for f in routes:
         _mark_drawn(f)
+        check.drop_tunnels(f)
     if not all(known) and not any(w["code"] == "profile_check_incomplete" and "glacier" in w["reasons"]
                                   for w in ctx.warnings):
         ctx.degrade("glacier")
@@ -68,7 +69,7 @@ def _control(ctx, result):
             reasons = [v["reason"] for v in bad[0]["properties"]["out_of_profile"]]
             ctx.fallback(result.get("strategy"), "out_of_profile", "control")
             ctx.warnings.append({"code": "no_route_in_profile", "reasons": reasons,
-                                 "message": "Aucun itinéraire dans votre profil. Itinéraire hors profil : "
+                                 "message": "Aucun itinéraire dans ton profil. Itinéraire hors profil : "
                                             + _reasons_text(reasons) + "."})
             result.update(status="out_of_profile")
         routes = good + bad
@@ -108,7 +109,7 @@ def _too_steep_text(ctx, feature):
     found = feature["properties"].get("too_steep")
     if not found:
         return None
-    return f"Hors sentier plus raide que votre profil sur {found['length_m']} m, {found['max_deg']}° au plus raide."
+    return f"Hors sentier plus raide que ton profil sur {found['length_m']} m, {found['max_deg']}° au plus raide."
 
 
 def _ungraded_text(ctx, feature):
@@ -130,7 +131,7 @@ def _zones_text(ctx, feature):
         if m >= 1:
             kind = _ZONE_TEXT.get(z["zone_type"])
             found.append(f"{z['name']}{f' ({kind})' if kind else ''} sur {m:.0f} m")
-    return "Passe dans vos zones : " + " ; ".join(found) + "." if found else None
+    return "Passe dans tes zones : " + " ; ".join(found) + "." if found else None
 
 
 def _snow_text(ctx, feature):

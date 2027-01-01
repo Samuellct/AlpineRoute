@@ -169,6 +169,21 @@ def test_barred_course_alone_is_never_the_main_route(dem_path):
     assert [v["reason"] for v in r["routes"][0]["properties"]["out_of_profile"]] == ["drawn"]
 
 
+@pytest.mark.parametrize("walked", [True, False])
+def test_a_face_comes_second_when_the_course_was_walked(dem_path, walked):
+    from dataclasses import replace
+    with pipeline_patches(dem_path):
+        alone = pipeline.run_pipeline(fake_req())["route"]["geometry"]["coordinates"]
+    hours = pipeline.moving_hours([alone])[0]
+    found = replace(_candidate("gpx", 1.5 * hours, "Course", barred=True), walked=walked)
+    with pipeline_patches(dem_path), patch.object(pipeline, "course", return_value=found), \
+         patch.object(pipeline.check, "climb_m", return_value=200.0):
+        r = pipeline.run_pipeline(fake_req())
+    assert r["status"] == "ok"
+    names = [f["properties"].get("variant_name") for f in r["routes"]]
+    assert names == ([None, pipeline.STEEP_NAME] if walked else [None] * (len(names) - 1) + ["Course"])
+
+
 @pytest.mark.parametrize("broken, layer", [("summarize", "summary"), ("near_a_trace", "gpx_graph")])
 def test_silent_fallbacks_are_told(dem_path, broken, layer):
     with pipeline_patches(dem_path, **{broken: {"side_effect": RuntimeError("panne")}}):

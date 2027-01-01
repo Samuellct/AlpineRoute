@@ -109,7 +109,7 @@ def test_other_zones_only_warn(_isolated_db):
     r = control._control(ctx, _result(_feature([0, 1000])))
     control._route_warnings(ctx, r)
     assert r["status"] == "ok"
-    assert [w["message"] for w in ctx.warnings if w["code"] == "user_zone"] == ["Passe dans vos zones : Géant (sérac) sur 200 m."]
+    assert [w["message"] for w in ctx.warnings if w["code"] == "user_zone"] == ["Passe dans tes zones : Géant (sérac) sur 200 m."]
 
 
 def test_broken_zone_is_skipped_but_said(_isolated_db):

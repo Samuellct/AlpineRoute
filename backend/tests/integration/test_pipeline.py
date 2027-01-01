@@ -536,7 +536,7 @@ class TestPipelineGpxGraph:
 
         from alpineroute.pipeline import run_pipeline
         req = _fake_req()
-        with patch("alpineroute.pipeline._off_trail", return_value=None):
+        with patch("alpineroute.pipeline._off_trail", return_value=(None, None)):
             result = run_pipeline(req)
 
         assert result["status"] == "ok"

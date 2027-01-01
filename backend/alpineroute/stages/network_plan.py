@@ -545,7 +545,7 @@ def _out_of_profile_done(ctx, plan):
     reasons = [r["reason"] for r in alt["properties"]["out_of_profile"]]
     ctx.warnings.append({
         "code": "no_route_in_profile",
-        "message": "Aucun itinéraire sur sentiers dans votre profil. Itinéraire hors profil : "
+        "message": "Aucun itinéraire sur sentiers dans ton profil. Itinéraire hors profil : "
                    + _reasons_text(reasons) + ".",
         "reasons": reasons,
     })
@@ -834,11 +834,13 @@ def course(ctx, plan, complete):
     hours, _, done, gpx, sub = min(fine, key=lambda x: x[:2])
     net, feature = current_network(), done["route"]
     parts = gpx.get("parts") or []
+    drawn = check.drawn_spans(feature, net and net.drawn)
     longest = max(parts, key=lambda p: p["to_km"] - p["from_km"], default={"source": None})["source"]
     return choice.Candidate("gpx", feature["geometry"]["coordinates"], hours, _course_difficulty(feature, parts),
                             name=course_name(longest, gpx["gpx_coords"][0], gpx["gpx_coords"][-1])
                             if gpx["distance_km"] >= VARIANT_MIN_SHARE * feature["properties"]["distance_km"] else "",
                             barred=check.drawn_on_ice(feature, net and net.drawn),
+                            walked=sum(b - a for a, b in drawn) < 0.5 * gpx["distance_km"],
                             finish=lambda: (done, sub.warnings, sub.fallbacks))
 
 

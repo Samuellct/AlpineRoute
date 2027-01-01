@@ -328,3 +328,15 @@ def test_drawn_part_is_told():
 
 def test_via_ferrata_grade_is_left_to_climbing():
     assert not check.beyond_grade("K2", T4) and check.beyond_grade("PD-", T4) and not check.beyond_grade("PD-", ALPINE)
+
+
+def test_slope_above_a_tunnel_is_not_the_path():
+    # sortie de l'Aiguille du Midi : la paroi au-dessus de la galerie passait pour le passage le plus dur
+    def steep(a, b, on_trail=True):
+        return {"from_km": a, "to_km": b, "length_m": 100, "max_deg": 78, "on_trail": on_trail, "very_steep": [], "heights_m": []}
+    lines = [LineString([(X0, Y0), (X0 + 200, Y0)]), LineString([(X0 + 200, Y0), (X0 + 600, Y0)])]
+    trails = gpd.GeoDataFrame({"tunnel": ["yes", None]}, geometry=lines, crs="EPSG:2154")
+    f = _feature([0, 200, 600], steep_passages=[steep(0.05, 0.15), steep(0.3, 0.4), steep(0.06, 0.1, False)])
+    with patch.object(check, "nearby_trails", return_value=trails):
+        check.drop_tunnels(f)
+    assert [(p["from_km"], p["on_trail"]) for p in f["properties"]["steep_passages"]] == [(0.3, True), (0.06, False)]

@@ -110,7 +110,7 @@ Un seul arbitre (`routing/choice.py`) compare tous les candidats, avec la même 
 
 1. Chaque candidat est relu sur sa géométrie finale : cotation, via ferrata, glacier, pente, zones, relief à 30 m, espaces protégés. Hors profil, il ne peut plus être le premier choix. Une trace dessinée sur glacier non plus.
 2. Entre sentiers et traces, on garde ceux qu'aucun autre ne bat d'au moins 10 % de leur durée, et le moins difficile l'emporte. La difficulté compare les longueurs par cotation, de la plus dure à la plus facile, au doublement près : 6,1 km de T2 ne sont pas plus durs que 5,8.
-3. Le hors sentier passe devant si le plus rapide des chemins connus prend plus de 1,1 fois sa durée en alpinisme, 2 fois en randonnée. Un alpiniste reste aussi sur les sentiers si le tracé ne s'en éloigne jamais de plus de 200 m : couper des lacets ne compte pas.
+3. Le hors sentier passe devant si le plus rapide des chemins connus prend plus de 1,1 fois sa durée en alpinisme, 2 fois en randonnée. Un alpiniste reste aussi sur les sentiers si le tracé ne s'en éloigne jamais de plus de 200 m : couper des lacets ne compte pas. Exception : un hors sentier qui grimpe (plus de 40 m à plus de 45° loin des sentiers) reste derrière un chemin ou une course connus tant qu'ils ne doublent pas sa durée, et s'affiche ensuite sous le nom « Hors sentier raide ». Une course relevée pour l'essentiel passe alors devant, même si un bout est dessiné sur glacier. 40 m : la face de l'Aiguille du Midi côté Chamonix en compte 205, la Vallée Blanche 40 au plus.
 
 Une course connue qui n'est pas retenue est proposée sous son nom, jusqu'à 2 fois la durée du premier choix et si l'itinéraire la suit sur la moitié de sa longueur.
 

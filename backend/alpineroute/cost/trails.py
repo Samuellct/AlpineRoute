@@ -130,12 +130,16 @@ def classify_trails(gdf):
 TUNNEL_SURFACE_M = 50.0     # plus long, un tunnel n'ouvre rien en surface
 
 
+def in_tunnel(gdf):
+    """Masque des voies souterraines : le relief au-dessus n'est pas le leur."""
+    return ~gdf["tunnel"].fillna("").isin(["", "no", "building_passage", "avalanche_protector"])
+
+
 def _on_surface(gdf):
     """Sentiers a poser sur la grille : sans les longs tunnels, qui passeraient par-dessus la montagne."""
     if "tunnel" not in gdf.columns:
         return gdf      # edition d'avant : aucun tunnel dedans
-    under = ~gdf["tunnel"].fillna("").isin(["", "no", "building_passage", "avalanche_protector"])
-    return gdf[~(under & (gdf.geometry.length > TUNNEL_SURFACE_M))]
+    return gdf[~(in_tunnel(gdf) & (gdf.geometry.length > TUNNEL_SURFACE_M))]
 
 
 def _get_buffer_width(trail_class):

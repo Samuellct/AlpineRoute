@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Optional
 
 from alpineroute.config import (
-    CHOICE_MARGIN, DETOUR_HIKING_SLOWDOWN, DETOUR_MAX_SLOWDOWN, HARD_STEP_KM,
+    CHOICE_MARGIN, CLIMB_MAX_M, CLIMB_MAX_SLOWDOWN, DETOUR_HIKING_SLOWDOWN, DETOUR_MAX_SLOWDOWN, HARD_STEP_KM,
 )
 
 ALPINE = 7              # cotation alpine ou via ferrata, au-dessus de T6
@@ -22,6 +22,8 @@ class Candidate:
     barred: bool = False            # hors profil, ou trace dessinee sur glacier : jamais en premier
     route: Optional[dict] = None    # route au format Valhalla (network)
     name: str = ""                  # course connue, a l'ecran ; vide si on ne la suit qu'un peu
+    climb_m: float = 0.0            # hors sentier calcule : metres qui grimpent
+    walked: bool = False            # ecartee pour un bout dessine sur glacier, mais relevee sur le terrain pour l'essentiel
     usual: bool = True              # route habituelle du moteur, pas un raccourci essaye en plus
     finish: Optional[Callable] = field(default=None, compare=False)   # -> resultat complet, raccords a maille fine
 
@@ -41,9 +43,10 @@ def _order(c):
     return c.hours, len(c.line), c.kind, c.line[len(c.line) // 2][:2]
 
 
-def on_paths(candidates):
-    """Le moins difficile de ceux qu'aucun autre ne bat d'au moins CHOICE_MARGIN de leur duree. None si rien."""
-    ok = [c for c in candidates if not c.barred]
+def on_paths(candidates, walked=False):
+    """Le moins difficile de ceux qu'aucun autre ne bat d'au moins CHOICE_MARGIN de leur duree. None si rien.
+    walked : avec les courses relevees pour l'essentiel"""
+    ok = [c for c in candidates if not c.barred or walked and c.walked]
     if not ok:
         return None
     best = min(c.hours for c in ok)
@@ -59,10 +62,19 @@ def leaves_paths(hours, off_hours, activity, served):
     return not served()
 
 
+def before_climb(off, candidates):
+    """Ce qui passe devant un hors sentier qui grimpe : deja parcouru, et pas deux fois plus long. -> Candidate ou None"""
+    if off.climb_m <= CLIMB_MAX_M:
+        return None
+    return on_paths([c for c in candidates if c.kind != "offtrail" and c.hours <= off.hours * CLIMB_MAX_SLOWDOWN], walked=True)
+
+
 def choose(candidates, activity, served):
     """Premier choix parmi tous les moyens. served(candidat hors sentier). -> Candidate ou None"""
     known = on_paths([c for c in candidates if c.kind != "offtrail"])
     off = min((c for c in candidates if c.kind == "offtrail" and not c.barred), key=_order, default=None)
+    if off is not None and (ahead := before_climb(off, candidates)) is not None:
+        return ahead
     if known is None or off is None:
         return known or off
     fastest = min(c.hours for c in candidates if c.kind != "offtrail" and not c.barred)

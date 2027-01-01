@@ -9,11 +9,12 @@ import shapely
 from shapely.ops import substring
 
 from alpineroute.config import (
-    BEYOND_CLIMB_RUN_M, BEYOND_RUN_M, CLIFF_DEG, CLIFF_RUN_M, GPX_DRAWN_M, OFFTRAIL_TOUCH_M, ENDPOINT_CLEAR_M, GLACIER_EDGE_M, GLACIER_TOUCH_M, JUNCTION_STEEP_MAX_M, STEEP_DEG, UNGRADED_STEEP_DEG,
+    BEYOND_CLIMB_RUN_M, BEYOND_RUN_M, CLIFF_DEG, CLIMB_DEG, CLIFF_RUN_M, GPX_DRAWN_M, OFFTRAIL_TOUCH_M, ENDPOINT_CLEAR_M, GLACIER_EDGE_M, GLACIER_TOUCH_M, JUNCTION_STEEP_MAX_M, STEEP_DEG, UNGRADED_STEEP_DEG,
 )
 from alpineroute.cost.glacier import load_glaciers
 from alpineroute.cost.protected import forbidden_for, load_areas
 from alpineroute.cost.steep import passages_along, runs, slope_limits
+from alpineroute.cost.trails import in_tunnel
 from alpineroute.dem.edition import sample_line
 from alpineroute.routing.summary import STEP_M, TRAIL_SNAP_M, nearby_trails, trail_speed
 from alpineroute.utils import haversine_km, wgs84_to_l93
@@ -191,6 +192,38 @@ def off_trail_limits(feature, profile, coarse_outside=False):
         props["protected_areas"] = found
     if (m := float(shut.sum()) * STEP_M) > OFFTRAIL_TOUCH_M:
         set_reason(props, "protected", m / 1000)
+
+
+def climb_m(line):
+    """Metres d'un trace [[lon, lat, z], ...] qui grimpent loin de tout sentier, sur la pente lissee de l'edition."""
+    pts = _sampled(to_l93(line))[1]
+    relief = sample_line(pts)
+    if relief is None:
+        return 0.0
+    steep = np.nan_to_num(relief["slope"]) > CLIMB_DEG
+    trails = nearby_trails(pts) if steep.any() else None
+    if trails is not None:
+        steep &= trail_speed(pts, trails, TRAIL_SNAP_M) == 0
+    return float(steep.sum()) * STEP_M
+
+
+def drop_tunnels(feature):
+    """Passages raides d'un sentier en tunnel : c'est la paroi au-dessus que lit le relief. Sortie de l'Aiguille du Midi."""
+    steep = feature["properties"].get("steep_passages")
+    if not steep or not any(p["on_trail"] for p in steep):
+        return
+    xy = to_l93(feature["geometry"]["coordinates"])
+    trails = nearby_trails(xy)
+    if trails is None or "tunnel" not in trails.columns or not (under := in_tunnel(trails)).any():
+        return
+    line = shapely.linestrings(xy)
+    dig, open_air = (shapely.union_all(trails.geometry.values[m]) for m in (under, ~under))
+
+    def hidden(p):
+        pts = shapely.line_interpolate_point(line, np.linspace(1000 * p["from_km"], 1000 * p["to_km"], 9))
+        d = shapely.distance(pts, dig)
+        return ((d <= TRAIL_SNAP_M) & ~(shapely.distance(pts, open_air) < d)).mean() > 0.5
+    feature["properties"]["steep_passages"] = [p for p in steep if not (p["on_trail"] and hidden(p))]
 
 
 SLOPE_H_M = 3.0         # pente lue sur 6 m, pas au metre pres : un bloc n'est pas une barre

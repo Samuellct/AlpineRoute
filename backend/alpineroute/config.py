@@ -211,6 +211,10 @@ DETOUR_MAX_SLOWDOWN = 1.1       # reseau a peine plus lent : garde
 # choix d'auteur : la ou des sentiers menent a destination, on ne coupe pas
 DETOUR_HIKING_SLOWDOWN = 2.0    # randonnee : hors sentier seulement si les sentiers doublent la duree
 DETOUR_SERVED_M = 200           # alpinisme : un trace qui ne s'eloigne pas plus des sentiers ne fait que couper leurs lacets
+# choix d'auteur : une face calculee ne passe pas devant un chemin ou une course connus, tant qu'ils ne doublent pas la duree
+CLIMB_DEG = 45
+CLIMB_MAX_M = 40                # cumul hors sentier a plus de CLIMB_DEG : au-dela, c'est de la grimpe
+CLIMB_MAX_SLOWDOWN = 2.0
 # arbitre entre sentiers, traces GPX et hors sentier (choix d'auteur)
 CHOICE_MARGIN = 0.10            # le moins difficile reste devant tant qu'un autre ne gagne pas 10 % de sa duree
 HARD_STEP_KM = 0.1              # difficulte : longueurs par cotation comparees au doublement pres, a partir de 100 m

@@ -56,3 +56,22 @@ def test_off_trail_is_compared_to_the_fastest_path_not_the_easiest():
 def test_barred_never_first_even_alone():
     assert choose([_c("gpx", 1.0, barred=True)], "alpinism", NEVER) is None
     assert choose([_c("gpx", 1.0, barred=True), _c("offtrail", 9.0)], "alpinism", NEVER).kind == "offtrail"
+
+
+def _climb(hours, metres):
+    return Candidate("offtrail", [[6.5, 45.0, 0], [6.5, 45.1, 0]], hours, climb_m=metres)
+
+
+@pytest.mark.parametrize("hours, metres, off", [(1.3, 200, False), (1.9, 41, False), (2.1, 200, True), (1.3, 40, True)])
+def test_a_computed_face_stays_behind_a_known_path(hours, metres, off):
+    # Chamonix vers le Midi : 6,35 h par la face, 8,38 h par le Requin
+    net, face = _c("network", hours, {6: 3}), _climb(1.0, metres)
+    assert (choose([net, face], "alpinism", NEVER) is face) is off
+
+
+def test_recorded_course_with_a_drawn_end_passes_a_face_but_nothing_else():
+    course = Candidate("gpx", [[6.1, 45.0, 0], [6.1, 45.1, 0]], 1.3, barred=True, walked=True)
+    drawn = Candidate("gpx", [[6.2, 45.0, 0], [6.2, 45.1, 0]], 1.1, barred=True)
+    assert choose([course, drawn, _climb(1.0, 200)], "alpinism", NEVER) is course
+    assert choose([course, _climb(1.0, 0)], "alpinism", NEVER).kind == "offtrail"
+    assert choose([drawn, _climb(1.0, 200)], "alpinism", NEVER).kind == "offtrail"

@@ -210,7 +210,7 @@ def _holds(net_km, activity, trails_at=None):
          patch.multiple(pipeline, _solve=lambda *a: (g, [(path, 0, 0)]), fits=lambda *a: True,
                         assemble=lambda *a: {"route": {}, "status": "ok"}):
         known = [choice.Candidate("network", line, summary.moving_hours([line])[0])]
-        return pipeline._off_trail(ctx, context.NetworkPlan(), known, None) is None
+        return pipeline._off_trail(ctx, context.NetworkPlan(), known, None) == (None, None)
 
 
 @pytest.mark.parametrize("net_km, kept", [(1.0, True), (1.6, True), (3.0, False)])

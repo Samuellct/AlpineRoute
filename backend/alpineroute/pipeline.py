@@ -84,22 +84,33 @@ def _bridged(ctx, plan):
                             finish=lambda: _bridge_done(ctx, terrain, feature))
 
 
+STEEP_NAME = "Hors sentier raide"
+
+
 def _off_trail(ctx, plan, known, layers_out):
-    """Hors sentier face aux chemins connus. -> resultat s'il passe devant, sinon None"""
+    """Hors sentier face aux chemins connus. -> (resultat, None) s'il passe devant, (resultat ou None, chemin connu) s'il
+    cede parce qu'il grimpe, (None, None) s'il ne sert a rien"""
     ctx.resolution = ctx.req.resolution
     said, kept = len(ctx.warnings), (ctx.closed, ctx.opened)
     activity, grade = getattr(ctx.profile, "activity", "hiking"), ctx.max_diff or MAX_GRADE
+    ahead = None
 
     def accept(line):
-        off = choice.Candidate("offtrail", line, moving_hours([line])[0])
-        logger.info("hors sentier: %.2f h, chemins connus: %.2f h", off.hours, min(c.hours for c in known))
+        nonlocal ahead
+        off = choice.Candidate("offtrail", line, moving_hours([line])[0], climb_m=check.climb_m(line))
+        logger.info("hors sentier: %.2f h dont %.0f m qui grimpent, chemins connus: %.2f h", off.hours, off.climb_m,
+                    min(c.hours for c in known))
+        ahead = choice.before_climb(off, known)
+        if ahead is not None:
+            return off.hours < ahead.hours      # plus rapide : montre a cote, sinon il n'apporte rien
         return choice.choose([*known, off], activity, lambda c: served_by_trails(c.line, grade, DETOUR_SERVED_M)) is off
     result = _raster_route(ctx, replace(plan, strategy="raster", hybrid=None, gpx_result=None), layers_out, accept)
-    if result is not None and fits(ctx, result["route"]):
-        return result
+    fine = result is not None and fits(ctx, result["route"])
+    if fine and ahead is None:
+        return result, None
     del ctx.warnings[said:]
     ctx.closed, ctx.opened = kept
-    return None
+    return (result if fine else None), ahead
 
 
 def _complete_course(sub, work):
@@ -123,6 +134,23 @@ def _network_done(ctx, plan, best):
     return _network_route_done(ctx, plan)
 
 
+def _known_done(ctx, plan, best, found, off=None):
+    """Chemin connu en premier. off : resultat hors sentier plus rapide mais qui grimpe, montre ensuite."""
+    if best is found:
+        result, said, falls = best.finish()
+        ctx.warnings.extend(said)
+        ctx.fallbacks.extend(falls)
+        found = None
+    elif best.route is None:
+        result = best.finish()
+    else:
+        result = _network_done(ctx, plan, best)
+    if off is not None:
+        off["route"]["properties"]["variant_name"] = STEEP_NAME
+        add_route(result, off["route"])
+    return result, found
+
+
 def _choose(ctx, plan, layers_out):
     """Un seul arbitre entre reseau, trace GPX et hors sentier. -> (resultat, course connue non retenue)"""
     found = course(ctx, plan, _complete_course)
@@ -137,22 +165,21 @@ def _choose(ctx, plan, layers_out):
                 known.append(bridge)
                 best = choice.on_paths(known)
                 off_too = False
-        result = _off_trail(ctx, plan, [c for c in known if not c.barred], layers_out) if off_too else None
-        if result is not None:
-            return result, found
-        if best is found:
-            result, said, falls = best.finish()
-            ctx.warnings.extend(said)
-            ctx.fallbacks.extend(falls)
-            return result, None
-        if best.route is None:
-            return best.finish(), found
-        return _network_done(ctx, plan, best), found
+        off, ahead = _off_trail(ctx, plan, [c for c in known if not c.barred or c.walked], layers_out) if off_too else (None, None)
+        if off is not None and ahead is None:
+            return off, found
+        return _known_done(ctx, plan, ahead or best, found, off)
     if plan.strategy == "out_of_profile" and found is None:
         return _out_of_profile_done(ctx, plan), None
     try:
         if plan.strategy == "out_of_profile":
             plan.strategy = "raster"
+        if found and found.walked:
+            off, ahead = _off_trail(ctx, plan, [found], layers_out)
+            if ahead is not None:
+                return _known_done(ctx, plan, ahead, found, off)
+            if off is not None:
+                return off, found
         return _raster_route(ctx, plan, layers_out), found
     except RouteNotFoundError:
         last = found.finish()[0]["route"] if found else plan.refused
