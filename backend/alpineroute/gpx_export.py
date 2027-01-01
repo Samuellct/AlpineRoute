@@ -14,6 +14,7 @@ from alpineroute.stages.context import PROFILE_REASON_TEXT, _fr
 NS = "urn:alpineroute:gpx:1"
 ODBL = "https://opendatacommons.org/licenses/odbl/1-0/"
 DATA_CREDIT = "Données : contributeurs d'OpenStreetMap (ODbL), IGN, ESA WorldCover, Copernicus GLO-30, RGI 7.0."
+SNOW_CREDIT = "Neige : données Copernicus Sentinel modifiées."
 STALE_TEXT = "Réglages modifiés depuis ce calcul."
 # ils parlent d'un autre trace que celui du fichier
 OTHER_ROUTE = ("out_of_profile_alternative", "no_route_in_profile")
@@ -39,7 +40,7 @@ def segment_name(seg):
     if seg.get("relief") != "lidar_1m":
         text += ", pente non vérifiée"
     if seg.get("snow_likely"):
-        text += ", neige probable"
+        text += ", neige vue par satellite" if seg.get("snow_seen") == "snow" else ", neige probable"
     if seg.get("objective_hazards") == "not_assessed":
         text += ", dangers non évalués"
     return text
@@ -72,7 +73,7 @@ def _cut(coords, segs):
 def _extension(seg):
     out = []
     for tag, value in (("name", segment_name(seg)), ("type", seg["kind"]), ("source", seg["source"]), ("grade", seg.get("grade")),
-                       ("hazards", seg.get("objective_hazards")), ("snow", "likely" if seg.get("snow_likely") else None)):
+                       ("hazards", seg.get("objective_hazards")), ("snow", None if not seg.get("snow_likely") else "seen" if seg.get("snow_seen") == "snow" else "likely")):
         if value is not None:
             e = ET.Element(f"{{{NS}}}{tag}")
             e.text = value
@@ -80,12 +81,37 @@ def _extension(seg):
     return out
 
 
+def _settings_text(p):
+    found = []
+    if p.get("max_slope_deg"):
+        found.append(f"pente de {p['max_slope_deg']}° au plus hors sentier")
+    if p.get("max_step_m") is not None and (p["climbing"] or p["activity"] == "alpinism"):
+        found.append(f"ressauts de {p['max_step_m']} m au plus" if p["max_step_m"] else "aucun ressaut")
+    if p.get("stay_on_trails"):
+        found.append("sentiers préférés")
+    # ecrit des que le glacier est accepte : c'est ce reglage qui pese le plus
+    if p["glacier"]:
+        found.append("glacier évité si possible" if p.get("avoid_glacier", True) else "glacier non évité")
+    if p.get("pace", 1) != 1:
+        found.append(f"allure x {p['pace']:g}".replace(".", ","))
+    return "".join(", " + x for x in found)
+
+
+_CONDITIONS_TEXT = {"dry": "sec", "snowy": "névés"}
+
+
+def _when_text(v):
+    day = v.get("date")
+    when = f"Sortie le {day[8:]}/{day[5:7]}/{day[:4]}" if day else f"Mois : {v['month']}"
+    return f"{when}, terrain : {_CONDITIONS_TEXT.get(v.get('conditions'), 'non précisé')}."
+
+
 def _profile_line(v):
     p = v.get("profile")
     if not p:
         return None
     return (f"Profil : {_ACTIVITY_TEXT[p['activity']]}, T{p['max_grade']} au plus, {'avec' if p['glacier'] else 'sans'} glacier, "
-            f"{'avec' if p['climbing'] else 'sans'} escalade. Mois : {v['month']}.")
+            f"{'avec' if p['climbing'] else 'sans'} escalade{_settings_text(p)}. {_when_text(v)}")
 
 
 def _data_line(v):
@@ -122,7 +148,7 @@ def to_gpx(feature, name, warnings=(), stale=False):
     lines = [f"HORS PROFIL : {', '.join(reasons)}." if reasons else None, STALE_TEXT if stale else None, facts + ".",
              _profile_line(v), *dict.fromkeys(notes),
              *(f"km {_km(s['from_km'])} à {_km(s['to_km'])} : {segment_name(s)}" for s, _ in parts if s),
-             _data_line(v), DATA_CREDIT, *_trace_credits(props.get("gpx_sources") or [])]
+             _data_line(v), DATA_CREDIT, SNOW_CREDIT if (props.get("snow_image") or {}).get("days") else None, *_trace_credits(props.get("gpx_sources") or [])]
     text = "\n".join(x for x in lines if x)
 
     gpx = gpxpy.gpx.GPX()

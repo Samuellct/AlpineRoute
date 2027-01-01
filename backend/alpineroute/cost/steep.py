@@ -14,12 +14,20 @@ from alpineroute.config import (
 
 def slope_limits(profile):
     """(pente libre, pente des ressauts courts) hors sentier, en deg. Au-dela de la 2e : mur."""
+    asked = getattr(profile, "max_slope_deg", None)
     if profile is None or getattr(profile, "activity", "hiking") == "alpinism":
-        return ALPINE_FREE_DEG, ALPINE_LIMIT_DEG
-    if getattr(profile, "climbing", False):
-        return STEEP_DEG, CLIMB_LIMIT_DEG
-    limit = SLOPE_LIMIT_DEG[getattr(profile, "max_grade", 4)]
-    return limit, limit
+        free, limit = asked or ALPINE_FREE_DEG, ALPINE_LIMIT_DEG
+    elif getattr(profile, "climbing", False):
+        free, limit = asked or STEEP_DEG, CLIMB_LIMIT_DEG
+    else:
+        free = limit = asked or SLOPE_LIMIT_DEG[getattr(profile, "max_grade", 4)]
+    return free, limit if step_height(profile) else free
+
+
+def step_height(profile):
+    """Denivele max d'un ressaut (m), 0 = aucun."""
+    asked = getattr(profile, "max_step_m", None)
+    return CLIMB_HEIGHT_M if asked is None else asked
 
 
 @njit(cache=True, nogil=True)
@@ -51,8 +59,8 @@ def _spread(mask, n):
     return maximum_filter1d(maximum_filter1d(mask, 2 * n + 1, axis=0), 2 * n + 1, axis=1)
 
 
-def high_bars(dem, steep, resolution):
-    """Barres de plus de CLIMB_HEIGHT_M de denivele dans la ligne de pente, bords compris."""
+def high_bars(dem, steep, resolution, height_m=CLIMB_HEIGHT_M):
+    """Barres de plus de height_m de denivele dans la ligne de pente, bords compris."""
     if not steep.any():
         return steep
     # une vire de quelques metres ne coupe pas une barre en deux
@@ -66,7 +74,7 @@ def high_bars(dem, steep, resolution):
     height = top - _slopeward(z, order, bar, False, work)
     del work
     tall = np.zeros(z.shape, dtype=bool)
-    tall.ravel()[order[height > CLIMB_HEIGHT_M]] = True
+    tall.ravel()[order[height > height_m]] = True
     # et pas de fente d'une cellule entre deux lignes de pente trop hautes
     return _spread(tall, max(int(STEEP_GAP_M / resolution), 1)) & bar
 
@@ -118,7 +126,7 @@ def steep_walls(slope, dem, profile, resolution, on_trail=None, endpoints=()):
     free, limit = slope_limits(profile)
     walls = slope > limit
     if limit > free:
-        walls |= high_bars(dem, slope > free, resolution)
+        walls |= high_bars(dem, slope > free, resolution, step_height(profile))
     if on_trail is not None:
         walls &= ~on_trail
     return open_ends(walls, endpoints, resolution)

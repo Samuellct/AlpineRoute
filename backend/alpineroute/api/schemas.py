@@ -18,6 +18,7 @@ class Error(Out):
 
 
 Activity = Literal["hiking", "alpinism"]
+Conditions = Literal["unknown", "dry", "snowy"]
 Reason = Literal["grade", "via_ferrata", "glacier", "slope", "zone", "unverified_slope", "protected", "drawn"]
 Position = Annotated[list[Optional[float]], Field(min_length=2, max_length=3, description="lon, lat, altitude (null si inconnue)")]
 Span = Annotated[list[float], Field(min_length=2, max_length=2, description="de, à, en km")]
@@ -118,7 +119,9 @@ class Segment(Out):
     relief_edge: bool = Field(description="Au bord d'un vide du relief")
     objective_hazards: Literal["not_assessed", "none_reported"] = Field(
         description="not_assessed : glacier, pied de falaise ou relief insuffisant, l'app ne sait pas. none_reported : rien de relevé, pas une garantie")
-    snow_likely: bool = Field(description="Règle par altitude et par mois, pas une observation")
+    snow_likely: bool = Field(description="Règle par altitude et par mois, complétée par la neige vue sur l'image")
+    snow_seen: Optional[Literal["snow", "bare", "unknown"]] = Field(None, description="Ce que montre l'image ; absent sans date de sortie ni image")
+    snow_day: Optional[str] = Field(None, description="Jour de l'image")
     observed: Optional[str] = Field(None, description="Date de l'observation, null = inconnue ; absent d'un tronçon calculé")
     trace: Optional[Trace] = None
 
@@ -128,6 +131,12 @@ class ValidityProfile(Out):
     max_grade: int
     glacier: bool
     climbing: bool
+    # absents des itineraires d'avant ces reglages
+    max_slope_deg: Optional[int] = Field(None, description="Pente libre hors sentier choisie ; null : celle du niveau")
+    max_step_m: Optional[int] = Field(None, description="Hauteur des ressauts choisie ; null : celle du niveau")
+    stay_on_trails: bool = False
+    avoid_glacier: bool = True
+    pace: float = 1.0
 
 
 class Relief(Out):
@@ -146,12 +155,22 @@ class Validity(Out):
     """Sur quoi repose la réponse."""
     profile: Optional[ValidityProfile]
     month: int
+    date: Optional[str] = None
+    conditions: Conditions = "unknown"
     snow_rule: str
     edition: Optional[str] = Field(description="Version des données ; null = données en ligne")
     relief: Optional[Relief]
     osm_date: Optional[str]
     glaciers: Optional[list[Outlines]]
     elevation_source: str
+
+
+class SnowImage(Out):
+    """Neige vue par satellite le long du tracé. Ne dit rien de sa hauteur, de sa dureté ni des avalanches."""
+    days: list[str] = Field(description="Jours des images qui voient une partie du tracé, la plus ancienne d'abord ; vide : aucune")
+    snow_m: int
+    bare_m: int
+    unknown_m: int = Field(description="Masqué : nuage, ombre, forêt ou hors de l'image")
 
 
 class RouteProperties(Out):
@@ -167,6 +186,7 @@ class RouteProperties(Out):
     variant_name: Optional[str] = None
     segments: list[Segment] = Field([], description="Tronçons typés, du départ à l'arrivée ; absents des itinéraires d'avant la 2.14")
     validity: Optional[Validity] = None
+    snow_image: Optional[SnowImage] = Field(None, description="Absent sans date de sortie")
     out_of_profile: list[ProfileReason] = []
     warnings: list[Warning] = []
     steep_passages: list[SteepPassage] = []

@@ -63,7 +63,8 @@ def _one(ctx, coords, day):
     if ctx.max_diff < MAX_GRADE and (km := check.hard_trail_km(dense, ctx.max_diff)) * 1000 > check.MENTION_M:
         check.set_reason(props, "grade", km)
     _summarize(ctx, {"route": dense})
-    segments.describe(dense, ctx.profile, ctx.req.month, provided={"date": day})
+    segments.describe(dense, ctx.profile, ctx.req.month, provided={"date": day}, trip_day=ctx.req.date,
+                      conditions=ctx.req.conditions)
     ungraded = sum(s["length_m"] for s in props["segments"] if s["kind"] == "trail" and s["grade"] is None)
     props["ungraded_km"] = round(ungraded / 1000, 2)
     _route_warnings(ctx, {"route": dense})

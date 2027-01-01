@@ -10,11 +10,12 @@ import { settingsOf, type RouteRequest } from './request'
 // itineraire enregistre -> la demande qui l'a produit. Ce qu'il ne porte pas reste tel quel
 export function requestOf(d: RouteDetail, now: RouteRequest): RouteRequest {
   const profile = parseProfile(d.geojson?.properties.validity?.profile) ?? now.profile
+  const said = d.geojson?.properties.validity?.conditions
   const [from, to] = placesOf(d.name)
   return {
     ...now,
     start: { lat: d.start_lat, lng: d.start_lon, name: from }, end: { lat: d.end_lat, lng: d.end_lon, name: to },
-    params: { ...now.params, month: d.season_month, acclimatized: !!d.acclimatized },
+    params: { n_alternatives: now.params.n_alternatives, month: d.season_month, acclimatized: !!d.acclimatized, ...said && said !== 'unknown' && { conditions: said } },
     profile, activity: profile?.activity ?? now.activity,
   }
 }

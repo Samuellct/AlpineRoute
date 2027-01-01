@@ -158,8 +158,9 @@ def _choose(ctx, plan, layers_out):
     best = choice.on_paths(known)
     alpine = getattr(ctx.profile, "activity", "hiking") == "alpinism"
     if best is not None:
-        off_too = plan.strategy == "raster" or best is found or (config.OFFTRAIL_ALWAYS and alpine)
-        if plan.strategy == "raster" and plan.detour and best is not found:
+        stay = getattr(ctx.profile, "stay_on_trails", False)
+        off_too = not stay and (plan.strategy == "raster" or best is found or (config.OFFTRAIL_ALWAYS and alpine))
+        if off_too and plan.strategy == "raster" and plan.detour and best is not found:
             bridge = _bridged(ctx, plan)
             if bridge is not None:
                 known.append(bridge)
@@ -225,7 +226,7 @@ def _describe(ctx, result):
         # gardee avec chaque itineraire : l'historique et le GPX n'ont que lui
         f["properties"]["validity"] = result["validity"]
         try:
-            segments.describe(f, ctx.profile, ctx.req.month, ctx.coarse_outside)
+            segments.describe(f, ctx.profile, ctx.req.month, ctx.coarse_outside, trip_day=ctx.req.date, conditions=ctx.req.conditions)
         except Exception as e:
             logger.warning("troncons types impossibles: %s", e, exc_info=True)
             ctx.degrade("segments_typed")

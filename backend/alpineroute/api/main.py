@@ -20,7 +20,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from alpineroute.config import (
     DEM_CACHE_DIR, COST_CACHE_DIR, DB_PATH, CORS_ORIGINS, CRS_WGS84,
-    JOB_WORKERS, JOB_QUEUE, JOB_TTL_S, DEV_LAYERS, ALLOWED_HOSTS, MAX_BODY_BYTES, GLACIER_BBOX_MAX_DEG,
+    JOB_WORKERS, JOB_QUEUE, JOB_TTL_S, DEV_LAYERS, ALLOWED_HOSTS, MAX_BODY_BYTES, GLACIER_BBOX_MAX_DEG, SNOW_WATCH,
 )
 from alpineroute.api.library import library_geojson
 from alpineroute.api.guard import WriteGuard
@@ -34,6 +34,7 @@ from alpineroute.calc_scope import checkpoint
 from alpineroute.evaluate import evaluate
 from alpineroute.gpx_export import to_gpx
 from alpineroute.pipeline import run_pipeline
+from alpineroute.snow import scenes
 from alpineroute.stages.surface import BLOCK_TEXT
 from alpineroute.utils import (
     PointOutOfBoundsError, DownloadError, DataNotFoundError, ValhallaError, GridTooLargeError,
@@ -78,7 +79,10 @@ async def lifespan(app):
     if valhalla_available() and (diff := data_mismatch()):
         logger.warning("donnees OSM de dates differentes (%s) : refaire l'edition ou les tuiles", ", ".join(diff))
     logger.info("AlpineRoute API %s ready", API_VERSION)
+    watching = scenes.start() if SNOW_WATCH else None
     yield
+    if watching is not None:
+        watching.set()
     jobs.clear()
     jobs.shutdown()
 
@@ -188,7 +192,8 @@ async def _crash(request, exc):
 _FIELD_TEXT = {
     "name": "nom", "zone_type": "type de zone", "cost_multiplier": "multiplicateur", "geojson": "contour de la zone",
     "start_lat": "départ", "start_lon": "départ", "end_lat": "arrivée", "end_lon": "arrivée",
-    "month": "mois", "n_alternatives": "nombre d'itinéraires", "max_grade": "cotation",
+    "month": "mois", "date": "date", "conditions": "conditions du jour", "n_alternatives": "nombre d'itinéraires", "max_grade": "cotation",
+    "max_slope_deg": "pente maximale", "max_step_m": "hauteur des ressauts", "pace": "allure",
 }
 
 

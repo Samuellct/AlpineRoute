@@ -53,6 +53,17 @@ def test_header_says_what_the_app_said():
     assert "autre" not in d.replace("autres", "") and "odbl" in gpx.copyright_license
 
 
+def test_settings_and_conditions_are_written():
+    profile = {"activity": "alpinism", "max_grade": 5, "glacier": True, "climbing": True, "max_slope_deg": 45, "max_step_m": 30, "avoid_glacier": False, "pace": 1.25}
+    validity = {"profile": profile, "month": 7, "date": "2026-07-26", "conditions": "snowy"}
+    parts = [_seg(0, 1, snow_likely=True, snow_seen="snow")]
+    text = gpx_export.to_gpx(_route(parts, validity=validity, snow_image={"days": ["2026-07-24"]}), "x")
+    for said in ("Copernicus Sentinel", "pente de 45° au plus", "ressauts de 30 m au plus", "glacier non évité", "allure x 1,25", "Sortie le 26/07/2026, terrain : névés.", "neige vue par satellite"):
+        assert said in text, said
+    del profile["avoid_glacier"]
+    assert "glacier évité si possible" in gpx_export.to_gpx(_route(parts, validity=validity), "x")
+
+
 def test_route_from_before_the_parts_still_exports():
     f = _route()
     f["geometry"]["coordinates"][1][2] = None

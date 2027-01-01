@@ -742,6 +742,12 @@ export interface components {
              */
             activity?: "hiking" | "alpinism";
             /**
+             * Avoid Glacier
+             * @description Faux : le glacier ne coûte pas plus cher. En alpinisme avec glacier accepté seulement
+             * @default true
+             */
+            avoid_glacier?: boolean;
+            /**
              * Climbing
              * @default false
              */
@@ -756,6 +762,28 @@ export interface components {
              * @default 2
              */
             max_grade?: number;
+            /**
+             * Max Slope Deg
+             * @description Pente libre hors sentier, 20 à 45° en randonnée, 30 à 60° en alpinisme
+             */
+            max_slope_deg?: number | null;
+            /**
+             * Max Step M
+             * @description Hauteur des ressauts plus raides, si le profil en admet
+             */
+            max_step_m?: number | null;
+            /**
+             * Pace
+             * @description Allure, 1 = celle du modèle. Change les durées, pas le tracé
+             * @default 1
+             */
+            pace?: number;
+            /**
+             * Stay On Trails
+             * @description Un chemin connu dans le profil passe toujours devant le hors sentier
+             * @default false
+             */
+            stay_on_trails?: boolean;
         };
         /** IndexReloaded */
         IndexReloaded: {
@@ -820,6 +848,18 @@ export interface components {
              * @default true
              */
             acclimatized?: boolean;
+            /**
+             * Conditions
+             * @description État du terrain dit par le marcheur : neige signalée plus bas (snowy) ou seulement sur glacier (dry). Sans effet sur le tracé
+             * @default unknown
+             * @enum {string}
+             */
+            conditions?: "unknown" | "dry" | "snowy";
+            /**
+             * Date
+             * @description Jour de la sortie, dans le mois demandé : ajoute la neige vue par satellite, si une image a 15 jours au plus
+             */
+            date?: string | null;
             /** Gpx */
             gpx?: string | null;
             line?: components["schemas"]["Line"] | null;
@@ -836,9 +876,12 @@ export interface components {
             /**
              * @default {
              *       "activity": "hiking",
+             *       "avoid_glacier": true,
              *       "climbing": false,
              *       "glacier": false,
-             *       "max_grade": 2
+             *       "max_grade": 2,
+             *       "pace": 1,
+             *       "stay_on_trails": false
              *     }
              */
             profile?: components["schemas"]["HikerProfile"];
@@ -1078,6 +1121,8 @@ export interface components {
              * @default []
              */
             segments?: components["schemas"]["Segment"][];
+            /** @description Absent sans date de sortie */
+            snow_image?: components["schemas"]["SnowImage"] | null;
             /**
              * Steep Passages
              * @default []
@@ -1115,6 +1160,18 @@ export interface components {
              * @default true
              */
             acclimatized?: boolean;
+            /**
+             * Conditions
+             * @description État du terrain dit par le marcheur : neige signalée plus bas (snowy) ou seulement sur glacier (dry). Sans effet sur le tracé
+             * @default unknown
+             * @enum {string}
+             */
+            conditions?: "unknown" | "dry" | "snowy";
+            /**
+             * Date
+             * @description Jour de la sortie, dans le mois demandé : ajoute la neige vue par satellite, si une image a 15 jours au plus
+             */
+            date?: string | null;
             /** End Lat */
             end_lat: number;
             /** End Lon */
@@ -1134,9 +1191,12 @@ export interface components {
             /**
              * @default {
              *       "activity": "hiking",
+             *       "avoid_glacier": true,
              *       "climbing": false,
              *       "glacier": false,
-             *       "max_grade": 2
+             *       "max_grade": 2,
+             *       "pace": 1,
+             *       "stay_on_trails": false
              *     }
              */
             profile?: components["schemas"]["HikerProfile"];
@@ -1310,10 +1370,20 @@ export interface components {
              */
             relief_edge: boolean;
             /**
+             * Snow Day
+             * @description Jour de l'image
+             */
+            snow_day?: string | null;
+            /**
              * Snow Likely
-             * @description Règle par altitude et par mois, pas une observation
+             * @description Règle par altitude et par mois, complétée par la neige vue sur l'image
              */
             snow_likely: boolean;
+            /**
+             * Snow Seen
+             * @description Ce que montre l'image ; absent sans date de sortie ni image
+             */
+            snow_seen?: ("snow" | "bare" | "unknown") | null;
             /**
              * Source
              * @description D'où vient la ligne
@@ -1323,6 +1393,26 @@ export interface components {
             /** To Km */
             to_km: number;
             trace?: components["schemas"]["Trace"] | null;
+        };
+        /**
+         * SnowImage
+         * @description Neige vue par satellite le long du tracé. Ne dit rien de sa hauteur, de sa dureté ni des avalanches.
+         */
+        SnowImage: {
+            /** Bare M */
+            bare_m: number;
+            /**
+             * Days
+             * @description Jours des images qui voient une partie du tracé, la plus ancienne d'abord ; vide : aucune
+             */
+            days: string[];
+            /** Snow M */
+            snow_m: number;
+            /**
+             * Unknown M
+             * @description Masqué : nuage, ombre, forêt ou hors de l'image
+             */
+            unknown_m: number;
         };
         /** SteepPassage */
         SteepPassage: {
@@ -1451,6 +1541,14 @@ export interface components {
          */
         Validity: {
             /**
+             * Conditions
+             * @default unknown
+             * @enum {string}
+             */
+            conditions?: "unknown" | "dry" | "snowy";
+            /** Date */
+            date?: string | null;
+            /**
              * Edition
              * @description Version des données ; null = données en ligne
              */
@@ -1475,12 +1573,37 @@ export interface components {
              * @enum {string}
              */
             activity: "hiking" | "alpinism";
+            /**
+             * Avoid Glacier
+             * @default true
+             */
+            avoid_glacier?: boolean;
             /** Climbing */
             climbing: boolean;
             /** Glacier */
             glacier: boolean;
             /** Max Grade */
             max_grade: number;
+            /**
+             * Max Slope Deg
+             * @description Pente libre hors sentier choisie ; null : celle du niveau
+             */
+            max_slope_deg?: number | null;
+            /**
+             * Max Step M
+             * @description Hauteur des ressauts choisie ; null : celle du niveau
+             */
+            max_step_m?: number | null;
+            /**
+             * Pace
+             * @default 1
+             */
+            pace?: number;
+            /**
+             * Stay On Trails
+             * @default false
+             */
+            stay_on_trails?: boolean;
         };
         /** Warning */
         Warning: {

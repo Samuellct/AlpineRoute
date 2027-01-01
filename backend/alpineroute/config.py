@@ -86,6 +86,9 @@ CLIMB_LIMIT_DEG = 60            # randonnee avec escalade : ressauts entre STEEP
 ALPINE_FREE_DEG = 55            # alpinisme (crampons, piolets, corde) : libre jusque la
 ALPINE_LIMIT_DEG = 75           # alpinisme : ressauts jusque la, mur au-dela
 CLIMB_HEIGHT_M = 60             # denivele max d'un ressaut ; plus haut, la barre entiere est fermee
+# bornes des reglages du marcheur : pente libre hors sentier (deg) par activite, et allure (1 = celle du modele)
+MAX_SLOPE_RANGE = {"hiking": (20, 45), "alpinism": (30, 60)}
+PACE_RANGE = (0.7, 1.5)
 STEP_FACTOR = 4                 # a plus de ALPINE_FREE_DEG : un ressaut se franchit au plus court, on ne le longe pas
 STEEP_GAP_M = 5                 # passages plus proches que ca : un seul
 ENDPOINT_CLEAR_M = 30           # rien n'est ferme si pres du depart et de l'arrivee
@@ -109,8 +112,8 @@ GLACIER_EDGE_M = 5              # bord ignore quand le trace suit la grille
 
 # ---- cost function : rugosite ----
 ROUGHNESS_RADIUS_M = 2.0            # voisinage de l'asperite (STRIDE, Campbell et al. 2024)
-# allure x (1 + 1.5 * rugosite en m), cale sur 457 troncons reels hors sentier (0 a 9 a 80 %)
-# le 16.5 publie donne ici des durees deux fois trop longues
+# allure x (1 + 1.5 * rugosite en m). Choix : les traces ne permettent pas de la mesurer (meilleure valeur 0,
+# intervalle 0 a 3,2, cf bench/results/calibration.json). Le 16.5 publie donne ici des durees deux fois trop longues
 ROUGHNESS_PER_M = 1.5
 
 # ---- versant : ralentit meme en traversee (Wood, meme tableau, -b) ----
@@ -132,6 +135,16 @@ HYPOXIA_ABOVE_M = 2500
 # cf bench/snow.py et bench/results/snow.json : ne pas changer ici sans refaire le calage
 SNOW_LIKELY_ABOVE_M = {1: 1200, 2: 1300, 3: 1400, 4: 1500, 5: 1800, 6: 2300,
                        7: 2800, 8: 2800, 9: 2600, 10: 2100, 11: 1600, 12: 1400}
+# neige vue par satellite (snow/) : grilles a 20 m du massif, lues par une tache de fond
+SNOW_WATCH = os.environ.get("ALPINEROUTE_SNOW_WATCH", "1") == "1"   # 0 : aucun releve, la regle par mois seule
+SNOW_CACHE_DIR = os.path.join(CACHE_DIR, "snow")
+SNOW_CACHE_MAX_MB = 200
+SNOW_KEEP_DAYS = 30
+SNOW_CHECK_S = 6 * 3600
+SNOW_RETRY_S = 1800
+# choix d'auteur : une image vaut jusqu'a 15 jours. Elle ajoute de la neige, elle n'en retire jamais :
+# sur 181 sorties datees, effacer perd des alertes justes sans oter de fausses (bench/results/snow_image.json)
+SNOW_WINDOW_DAYS = 15
 # troncons types (choix d'auteur)
 SEGMENT_MIN_M = 20              # un changement plus court rejoint le troncon d'avant
 SEGMENT_GAP_M = 50              # une alerte qui s'interrompt moins que ca ne s'arrete pas

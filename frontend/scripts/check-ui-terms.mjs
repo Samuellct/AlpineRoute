@@ -1,4 +1,4 @@
-// controle des termes affiches : les textes vivent dans src/locales/fr.json et chacun a sa ligne dans docs/ui-terms.md
+// controle des termes affiches : les textes vivent dans src/locales/ et chacun a sa ligne dans docs/ui-terms.md
 // dans le code, une chaine visible n'est faite que de nombres, d'unites et de noms propres listes dans ce meme fichier
 // usage : node scripts/check-ui-terms.mjs [--list]
 
@@ -10,7 +10,7 @@ import ts from 'typescript'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const SRC = path.join(here, '..', 'src')
-const LOCALE = path.join(SRC, 'locales', 'fr.json')
+const LOCALES = path.join(SRC, 'locales')
 const REGISTRY = path.join(here, '..', '..', 'docs', 'ui-terms.md')
 
 // attributs jsx qui finissent a l'ecran (ou dans un lecteur d'ecran)
@@ -157,10 +157,12 @@ function walk(dir) {
   })
 }
 
-// textes de locales/fr.json ; {nom} est rendu par {} comme ceux du serveur
-const locale = JSON.parse(fs.readFileSync(LOCALE, 'utf8'))
+// textes de locales/ ; {nom} est rendu par {} comme ceux du serveur
+const readLocale = f => JSON.parse(fs.readFileSync(path.join(LOCALES, f), 'utf8'))
+const later = readLocale('fr.more.json')
+const locale = { ...readLocale('fr.json'), ...later }
 const collectLocale = () => Object.entries(locale)
-  .map(([key, text]) => ({ text: normalize(text.replace(/\{\w+\}/g, '{}')), where: `locales/fr.json ${key}` }))
+  .map(([key, text]) => ({ text: normalize(text.replace(/\{\w+\}/g, '{}')), where: `locales/${key in later ? 'fr.more' : 'fr'}.json ${key}` }))
 
 
 // releve du code python, sans l'executer : textes ({} = valeur calculee) ou codes
@@ -213,10 +215,14 @@ for (const h of hard) console.error(`texte en dur, a mettre dans locales/fr.json
 const code = walk(SRC).map(f => fs.readFileSync(f, 'utf8')).join('\n')
 const idle = Object.keys(locale).filter(k => !code.includes(`'${k}'`) && !code.includes(`\`${k.split('.')[0]}.`) && !['errors', 'reasons', 'steps'].includes(k.split('.')[0]))
 for (const k of idle) console.error(`cle inutilisee dans locales/fr.json : ${k}`)
+// un texte charge a la demande se demande : sans l'import, l'ecran plante
+const LATER = new RegExp(`['\`](${[...new Set(Object.keys(later).map(k => k.split('.')[0]))].join('|')})\\.[\\w$]`)
+const unloaded = walk(SRC).filter(f => !/i18n|schema/.test(f) && LATER.test(fs.readFileSync(f, 'utf8')) && !/i18nMore'/.test(fs.readFileSync(f, 'utf8')))
+for (const f of unloaded) console.error(`import de i18nMore manquant : ${path.relative(SRC, f)}`)
 // chaque code que le serveur envoie seul doit se dire en francais
 // les couches du calcul (layers) ne s'affichent plus
 const mute = Object.entries(readServer('--codes')).filter(([family]) => family !== 'layers')
   .flatMap(([family, codes]) => Object.entries(codes).filter(([c]) => !locale[`${family}.${c}`]).map(([c, where]) => `${family}.${c} (${where})`))
 for (const m of mute) console.error(`code sans libelle dans locales/fr.json : ${m}`)
-if (missing.length || promises.length || pending.length || mute.length || hard.length || idle.length) process.exit(1)
+if (missing.length || promises.length || pending.length || mute.length || hard.length || idle.length || unloaded.length) process.exit(1)
 console.log(`ui-terms ok : ${found.length} chaines, ${terms.size} termes au registre`)

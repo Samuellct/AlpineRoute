@@ -1,6 +1,7 @@
 # pentes fermees par le profil, passages raides releves sur le trace
 import numpy as np
 import pytest
+from pydantic import ValidationError
 
 from alpineroute.api.models import HikerProfile
 from alpineroute.config import CLIMB_HEIGHT_M, ENDPOINT_CLEAR_M
@@ -73,6 +74,27 @@ def test_trail_and_endpoints_stay_open():
     assert not walls[:, 7].any()
     assert not walls[100, 100 + ENDPOINT_CLEAR_M] and walls[100, 101 + ENDPOINT_CLEAR_M]
     assert not walls[0, 199] and walls[199, 199]
+
+
+def _asked(profile, **more):
+    return HikerProfile(**{**profile.model_dump(), **more})
+
+
+def test_asked_slope_and_step_replace_the_defaults():
+    assert slope_limits(_asked(HIKE_T3, max_slope_deg=25)) == (25, 25)
+    assert slope_limits(_asked(ALPINE, max_slope_deg=45)) == (45, 75)
+    assert slope_limits(_asked(ALPINE, max_slope_deg=45, max_step_m=0)) == (45, 45)
+    px = int(40 / np.tan(np.radians(65)))      # ressaut de 40 m
+    assert not steep_walls(_band(65, px), ALPINE, 1.0).any()
+    assert steep_walls(_band(65, px), _asked(ALPINE, max_step_m=30), 1.0)[85, 100]
+
+
+@pytest.mark.parametrize("profile, more", [
+    (HIKE_T3, {"max_slope_deg": 50}), (ALPINE, {"max_slope_deg": 25}), (ALPINE, {"max_slope_deg": 80}), (ALPINE, {"max_step_m": 90}),
+    (ALPINE, {"pace": 3}), (HIKE_T3, {"avoid_glacier": False}), (ALPINE, {"glacier": False, "avoid_glacier": False})])
+def test_settings_out_of_bounds_are_refused(profile, more):
+    with pytest.raises(ValidationError):
+        _asked(profile, **more)
 
 
 def test_old_client_profile_is_hiking():

@@ -33,7 +33,7 @@ describe('adresse', () => {
 })
 
 describe('itineraire enregistre', () => {
-  const validity = { profile: { activity: 'alpinism', max_grade: 5, glacier: true, climbing: false } }
+  const validity = { profile: { activity: 'alpinism', max_grade: 5, glacier: true, climbing: false, max_slope_deg: 45, max_step_m: 30 } }
   const detail = { ...saved, season_month: 9, acclimatized: 0 } as unknown as RouteDetail
 
   it('rend points, mois et profil', () => {

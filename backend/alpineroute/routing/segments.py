@@ -3,6 +3,7 @@
 
 import logging
 from dataclasses import dataclass
+from datetime import date
 
 import numpy as np
 import shapely
@@ -19,6 +20,7 @@ from alpineroute.dem.edition import component, sample_line, version
 from alpineroute.routing import check
 from alpineroute.routing.gpx_graph import current_network
 from alpineroute.routing.summary import STEP_M, TRAIL_SNAP_M, nearby_trails
+from alpineroute.snow import observed, scenes
 
 logger = logging.getLogger(__name__)
 
@@ -147,9 +149,28 @@ def _settle_short(code, min_m):
     return code
 
 
-def snow_likely(z, month):
-    """Neige probable par point, d'apres l'altitude et le mois seulement. Altitude inconnue : faux, et ca se dit ailleurs."""
-    return np.nan_to_num(z, nan=-1) >= SNOW_LIKELY_ABOVE_M[month]
+def snow_line(month, conditions="unknown"):
+    """Altitude (m) ou la neige devient probable. Neves dits par le marcheur : la saison a un mois de retard ou
+    d'avance, on prend le plus bas des trois seuils."""
+    around = (month, (month - 2) % 12 + 1, month % 12 + 1) if conditions == "snowy" else (month,)
+    return min(SNOW_LIKELY_ABOVE_M[m] for m in around)
+
+
+def snow_likely(z, month, conditions="unknown", ice=None):
+    """Neige probable par point, d'apres l'altitude, le mois et ce que dit le marcheur. Altitude inconnue : faux, et ca
+    se dit ailleurs. Terrain dit sec : reste le glacier, ou les contours manquent."""
+    likely = np.nan_to_num(z, nan=-1) >= snow_line(month, conditions)
+    return likely & ice if conditions == "dry" and ice is not None else likely
+
+
+SEEN = {scenes.UNKNOWN: "unknown", scenes.BARE: "bare", scenes.SNOW: "snow"}
+
+
+def _snow_image(seen, step):
+    """Bilan de l'image sur tout le trace."""
+    m = {k: round(float((seen.state == k).sum()) * step) for k in SEEN} if seen else {}
+    days = sorted({str(d) for d in seen.days if (seen.day == d.toordinal()).any()}) if seen else []
+    return {"days": days, "snow_m": m.get(scenes.SNOW, 0), "bare_m": m.get(scenes.BARE, 0), "unknown_m": m.get(scenes.UNKNOWN, 0)}
 
 
 def _osm_day(osm):
@@ -160,8 +181,8 @@ def _trace_info(entry, drawn):
     return {"file": entry["gpx_file"], "origin": "drawn" if drawn else "recorded", "added": entry.get("added")}
 
 
-def describe(feature, profile, month, coarse_outside=False, provided=None):
-    """Pose properties.segments. provided : {date} d'une ligne fournie, sinon la ligne vient du calcul."""
+def describe(feature, profile, month, coarse_outside=False, provided=None, trip_day=None, conditions="unknown"):
+    """Pose properties.segments. trip_day : jour de la sortie, la neige vue par satellite corrige la regle par mois. provided : {date} d'une ligne fournie, sinon la ligne vient du calcul."""
     props = feature["properties"]
     xy = check.to_l93(feature["geometry"]["coordinates"])
     s, _ = check._sampled(xy)
@@ -202,7 +223,15 @@ def describe(feature, profile, month, coarse_outside=False, provided=None):
         edge = np.zeros(n, bool)        # tout est deja sur le relief de repli
     on_ice = np.ones(n, bool) if ice is None else ice
     hazard = _close(on_ice | foot | blind | edge, SEGMENT_GAP_M)
-    snow = _close(snow_likely(z, month), SEGMENT_GAP_M)
+    snow = snow_likely(z, month, conditions, ice)
+    image = None if trip_day is None else observed.along(pts, trip_day)
+    if trip_day is not None:
+        props["snow_image"] = _snow_image(image, step)
+    # 0 rien, 1 probable, 2 vue : un troncon vu et un troncon suppose restent distincts. Un sol nu sur l'image
+    # n'efface rien, il se dit a part
+    snow = _close(snow, SEGMENT_GAP_M).astype(int)
+    if image:
+        snow[_close(image.state == scenes.SNOW, SEGMENT_GAP_M)] = 2
     ground = np.where(void, "none", np.where(coarse, "copernicus_30m", "lidar_1m"))
 
     code = _codes(zip(kind, grade, trace, on_ice))
@@ -211,7 +240,7 @@ def describe(feature, profile, month, coarse_outside=False, provided=None):
     parts = []
     for a, b in runs_of(side):
         # terrain majoritaire du troncon ; une alerte, elle, vaut des qu'elle existe
-        label = np.bincount(main[a:b]).argmax(), hazard[a:b].any(), snow[a:b].any(), ground[(a + b) // 2]
+        label = np.bincount(main[a:b]).argmax(), hazard[a:b].any(), snow[a:b].max(), ground[(a + b) // 2]
         if parts and parts[-1][2] == label:
             parts[-1] = (parts[-1][0], b, label)
         else:
@@ -239,6 +268,13 @@ def describe(feature, profile, month, coarse_outside=False, provided=None):
             "objective_hazards": "not_assessed" if unsure else "none_reported",
             "snow_likely": bool(snowy),
         }
+        if image:
+            # neige des qu'un point en montre, sans neige seulement si l'image voit presque tout
+            at_points = image.state[here]
+            what_seen = scenes.SNOW if snowy == 2 else scenes.BARE if (at_points == scenes.BARE).mean() > 0.8 else scenes.UNKNOWN
+            seg["snow_seen"] = SEEN[what_seen]
+            if what_seen != scenes.UNKNOWN:
+                seg["snow_day"] = date.fromordinal(int(image.day[here][at_points == what_seen].min())).isoformat()
         if seg["glacier"]:
             seg["glacier_years"] = check._contour_years(shapely.get_coordinates(substring(line, a * step, b * step)), gdf)
         if provided is not None:
@@ -253,13 +289,19 @@ def describe(feature, profile, month, coarse_outside=False, provided=None):
     return out
 
 
+PROFILE_KEYS = ("activity", "max_grade", "glacier", "climbing", "max_slope_deg", "max_step_m", "stay_on_trails",
+                "avoid_glacier", "pace")
+
+
 def validity(ctx):
     """Sur quoi repose la reponse : profil, mois, versions et dates des donnees."""
     mnt, osm, ice = component("mnt"), component("osm"), component("glaciers")
     profile = ctx.profile
     return {
-        "profile": None if profile is None else {k: getattr(profile, k) for k in ("activity", "max_grade", "glacier", "climbing")},
+        "profile": None if profile is None else {k: getattr(profile, k) for k in PROFILE_KEYS},
         "month": ctx.req.month,
+        "date": str(ctx.req.date) if ctx.req.date else None,
+        "conditions": ctx.req.conditions,
         "snow_rule": SNOW_RULE,
         "edition": version(),
         "relief": mnt and {"source": mnt.get("source"), "resolution_m": mnt.get("resolution_m"),

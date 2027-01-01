@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { alert, calcMocks, chooseAlpinism, detail, feature, gpxFile, history, open as openApp, openAside, openSaved, openSettings, place, result } from './mocks'
+import { alert, calcMocks, chooseAlpinism, detail, feature, gpxFile, history, open as openApp, openAside, openSaved, openSettings, place, result, waitMapIdle } from './mocks'
 
 const SNOW = { code: 'snow_possible', message: 'Neige probable en janvier dès 1200 m, sur 2,1 km du tracé. Le calcul suppose un terrain sec.' }
 const STEEP = { code: 'steep_passages', message: 'Pente de plus de 45° : 30 m <au total>.' }
@@ -74,6 +74,8 @@ test('alpinisme : rien n\'est accorde sans choix', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: 'Ton niveau en alpinisme' })
   await expect(dialog.getByRole('radio', { checked: true })).toHaveCount(0)
   await expect(dialog.getByRole('button', { name: 'Valider' })).toBeDisabled()
+  await expect(dialog.getByLabel('Pente maximale hors sentier')).toHaveValue('45')
+  await expect(dialog.getByLabel('Hauteur des ressauts')).toHaveValue('30')
   await page.mouse.click(5, 5) // annule
   await expect(alpinism).toHaveAttribute('aria-checked', 'false')
 
@@ -95,4 +97,35 @@ test('un itineraire recharge garde ses avertissements', async ({ page }) => {
   await openSaved(page, 'Gardé')
   await openAside(page)
   await expect(alert(page, 'Neige probable')).toBeVisible()
+})
+
+test('reglages fins : envoyes au calcul, gardes par activite apres rechargement', async ({ page }) => {
+  const bodies: { profile: Record<string, unknown>; acclimatized: boolean }[] = []
+  await openApp(page, calcMocks(result(), bodies))
+  await openSettings(page)
+  await page.getByRole('button', { name: 'Plus de réglages' }).click()
+  await page.getByLabel('Pente maximale hors sentier').selectOption('40')
+  await page.getByLabel('Hauteur des ressauts').selectOption('10')
+  await page.getByRole('switch', { name: 'Éviter le glacier' }).uncheck()
+  await page.getByRole('switch', { name: 'Rester sur les sentiers' }).check()
+  await page.getByLabel('Allure').selectOption('Lente')
+  await page.getByRole('switch', { name: "Acclimaté à l'altitude" }).uncheck()
+  await page.getByRole('radio', { name: 'Randonnée' }).click()          // l'autre activite a les siens
+  await expect(page.getByLabel('Pente maximale hors sentier')).toHaveValue('')
+  await expect(page.getByRole('switch', { name: 'Éviter le glacier' })).toHaveCount(0)
+  await page.getByRole('radio', { name: 'Alpinisme' }).click()
+  await page.evaluate(() => window.history.replaceState(null, '', location.pathname))
+  await page.reload()
+  await waitMapIdle(page)
+  await place(page)
+  await page.getByRole('button', { name: 'Calculer' }).click()
+  await expect.poll(() => bodies.length).toBe(1)
+  expect(bodies[0].profile).toMatchObject({ max_slope_deg: 40, max_step_m: 10, avoid_glacier: false, stay_on_trails: true, pace: 0.8 })
+  expect(bodies[0].acclimatized).toBe(false)
+  // plus de glacier accepte : plus de reglage de glacier, le serveur le refuserait
+  await openSettings(page)
+  await page.getByRole('switch', { name: 'Glacier', exact: true }).uncheck()
+  await page.getByRole('button', { name: 'Recalculer' }).click()
+  await expect.poll(() => bodies.length).toBe(2)
+  expect(bodies[1].profile).not.toHaveProperty('avoid_glacier')
 })

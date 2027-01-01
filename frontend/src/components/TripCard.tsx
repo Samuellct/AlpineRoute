@@ -6,8 +6,8 @@ import { t, tCode, type TextKey } from '../i18n'
 import { useActions } from '../state/actions'
 import { useCalc, useDisplay, useRequest } from '../state/context'
 import { departureOf } from '../state/request'
-import { fromTimeInput, toTimeInput } from '../time'
-import type { Activity } from '../types'
+import { fromTimeInput, isNear, nearDays, toTimeInput } from '../time'
+import type { Activity, RouteParams } from '../types'
 import ErrorBoundary from './ErrorBoundary'
 import Icon from './Icon'
 import PlaceField from './PlaceField'
@@ -42,6 +42,8 @@ export default function TripCard() {
   const [past, setPast] = useState(false)
   const { start, end, params } = request
   const running = calc.status === 'running'
+  const near = nearDays(params.month)
+  const setParams = (p: Partial<RouteParams>) => setRequest({ params: { ...params, ...p } })
 
   return (
     <section className="card surface" aria-label={t('trip.title')}>
@@ -62,7 +64,7 @@ export default function TripCard() {
           <Seg label={t('form.activity')} value={request.activity} onChange={chooseActivity} options={ACTIVITIES.map(id => ({ id, text: t(`activity.${id}`) }))} />
           <div className="two">
             <label className="ask"><span>{t('form.month')}</span>
-              <select value={params.month} onChange={e => setRequest({ params: { ...params, month: +e.target.value } })}>
+              <select value={params.month} onChange={e => setParams({ month: +e.target.value, date: undefined })}>
                 {MONTHS.map(m => <option key={m} value={m}>{t(`months.${m}` as TextKey)}</option>)}
               </select>
             </label>
@@ -71,7 +73,19 @@ export default function TripCard() {
               <input type="time" value={toTimeInput(departureOf(request))}
                 onChange={e => { const hour = fromTimeInput(e.target.value); if (hour !== null) setRequest({ departureHour: hour }) }} />
             </label>
+            <label className="ask"><span>{t('form.snow')}</span>
+              <select value={params.conditions ?? ''} onChange={e => setParams({ conditions: (e.target.value || undefined) as RouteParams['conditions'] })}>
+                <option value="">{t('form.snowUnknown')}</option><option value="dry">{t('form.snowDry')}</option><option value="snowy">{t('form.snowPatches')}</option>
+              </select>
+            </label>
+            {near && (
+              <label className="ask"><span>{t('form.day')}</span>
+                <input type="date" min={near.min} max={near.max} value={params.date ?? ''} aria-describedby="day-note"
+                  onChange={e => setParams({ date: isNear(e.target.value, params.month) ? e.target.value : undefined })} />
+              </label>
+            )}
           </div>
+          {near && <p id="day-note" className="small">{t('form.dayNote')}</p>}
           {calc.status === 'error' && <div role="alert" className="error">{calc.error}</div>}
         </div>
         {running ? <Progress /> : (

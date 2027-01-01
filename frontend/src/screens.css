@@ -66,6 +66,7 @@ body {
 .seg button { flex: 1 1 auto; height: 30px; padding: 0 8px; border-radius: 6px; color: var(--color-ink-mute); white-space: nowrap; }
 .seg [aria-checked=true] { background: var(--color-panel); color: var(--color-ink); font-weight: 500; box-shadow: inset 0 0 0 1px var(--color-line-strong); }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.two > .ask:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .ask { display: grid; gap: 4px; min-width: 0; }
 .ask > span { font-size: 12px; line-height: 16px; color: var(--color-ink-mute); }
 .ask :is(select, input) { width: 100%; height: 36px; padding: 0 8px; border-radius: 7px; background: var(--color-panel); box-shadow: inset 0 0 0 1px var(--color-line-strong); }
@@ -163,7 +164,8 @@ details.calc dd { text-align: right; }
 .panel-body { overflow: auto; scrollbar-width: thin; padding: 0 16px 14px; }
 .opt { display: flex; align-items: center; gap: 10px; min-height: 38px; }
 .opt + .opt, .group + .group, .group + .opt, .opt-line { border-top: 1px solid var(--color-line); }
-.ask-line select { width: auto; height: 34px; padding: 0 8px; border-radius: 7px; background: var(--color-panel); box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+.opt.ask-line { min-height: 42px; }
+.ask-line select { width: auto; min-width: 84px; height: 34px; padding: 0 8px; border-radius: 7px; background: var(--color-panel); box-shadow: inset 0 0 0 1px var(--color-line-strong); }
 .zones { margin-top: 10px; padding-top: 10px; display: grid; gap: 6px; justify-items: start; }
 .zones ul { width: 100%; }
 .opt .opt, .opt .opt + .opt { border: 0; gap: 6px; }
@@ -215,6 +217,7 @@ dialog.win::backdrop { background: color-mix(in srgb, var(--color-scrim) 45%, tr
   .always a, .more a, .credit :is(a, button) { display: inline-block; min-height: 24px; line-height: 24px; }
   .seg button { height: 44px; }
   .ask :is(select, input) { height: 44px; font-size: 16px; }
+  .opt.ask-line { min-height: 52px; }
   .ask-line select { height: 44px; font-size: 16px; }
   .field .row { height: 46px; }
   .field input { height: 44px; font-size: 16px; }

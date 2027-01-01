@@ -119,3 +119,12 @@ def test_worldcover_reads_every_tile_of_the_area(tmp_path):
         data, tr, _ = lc.load_worldcover_windowed(box)
     assert data.shape == (20, 20)
     assert [data[-1, 0], data[-1, -1], data[0, 0], data[0, -1]] == [10, 20, 30, 40]
+
+
+def test_neutral_glacier_costs_like_the_rest():
+    ice = np.zeros((20, 20), bool)
+    ice[5:10] = True
+    base, nodata = build_terrain_base(FLAT, FLAT, ice)
+    plain, _ = build_terrain_base(FLAT, FLAT)
+    assert np.allclose(compose_cost(base, FLAT, nodata, neutral=ice), plain)
+    assert np.allclose(compose_cost(base, FLAT, nodata)[ice], plain[ice] * GLACIER_AVOIDANCE)

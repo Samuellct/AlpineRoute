@@ -1,12 +1,12 @@
 # Termes affichés
 
-Les textes affichés vivent dans `frontend/src/locales/fr.json` et chacun a une ligne ici, avec d'où vient le terme. `{}` tient la place d'une valeur. `npm run check:terms` (job frontend de la CI) échoue sur un texte sans ligne, sur une chaîne écrite en dur dans le code et sur une clé que rien n'affiche. Nombres, unités et noms propres listés plus bas sont admis. `node scripts/check-ui-terms.mjs --list` donne le relevé complet.
+Les textes affichés vivent dans `frontend/src/locales/` (`fr.json` pour le premier écran, `fr.more.json` pour ceux chargés à la demande) et chacun a une ligne ici, avec d'où vient le terme. `{}` tient la place d'une valeur. `npm run check:terms` (job frontend de la CI) échoue sur un texte sans ligne, sur une chaîne écrite en dur dans le code et sur une clé que rien n'affiche. Nombres, unités et noms propres listés plus bas sont admis. `node scripts/check-ui-terms.mjs --list` donne le relevé complet.
 
 Chaque code que le serveur envoie seul (erreur, étape, couche, motif) a sa phrase dans `fr.json`, sinon le contrôle échoue aussi.
 
 Un nouveau texte d'interface entre au registre avec son assise avant d'être affiché. Une entrée marquée « à corriger » ou « à revoir » fait échouer le contrôle, comme les mots « sûr », « optimal » et « vérifié » (« non vérifié » est permis).
 
-La colonne « relu » indique que le libellé et son assise ont été relus.
+La colonne « relu » indique que le libellé et son assise ont été relus. Dernière relecture complète, interface, serveur, export et guide : 1er janvier 2027.
 
 ## Noms propres
 
@@ -160,6 +160,28 @@ Izardo est le nom affiché de l'app. Identifiant Android prévu : `io.github.sam
 | Mois | saisie | oui |
 | Départ vers | saisie | oui |
 | Autres itinéraires | saisie | oui |
+| Pente maximale hors sentier | réglage du profil, `max_slope_deg` | oui |
+| Selon le niveau | pente tirée de la cotation maximale | oui |
+| Hauteur des ressauts | réglage du profil, `max_step_m` ; ressaut : court passage plus raide, mot des topos | oui |
+| Aucun | aucun ressaut admis | oui |
+| Rester sur les sentiers | réglage du profil, `stay_on_trails` | oui |
+| Éviter le glacier | réglage du profil en alpinisme, `avoid_glacier` | oui |
+| Allure | réglage du profil, `pace` | oui |
+| Lente | allure x 0,8 | oui |
+| Normale | allure du modèle | oui |
+| Rapide | allure x 1,25, durée prudente inchangée | oui |
+| Neige sur place | ce que le marcheur sait du terrain, `conditions` | oui |
+| Je ne sais pas | valeur d'office : règle par mois, et image si un jour est donné | oui |
+| Terrain sec | plus d'alerte neige hors glacier, sauf neige vue | oui |
+| Névés | plaques de neige qui restent, mot des topos ; neige signalée plus bas | oui |
+| Jour (facultatif) | jour de la sortie, dans les 15 jours seulement | oui |
+| Donne un jour pour voir la neige relevée par satellite, valable quelques jours. | dit à quoi sert le jour et sa limite, demande de l'auteur | oui |
+| Neige vue {} sur {} | image Sentinel-2, jour de l'image et longueur | oui |
+| Pas de neige vue {} | aucune neige sur la partie visible du tracé, jour de l'image | oui |
+| Neige relevée par satellite {} | jour de l'image utilisée | oui |
+| Pas d'image de neige pour ce jour | repli sur la règle par mois | oui |
+| Neige vue par satellite | usage de Sentinel-2, fenêtre des sources | oui |
+| données modifiées | mention demandée par Copernicus : la neige est calculée à partir des images | oui |
 | Acclimaté à l'altitude | sans acclimatation, les durées hautes s'allongent au-dessus de 2 500 m | oui |
 | Aucun lieu trouvé | saisie | oui |
 | Choisir sur la carte | saisie | oui |
@@ -346,7 +368,7 @@ Envoyés par le backend et affichés tels quels. `{}` tient la place d'une valeu
 | Hors sentier en espace protégé : {} | avertissement ou motif du calcul | oui |
 | Sentiers et moteur d'itinéraire de dates différentes : résultat à vérifier | avertissement ou motif du calcul | oui |
 | Passe dans tes zones : {} | avertissement ou motif du calcul | oui |
-| Glacier sur {} km, contours {}. Crevasses non connues | avertissement ou motif du calcul | oui |
+| Glacier sur {}, contours {}. Crevasses non connues | avertissement ou motif du calcul | oui |
 | Calcul fait sans : {} (source indisponible) | avertissement ou motif du calcul | oui |
 | Contrôle du profil incomplet : {}{} | avertissement ou motif du calcul | oui |
 | Aucun itinéraire sur sentiers dans ton profil. Itinéraire hors profil : {} | avertissement ou motif du calcul | oui |
@@ -444,4 +466,21 @@ Envoyés par le backend et affichés tels quels. `{}` tient la place d'une valeu
 | Saisie refusée : {} | saisie refusée par l'API | oui |
 | Emprise invalide, attendu : xmin,ymin,xmax,ymax | saisie refusée par l'API | oui |
 | coordonnées du tracé illisibles | saisie refusée par l'API | oui |
+| pente maximale | nom de champ, saisie refusée par l'API | oui |
+| hauteur des ressauts | nom de champ, saisie refusée par l'API | oui |
+| allure | nom de champ, saisie refusée par l'API | oui |
+| pente maximale de {}°, attendu {} à {}° | saisie refusée par l'API | oui |
+| le glacier s'évite toujours, sauf en alpinisme avec glacier accepté | saisie refusée par l'API | oui |
+| le {} | jour de l'image, dans la fiche | oui |
+| {} {} | jour de l'image, dans l'alerte neige | oui |
+| du {} au {} | jours des images, dans l'alerte neige | oui |
+| Image satellite {}, valable quelques jours.{} Elle ne montre ni la dureté de la neige ni le risque d'avalanche. | avertissement du calcul, image Sentinel-2 | oui |
+| Pas d'image de neige utilisable pour le {} : règle par altitude et par mois. | avertissement du calcul, repli | oui |
+| sec | en-tête du GPX, terrain dit par le marcheur | oui |
+| névés | en-tête du GPX, terrain dit par le marcheur | oui |
+| {}, terrain : {}. | en-tête du GPX | oui |
+| date | nom de champ, saisie refusée par l'API | oui |
+| conditions du jour | nom de champ, saisie refusée par l'API | oui |
+| la date n'est pas dans le mois demandé | saisie refusée par l'API | oui |
+| Neige : données Copernicus Sentinel modifiées. | crédit du GPX, mention demandée par Copernicus | oui |
 | donner gpx ou line, un seul des deux | saisie refusée par l'API | oui |

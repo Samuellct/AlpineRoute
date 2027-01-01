@@ -721,6 +721,12 @@
       "title": "Activity",
       "type": "string"
      },
+     "avoid_glacier": {
+      "default": true,
+      "description": "Faux : le glacier ne coûte pas plus cher. En alpinisme avec glacier accepté seulement",
+      "title": "Avoid Glacier",
+      "type": "boolean"
+     },
      "climbing": {
       "default": false,
       "title": "Climbing",
@@ -735,6 +741,46 @@
       "default": 2,
       "title": "Max Grade",
       "type": "integer"
+     },
+     "max_slope_deg": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Pente libre hors sentier, 20 à 45° en randonnée, 30 à 60° en alpinisme",
+      "title": "Max Slope Deg"
+     },
+     "max_step_m": {
+      "anyOf": [
+       {
+        "maximum": 60.0,
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Hauteur des ressauts plus raides, si le profil en admet",
+      "title": "Max Step M"
+     },
+     "pace": {
+      "default": 1.0,
+      "description": "Allure, 1 = celle du modèle. Change les durées, pas le tracé",
+      "maximum": 1.5,
+      "minimum": 0.7,
+      "title": "Pace",
+      "type": "number"
+     },
+     "stay_on_trails": {
+      "default": false,
+      "description": "Un chemin connu dans le profil passe toujours devant le hors sentier",
+      "title": "Stay On Trails",
+      "type": "boolean"
      }
     },
     "title": "HikerProfile",
@@ -881,6 +927,30 @@
       "title": "Acclimatized",
       "type": "boolean"
      },
+     "conditions": {
+      "default": "unknown",
+      "description": "État du terrain dit par le marcheur : neige signalée plus bas (snowy) ou seulement sur glacier (dry). Sans effet sur le tracé",
+      "enum": [
+       "unknown",
+       "dry",
+       "snowy"
+      ],
+      "title": "Conditions",
+      "type": "string"
+     },
+     "date": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Jour de la sortie, dans le mois demandé : ajoute la neige vue par satellite, si une image a 15 jours au plus",
+      "title": "Date"
+     },
      "gpx": {
       "anyOf": [
        {
@@ -926,9 +996,12 @@
       "$ref": "#/components/schemas/HikerProfile",
       "default": {
        "activity": "hiking",
+       "avoid_glacier": true,
        "climbing": false,
        "glacier": false,
-       "max_grade": 2
+       "max_grade": 2,
+       "pace": 1.0,
+       "stay_on_trails": false
       }
      }
     },
@@ -1671,6 +1744,17 @@
       "title": "Segments",
       "type": "array"
      },
+     "snow_image": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SnowImage"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Absent sans date de sortie"
+     },
      "steep_passages": {
       "default": [],
       "items": {
@@ -1805,6 +1889,30 @@
       "title": "Acclimatized",
       "type": "boolean"
      },
+     "conditions": {
+      "default": "unknown",
+      "description": "État du terrain dit par le marcheur : neige signalée plus bas (snowy) ou seulement sur glacier (dry). Sans effet sur le tracé",
+      "enum": [
+       "unknown",
+       "dry",
+       "snowy"
+      ],
+      "title": "Conditions",
+      "type": "string"
+     },
+     "date": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Jour de la sortie, dans le mois demandé : ajoute la neige vue par satellite, si une image a 15 jours au plus",
+      "title": "Date"
+     },
      "end_lat": {
       "title": "End Lat",
       "type": "number"
@@ -1839,9 +1947,12 @@
       "$ref": "#/components/schemas/HikerProfile",
       "default": {
        "activity": "hiking",
+       "avoid_glacier": true,
        "climbing": false,
        "glacier": false,
-       "max_grade": 2
+       "max_grade": 2,
+       "pace": 1.0,
+       "stay_on_trails": false
       }
      },
      "resolution": {
@@ -2329,10 +2440,39 @@
       "title": "Relief Edge",
       "type": "boolean"
      },
+     "snow_day": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Jour de l'image",
+      "title": "Snow Day"
+     },
      "snow_likely": {
-      "description": "Règle par altitude et par mois, pas une observation",
+      "description": "Règle par altitude et par mois, complétée par la neige vue sur l'image",
       "title": "Snow Likely",
       "type": "boolean"
+     },
+     "snow_seen": {
+      "anyOf": [
+       {
+        "enum": [
+         "snow",
+         "bare",
+         "unknown"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Ce que montre l'image ; absent sans date de sortie ni image",
+      "title": "Snow Seen"
      },
      "source": {
       "description": "D'où vient la ligne",
@@ -2376,6 +2516,41 @@
      "snow_likely"
     ],
     "title": "Segment",
+    "type": "object"
+   },
+   "SnowImage": {
+    "additionalProperties": true,
+    "description": "Neige vue par satellite le long du tracé. Ne dit rien de sa hauteur, de sa dureté ni des avalanches.",
+    "properties": {
+     "bare_m": {
+      "title": "Bare M",
+      "type": "integer"
+     },
+     "days": {
+      "description": "Jours des images qui voient une partie du tracé, la plus ancienne d'abord ; vide : aucune",
+      "items": {
+       "type": "string"
+      },
+      "title": "Days",
+      "type": "array"
+     },
+     "snow_m": {
+      "title": "Snow M",
+      "type": "integer"
+     },
+     "unknown_m": {
+      "description": "Masqué : nuage, ombre, forêt ou hors de l'image",
+      "title": "Unknown M",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "days",
+     "snow_m",
+     "bare_m",
+     "unknown_m"
+    ],
+    "title": "SnowImage",
     "type": "object"
    },
    "SteepPassage": {
@@ -2810,6 +2985,27 @@
     "additionalProperties": true,
     "description": "Sur quoi repose la réponse.",
     "properties": {
+     "conditions": {
+      "default": "unknown",
+      "enum": [
+       "unknown",
+       "dry",
+       "snowy"
+      ],
+      "title": "Conditions",
+      "type": "string"
+     },
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date"
+     },
      "edition": {
       "anyOf": [
        {
@@ -2904,6 +3100,11 @@
       "title": "Activity",
       "type": "string"
      },
+     "avoid_glacier": {
+      "default": true,
+      "title": "Avoid Glacier",
+      "type": "boolean"
+     },
      "climbing": {
       "title": "Climbing",
       "type": "boolean"
@@ -2915,6 +3116,40 @@
      "max_grade": {
       "title": "Max Grade",
       "type": "integer"
+     },
+     "max_slope_deg": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Pente libre hors sentier choisie ; null : celle du niveau",
+      "title": "Max Slope Deg"
+     },
+     "max_step_m": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Hauteur des ressauts choisie ; null : celle du niveau",
+      "title": "Max Step M"
+     },
+     "pace": {
+      "default": 1.0,
+      "title": "Pace",
+      "type": "number"
+     },
+     "stay_on_trails": {
+      "default": false,
+      "title": "Stay On Trails",
+      "type": "boolean"
      }
     },
     "required": [

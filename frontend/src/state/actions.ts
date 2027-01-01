@@ -4,9 +4,9 @@ import { useEffect } from 'react'
 import type { Activity, HikerProfile, ZoneCreate } from '../types'
 import { useCalc, useDisplay, useRequest } from './context'
 import { flushDeletions } from './deletions'
-import { giveConsent, hasConsent, loadProfile, profileFor, saveProfile } from './profile'
+import { giveConsent, hasConsent, loadProfile, parseProfile, profileFor, saveProfile } from './profile'
 import { reloadZones, useZones } from './queries'
-import { calcInput, emptyRequest, isStale, settingsOf, type RouteRequest } from './request'
+import { calcInput, emptyRequest, forgetParams, isStale, settingsOf, type RouteRequest } from './request'
 
 export function useActions() {
   const [request, setRequest] = useRequest()
@@ -46,7 +46,8 @@ export function useActions() {
       setRequest({ activity, profile })
     },
 
-    changeProfile: (profile: HikerProfile) => {
+    changeProfile: (next: HikerProfile) => {
+      const profile = parseProfile(next)!
       saveProfile(profile)
       setRequest({ activity: profile.activity, profile })
     },
@@ -67,6 +68,7 @@ export function useActions() {
     edit: () => setDisplay({ editing: result, passage: null, panel: null }),
 
     reset: () => {
+      forgetParams()
       setRequest(emptyRequest(loadProfile()))
       dispatchCalc({ type: 'clear' })
       setDisplay({ dialog: null, panel: null, placing: null, drawing: false, drawnZone: null })

@@ -52,6 +52,8 @@ models.RouteRequest.check_month
 models.RouteRequest.check_n_alternatives
 models.Line.check_position
 models.LineRequest.check_one
+models.HikerProfile.check_settings
+models.RouteRequest.check_date
 models.ZoneCreate.cost_multiplier
 models.ZoneCreate.check_zone_type
 models.ZoneUpdate.cost_multiplier

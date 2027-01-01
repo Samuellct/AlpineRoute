@@ -2,6 +2,7 @@
 import { climbing, glacier } from '../design/icons.json'
 import { trail } from '../design/lines.gen.json'
 import { t } from '../i18n'
+import '../i18nMore'
 import type { ProfileDraft } from '../types'
 import Icon, { type IconData } from './Icon'
 

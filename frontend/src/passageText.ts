@@ -1,6 +1,7 @@
 // mots et couleur d'un passage
 import { route, trail } from './design/lines.gen.json'
 import { t } from './i18n'
+import './i18nMore'
 import type { Passage } from './passages'
 import type { Step } from './steps'
 import type { TrackSegment } from './types'

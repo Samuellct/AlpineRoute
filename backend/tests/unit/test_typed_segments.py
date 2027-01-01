@@ -1,15 +1,18 @@
 # troncons types : nature, cotation, dangers non evalues, neige, relief ; et une ligne fournie relue sans etre changee
+from datetime import date, timedelta
 from types import SimpleNamespace
 from unittest.mock import patch
 
 import geopandas as gpd
 import numpy as np
 import pytest
+from rasterio.transform import from_origin
 import shapely
 from shapely.geometry import LineString, box
 
 from alpineroute import evaluate
 from alpineroute.api.models import HikerProfile, LineRequest
+from alpineroute.snow import observed, scenes
 from alpineroute.routing import check, segments, summary
 from alpineroute.utils import l93_to_wgs84
 
@@ -123,6 +126,34 @@ def test_snow_depends_on_month_and_altitude(world):
     assert not _run(world(_ground(z=1500.0)), f, month=8)[0]["snow_likely"]
 
 
+def test_what_the_walker_says_moves_the_snow(world):
+    f = _feature([0, 1000], ["osm", "osm"])
+    at = world(_ground(z=2500.0), ice=[(500, 1000)])
+    assert not any(s["snow_likely"] for s in _run(at, f))
+    assert all(s["snow_likely"] for s in _run(at, f, conditions="snowy"))        # seuil de juin
+    high = world(_ground(z=3000.0), ice=[(500, 1000)])
+    assert [s["snow_likely"] for s in _run(high, f, conditions="dry")] == [False, True]      # le glacier reste
+    assert all(s["snow_likely"] for s in _run(world(_ground(z=3000.0), ice=None), f, conditions="dry"))
+
+
+@pytest.mark.parametrize("age", [3, 13])
+def test_image_adds_to_the_rule_and_never_erases(world, tmp_path, age):
+    """Image : neige sur 400 m, sol nu sur 300 m, masque sur le reste."""
+    trip = date(2026, 7, 20)
+    row = np.zeros((10, 50), np.uint8)
+    row[:, :20], row[:, 20:35] = scenes.SNOW, scenes.BARE
+    scenes.save(trip - timedelta(days=age), row, from_origin(X0, Y0 + 100, 20, 20), str(tmp_path))
+    f = _feature([0, 1000], ["osm", "osm"])
+    with patch.object(observed, "stored", lambda folder=None: scenes.stored(str(tmp_path))):
+        high = _run(world(_ground(z=3000.0)), f, trip_day=trip)
+        low = _run(world(_ground(z=2000.0)), f, trip_day=trip)
+        late = _run(world(_ground(z=3000.0)), f, trip_day=trip + timedelta(days=30))
+    flagged = [(s["from_km"], s["snow_likely"], s["snow_seen"]) for s in high]
+    assert flagged[0] == (0, True, "snow") and high[0]["snow_day"] == str(trip - timedelta(days=age))
+    assert all(s["snow_likely"] for s in high) and (low[0]["snow_likely"], low[-1]["snow_likely"]) == (True, False)
+    assert "snow_seen" not in late[0]
+
+
 GPX = """<gpx version="1.1" creator="t" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>{}</trkseg></trk></gpx>"""
 
 
@@ -176,7 +207,14 @@ def test_short_wall_is_for_climbers_only():
     assert _steep_route(HikerProfile(climbing=True), 14, 70)["out_of_profile"]
 
 
+def test_asked_step_is_allowed_up_to_its_length():
+    asked = HikerProfile(activity="alpinism", max_grade=6, glacier=True, climbing=True, max_slope_deg=45, max_step_m=30)
+    assert not _steep_route(asked, 25, 50).get("out_of_profile")      # 30 m de haut a 50 deg
+    assert _steep_route(asked, 40, 50)["out_of_profile"]
+    assert _steep_route(asked.model_copy(update={"max_step_m": 0}), 30, 50)["out_of_profile"]
+
+
 def test_route_keeps_what_it_rests_on():
-    ctx = SimpleNamespace(profile=T2, req=SimpleNamespace(month=7))
+    ctx = SimpleNamespace(profile=T2, req=SimpleNamespace(month=7, date=None, conditions="dry"))
     v = segments.validity(ctx)
-    assert v["month"] == 7 and v["profile"]["max_grade"] == 2 and set(v) >= {"edition", "relief", "osm_date", "glaciers", "elevation_source"}
+    assert v["month"] == 7 and v["conditions"] == "dry" and v["date"] is None and v["profile"]["max_grade"] == 2 and set(v) >= {"edition", "relief", "osm_date", "glaciers", "elevation_source"}

@@ -2,11 +2,12 @@
 
 import logging
 
-from alpineroute.config import SNOW_LIKELY_ABOVE_M, STEEP_DEG, UNGRADED_STEEP_DEG, UNGRADED_WARN_KM
+from alpineroute.config import STEEP_DEG, UNGRADED_STEEP_DEG, UNGRADED_WARN_KM
 from alpineroute.cost.zones import is_forbidden, zone_area
 from alpineroute.routing import check
 from alpineroute.routing.gpx_graph import current_network
 from alpineroute.routing.profile import MAX_GRADE
+from alpineroute.routing.segments import snow_line
 from alpineroute.routing.summary import summarize
 from alpineroute.stages.context import _forbidden, _fr, _reasons_text, _user_zones
 
@@ -139,9 +140,33 @@ def _snow_text(ctx, feature):
     found = [s for s in feature["properties"].get("segments") or [] if s["snow_likely"]]
     if not found:
         return None
-    km = sum(s["length_m"] for s in found) / 1000
-    return (f"Neige probable en {_MONTHS[month - 1]} dès {SNOW_LIKELY_ABOVE_M[month]} m, sur {_told(km)} du tracé. "
-            "Le calcul suppose un terrain sec.")
+    told = {"dry": ", terrain dit sec", "snowy": ", névés signalés"}.get(ctx.req.conditions, "")
+    km = [sum(s["length_m"] for s in found if (s.get("snow_seen") == "snow") is seen) / 1000 for seen in (True, False)]
+    text = [f"Neige vue par satellite {_days_text(feature)}, sur {_told(km[0])} du tracé." if km[0] else None,
+            f"Neige probable en {_MONTHS[month - 1]} dès {snow_line(month, ctx.req.conditions)} m, sur {_told(km[1])} du tracé{told}." if km[1] else None]
+    return " ".join(t for t in (*text, "Le calcul suppose un terrain sec.") if t)
+
+
+def _day_text(iso):
+    _, m, d = iso.split("-")
+    return f"{'1er' if d == '01' else int(d)} {_MONTHS[int(m) - 1]}"
+
+
+def _days_text(feature, one="le"):
+    days = (feature["properties"].get("snow_image") or {}).get("days") or []
+    return f"{one} {_day_text(days[0])}" if len(days) == 1 else f"du {_day_text(days[0])} au {_day_text(days[-1])}"
+
+
+def _snow_image_text(ctx, feature):
+    """Ce que vaut l'image, ou pourquoi il n'y en a pas. Rien si aucun jour n'est demande."""
+    image = feature["properties"].get("snow_image")
+    if image is None:
+        return None
+    if not image["days"]:
+        return f"Pas d'image de neige utilisable pour le {_day_text(str(ctx.req.date))} : règle par altitude et par mois."
+    hidden = 100 * image["unknown_m"] / max(image["snow_m"] + image["bare_m"] + image["unknown_m"], 1)
+    return (f"Image satellite {_days_text(feature, 'du')}, valable quelques jours." + (f" {hidden:.0f} % du tracé masqué." if hidden >= 1 else "")
+            + " Elle ne montre ni la dureté de la neige ni le risque d'avalanche.")
 
 
 def _glacier_text(ctx, feature):
@@ -149,7 +174,7 @@ def _glacier_text(ctx, feature):
     if not km:
         return None
     when = "sans date" if not years else f"de {years[0]}" if years[0] == years[1] else f"de {years[0]} à {years[1]}"
-    return f"Glacier sur {_fr(km)} km, contours {when}. Crevasses non connues."
+    return f"Glacier sur {_told(km)}, contours {when}. Crevasses non connues."
 
 
 def _flat_text(ctx, feature):
@@ -181,7 +206,7 @@ def _protected_text(ctx, feature):
 
 
 _ROUTE_WARNINGS = (("coarse_relief", _coarse_text), ("protected_area", _protected_text), ("elevation_unknown", _flat_text), ("drawn_trace", _drawn_text), ("glacier", _glacier_text), ("beyond_profile", _too_steep_text), ("steep_passages", _steep_text), ("ungraded_trail", _ungraded_text), ("user_zone", _zones_text),
-                   ("snow_possible", _snow_text))
+                   ("snow_possible", _snow_text), ("snow_image", _snow_image_text))
 
 
 def _route_warnings(ctx, result):
@@ -198,7 +223,8 @@ def _summarize(ctx, result):
     """Denivele, duree et soleil de chaque itineraire, meme calcul quelle que soit la branche."""
     routes = result.get("routes") or [result.get("route")]
     try:
-        summarize(routes, ctx.req.month, getattr(ctx.profile, "activity", "hiking"), ctx.req.acclimatized)
+        summarize(routes, ctx.req.month, getattr(ctx.profile, "activity", "hiking"), ctx.req.acclimatized,
+                  getattr(ctx.profile, "pace", 1.0))
     except Exception as e:
         logger.warning("resume de l'itineraire incomplet: %s", e, exc_info=True)
         ctx.degrade("summary")

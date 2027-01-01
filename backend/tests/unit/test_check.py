@@ -1,4 +1,5 @@
 # controle final d'un trace contre le profil : glacier, cotation, pente, trace GPX refusee
+from datetime import date
 from unittest.mock import patch
 
 import geopandas as gpd
@@ -9,6 +10,7 @@ from shapely.geometry import LineString, box
 
 from alpineroute.stages import assembly, context, control, network_plan, persist
 from alpineroute.api.models import HikerProfile, RouteRequest
+from alpineroute.config import SNOW_LIKELY_ABOVE_M
 from alpineroute.routing import check, gpx_graph, profile as prof
 from alpineroute.utils import l93_to_wgs84
 
@@ -261,11 +263,25 @@ SNOWY = [{"snow_likely": True, "glacier": False, "length_m": 1200}, {"snow_likel
 def test_snow_message():
     ctx = _ctx(T4)
     ctx.req.month = 1
-    with patch.dict(control.SNOW_LIKELY_ABOVE_M, {1: 800}):
+    with patch.dict(SNOW_LIKELY_ABOVE_M, {1: 800}):
         text = control._snow_text(ctx, _feature([0, 1500], segments=SNOWY))
     assert text == "Neige probable en janvier dès 800 m, sur 1,2 km du tracé. Le calcul suppose un terrain sec."
     assert control._snow_text(ctx, _feature([0, 1500], segments=SNOWY[1:])) is None
     assert control._snow_text(ctx, _feature([0, 1500])) is None
+
+
+def test_snow_message_with_an_image():
+    ctx = _ctx(T4)
+    ctx.req.date = date(2026, 7, 26)
+    seen = [{**SNOWY[0], "snow_seen": "snow"}, {**SNOWY[0], "length_m": 300, "snow_seen": "unknown"}]
+    f = _feature([0, 1500], segments=seen, snow_image={"days": ["2026-07-24"], "snow_m": 1200, "bare_m": 0, "unknown_m": 300})
+    text = control._snow_text(ctx, f)
+    assert text.startswith("Neige vue par satellite le 24 juillet, sur 1,2 km du tracé. Neige probable en juillet dès 2800 m, sur 300 m")
+    assert "20 % du tracé masqué" in control._snow_image_text(ctx, f) and "avalanche" in control._snow_image_text(ctx, f)
+    f["properties"]["snow_image"]["days"] = []
+    assert control._snow_image_text(ctx, f) == "Pas d'image de neige utilisable pour le 26 juillet : règle par altitude et par mois."
+    del f["properties"]["snow_image"]
+    assert control._snow_image_text(ctx, f) is None
 
 
 def test_saved_warnings_are_those_of_the_answer(_isolated_db):
@@ -291,9 +307,9 @@ def test_each_route_carries_its_own_warnings():
 
 
 @pytest.mark.parametrize("dates, text", [
-    (["2024-06-05", "2024-07-01"], "Glacier sur 0,5 km, contours de 2024. Crevasses non connues."),
-    (["2003-08-13", "2024-07-01"], "Glacier sur 0,5 km, contours de 2003 à 2024. Crevasses non connues."),
-    (None, "Glacier sur 0,5 km, contours sans date. Crevasses non connues."),
+    (["2024-06-05", "2024-07-01"], "Glacier sur 500 m, contours de 2024. Crevasses non connues."),
+    (["2003-08-13", "2024-07-01"], "Glacier sur 500 m, contours de 2003 à 2024. Crevasses non connues."),
+    (None, "Glacier sur 500 m, contours sans date. Crevasses non connues."),
 ])
 def test_glacier_is_said_even_when_allowed(no_glacier, dates, text):
     ice = _ice(200, 450)

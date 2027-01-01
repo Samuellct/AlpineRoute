@@ -29,18 +29,24 @@ export const coordsOf = (route: RouteFeature) => route.geometry.coordinates as C
 // calques dev d'un calcul (ALPINEROUTE_DEV_LAYERS cote serveur)
 export type DevLayer = 'cost' | 'altitude'
 
-export type HikerProfile = Required<Schemas['HikerProfile']>
+// les reglages fins sont absents tant que le marcheur n'y touche pas
+type FineKey = 'max_slope_deg' | 'max_step_m' | 'stay_on_trails' | 'avoid_glacier' | 'pace'
+export type LooseProfile = Schemas['HikerProfile']
+export type HikerProfile = Required<Omit<Schemas['HikerProfile'], FineKey>> & { [K in FineKey]?: NonNullable<Schemas['HikerProfile'][K]> }
 export type Activity = HikerProfile['activity']
 
 // prudent d'office ; rien pour l'alpinisme, le marcheur choisit
 export const DEFAULT_HIKING: HikerProfile = { activity: 'hiking', max_grade: 2, glacier: false, climbing: false }
 
 // profil en cours de saisie, null = pas encore choisi
-export type ProfileDraft = Pick<HikerProfile, 'activity'> & {
+export type ProfileDraft = Pick<HikerProfile, 'activity' | FineKey> & {
   [K in 'max_grade' | 'glacier' | 'climbing']: HikerProfile[K] | null
 }
 
-export type RouteParams = Required<Pick<Schemas['RouteRequest'], 'month' | 'acclimatized' | 'n_alternatives'>>
+export type RouteParams = Required<Pick<Schemas['RouteRequest'], 'month' | 'acclimatized' | 'n_alternatives'>> & {
+  date?: string          // jour de la sortie, dans les 15 jours seulement
+  conditions?: 'dry' | 'snowy'   // absent : le marcheur ne sait pas
+}
 
 export interface MarkerPoint {
   lng: number

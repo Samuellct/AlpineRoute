@@ -13,7 +13,7 @@ from alpineroute.config import (
 )
 from alpineroute.cost.glacier import load_glaciers
 from alpineroute.cost.protected import forbidden_for, load_areas
-from alpineroute.cost.steep import passages_along, runs, slope_limits
+from alpineroute.cost.steep import passages_along, runs, slope_limits, step_height
 from alpineroute.cost.trails import in_tunnel
 from alpineroute.dem.edition import sample_line
 from alpineroute.routing.summary import STEP_M, TRAIL_SNAP_M, nearby_trails, trail_speed
@@ -261,8 +261,17 @@ def too_steep(feature, profile):
     props["too_steep"] = {"length_m": round(sum(beyond)), "longest_m": round(max(beyond)), "max_deg": round(float(slope.max()))}
     # en alpinisme un ressaut court et raide fait partie du profil : signale, pas refuse
     wall = profile.activity != "alpinism" and max(lengths(slope >= CLIFF_DEG), default=0) >= CLIFF_RUN_M
-    if wall or max(beyond) > (BEYOND_CLIMB_RUN_M if limit > free else BEYOND_RUN_M):
+    if wall or max(beyond) > _step_run_m(profile, free, limit):
         set_reason(props, "slope", sum(beyond) / 1000)
+
+
+def _step_run_m(profile, free, limit):
+    """Longueur d'affilee toleree au-dela de la pente libre : celle d'un ressaut a cette pente, s'il en a demande un."""
+    if limit <= free:
+        return BEYOND_RUN_M
+    if getattr(profile, "max_step_m", None) is None and getattr(profile, "max_slope_deg", None) is None:
+        return BEYOND_CLIMB_RUN_M
+    return max(step_height(profile) / np.tan(np.radians(free)), BEYOND_RUN_M)
 
 
 def drawn_spans(feature, drawn):

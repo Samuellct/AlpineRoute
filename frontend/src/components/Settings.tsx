@@ -4,7 +4,9 @@ import { caret } from '../design/icons.json'
 import { t } from '../i18n'
 import { useActions } from '../state/actions'
 import { useRequest } from '../state/context'
-import type { HikerProfile } from '../types'
+import { saveParams } from '../state/request'
+import type { HikerProfile, RouteParams } from '../types'
+import FineFields, { Pick, Switch } from './FineFields'
 import Icon from './Icon'
 import LevelFields from './LevelFields'
 import Panel from './Panel'
@@ -15,6 +17,11 @@ export default function Settings() {
   const { changeProfile, reset } = useActions()
   const [more, setMore] = useState(false)
   if (!profile) return null
+  const setParams = (p: Partial<RouteParams>) => {
+    const next = { ...params, ...p }
+    saveParams(next)
+    setRequest({ params: next })
+  }
   return (
     <Panel title={t('settings.title')}>
       <LevelFields decided value={profile} onChange={p => changeProfile(p as HikerProfile)} />
@@ -22,14 +29,11 @@ export default function Settings() {
         <span className="grow text-left">{t('settings.more')}</span><Icon icon={caret} size={14} className="turn" />
       </button>
       {more && <>
-        <label className="opt"><span className="grow">{t('form.acclimatized')}</span>
-          <input type="checkbox" role="switch" checked={params.acclimatized} onChange={e => setRequest({ params: { ...params, acclimatized: e.target.checked } })} />
-        </label>
-        <label className="opt ask-line"><span className="grow">{t('form.alternatives')}</span>
-          <select value={params.n_alternatives} onChange={e => setRequest({ params: { ...params, n_alternatives: +e.target.value } })}>
-            {[0, 1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n || t('common.none')}</option>)}
-          </select>
-        </label>
+        <FineFields value={profile} onChange={changeProfile} />
+        <Switch label={t('form.acclimatized')} checked={params.acclimatized} onChange={v => setParams({ acclimatized: v })} />
+        <Pick label={t('form.alternatives')} value={params.n_alternatives} onChange={v => setParams({ n_alternatives: +v })}>
+          {[0, 1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n || t('common.none')}</option>)}
+        </Pick>
         <button type="button" className="btn edge" onClick={reset}>{t('form.reset')}</button>
       </>}
       <ZoneList />

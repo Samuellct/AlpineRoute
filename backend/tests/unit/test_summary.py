@@ -138,3 +138,9 @@ def test_high_duration_of_a_hike_is_not_under_the_signpost_rule(km, up, down, mo
     # DIN 33466 : 4 km/h, 300 m/h en montee, 500 en descente, la plus petite duree compte pour moitie, sans pause
     flat, climb = km / 4, up / 300 + down / 500
     assert summary.duration_range(moving_h)["p90_h"] >= max(flat, climb) + min(flat, climb) / 2
+
+
+def test_a_fast_walker_keeps_the_careful_duration():
+    plain, fast, slow = (summary.duration_range(4.0, pace=p) for p in (1, 1.25, 0.8))
+    assert fast["p50_h"] < plain["p50_h"] < slow["p50_h"]
+    assert fast["p90_h"] == plain["p90_h"] < slow["p90_h"]

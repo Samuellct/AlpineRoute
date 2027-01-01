@@ -2,7 +2,7 @@
 # source: T09 + extensions
 
 import math
-from datetime import date
+from datetime import date as Day
 from typing import Annotated, Literal, Optional
 
 import shapely
@@ -10,9 +10,11 @@ from pydantic import AfterValidator, BaseModel, Field, field_validator, model_va
 from shapely.geometry import mapping, shape
 
 from alpineroute.config import (
-    VALID_LAT_RANGE, VALID_LON_RANGE, VALID_RESOLUTIONS,
+    CLIMB_HEIGHT_M, MAX_SLOPE_RANGE, PACE_RANGE, VALID_LAT_RANGE, VALID_LON_RANGE, VALID_RESOLUTIONS,
     DEFAULT_ALTERNATIVE_ROUTES, MAX_ALTERNATIVE_ROUTES, LINE_MAX_POINTS, NAME_MAX_CHARS, ZONE_MAX_POINTS, ZONE_MULT_MAX, ZONE_TYPES,
 )
+
+from alpineroute.api.schemas import Conditions
 
 
 class HikerProfile(BaseModel):
@@ -21,6 +23,12 @@ class HikerProfile(BaseModel):
     glacier: bool = False
     climbing: bool = False
     activity: Literal["hiking", "alpinism"] = "hiking"     # l'alpinisme ouvre les pentes raides
+    # reglages fins. Absents : les limites de la cotation ou de l'activite
+    max_slope_deg: Optional[int] = Field(None, description="Pente libre hors sentier, 20 à 45° en randonnée, 30 à 60° en alpinisme")
+    max_step_m: Optional[int] = Field(None, ge=0, le=CLIMB_HEIGHT_M, description="Hauteur des ressauts plus raides, si le profil en admet")
+    stay_on_trails: bool = Field(False, description="Un chemin connu dans le profil passe toujours devant le hors sentier")
+    avoid_glacier: bool = Field(True, description="Faux : le glacier ne coûte pas plus cher. En alpinisme avec glacier accepté seulement")
+    pace: float = Field(1.0, ge=PACE_RANGE[0], le=PACE_RANGE[1], description="Allure, 1 = celle du modèle. Change les durées, pas le tracé")
 
     @field_validator("max_grade")
     @classmethod
@@ -28,6 +36,24 @@ class HikerProfile(BaseModel):
         if not (1 <= v <= 6):
             raise ValueError(f"cotation T{v} inconnue, attendu T1 à T6")
         return v
+
+    @model_validator(mode="after")
+    def check_settings(self):
+        lo, hi = MAX_SLOPE_RANGE[self.activity]
+        if self.max_slope_deg is not None and not (lo <= self.max_slope_deg <= hi):
+            raise ValueError(f"pente maximale de {self.max_slope_deg}°, attendu {lo} à {hi}°")
+        if not self.avoid_glacier and not (self.glacier and self.activity == "alpinism"):
+            raise ValueError("le glacier s'évite toujours, sauf en alpinisme avec glacier accepté")
+        return self
+
+
+ConditionsField = Annotated[Conditions, Field(description="État du terrain dit par le marcheur : neige signalée plus bas (snowy) ou seulement sur glacier (dry). Sans effet sur le tracé")]
+DateField = Annotated[Optional[Day], Field(description="Jour de la sortie, dans le mois demandé : ajoute la neige vue par satellite, si une image a 15 jours au plus")]
+
+
+def _same_month(day, month):
+    if day is not None and day.month != month:
+        raise ValueError("la date n'est pas dans le mois demandé")
 
 
 class RouteRequest(BaseModel):
@@ -37,6 +63,8 @@ class RouteRequest(BaseModel):
     end_lon: float
     resolution: Optional[float] = None    # vide = choisie selon la taille de la zone
     month: int = 7
+    date: DateField = None
+    conditions: ConditionsField = "unknown"
     acclimatized: bool = True
     n_alternatives: int = DEFAULT_ALTERNATIVE_ROUTES
     profile: HikerProfile = HikerProfile()
@@ -80,6 +108,11 @@ class RouteRequest(BaseModel):
             raise ValueError(f"{MAX_ALTERNATIVE_ROUTES} variantes au plus")
         return v
 
+    @model_validator(mode="after")
+    def check_date(self):
+        _same_month(self.date, self.month)
+        return self
+
 
 class Line(BaseModel):
     type: Literal["LineString"] = "LineString"
@@ -98,13 +131,16 @@ class LineRequest(BaseModel):
     """Une ligne à relire sans la recalculer : gpx (contenu du fichier) ou line, l'un des deux."""
     gpx: Optional[str] = None
     line: Optional[Line] = None
-    observed: Optional[date] = Field(None, description="Date du relevé de line, si elle est connue")
+    observed: Optional[Day] = Field(None, description="Date du relevé de line, si elle est connue")
     month: int = Field(7, ge=1, le=12)
+    date: DateField = None
+    conditions: ConditionsField = "unknown"
     profile: HikerProfile = HikerProfile()
     acclimatized: bool = True
 
     @model_validator(mode="after")
     def check_one(self):
+        _same_month(self.date, self.month)
         if (self.gpx is None) == (self.line is None):
             raise ValueError("donner gpx ou line, un seul des deux")
         return self

@@ -1,4 +1,8 @@
 # fixtures partagees pour les tests
+import os
+
+os.environ["ALPINEROUTE_SNOW_WATCH"] = "0"      # aucun releve de neige pendant les tests, config.py le lit a l'import
+
 import geopandas as gpd
 import numpy as np
 import pytest

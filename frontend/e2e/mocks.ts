@@ -116,7 +116,7 @@ export const gpxFile = (sent: unknown[]) => (r: Route) => {
 
 // ---- gestes ----
 
-const EXPERT: HikerProfile = { activity: 'alpinism', max_grade: 6, glacier: true, climbing: true }
+const EXPERT: HikerProfile = { activity: 'alpinism', max_grade: 6, glacier: true, climbing: true, max_slope_deg: 55, max_step_m: 60 }
 
 // profile null : premiere visite, rien n'est enregistre
 export async function open(page: Page, mocks: Record<string, Mock> = {}, { url = '/', profile = EXPERT as object | null, consent = true } = {}) {

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { avoid, caret, ferrata, glacier, offtrail, trace, trail, undo } from '../design/icons.json'
 import { formatDate, formatMeters } from '../format'
 import { t } from '../i18n'
+import '../i18nMore'
 import type { Passage } from '../passages'
 import { passageColor, passageName, sourceText } from '../passageText'
 import { formatHour } from '../sun'

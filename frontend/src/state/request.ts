@@ -1,5 +1,5 @@
 // l'itineraire demande : points, reglages, profil. Se lit et s'ecrit dans le fragment de l'adresse
-import { DEFAULT_DEPARTURE_H, fromTimeInput, toTimeInput } from '../time'
+import { DEFAULT_DEPARTURE_H, fromTimeInput, isNear, toTimeInput } from '../time'
 import type { Activity, CalcInput, HikerProfile, MarkerPoint, RouteParams, UserZone } from '../types'
 import { profileFor } from './profile'
 
@@ -14,8 +14,21 @@ export interface RouteRequest {
 
 const PARAMS: RouteParams = { month: 7, acclimatized: true, n_alternatives: 2 }
 
+// acclimatation et nombre d'itineraires : gardes dans ce navigateur, une adresse partagee passe devant
+const KEPT = 'alpineroute.params'
+export const saveParams = ({ acclimatized, n_alternatives }: RouteParams) => localStorage.setItem(KEPT, JSON.stringify({ acclimatized, n_alternatives }))
+export const forgetParams = () => localStorage.removeItem(KEPT)
+function keptParams(): RouteParams {
+  try {
+    const p = JSON.parse(localStorage.getItem(KEPT) ?? '{}')
+    return { ...PARAMS, acclimatized: p.acclimatized !== false, n_alternatives: readInt(String(p.n_alternatives), 0, 5, PARAMS.n_alternatives) }
+  } catch {
+    return PARAMS
+  }
+}
+
 export const emptyRequest = (profile: HikerProfile | null): RouteRequest => ({
-  start: null, end: null, params: PARAMS, departureHour: null, activity: profile?.activity ?? 'hiking', profile,
+  start: null, end: null, params: keptParams(), departureHour: null, activity: profile?.activity ?? 'hiking', profile,
 })
 
 export const departureOf = (r: RouteRequest): number => r.departureHour ?? DEFAULT_DEPARTURE_H[r.activity]
@@ -52,6 +65,8 @@ export function toHash(r: RouteRequest): string {
   if (r.start) q.push(`start=${point(r.start)}`)
   if (r.end) q.push(`end=${point(r.end)}`)
   q.push(`activity=${r.activity}`, `month=${r.params.month}`, `time=${toTimeInput(departureOf(r))}`)
+  if (r.params.date) q.push(`day=${r.params.date}`)
+  if (r.params.conditions) q.push(`snow=${r.params.conditions}`)
   if (!r.params.acclimatized) q.push('acclimatized=no')
   if (r.params.n_alternatives !== PARAMS.n_alternatives) q.push(`alternatives=${r.params.n_alternatives}`)
   return `#${q.join('&')}`
@@ -71,14 +86,19 @@ function readInt(text: string | null, min: number, max: number, otherwise: numbe
 // une adresse vient de n'importe qui : ce qui est hors bornes est ignore, et elle n'accorde aucun niveau
 export function fromHash(hash: string, base: RouteRequest): RouteRequest {
   const q = new URLSearchParams(hash.replace(/^#/, ''))
+  if (!q.size) return base
   const asked = q.get('activity')
   const activity: Activity = asked === 'hiking' || asked === 'alpinism' ? asked : base.activity
   const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(q.get('time') ?? '') ? fromTimeInput(q.get('time')!) : null
+  const month = readInt(q.get('month'), 1, 12, PARAMS.month), day = q.get('day') ?? undefined, snow = q.get('snow')
   return {
     start: readPoint(q.get('start')), end: readPoint(q.get('end')), activity,
     params: {
-      month: readInt(q.get('month'), 1, 12, PARAMS.month), acclimatized: q.get('acclimatized') !== 'no',
+      month, acclimatized: q.get('acclimatized') !== 'no',
       n_alternatives: readInt(q.get('alternatives'), 0, 5, PARAMS.n_alternatives),
+      // un jour passe ou trop lointain ne dit plus rien de la neige
+      ...isNear(day, month) && { date: day },
+      ...(snow === 'dry' || snow === 'snowy') && { conditions: snow },
     },
     departureHour: time === DEFAULT_DEPARTURE_H[activity] ? null : time,
     profile: activity === base.activity ? base.profile : profileFor(activity),

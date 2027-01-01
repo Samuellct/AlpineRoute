@@ -1,6 +1,7 @@
 // credits de ce qui est affiche, et la liste complete des donnees
 import { lazy, Suspense, useState } from 'react'
 import { t } from '../i18n'
+import '../i18nMore'
 import { useCalc, useDisplay } from '../state/context'
 import type { BasemapId } from '../types'
 

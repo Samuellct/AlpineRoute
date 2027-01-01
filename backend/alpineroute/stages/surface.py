@@ -37,8 +37,9 @@ def _apply_zones(ctx, cost, transform):
 
 def build_cost(ctx, terrain):
     """Etage 3 : une seule composition du cout (hit et miss), obstacles, zones. -> grille, inf = mur"""
+    avoid = getattr(ctx.profile, "avoid_glacier", True)
     cost = compose_cost(terrain.base, terrain.slope, terrain.nodata_mask, terrain.trail_cost,
-                        terrain.glacier_trail)
+                        terrain.glacier_trail if avoid else None, None if avoid else terrain.glacier_mask)
     if terrain.barrier_masks is not None:
         _apply_barriers(cost, terrain.barrier_masks)
     ctx.progress("cost", 1.0)
@@ -60,7 +61,9 @@ def _block_steep(ctx, cost, terrain, start_rc, end_rc):
     walls = steep_walls(terrain.slope, terrain.dem, None if ctx.free else ctx.profile, ctx.resolution,
                         terrain.on_trail, (start_rc, end_rc))
     logger.info("pente hors profil: %.1f%% de la zone", 100 * walls.mean())
-    step = terrain.slope > ALPINE_FREE_DEG
+    # pente abaissee par l'alpiniste : ses ressauts commencent la
+    alpine = not ctx.free and getattr(ctx.profile, "activity", "hiking") == "alpinism"
+    step = terrain.slope > (slope_limits(ctx.profile)[0] if alpine else ALPINE_FREE_DEG)
     cost[step if terrain.on_trail is None else step & ~terrain.on_trail] *= STEP_FACTOR
     cost[walls] = np.inf
 

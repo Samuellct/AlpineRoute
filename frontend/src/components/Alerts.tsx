@@ -5,6 +5,7 @@ import { route as lines, zone as zones } from '../design/lines.gen.json'
 import { formatDate, formatMeters } from '../format'
 import { mainSource, passageName } from '../passageText'
 import { t, tCode } from '../i18n'
+import '../i18nMore'
 import { alertsOf, type Alert, type Passage } from '../passages'
 import { formatHour, latestDeparture } from '../sun'
 import type { RouteFeature, ShownResult } from '../types'
@@ -18,9 +19,10 @@ const ICONS: Record<string, [IconData, string]> = {
   protected_area: [leaf, 'text-leaf'], computed: [offtrail, ''], user_zone: [zone, ''],
 }
 // utile, mais rien a surveiller en marchant : replie. Le hors sentier calcule n'y va que s'il ne dure pas
-const ASIDE = new Set(['drawn_trace', 'snow_possible', 'protected_area', 'coarse_relief', 'ungraded_trail', 'elevation_unknown', 'old_data'])
+const ASIDE = new Set(['drawn_trace', 'snow_possible', 'snow_image', 'protected_area', 'coarse_relief', 'ungraded_trail', 'elevation_unknown', 'old_data'])
 const ASIDE_OFF_M = 100
-const isAside = (a: Alert) => ASIDE.has(a.code) || a.code === 'computed' && a.meters! < ASIDE_OFF_M
+// la neige vue, elle, se surveille
+const isAside = (a: Alert, seen: number) => ASIDE.has(a.code) && !(a.code === 'snow_possible' && seen > 0) || a.code === 'computed' && a.meters! < ASIDE_OFF_M
 // ce qui met en cause tout l'itineraire passe avant le detail des passages raides
 const isFirst = (a: Alert) => ['beyond', 'access_not_traced', 'profile_check_incomplete'].includes(a.code)
 const km = (n: number) => n.toFixed(1).replace('.', ',')
@@ -52,6 +54,9 @@ export default function Alerts({ result, route, departure, passages, top, picked
 }) {
   const p = route.properties
   const beyond = p.out_of_profile ?? []
+  const image = p.snow_image, seen = (p.segments ?? []).reduce((m, s) => m + (s.snow_seen === 'snow' ? s.length_m : 0), 0)
+  const [first, last] = [image?.days[0], image?.days.at(-1)].map(d => formatDate(d ?? ''))
+  const when = first === last ? t('alert.day', { date: first }) : t('alert.days', { from: first, to: last })
 
   const text = (a: Alert): string => {
     const length = a.meters === undefined ? '' : formatMeters(a.meters)
@@ -65,7 +70,8 @@ export default function Alerts({ result, route, departure, passages, top, picked
         return latest < 0 ? t('results.overADay') : t(a.km < 0 ? 'alert.late' : 'alert.night', { hour: formatHour(latest) })
       }
       case 'glacier': return t('alert.glacier', { length })
-      case 'snow_possible': return t('alert.snow', { length })
+      case 'snow_possible': return seen ? t('alert.snowSeen', { length: formatMeters(seen), when }) : t('alert.snow', { length })
+      case 'snow_image': return !image?.days.length ? t('alert.noImage') : t(seen || !image.bare_m ? 'alert.snowImage' : 'alert.snowClear', { when })
       case 'drawn_trace': return t('alert.drawn', { length })
       case 'coarse_relief': return t('alert.coarse', { length })
       case 'computed': return t('alert.computed', { length })
@@ -92,7 +98,7 @@ export default function Alerts({ result, route, departure, passages, top, picked
           {/^https:/.test(area.url) ? <a className="link" href={area.url} target="_blank" rel="noreferrer">{area.act}</a> : area.act}
         </p>
       )) : a.detail
-      case 'snow_possible': case 'coarse_relief': case 'ungraded_trail': return a.detail
+      case 'snow_possible': case 'snow_image': case 'coarse_relief': case 'ungraded_trail': return a.detail
       default: return null
     }
   }
@@ -104,7 +110,7 @@ export default function Alerts({ result, route, departure, passages, top, picked
   const span = (of: number[]) => t('alert.span', { from: km(passages[of[0]].from), to: km(passages[of[of.length - 1]].to) })
   const show = (a: Alert, i: number) => {
     const key = `${a.code}-${i}`
-    if (isAside(a)) return <Line key={key} text={text(a)}>{more(a)}</Line>
+    if (isAside(a, seen)) return <Line key={key} text={text(a)}>{more(a)}</Line>
     const [icon, color] = ICONS[a.code] ?? [info, 'text-ink-mute']
     const pi = <Icon icon={icon} className={color} color={COLORS[a.code]} />
     return a.code === 'glacier' && ice.length
@@ -112,7 +118,7 @@ export default function Alerts({ result, route, departure, passages, top, picked
         <p>{more(a)}</p><ul>{ice.map(i => line(i, { name: t('passage.at', { km: km(passages[i].from) }) }))}</ul></Group>
       : <Line key={key} text={text(a)} icon={pi} small={a.code === 'glacier' ? t('alert.crevasses') : undefined}>{more(a)}</Line>
   }
-  const aside = list.filter(isAside), watch = list.filter(a => !isAside(a))
+  const aside = list.filter(a => isAside(a, seen)), watch = list.filter(a => !isAside(a, seen))
   return <>
     <ul className="block watch" aria-label={t('alert.title')}>
       {top && (top.kind === 'steep'

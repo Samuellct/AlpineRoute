@@ -102,14 +102,16 @@ def _blocks(s, size):
     return np.unique(np.searchsorted(s, np.linspace(0, s[-1], n + 1) - 1e-6))
 
 
-def duration_range(moving_h, activity="hiking", hypoxia=0.0):
+def duration_range(moving_h, activity="hiking", hypoxia=0.0, pace=1.0):
     """Fourchette de la duree ecoulee, pauses comprises (heures).
-    hypoxia : part ajoutee aux bornes hautes pour un marcheur non acclimate."""
+    hypoxia : part ajoutee aux bornes hautes pour un marcheur non acclimate. pace : allure, 1 = celle du modele.
+    Marcher vite ne baisse pas la borne la plus haute : elle fixe l'heure limite de depart."""
     p25, p50, p75, p90 = DURATION_FACTORS[activity]
     high = 1 + hypoxia
+    careful, moving_h = moving_h / min(pace, 1.0), moving_h / pace
     return {"activity": activity, "moving_h": round(moving_h, 2), "p25_h": round(moving_h * p25, 2),
             "p50_h": round(moving_h * p50, 2), "p75_h": round(moving_h * p75 * high, 2),
-            "p90_h": round(moving_h * p90 * high, 2)}
+            "p90_h": round(careful * p90 * high, 2)}
 
 
 def _sun(s, xy, elapsed, terrain, month, lat, lon):
@@ -177,7 +179,7 @@ def moving_hours(lines):
     return out
 
 
-def _describe(feature, xy0, z0, trails, month, activity, acclimatized):
+def _describe(feature, xy0, z0, trails, month, activity, acclimatized, pace):
     line = _resample(xy0, z0)
     w = _walk(line, trails, sample_line(line[1]))
     s, xy, z, at, terrain, t = w.s, w.xy, w.z, w.at, w.terrain, w.t
@@ -200,14 +202,14 @@ def _describe(feature, xy0, z0, trails, month, activity, acclimatized):
     if not acclimatized:
         above = np.maximum(np.nan_to_num((z[a] + z[b]) / 2) - HYPOXIA_ABOVE_M, 0) / 1000
         lack = HYPOXIA_PER_KM * float(np.average(above, weights=t))
-    props["duration"] = duration_range(float(t.sum()) / 3600, activity, lack)
+    props["duration"] = duration_range(float(t.sum()) / 3600, activity, lack, pace)
     lon, lat = np.mean([c[:2] for c in feature["geometry"]["coordinates"]], axis=0)
     sunrise, sunset = radiation.daylight(month, lat, lon)
     props["daylight"] = {"month": month, "sunrise_h": round(sunrise, 2), "sunset_h": round(sunset, 2)}
     props["sun"] = _sun(s, xy, elapsed, terrain, month, lat, lon)
 
 
-def summarize(features, month, activity="hiking", acclimatized=True):
+def summarize(features, month, activity="hiking", acclimatized=True, pace=1.0):
     """Complete les proprietes de chaque itineraire : dplus_m, dminus_m, duration, daylight, sun."""
     features = [f for f in features if f and len(f["geometry"]["coordinates"]) > 1]
     if not features:
@@ -216,4 +218,4 @@ def summarize(features, month, activity="hiking", acclimatized=True):
     trails = nearby_trails(np.vstack([xy for xy, _ in lines]))
     for f, (xy, z) in zip(features, lines):
         if len(np.unique(xy, axis=0)) > 1:
-            _describe(f, xy, z, trails, month, activity, acclimatized)
+            _describe(f, xy, z, trails, month, activity, acclimatized, pace)
