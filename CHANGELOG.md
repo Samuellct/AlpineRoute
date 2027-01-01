@@ -1,5 +1,17 @@
 # Changelog
 
+# [2.17.0](https://github.com/Samuellct/AlpineRoute/compare/v2.16.0...v2.17.0) (2027-01-01)
+
+
+### Bug Fixes
+
+* **routing:** un chemin connu passe devant une face raide calculée ([e5b0bba](https://github.com/Samuellct/AlpineRoute/commit/e5b0bba8582fb06bea98e08bf6d52447818b80c9))
+
+
+### Features
+
+* **ui:** nouveaux écrans, sur bureau et sur téléphone ([8b813fb](https://github.com/Samuellct/AlpineRoute/commit/8b813fbc79b734061dc9c904d10d0797d9a23928))
+
 # [2.16.0](https://github.com/Samuellct/AlpineRoute/compare/v2.15.0...v2.16.0) (2027-01-01)
 
 
