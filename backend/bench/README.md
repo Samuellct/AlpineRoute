@@ -20,6 +20,7 @@ absolues. Il répond à trois questions, dans trois tableaux séparés.
 | `rules.py` | compare trois règles de choix sur les mêmes couples ; seul à lire le jeu de contrôle |
 | `judge.py` | compare la mesure à la dernière version publiée et publie les tableaux ; lancé par la CI |
 | `snow.py` | cale les altitudes de neige probable par mois, écrit `results/snow.json` |
+| `snow_image.py` | compare la neige vue par satellite à la règle par mois et aux sorties datées, écrit `results/snow_image.json` |
 | `calibrate.py` | cale les vitesses du modèle sur les traces horodatées, écrit `results/calibration.json` |
 
 Les traces restent hors du dépôt (licences camptocamp CC BY-NC-ND, VisuGPX sans licence) :
