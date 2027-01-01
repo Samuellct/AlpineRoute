@@ -211,10 +211,11 @@ const hard = inCode.filter(f => !onlyAllowedWords(f.text, words))
 for (const h of hard) console.error(`texte en dur, a mettre dans locales/fr.json : ${h.where}  "${h.text}"`)
 // cles que plus rien n'affiche : `famille.${...}` compte pour toute la famille
 const code = walk(SRC).map(f => fs.readFileSync(f, 'utf8')).join('\n')
-const idle = Object.keys(locale).filter(k => !code.includes(`'${k}'`) && !code.includes(`\`${k.split('.')[0]}.`) && !['errors', 'layers', 'reasons', 'steps'].includes(k.split('.')[0]))
+const idle = Object.keys(locale).filter(k => !code.includes(`'${k}'`) && !code.includes(`\`${k.split('.')[0]}.`) && !['errors', 'reasons', 'steps'].includes(k.split('.')[0]))
 for (const k of idle) console.error(`cle inutilisee dans locales/fr.json : ${k}`)
 // chaque code que le serveur envoie seul doit se dire en francais
-const mute = Object.entries(readServer('--codes'))
+// les couches du calcul (layers) ne s'affichent plus
+const mute = Object.entries(readServer('--codes')).filter(([family]) => family !== 'layers')
   .flatMap(([family, codes]) => Object.entries(codes).filter(([c]) => !locale[`${family}.${c}`]).map(([c, where]) => `${family}.${c} (${where})`))
 for (const m of mute) console.error(`code sans libelle dans locales/fr.json : ${m}`)
 if (missing.length || promises.length || pending.length || mute.length || hard.length || idle.length) process.exit(1)

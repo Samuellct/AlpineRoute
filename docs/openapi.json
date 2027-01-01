@@ -4056,6 +4056,44 @@
     "summary": "Api Job Layer"
    }
   },
+  "/v1/library/geojson": {
+   "get": {
+    "operationId": "api_library_geojson_v1_library_geojson_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FeatureCollection"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "4XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "description": "Demande refusée"
+     },
+     "5XX": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      },
+      "description": "Panne du serveur ou d'une source"
+     }
+    },
+    "summary": "Api Library Geojson"
+   }
+  },
   "/v1/map": {
    "get": {
     "description": "Fond et relief préparés avec l'édition. Un fichier absent n'est pas cité.",

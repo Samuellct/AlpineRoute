@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { calcMocks, chooseAlpinism, detail, feature, gpxFile, history, open as openApp, place, result } from './mocks'
+import { alert, calcMocks, chooseAlpinism, detail, feature, gpxFile, history, open as openApp, openAside, openSaved, openSettings, place, result } from './mocks'
 
 const SNOW = { code: 'snow_possible', message: 'Neige probable en janvier dès 1200 m, sur 2,1 km du tracé. Le calcul suppose un terrain sec.' }
 const STEEP = { code: 'steep_passages', message: 'Pente de plus de 45° : 30 m <au total>.' }
-const NO_ROUTE = { code: 'no_route_in_profile', message: 'Aucun itinéraire dans votre profil. Itinéraire hors profil : glacier.' }
+const NO_ROUTE = { code: 'no_route_in_profile', message: 'Aucun itinéraire dans ton profil. Itinéraire hors profil : glacier.' }
 const oop = feature({ rank: 1, out_of_profile: [{ reason: 'glacier', km: 2 }, { reason: 'zone', km: 0.2 }], warnings: [STEEP, SNOW] })
 
 const open = (page: Page, bodies: unknown[] = [], exported: unknown[] = [], profile: object | null = null) => openApp(page, {
@@ -15,28 +15,52 @@ const open = (page: Page, bodies: unknown[] = [], exported: unknown[] = [], prof
   ...history(detail({}, { name: 'Gardé', warnings: [SNOW] })),
 }, { profile })
 
-test('premier calcul : T2 propose, puis export hors profil', async ({ page }) => {
+test('premier calcul : niveau et accord d\'abord, puis export hors profil', async ({ page }) => {
   const bodies: { profile: Record<string, unknown> }[] = []
   const exported: { name: string; stale: boolean; route: { properties: { rank: number } }; warnings: { message: string }[] }[] = []
   await open(page, bodies, exported)
   await place(page)
-  await page.getByRole('button', { name: 'Calculer' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Profil de randonnée' })
+  const start = page.getByRole('button', { name: 'Calculer' })
+  await start.click()
+  const dialog = page.getByRole('dialog', { name: 'Ton niveau en randonnée' })
   await expect(dialog.getByRole('radio', { name: 'T2 Sentier continu, parfois raide' })).toBeChecked()
-  await dialog.getByRole('button', { name: 'Valider' }).click()
-  await expect(page.getByText(SNOW.message)).toBeVisible()
+  await expect(dialog.getByText("sans voir l'état du terrain")).toBeVisible()
+  await page.keyboard.press('Escape')            // renoncer : rien ne part, le focus revient au bouton
+  await expect(dialog).toHaveCount(0)
+  await expect(start).toBeFocused()
+  expect(bodies).toHaveLength(0)
+  await start.click()
+  await dialog.getByRole('button', { name: 'Calculer' }).click()
+  await expect(alert(page, 'Aucun itinéraire dans ton profil : glacier, zone interdite')).toBeVisible()
   expect(bodies[0].profile).toEqual({ activity: 'hiking', max_grade: 2, glacier: false, climbing: false })
+  await openAside(page)
+  const snow = alert(page, 'Neige probable')
+  await snow.getByRole('button').click()
+  await expect(snow).toContainText(SNOW.message)
 
-  // le panneau du profil altimetrique recouvre les boutons a cette hauteur
-  await page.getByRole('button', { name: 'Masquer le profil' }).click()
-  await expect(page.getByText('Tracé non vérifié sur le terrain')).toBeVisible()
   const wait = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Export GPX' }).click()
+  await page.getByRole('button', { name: 'Exporter' }).click()
   expect((await wait).suggestedFilename()).toMatch(/^Izardo_.*\.gpx$/)
   expect(exported).toHaveLength(1)
   expect(exported[0]).toMatchObject({ stale: false, route: { properties: { rank: 1 } } })
   expect(exported[0].warnings.map(w => w.message)).toContain(SNOW.message)
+  await page.getByText('Détails du calcul').click()
   await expect(page.getByRole('button', { name: 'Export GeoJSON' })).toHaveCount(0)
+})
+
+test('accord absent ou ancien : redemande avant de calculer', async ({ page }) => {
+  for (const old of [null, '0']) {
+    const bodies: unknown[] = []
+    await openApp(page, calcMocks(result(), bodies), { consent: false })
+    await page.evaluate(v => v === null ? localStorage.removeItem('alpineroute.consent') : localStorage.setItem('alpineroute.consent', v), old)
+    await place(page)
+    await page.getByRole('button', { name: 'Calculer' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Ton niveau en alpinisme' })
+    await expect(dialog.getByRole('radio', { name: /^T6/ })).toBeChecked()
+    expect(bodies).toHaveLength(0)
+    await dialog.getByRole('button', { name: 'Calculer' }).click()
+    await expect.poll(() => bodies.length).toBe(1)
+  }
 })
 
 test('alpinisme : rien n\'est accorde sans choix', async ({ page }) => {
@@ -47,7 +71,7 @@ test('alpinisme : rien n\'est accorde sans choix', async ({ page }) => {
   })
   const alpinism = page.getByRole('radio', { name: 'Alpinisme' })
   await alpinism.click()
-  const dialog = page.getByRole('dialog', { name: "Profil d'alpinisme" })
+  const dialog = page.getByRole('dialog', { name: 'Ton niveau en alpinisme' })
   await expect(dialog.getByRole('radio', { checked: true })).toHaveCount(0)
   await expect(dialog.getByRole('button', { name: 'Valider' })).toBeDisabled()
   await page.mouse.click(5, 5) // annule
@@ -61,11 +85,14 @@ test('alpinisme : rien n\'est accorde sans choix', async ({ page }) => {
   await expect(dialog).toHaveCount(0)
   await page.reload()
   await expect(alpinism).toHaveAttribute('aria-checked', 'true')
+  await openSettings(page)
+  await expect(page.getByRole('radio', { name: /^T6/ })).toBeChecked()
+  await expect(page.getByRole('switch', { name: 'Glacier' })).toBeChecked()
 })
 
 test('un itineraire recharge garde ses avertissements', async ({ page }) => {
   await open(page)
-  await page.getByRole('button', { name: 'Historique' }).click()
-  await page.getByRole('button', { name: 'Gardé', exact: true }).click()
-  await expect(page.getByText(SNOW.message)).toBeVisible()
+  await openSaved(page, 'Gardé')
+  await openAside(page)
+  await expect(alert(page, 'Neige probable')).toBeVisible()
 })

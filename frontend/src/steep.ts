@@ -1,5 +1,6 @@
-// morceaux d'une trace a dessiner autrement : passages raides, parties dessinees, hors sentier
+// morceaux d'une trace a dessiner autrement : terrain, passages raides, parties dessinees, hors sentier
 import { route as c } from './design/lines.gen.json'
+import { steepOf, terrainOf } from './passages'
 import { coordsOf } from './types'
 import type { RouteFeature } from './types'
 
@@ -29,48 +30,58 @@ function slice(coords: number[][], km: number[], from: number, to: number): numb
 }
 
 type Line = GeoJSON.Feature<GeoJSON.LineString>
-type Lines = GeoJSON.FeatureCollection<GeoJSON.LineString>
-const NONE: Lines = { type: 'FeatureCollection', features: [] }
+export type Lines = GeoJSON.FeatureCollection<GeoJSON.LineString>
+export const collection = (features: Line[]): Lines => ({ type: 'FeatureCollection', features })
+
+// les km du serveur sont en projection Lambert : km de chaque point, ramenes a sa mesure
+export function kmAlong(route: RouteFeature): number[] {
+  const km = cumulativeKm(coordsOf(route).map(p => [p[0], p[1]]))
+  const scale = km[km.length - 1] > 0 && route.properties.distance_km > 0 ? route.properties.distance_km / km[km.length - 1] : 1
+  return km.map(k => k * scale)
+}
 
 // (de, a) en km, proprietes -> morceau de ligne
-function cutter(route: RouteFeature) {
-  const coords = coordsOf(route).map(c => [c[0], c[1]])
-  const km = cumulativeKm(coords)
-  // les km du backend sont en projection Lambert, on ramene a la longueur de la ligne dessinee
-  const scale = route.properties.distance_km > 0 ? km[km.length - 1] / route.properties.distance_km : 1
+export function cutter(route: RouteFeature) {
+  const coords = coordsOf(route).map(p => [p[0], p[1]])
+  const km = kmAlong(route)
   return (from: number, to: number, properties = {}): Line => ({
-    type: 'Feature',
-    properties,
-    geometry: { type: 'LineString', coordinates: slice(coords, km, from * scale, to * scale) },
+    type: 'Feature', properties, geometry: { type: 'LineString', coordinates: slice(coords, km, from, to) },
   })
+}
+
+// un morceau par nature de terrain ; un itineraire d'avant les troncons reste d'un seul trait
+export function terrainLines(route: RouteFeature | null): Lines {
+  if (!route) return collection([])
+  const cut = cutter(route)
+  const terrain = terrainOf(route.properties).filter(p => p.to > p.from)
+  return collection(terrain.length ? terrain.map(p => cut(p.from, p.to, { kind: p.kind }))
+    : [cut(0, route.properties.distance_km, { kind: 'trail' })])
+}
+
+// relief a 30 m : pente moins precise
+export function coarseLines(route: RouteFeature | null): Lines {
+  const spans = (route?.properties.segments ?? []).filter(s => s.relief === 'copernicus_30m' && s.to_km > s.from_km)
+  if (!route || !spans.length) return collection([])
+  const cut = cutter(route)
+  return collection(spans.map(s => cut(s.from_km, s.to_km)))
 }
 
 export function drawnLines(route: RouteFeature | null): Lines {
   const spans = route?.properties.drawn_spans ?? []
-  // un itineraire hors profil est deja en double trait
-  if (!route || spans.length === 0 || route.properties.out_of_profile?.length) return NONE
+  if (!route || spans.length === 0) return collection([])
   const cut = cutter(route)
-  return { type: 'FeatureCollection', features: spans.map(([a, b]) => cut(a, b)) }
+  return collection(spans.map(([a, b]) => cut(a, b)))
 }
 
-export function offtrailLines(route: RouteFeature | null): Lines {
-  const spans = (route?.properties.segments ?? []).filter(s => s.kind === 'offtrail' && s.to_km > s.from_km)
-  if (!route || spans.length === 0) return NONE
-  const cut = cutter(route)
-  const pattern = route.properties.out_of_profile?.length ? 'chevron-beyond' : 'chevron'
-  return { type: 'FeatureCollection', features: spans.map(s => cut(s.from_km, s.to_km, { pattern })) }
-}
+export const offtrailLines = (route: RouteFeature | null): Lines =>
+  collection(terrainLines(route).features.filter(f => f.properties?.kind === 'offtrail'))
 
 export function steepLines(route: RouteFeature | null): Lines {
-  const passages = route?.properties.steep_passages ?? []
-  if (!route || passages.length === 0) return NONE
-  const cut = cutter(route)
-  return {
-    type: 'FeatureCollection',
-    // le plus raide par-dessus
-    features: [
-      ...passages.map(p => cut(p.from_km, p.to_km, { color: STEEP_COLORS.steep })),
-      ...passages.flatMap(p => p.very_steep.map(([a, b]) => cut(a, b, { color: STEEP_COLORS.very }))),
-    ],
-  }
+  if (!route) return collection([])
+  const cut = cutter(route), passages = steepOf(route.properties)
+  // le plus raide par-dessus
+  return collection([
+    ...passages.map(p => cut(p.from, p.to, { color: STEEP_COLORS.steep })),
+    ...passages.flatMap(p => p.very.map(([a, b]) => cut(a, b, { color: STEEP_COLORS.very }))),
+  ])
 }

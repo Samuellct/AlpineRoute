@@ -3,17 +3,12 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { calcReducer, noCalc } from './calc'
 import { CalcContext, DisplayContext, RequestContext } from './context'
 import { flushDeletions } from './deletions'
-import type { DisplayState } from './display'
+import { initialDisplay, type DisplayState } from './display'
 import { loadProfile } from './profile'
 import { queryClient } from './queries'
 import { emptyRequest, fromHash, toHash, type RouteRequest } from './request'
 
 const patch = <T,>(s: T, p: Partial<T>): T => ({ ...s, ...p })
-
-const initialDisplay: DisplayState = {
-  basemap: 'osm', overlays: [], is3D: false, sidebarOpen: true, tab: 'calcul',
-  selected: null, profileHidden: null, dialog: null, drawing: false, drawnZone: null,
-}
 
 export default function AppProvider({ children }: { children: ReactNode }) {
   const [request, setRequest] = useReducer(patch<RouteRequest>, null, () => fromHash(location.hash, emptyRequest(loadProfile())))

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { mockNetwork } from './mocks'
+import { mockNetwork, waitMapIdle } from './mocks'
 
 // 100 frappes : aucune requete de recherche ; Entree : une seule
 test('recherche de lieu seulement a la validation', async ({ page }) => {
@@ -16,7 +16,7 @@ test('recherche de lieu seulement a la validation', async ({ page }) => {
   })
 
   await page.goto('/')
-  const field = page.getByPlaceholder('Rechercher un lieu...').first()
+  const field = page.getByRole('combobox', { name: 'Départ' })
   await field.click()
 
   const word = 'Chamonix Mont Blanc '
@@ -29,14 +29,28 @@ test('recherche de lieu seulement a la validation', async ({ page }) => {
   expect(geocode).toHaveLength(0)
 
   await field.press('Enter')
-  await expect(page.getByText('Chamonix-Mont-Blanc, Haute-Savoie')).toBeVisible()
-  // Entree martelee dans la seconde : toujours une seule requete
-  await field.press('Enter')
-  await field.press('Enter')
-  await page.waitForTimeout(500)
+  const found = page.getByRole('option', { name: 'Chamonix-Mont-Blanc' })
+  await expect(found).toContainText('Haute-Savoie')
   expect(geocode).toHaveLength(1)
   expect(external).toHaveLength(0)
 
-  await page.getByText('Chamonix-Mont-Blanc, Haute-Savoie').click()
-  await expect(field).toHaveValue('45.92000, 6.87000')
+  // Entree prend le premier lieu, sans nouvelle demande
+  await field.press('Enter')
+  await expect(field).toHaveValue('Chamonix-Mont-Blanc')
+  await expect(page).toHaveURL(/#start=45.92000,6.87000/)
+  expect(geocode).toHaveLength(1)
+})
+
+test('choisir l\'arrivee sur la carte, aux fleches', async ({ page }) => {
+  await mockNetwork(page)
+  await page.goto('/')
+  await waitMapIdle(page)
+  const field = page.getByRole('combobox', { name: 'Arrivée' })
+  await field.focus()
+  await field.press('ArrowDown')
+  await field.press('Enter')
+  await expect(page.getByText("Toucher la carte pour placer l'arrivée")).toBeVisible()
+  await page.mouse.click(800, 400)
+  await expect(field).toHaveValue(/^45\.\d+, 6\.\d+$/)
+  await expect(page.getByRole('combobox', { name: 'Départ' })).toHaveValue('')
 })

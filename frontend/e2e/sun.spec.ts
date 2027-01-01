@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { chooseAlpinism, detail, history, open } from './mocks'
+import { alert, chooseAlpinism, detail, history, open, openSaved } from './mocks'
 
 // soleil de 10 h a 16 h seulement, sur les deux troncons
 const day = Array.from({ length: 48 }, (_, k) => (k >= 20 && k <= 32 ? 1 : 0))
@@ -13,26 +13,30 @@ test('la bande de soleil suit l\'heure de depart, sans nouveau calcul', async ({
   let posts = 0
   page.on('request', r => { if (r.method() === 'POST') posts++ })
   await open(page, history(route), { profile: null })
-  await expect(page.getByLabel('Heure de départ')).toHaveValue('08:00')
+  await expect(page.getByLabel('Départ vers')).toHaveValue('08:00')
   await page.getByRole('radio', { name: 'Alpinisme' }).click()
   await chooseAlpinism(page)
-  await expect(page.getByLabel('Heure de départ')).toHaveValue('05:00')
+  await expect(page.getByLabel('Départ vers')).toHaveValue('05:00')
 
-  await page.getByRole('button', { name: 'Historique' }).click()
-  await page.getByText('Route #1').click()
-  const parts = page.getByTestId('sun-band').locator('div')
+  await openSaved(page)
+  const leave = async (time: string) => {
+    await page.getByRole('button', { name: 'Modifier le trajet' }).click()
+    await page.getByLabel('Départ vers').fill(time)
+    await page.getByRole('button', { name: 'Revenir au résultat' }).click()
+  }
+  const parts = page.getByTestId('sun-band').locator('i')
   await expect(parts).toHaveCount(2)
   const colors = () => parts.evaluateAll(els => els.map(e => getComputedStyle(e).backgroundColor))
   const NIGHT = 'rgb(26, 34, 48)', SHADE = 'rgb(92, 100, 104)', SUN = 'rgb(247, 207, 45)'
   expect(await colors()).toEqual([NIGHT, SHADE])         // 5 h 30 puis 6 h 30
-  await page.getByLabel('Heure de départ').fill('08:45') // 9 h 15 puis 10 h 15
+  await leave('08:45') // 9 h 15 puis 10 h 15
   await expect.poll(colors).toEqual([SHADE, SUN])
   expect(posts).toBe(0)
 
   await expect(page.getByText('1 h 35 à 2 h 30')).toBeVisible()
+  await page.getByText('Détails du calcul').click()
   await expect(page.getByText('3 h 50', { exact: true })).toBeVisible()
-  const limit = page.getByText('17 h 00')
-  await expect(limit).not.toHaveClass(/text-late/)
-  await page.getByLabel('Heure de départ').fill('17:30')
-  await expect(limit).toHaveClass(/text-late/)       // trop tard pour rentrer de jour
+  await expect(alert(page, 'Partir avant 17 h 00')).toBeVisible()
+  await leave('17:30')
+  await expect(alert(page, 'Départ trop tardif : partir avant 17 h 00')).toBeVisible()
 })

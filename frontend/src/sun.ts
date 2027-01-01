@@ -2,24 +2,11 @@
 // le backend donne une valeur par troncon et par demi-heure, changer l'heure de depart ne recalcule rien
 import { sun as c } from './design/lines.gen.json'
 import { mix } from './design/mix'
-import type { Activity, RouteProperties, SunSegment } from './types'
-
-export const DEFAULT_DEPARTURE_H: Record<Activity, number> = { hiking: 8, alpinism: 5 }
+import type { RouteProperties, SunSegment } from './types'
 
 export function formatHour(h: number): string {
   const min = Math.round((((h % 24) + 24) % 24) * 60) % 1440
   return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`
-}
-
-// "08:30" <-> 8.5, pour <input type="time">
-export function toTimeInput(h: number): string {
-  const min = Math.round(h * 60)
-  return `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
-}
-
-export function fromTimeInput(v: string): number | null {
-  const [h, m] = v.split(':').map(Number)
-  return Number.isFinite(h) && Number.isFinite(m) ? h + m / 60 : null
 }
 
 // 5.17 -> "5 h 10", arrondi a 5 min sous 2 h, a 10 min au-dela

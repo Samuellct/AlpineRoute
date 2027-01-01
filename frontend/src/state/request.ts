@@ -1,7 +1,7 @@
 // l'itineraire demande : points, reglages, profil. Se lit et s'ecrit dans le fragment de l'adresse
-import { DEFAULT_DEPARTURE_H, fromTimeInput, toTimeInput } from '../sun'
-import type { Activity, CalcInput, HikerProfile, MarkerPoint, RouteDetail, RouteParams, UserZone } from '../types'
-import { parseProfile, profileFor } from './profile'
+import { DEFAULT_DEPARTURE_H, fromTimeInput, toTimeInput } from '../time'
+import type { Activity, CalcInput, HikerProfile, MarkerPoint, RouteParams, UserZone } from '../types'
+import { profileFor } from './profile'
 
 export interface RouteRequest {
   start: MarkerPoint | null
@@ -28,8 +28,9 @@ export function calcInput({ start, end, params, profile }: RouteRequest): CalcIn
 export interface Settings { request: string; zones: string | null }
 
 export function settingsOf(r: RouteRequest, zones: UserZone[] | undefined): Settings {
+  const at = (p: MarkerPoint | null) => p && [p.lng, p.lat]     // le nom du lieu ne change pas le calcul
   return {
-    request: JSON.stringify([r.start, r.end, r.params, r.profile]),
+    request: JSON.stringify([at(r.start), at(r.end), r.params, r.profile]),
     zones: zones ? JSON.stringify(zones.filter(z => z.active).map(z => z.id).sort()) : null,
   }
 }
@@ -38,17 +39,6 @@ export function settingsOf(r: RouteRequest, zones: UserZone[] | undefined): Sett
 export function isStale(then: Settings | null, now: Settings): boolean {
   if (!then) return false
   return then.request !== now.request || (then.zones !== null && now.zones !== null && then.zones !== now.zones)
-}
-
-// itineraire enregistre -> la demande qui l'a produit. Ce qu'il ne porte pas reste tel quel
-export function requestOf(d: RouteDetail, now: RouteRequest): RouteRequest {
-  const profile = parseProfile(d.geojson?.properties.validity?.profile) ?? now.profile
-  return {
-    ...now,
-    start: { lat: d.start_lat, lng: d.start_lon }, end: { lat: d.end_lat, lng: d.end_lon },
-    params: { ...now.params, month: d.season_month, acclimatized: !!d.acclimatized },
-    profile, activity: profile?.activity ?? now.activity,
-  }
 }
 
 // ---- adresse ----

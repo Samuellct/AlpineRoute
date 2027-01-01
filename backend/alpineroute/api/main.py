@@ -22,6 +22,7 @@ from alpineroute.config import (
     DEM_CACHE_DIR, COST_CACHE_DIR, DB_PATH, CORS_ORIGINS, CRS_WGS84,
     JOB_WORKERS, JOB_QUEUE, JOB_TTL_S, DEV_LAYERS, ALLOWED_HOSTS, MAX_BODY_BYTES, GLACIER_BBOX_MAX_DEG,
 )
+from alpineroute.api.library import library_geojson
 from alpineroute.api.guard import WriteGuard
 from alpineroute.api.models import LineRequest, RouteRequest, ZoneCreate, ZoneUpdate
 from alpineroute.api import schemas as out
@@ -571,6 +572,11 @@ async def api_terrain_segments_geojson(
 ):
     fc = get_terrain_segments_geojson(DB_PATH, segment_type=segment_type)
     return fc
+
+
+@api.get("/library/geojson", response_model=out.FeatureCollection)
+async def api_library_geojson():
+    return library_geojson(DB_PATH)
 
 
 # --- Alpine routes (traces GPX indexees) ---

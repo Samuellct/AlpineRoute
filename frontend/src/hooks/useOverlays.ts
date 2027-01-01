@@ -1,10 +1,11 @@
 // hooks overlay pour RouteMap
 import { useEffect, useRef } from 'react'
 import * as maplibregl from 'maplibre-gl'
-import { dash, grade, overlay } from '../design/lines.gen.json'
+import { dash, overlay, route } from '../design/lines.gen.json'
 import { fetchGlaciers, fetchJobLayer } from '../api'
 import { t } from '../i18n'
-import { loadSegments, loadTraces } from '../state/queries'
+import { formatDate } from '../format'
+import { loadTraces } from '../state/queries'
 import type { DevLayer, OverlayId, ShownResult } from '../types'
 
 const SLOPES_OVERLAY_URL = 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.SLOPES.MOUNTAIN&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}'
@@ -211,202 +212,75 @@ export function useCostOverlay(map: maplibregl.Map | null, overlays: OverlayId[]
 }
 
 
-// -- traces alpinisme (alpine-routes) --
-export function useAlpineRoutesOverlay(
-  map: maplibregl.Map | null,
-  overlays: OverlayId[],
-) {
-  const loadedRef = useRef(false)
-  const popupRef = useRef<maplibregl.Popup | null>(null)
+// -- bibliotheque : courses et liaisons, un trait a elles, leur nom le long, leur fiche au survol ou au toucher --
+const TRACE_LAYERS = ['overlay-traces-halo', 'overlay-traces-line', 'overlay-traces-drawn', 'overlay-traces-name']
 
-  useEffect(() => {
-    if (!map) return
-
-    const active = overlays.includes('alpine-routes')
-    const srcId = 'overlay-alpine-routes'
-    const layerId = 'overlay-alpine-routes-line'
-
-    if (!active) {
-      if (map.getLayer(layerId)) map.removeLayer(layerId)
-      if (map.getSource(srcId)) map.removeSource(srcId)
-      loadedRef.current = false
-      if (popupRef.current) { popupRef.current.remove(); popupRef.current = null }
-      return
-    }
-
-    // source vide, on charge les donnees une seule fois
-    if (!map.getSource(srcId)) {
-      map.addSource(srcId, {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] },
-      })
-    }
-
-    if (!map.getLayer(layerId)) {
-      const before = map.getLayer('alt-routes-halo') ? 'alt-routes-halo' : undefined
-      map.addLayer({
-        id: layerId,
-        type: 'line',
-        source: srcId,
-        paint: {
-          'line-width': 2.5,
-          'line-opacity': 0.8,
-          // couleur par cotation
-          'line-color': [
-            // PD- et PD+ prennent la couleur de PD
-            'match', ['slice', ['concat', ['get', 'grade'], ' '], 0, 2],
-            ['F ', 'F+', 'F-'], grade.F,
-            'PD', grade.PD,
-            'AD', grade.AD,
-            ['D ', 'D+', 'D-'], grade.D,
-            'TD', grade.TD,
-            'ED', grade.ED,
-            grade.none,
-          ],
-        },
-      }, before)
-    }
-
-    // charger les donnees (une seule fois)
-    if (!loadedRef.current) {
-      loadedRef.current = true
-      loadTraces()
-        .then(geojson => {
-          const src = map.getSource(srcId) as maplibregl.GeoJSONSource | undefined
-          if (src) src.setData(geojson)
-        })
-        .catch(err => console.warn('alpine-routes fetch fail:', err))
-    }
-
-    // popup au hover
-    const onEnter = (e: maplibregl.MapMouseEvent & { features?: maplibregl.MapGeoJSONFeature[] }) => {
-      if (!e.features?.length) return
-      map.getCanvas().style.cursor = 'pointer'
-      const props = e.features[0].properties
-      if (!props) return
-
-      const content = popupContent(props.summit ? String(props.summit) : '', [
-        props.voie ? String(props.voie) : '',
-        props.grade ? t('popup.grade', { grade: props.grade }) : '',
-        props.dplus_m ? t('popup.climb', { m: Math.round(props.dplus_m) }) : '',
-        props.distance_m ? t('popup.distance', { km: (props.distance_m / 1000).toFixed(1) }) : '',
-      ])
-
-      if (popupRef.current) popupRef.current.remove()
-      popupRef.current = new maplibregl.Popup({ closeButton: false, offset: 10 })
-        .setLngLat(e.lngLat)
-        .setDOMContent(content)
-        .addTo(map)
-    }
-
-    const onLeave = () => {
-      map.getCanvas().style.cursor = ''
-      if (popupRef.current) { popupRef.current.remove(); popupRef.current = null }
-    }
-
-    map.on('mouseenter', layerId, onEnter)
-    map.on('mouseleave', layerId, onLeave)
-
-    return () => {
-      map.off('mouseenter', layerId, onEnter)
-      map.off('mouseleave', layerId, onLeave)
-      if (popupRef.current) { popupRef.current.remove(); popupRef.current = null }
-    }
-  }, [map, overlays])
+// trop sinueuses pour un texte pose le long : le nom en trois points, maplibre garde ceux qui ont la place
+const names = (f: GeoJSON.Feature): GeoJSON.Feature[] => {
+  if (f.geometry.type !== 'LineString') return []
+  const c = f.geometry.coordinates
+  return [0.5, 0.2, 0.8].map(k => ({ type: 'Feature', properties: { title: f.properties?.title }, geometry: { type: 'Point', coordinates: c[Math.floor(k * (c.length - 1))] } }))
 }
 
-
-// -- segments terrain --
-export function useSegmentsOverlay(
-  map: maplibregl.Map | null,
-  overlays: OverlayId[],
-) {
-  const loadedRef = useRef(false)
-  const popupRef = useRef<maplibregl.Popup | null>(null)
-
+export function useTracesOverlay(map: maplibregl.Map | null, overlays: OverlayId[]) {
+  const active = overlays.includes('alpine-routes')
   useEffect(() => {
-    if (!map) return
+    if (!map || !active) return
+    const src = 'overlay-traces', before = map.getLayer('alt-routes-halo') ? 'alt-routes-halo' : undefined
+    const [halo, line, drawn, name] = TRACE_LAYERS
+    const round = { 'line-cap': 'round', 'line-join': 'round' } as const
+    map.addSource(src, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+    map.addSource(`${src}-names`, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+    map.addLayer({ id: halo, type: 'line', source: src, layout: round, paint: { 'line-color': route.halo, 'line-width': 7 } }, before)
+    map.addLayer({ id: line, type: 'line', source: src, layout: round, filter: ['==', ['get', 'origin'], 'recorded'], paint: { 'line-color': overlay.segment, 'line-width': 3.5 } }, before)
+    map.addLayer({ id: drawn, type: 'line', source: src, filter: ['!=', ['get', 'origin'], 'recorded'], paint: { 'line-color': overlay.segment, 'line-width': 3.5, 'line-dasharray': dash.segment } }, before)
+    map.addLayer({
+      id: name, type: 'symbol', source: `${src}-names`,
+      layout: { 'text-field': ['get', 'title'], 'text-font': ['NotoSans-Medium'], 'text-size': 12, 'text-max-width': 12, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 0.8, 'text-justify': 'auto' },
+      paint: { 'text-color': overlay.segment, 'text-halo-color': route.halo, 'text-halo-width': 1.8 },
+    })
+    let left = false
+    loadTraces().then(data => {
+      if (left) return
+      const fill = (id: string, d: GeoJSON.FeatureCollection) => (map.getSource(id) as maplibregl.GeoJSONSource | undefined)?.setData(d)
+      fill(src, data)
+      fill(`${src}-names`, { type: 'FeatureCollection', features: data.features.flatMap(names) })
+    })
+      .catch(err => console.warn('traces fetch fail:', err))
 
-    const active = overlays.includes('segments')
-    const srcId = 'overlay-segments'
-    const layerId = 'overlay-segments-line'
-
-    if (!active) {
-      if (map.getLayer(layerId)) map.removeLayer(layerId)
-      if (map.getSource(srcId)) map.removeSource(srcId)
-      loadedRef.current = false
-      if (popupRef.current) { popupRef.current.remove(); popupRef.current = null }
-      return
-    }
-
-    if (!map.getSource(srcId)) {
-      map.addSource(srcId, {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] },
-      })
-    }
-
-    if (!map.getLayer(layerId)) {
-      const before = map.getLayer('alt-routes-halo') ? 'alt-routes-halo' : undefined
-      map.addLayer({
-        id: layerId,
-        type: 'line',
-        source: srcId,
-        paint: {
-          'line-color': overlay.segment,
-          'line-width': 2,
-          'line-opacity': 0.7,
-          'line-dasharray': dash.segment,
-        },
-      }, before)
-    }
-
-    if (!loadedRef.current) {
-      loadedRef.current = true
-      loadSegments()
-        .then(geojson => {
-          const src = map.getSource(srcId) as maplibregl.GeoJSONSource | undefined
-          if (src) src.setData(geojson)
-        })
-        .catch(err => console.warn('segments fetch fail:', err))
-    }
-
-    // popup au hover
-    const onEnter = (e: maplibregl.MapMouseEvent & { features?: maplibregl.MapGeoJSONFeature[] }) => {
-      if (!e.features?.length) return
+    let popup: maplibregl.Popup | null = null
+    const show = (e: maplibregl.MapMouseEvent & { features?: maplibregl.MapGeoJSONFeature[] }) => {
+      const p = e.features?.[0]?.properties
+      if (!p) return
       map.getCanvas().style.cursor = 'pointer'
-      const props = e.features[0].properties
-      if (!props) return
-
-      const title = props.start_name && props.end_name ? `${props.start_name} > ${props.end_name}` : ''
-      const content = popupContent(title, [
-        props.segment_type ? t('popup.type', { type: props.segment_type }) : '',
-        props.distance_m ? t('popup.distance', { km: (props.distance_m / 1000).toFixed(1) }) : '',
-        props.dplus_m ? t('popup.climb', { m: Math.round(props.dplus_m) }) : '',
-        props.notes ? String(props.notes) : '',
-      ])
-
-      if (popupRef.current) popupRef.current.remove()
-      popupRef.current = new maplibregl.Popup({ closeButton: false, offset: 10 })
-        .setLngLat(e.lngLat)
-        .setDOMContent(content)
-        .addTo(map)
+      popup?.remove()
+      popup = new maplibregl.Popup({ closeButton: false, offset: 10, maxWidth: '280px' }).setLngLat(e.lngLat).setDOMContent(popupContent(String(p.title ?? ''), [
+        p.grade ? t('popup.grade', { grade: p.grade }) : '',
+        t(p.origin === 'recorded' ? 'popup.recorded' : 'popup.drawn'),
+        p.distance_m ? t('popup.distance', { km: (p.distance_m / 1000).toFixed(1).replace('.', ',') }) : '',
+        p.dplus_m ? t('popup.climb', { m: Math.round(p.dplus_m) }) : '',
+        p.notes ? String(p.notes) : '',
+        p.source ? t('popup.source', { source: p.source }) : '',
+        p.added ? t('popup.added', { date: formatDate(p.added) }) : '',
+      ])).addTo(map)
     }
-
-    const onLeave = () => {
+    const hide = () => {
       map.getCanvas().style.cursor = ''
-      if (popupRef.current) { popupRef.current.remove(); popupRef.current = null }
+      popup?.remove()
     }
-
-    map.on('mouseenter', layerId, onEnter)
-    map.on('mouseleave', layerId, onLeave)
-
+    map.on('mouseenter', halo, show)
+    map.on('click', halo, show)
+    map.on('mouseleave', halo, hide)
     return () => {
-      map.off('mouseenter', layerId, onEnter)
-      map.off('mouseleave', layerId, onLeave)
-      if (popupRef.current) { popupRef.current.remove(); popupRef.current = null }
+      left = true
+      map.off('mouseenter', halo, show)
+      map.off('click', halo, show)
+      map.off('mouseleave', halo, hide)
+      hide()
+      for (const id of TRACE_LAYERS) if (map.getLayer(id)) map.removeLayer(id)
+      for (const id of [src, `${src}-names`]) if (map.getSource(id)) map.removeSource(id)
     }
-  }, [map, overlays])
+  }, [map, active])
 }
 
 

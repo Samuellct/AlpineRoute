@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
-import type { RouteProperties } from '../src/types'
+import type { Page, Route } from '@playwright/test'
 import tokens from '../src/design/tokens.json' with { type: 'json' }
-import { calcMocks, calculate, chooseAlpinism, open, place, result } from './mocks'
+import { calcMocks, calculate, chooseAlpinism, json, open, openAside, part, passage, place, result } from './mocks'
 
 const { steep, verySteep } = tokens.route
 
@@ -17,7 +17,7 @@ test('alpinisme : profil envoye, passages raides colores', async ({ page }) => {
   await page.getByRole('radio', { name: 'Alpinisme' }).click()
   await chooseAlpinism(page)
   await page.getByRole('button', { name: 'Calculer' }).click()
-  await expect(page.getByText('Passages raides')).toHaveCount(2) // liste et legende
+  await expect(passage(page, /^.*Passage (clé|raide)/)).toHaveCount(2)
   expect(bodies[0].profile).toMatchObject({ activity: 'alpinism', max_grade: 6, glacier: true, climbing: true })
 
   const drawn = await page.evaluate(() => {
@@ -27,32 +27,63 @@ test('alpinisme : profil envoye, passages raides colores', async ({ page }) => {
   expect(drawn.features.map(f => f.properties.color)).toEqual([steep, steep, verySteep])
 })
 
-test('partie dessinee en double trait, avec sa legende', async ({ page }) => {
+const shapes = (page: Page, source: string) => page.evaluate(async id => {
+  const m = (window as unknown as { __map: { getSource(id: string): { getData(): Promise<{ features: { properties: Record<string, unknown> }[] }> } } }).__map
+  return (await m.getSource(id).getData()).features.map(f => f.properties)
+}, source)
+
+test('partie dessinee en double trait, avec son alerte et sa legende', async ({ page }) => {
   await open(page, calcMocks(result({ drawn_km: 1.5, drawn_spans: [[1, 2.5]] })))
   await calculate(page)
-  await expect(page.getByText('Trace dessinée')).toBeVisible()
-  const n = await page.evaluate(async () => {
-    const m = (window as unknown as { __map: { getSource(id: string): { getData(): Promise<{ features: unknown[] }> } } }).__map
-    return (await m.getSource('drawn').getData()).features.length
-  })
-  expect(n).toBe(1)
+  await openAside(page)
+  await expect(page.getByText('Trace dessinée sur 1,5 km')).toBeVisible()
+  expect(await shapes(page, 'drawn')).toHaveLength(1)
+  await page.getByRole('button', { name: 'Calques' }).click()
+  await expect(page.getByRole('complementary', { name: 'Calques' }).getByText('Trace dessinée')).toBeVisible()
 })
 
-test('hors sentier en chevrons, hors profil en double trait', async ({ page }) => {
-  const part = {
-    length_m: 1000, grade: null, max_slope_deg: 30, beyond_profile_m: null, glacier: false,
-    relief: 'lidar_1m', relief_edge: false, objective_hazards: 'not_assessed', snow_likely: false,
-  } as const
-  const segments: RouteProperties['segments'] = [
-    { ...part, from_km: 0, to_km: 1, kind: 'trail', source: 'osm' }, { ...part, from_km: 1, to_km: 2, kind: 'offtrail', source: 'computed' },
-  ]
+test('une couche par nature, relief a 30 m en halo', async ({ page }) => {
+  const segments = [part(0, 1), part(1, 2, { kind: 'offtrail', source: 'computed', grade: null, relief: 'copernicus_30m' }), part(2, 3, { kind: 'gpx', source: 'library', grade: 'PD' })]
   await open(page, calcMocks(result({ segments, out_of_profile: [{ reason: 'slope', km: 0.2 }] })))
   await calculate(page)
-  const patterns = () => page.evaluate(async () => {
-    const m = (window as unknown as { __map: { getSource(id: string): { getData(): Promise<{ features: { properties: { pattern: string } }[] }> } } }).__map
-    return (await m.getSource('offtrail').getData()).features.map(f => f.properties.pattern)
+  await openAside(page)
+  await expect(page.getByText('Relief à 30 m sur 1,0 km')).toBeVisible()
+  expect((await shapes(page, 'route')).map(p => p.kind)).toEqual(['trail', 'offtrail', 'gpx'])
+  expect((await shapes(page, 'offtrail-marks')).length).toBeGreaterThan(0)
+  expect(await shapes(page, 'coarse')).toHaveLength(1)
+})
+
+test('toucher le trace ouvre le passage, l\'eviter puis recalculer en fait une zone', async ({ page }) => {
+  const calls: string[] = []
+  const zones: { name: string; zone_type: string; geojson: { type: string } }[] = []
+  const segments = [part(0, 2), part(2, 3.72, { kind: 'offtrail', source: 'computed', grade: null, max_slope_deg: 41 })]
+  const mocks = calcMocks(result({ segments }))
+  await open(page, { ...mocks,
+    '/jobs': (r: Route) => { calls.push('job'); return mocks['/jobs'](r) },
+    '/zones': (r: Route) => {
+      if (r.request().method() === 'POST') { calls.push('zone'); zones.push(r.request().postDataJSON()); return json(r, { status: 'created', id: 7 }, 201) }
+      return json(r, { zones: zones.map((z, i) => ({ ...z, id: i + 7, created_at: '', active: 1 })), count: zones.length })
+    } })
+  await calculate(page)
+  await expect(passage(page, /^Hors sentier \d/)).toBeVisible()
+  await page.waitForTimeout(600)
+  const at = await page.evaluate(async () => {
+    const m = (window as unknown as { __map: { getSource(id: string): { getData(): Promise<{ features: { geometry: { coordinates: [number, number][] } }[] }> }; project(p: [number, number]): { x: number; y: number } } }).__map
+    const line = (await m.getSource('route').getData()).features[1].geometry.coordinates
+    return m.project(line[line.length >> 1])
   })
-  await expect.poll(patterns).toEqual(['chevron-beyond'])
+  await page.mouse.click(at.x, at.y)
+  await expect(passage(page, /^Hors sentier \d/)).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByText("Pente jusqu'à 41°")).toBeVisible()
+  await expect(page.getByText('Tracé : calculé sur le relief')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Éviter ce passage' }).click()
+  expect(await shapes(page, 'avoided')).toHaveLength(1)
+  await page.getByRole('button', { name: 'Recalculer' }).click()
+  await expect.poll(() => calls).toEqual(['job', 'zone', 'job'])
+  expect(zones[0]).toMatchObject({ name: 'Hors sentier, km 2,0', zone_type: 'forbidden', geojson: { type: 'Polygon' } })
+  // la zone fait partie du nouveau calcul : rien n'est perime
+  await expect(page.getByRole('button', { name: 'Exporter', exact: true })).toBeVisible()
 })
 
 test('chaque activite garde ses reglages', async ({ page }) => {

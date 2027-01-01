@@ -39,49 +39,28 @@ Izardo est le nom affiché de l'app. Identifiant Android prévu : `io.github.sam
 |---|---|---|
 | Départ | itinéraire, point de départ | oui |
 | Arrivée | itinéraire, point d'arrivée | oui |
-| Rechercher un lieu | interface courante | oui |
 | Recherche | interface courante (recherche en cours) | oui |
-| Calcul | onglet et ligne de résultat : le calcul d'itinéraire | oui |
 | Calculer | interface courante | oui |
 | Calcul en cours | interface courante | oui |
 | Historique | interface courante (calculs sauvegardés) | oui |
 | Chargement | interface courante | oui |
 | Aucune | interface courante (aucune variante) | oui |
-| Aucune route sauvegardée | interface courante | oui |
-| Route #{} | itinéraire enregistré sans nom, avec son numéro | oui |
 | Aucune zone | interface courante | oui |
 | Annuler | interface courante | oui |
 | Valider | interface courante | oui |
-| Sauvegarder | interface courante | oui |
-| Sauvegarde | interface courante (sauvegarde en cours) | oui |
 | Nom | interface courante (nom d'une zone) | oui |
 | Type | interface courante (type de zone) | oui |
-| Type: {} | type de segment, popup | oui |
 | Nouvelle zone | interface courante | oui |
-| suppr | abréviation de « supprimer », bouton de l'historique | oui |
-| Résultats | interface courante | oui |
-| Itinéraire {} | itinéraire calculé, numéroté dans la liste (« Itinéraire 2 ») ; une course connue y porte son nom | oui |
-| Routes alternatives | variantes du calcul, nombre demandé | oui |
 | Distance | grandeur de l'itinéraire | oui |
-| Dist: {}km | abréviation de « distance », popups des traces | oui |
 | D+ | dénivelé positif, usage montagne courant | oui |
-| D+: {}m | dénivelé positif, popups et historique | oui |
 | D- | dénivelé négatif, usage montagne courant | oui |
 | Altitude | grandeur géographique, calque et infobulle du profil | oui |
 | Durée | durée écoulée, pauses comprises : la moitié des sorties tombe dans la fourchette | oui |
 | {} à {} | fourchette, bornes comprises | oui |
 | Durée prudente | durée que neuf sorties sur dix ne dépassent pas | oui |
-| plus d'un jour | la durée prudente dépasse la journée | oui |
 | Glacier | surface glaciaire, ligne de résultat et option du profil | oui |
 | Glaciers | calque et légende des contours glaciaires (BD TOPO, RGI 7.0) | oui |
-| Glacier autorisé | option du profil : itinéraire sur glacier admis | oui |
-| Glacier exclu | option du profil : glacier hors de l'itinéraire principal | oui |
 | Escalade et via ferrata | option du profil, ways OSM `via_ferrata` et passages d'escalade | oui |
-| Escalade et via ferrata autorisées | état de l'option du profil | oui |
-| Escalade et via ferrata exclues | état de l'option du profil | oui |
-| Cotation: {} | cotation d'une course, vocabulaire montagne | oui |
-| Profil de randonnée | titre de la fenêtre du profil, activité randonnée | oui |
-| Profil d'alpinisme | titre de la fenêtre du profil, activité alpinisme | oui |
 | Oui | réponse à une option du profil | oui |
 | Non | réponse à une option du profil | oui |
 | Chemin bien tracé | T1, résumé de l'échelle de randonnée du Club alpin suisse (2023) | oui |
@@ -98,7 +77,6 @@ Izardo est le nom affiché de l'app. Identifiant Android prévu : `io.github.sam
 | pente non vérifiée | motif hors profil, écrit dans le GPX : hors sentier sur relief à 30 m | oui |
 | hors sentier interdit | motif hors profil, écrit dans le GPX : espace protégé | oui |
 | trace dessinée sur glacier | motif hors profil, écrit dans le GPX : trace non relevée sur le terrain, seule issue trouvée | oui |
-| Cotation maximale | plafond de l'échelle SAC choisi dans le profil | oui |
 | T{} | échelle de randonnée SAC (T1 à T6, `sac_scale` OSM) | oui |
 | F | cotation alpine française, facile | oui |
 | PD | cotation alpine française, peu difficile | oui |
@@ -106,9 +84,6 @@ Izardo est le nom affiché de l'app. Identifiant Android prévu : `io.github.sam
 | D | cotation alpine française, difficile | oui |
 | TD | cotation alpine française, très difficile | oui |
 | ED | cotation alpine française, extrêmement difficile | oui |
-| Acclimatation altitude | acclimatation à l'altitude ; sans elle, les durées hautes s'allongent au-dessus de 2 500 m | oui |
-| Mois prévu pour la course | course : sortie d'alpinisme, vocabulaire montagne | oui |
-| Heure de départ | heure du départ, pour les heures de passage | oui |
 | Ensoleillement | soleil direct reçu par le versant à l'heure de passage, texte d'accessibilité de la bande | oui |
 | Janvier | calendrier | oui |
 | Février | calendrier | oui |
@@ -122,89 +97,181 @@ Izardo est le nom affiché de l'app. Identifiant Android prévu : `io.github.sam
 | Octobre | calendrier | oui |
 | Novembre | calendrier | oui |
 | Décembre | calendrier | oui |
-| Résolution | taille du pixel du MNT, vocabulaire SIG | oui |
-| Altitude MNT | calque du MNT IGN en couleurs | oui |
+| Bon à savoir | alerte de la fiche | oui |
+| {} passages raides | alerte de la fiche | oui |
+| {} autres passages raides | alerte de la fiche | oui |
+| km {} à {} | alerte de la fiche | oui |
+| Trace relevée sur le terrain | légende | oui |
+| Trace dessinée à la main | légende | oui |
+| Parcours | passage de la fiche | oui |
+| Trace en partie dessinée | passage de la fiche | oui |
+| {} {} à {} | passage de la fiche | oui |
+| Sur glacier | passage de la fiche | oui |
+| Relevée sur le terrain | bulle d'un calque | oui |
+| Dessinée à la main | bulle d'un calque | oui |
+| Ajoutée le {} | bulle d'un calque | oui |
+| Source : {} | bulle d'un calque | oui |
+| Sans cotation sur {} | alerte de la fiche | oui |
+| km {} sur une trace dessinée | alerte de la fiche | oui |
+| Route ou piste | passage de la fiche | oui |
+| trace dessinée | origine d'un tronçon | oui |
+| Alertes | alerte de la fiche | oui |
+| Aucun itinéraire dans ton profil : {} | alerte de la fiche | oui |
+| Hors de ton profil : {} | alerte de la fiche | oui |
+| Partir avant {} | alerte de la fiche | oui |
+| Départ trop tardif : partir avant {} | alerte de la fiche | oui |
+| Glacier sur {} | alerte de la fiche | oui |
+| Neige probable sur {} | alerte de la fiche | oui |
+| Trace dessinée sur {} | alerte de la fiche | oui |
+| Relief à 30 m sur {} | alerte de la fiche | oui |
+| Hors sentier calculé sur {} | alerte de la fiche | oui |
+| Espace protégé | alerte de la fiche | oui |
+| Sentiers de plus d'un an : {} | alerte de la fiche | oui |
+| Contours du glacier : {} | alerte de la fiche | oui |
+| Crevasses non connues | alerte de la fiche | oui |
+| Non relevée sur le terrain | alerte de la fiche | oui |
+| Non vérifié sur le terrain | hors sentier calculé : personne n'a relevé cette ligne | oui |
+| Sentiers demandés par le gestionnaire | alerte de la fiche | oui |
+| Hors sentier réservé à l'alpinisme | alerte de la fiche | oui |
+| Dangers non évalués | dangers objectifs (pierres, crevasses, avalanches), jamais évalués par l'app | oui |
+| Passage clé | passage clé : endroit le plus difficile d'une course, vocabulaire montagne | oui |
+| pente à {}° | alerte de la fiche | oui |
+| km {} sur OpenStreetMap | alerte de la fiche | oui |
+| km {} sur une trace relevée | alerte de la fiche | oui |
+| km {}, calculé sur le relief | alerte de la fiche | oui |
+| km {} du fichier fourni | alerte de la fiche | oui |
+| km {} | alerte de la fiche | oui |
+| Sentiers du {} | ligne permanente de la fiche | oui |
+| Conditions du massif | lien vers les fiches de l'office de haute montagne de Chamonix | oui |
+| Secours | secours : 112, numéro d'urgence européen | oui |
+| Fond de carte | fond de carte | oui |
+| IGN | fond de carte | oui |
+| Photos | fond de carte | oui |
+| Recalculer | interface courante | oui |
+| Réessayer | interface courante | oui |
+| Enregistrer | interface courante | oui |
+| Enregistrement | interface courante | oui |
+| Izardo propose un itinéraire sans voir l'état du terrain. Regarde-le bien avant de partir, et fais demi-tour si tu as un doute | accord donné en validant la fenêtre du niveau | oui |
+| Le relief IGN est indisponible pour le moment. Réessayer plus tard | erreur du serveur, traduite | oui |
+| Relief manquant sur le serveur | erreur du serveur, traduite | oui |
+| Le calcul sur sentiers est indisponible pour le moment | erreur du serveur, traduite | oui |
+| Exporter | export | oui |
+| Exporter quand même | export | oui |
+| Mois | saisie | oui |
+| Départ vers | saisie | oui |
+| Autres itinéraires | saisie | oui |
+| Acclimaté à l'altitude | sans acclimatation, les durées hautes s'allongent au-dessus de 2 500 m | oui |
+| Aucun lieu trouvé | saisie | oui |
+| Choisir sur la carte | saisie | oui |
+| Ton niveau en randonnée | niveau du marcheur | oui |
+| Ton niveau en alpinisme | niveau du marcheur | oui |
+| Difficulté maximale | plafond de l'échelle SAC choisi dans le niveau | oui |
+| Aucun itinéraire enregistré | historique | oui |
+| Passage raide, 45 à 55° | légende | oui |
+| Passage raide, plus de 55° | légende | oui |
+| Cotation des sentiers | légende | oui |
+| Itinéraire | légende | oui |
+| Passage écarté | légende | oui |
+| Autre itinéraire | légende | oui |
+| Du plus faible au plus élevé | légende | oui |
+| Toucher la carte pour placer le départ | commande ou message de la carte | oui |
+| Toucher la carte pour placer l'arrivée | commande ou message de la carte | oui |
+| Carte | commande ou message de la carte | oui |
+| Point du profil | commande ou message de la carte | oui |
+| Zoom avant | commande ou message de la carte | oui |
+| Zoom arrière | commande ou message de la carte | oui |
+| 3D | commande ou message de la carte | oui |
+| Remettre le nord en haut | commande ou message de la carte | oui |
+| Coût du passage | surface de coût du calcul, mode développeur | oui |
+| Traces de courses | courses de la bibliothèque GPX | oui |
+| Difficulté des sentiers | couleur des sentiers du fond OSM selon leur cotation | oui |
+| Trace relevée | trace GPX relevée sur le terrain | oui |
+| Passage raide | passage de la fiche | oui |
+| Pente jusqu'à {}° | passage de la fiche | oui |
+| Pente inconnue | passage de la fiche | oui |
+| Au km {} | passage de la fiche | oui |
+| Tracé : {} | passage de la fiche | oui |
+| Éviter ce passage | passage de la fiche | oui |
+| Reprendre | passage de la fiche | oui |
+| {}, km {} | passage de la fiche | oui |
+| D+ {} m | bulle d'un calque | oui |
+| {} km | bulle d'un calque | oui |
+| Cotation {} | bulle d'un calque | oui |
+| Profil | profil d'altitude | oui |
+| Profil d'altitude | profil d'altitude | oui |
+| pente | motif hors profil, dans la fiche | oui |
+| Temps de calcul | fiche d'itinéraire | oui |
+| hors de ton profil | fiche d'itinéraire | oui |
+| Plus d'un jour de marche | fiche d'itinéraire | oui |
+| Détail | fiche d'itinéraire | oui |
+| Le premier proposé | fiche d'itinéraire | oui |
+| Variante {} | fiche d'itinéraire | oui |
+| Détails du calcul | fiche d'itinéraire | oui |
+| Réglages | réglages | oui |
+| Plus de réglages | réglages | oui |
+| Agrandir la fiche | feuille de la fiche au téléphone | oui |
+| Réduire la fiche | feuille de la fiche au téléphone | oui |
+| trace relevée | origine d'un tronçon | oui |
+| calculé sur le relief | origine d'un tronçon | oui |
+| fichier fourni | origine d'un tronçon | oui |
+| origine inconnue | origine d'un tronçon | oui |
+| Préparation | étape du calcul | oui |
+| Recherche des sentiers | étape du calcul | oui |
+| Lecture des traces | étape du calcul | oui |
+| Préparation du terrain | étape du calcul | oui |
+| Lecture du relief | étape du calcul | oui |
+| Calcul des pentes | étape du calcul | oui |
+| Lecture du terrain | étape du calcul | oui |
+| Lecture des glaciers | étape du calcul | oui |
+| Lecture des sentiers | étape du calcul | oui |
+| Comparaison des passages | étape du calcul | oui |
+| Lecture des zones à éviter | étape du calcul | oui |
+| Calcul du tracé | étape du calcul | oui |
+| Contrôle du tracé | étape du calcul | oui |
+| Trajet | saisie du trajet | oui |
+| Modifier le trajet | saisie du trajet | oui |
+| Revenir au résultat | saisie du trajet | oui |
+| Inverser départ et arrivée | saisie du trajet | oui |
+| Autre | zones à éviter | oui |
+| Dessiner une zone | zones à éviter | oui |
+| Toucher pour poser un coin, deux fois pour finir | zones à éviter | oui |
+| Force de l'évitement | multiplicateur de coût d'une zone | oui |
+| Zones à éviter | zones à éviter | oui |
 | Relief 3D | relief de la carte en trois dimensions, cartographie | oui |
 | Calques | couches superposées à la carte, cartographie web | oui |
-| Fond | fond de carte, cartographie | oui |
-| Plan IGN | produit IGN Plan IGN v2 | oui |
 | Pentes | carte des pentes IGN (couche `SLOPES.MOUNTAIN`) | oui |
-| Coût | calque de la surface de coût du calcul, jargon du moteur | oui |
-| Faible | bas de l'échelle de coût, légende | oui |
-| Élevé | haut de l'échelle de coût, légende | oui |
-| Bas | altitude la plus basse, légende | oui |
-| Haut | altitude la plus haute, légende | oui |
-| Surface de coût | grille de coût de traversée, vocabulaire SIG ; aussi étape du calcul | oui |
 | Traces | calque des traces GPX d'alpinisme | oui |
 | Traces alpines | traces GPX d'alpinisme, légende | oui |
 | Segments | calque des tronçons de terrain tirés des GPX | oui |
 | Segments terrain | tronçons de terrain tirés des GPX, légende | oui |
-| Segment | tronçon de terrain, légende | oui |
-| Passages raides | parties de la trace à plus de 45°, légende | oui |
-| 45 à 55° | pente du terrain, légende des passages raides | oui |
-| Plus de 55° | pente du terrain, légende des passages raides | oui |
 | Activité | randonnée ou alpinisme, texte d'accessibilité | oui |
 | Randonnée | marche en montagne, activité du calcul | oui |
 | Alpinisme | course avec crampons, piolets, corde ; activité du calcul | oui |
-| Valhalla indisponible | moteur de routage Valhalla absent, repli raster | oui |
 | Tracé non vérifié sur le terrain, à relire avant de partir | avertissement au-dessus de l'export | oui |
 | Export GPX | export au format GPX | oui |
-| Export résultats | étape du calcul : écriture des résultats | oui |
-| Zones de danger | zones tracées par l'utilisateur, pénalisées dans le calcul | oui |
-| Dessiner zone | outil de dessin d'une zone | oui |
-| Annuler dessin | outil de dessin d'une zone | oui |
 | Crevasse | danger glaciaire, vocabulaire montagne | oui |
 | Corniche | corniche de neige, vocabulaire montagne | oui |
 | Chute de pierres | danger objectif, vocabulaire montagne | oui |
 | Interdit | zone exclue du calcul | oui |
-| Initialisation | étape du calcul | oui |
-| Vérification cache | étape du calcul : cache de la surface de coût | oui |
-| Calcul emprise | étape du calcul : emprise, zone géographique du calcul (SIG) | oui |
-| Téléchargement MNT | étape du calcul : dalles Lidar HD IGN | oui |
-| Analyse terrain | étape du calcul : pente, rugosité | oui |
-| Occupation du sol | étape du calcul : BD TOPO, ESA WorldCover | oui |
-| Détection glaciers | étape du calcul : BD TOPO, RGI 7.0 | oui |
-| Sentiers OSM | étape du calcul : sentiers OpenStreetMap | oui |
 | Traces GPX | étape du calcul : traces GPX indexées | oui |
-| Zones utilisateur | étape du calcul : zones de danger tracées | oui |
-| Recherche de chemin | étape du calcul : plus court chemin sur la grille | oui |
-| Réseau routier | étape du calcul : routage Valhalla | oui |
 | Terminé | étape du calcul | oui |
 | Réinitialiser | interface courante | oui |
-| Afficher le profil altimétrique | profil altimétrique, vocabulaire cartographique | oui |
-| Masquer le profil altimétrique | profil altimétrique, vocabulaire cartographique | oui |
-| Profil du marcheur | cotation, glacier et escalade acceptés ; distinct du profil altimétrique | oui |
-| Avant la nuit | heure de départ qui fait arriver avant le coucher du soleil avec la durée prudente ; ne dit rien des dangers du terrain | oui |
-| départ avant {} | suivi de l'heure, ligne « Avant la nuit » | oui |
-| Photos IGN | orthophotographies IGN, prises d'avion | oui |
-| Altitude du tracé | calque facultatif : le tracé du bleu clair au bleu foncé selon l'altitude | oui |
 | 30 à 35° | classe du calque des pentes, légende officielle IGN | oui |
 | 35 à 40° | classe du calque des pentes, légende officielle IGN | oui |
 | 40 à 45° | classe du calque des pentes, légende officielle IGN | oui |
 | Plus de 45° | classe du calque des pentes, légende officielle IGN | oui |
 | Sentiers | tracé entièrement sur le réseau OpenStreetMap | oui |
 | Hors sentier | tracé calculé sur le relief, sans sentier | oui |
-| Sentiers et hors sentier | tracé mixte | oui |
-| Sentiers reliés hors sentier | deux morceaux de réseau reliés à pied | oui |
-| Hors profil | ce qui dépasse le profil du marcheur, avec la longueur | oui |
-| hors profil | marque d'un itinéraire de la liste qui dépasse le profil | oui |
 | même durée | écart nul avec le premier itinéraire de la liste | oui |
 | km | position sur l'itinéraire depuis le départ | oui |
 | Réglages modifiés depuis ce calcul | résultat périmé, à l'écran et dans le GPX | oui |
 | Export GeoJSON | export au format GeoJSON | oui |
-| Export GPX périmé | export d'un résultat calculé avec d'autres réglages | oui |
-| Export GeoJSON périmé | export d'un résultat calculé avec d'autres réglages | oui |
-| Double-clic pour terminer | outil de dessin d'une zone | oui |
 | Supprimer {} | interface courante, texte d'accessibilité | oui |
 | Supprimé : {} | bandeau après une suppression, avec le nom | oui |
 | Rétablir | annule la suppression pendant 8 s | oui |
 | Suppression impossible : {} | le serveur n'a pas supprimé, la ligne revient | oui |
 | Fermer | interface courante | oui |
-| Afficher le panneau | texte d'accessibilité | oui |
-| Masquer le panneau | texte d'accessibilité | oui |
 | Sérac | danger glaciaire, vocabulaire montagne | oui |
-| Personnalisé | zone de type libre | oui |
-| Multiplicateur de coût | facteur appliqué au temps de marche dans la zone, décrit dans le guide | oui |
 | Crevasses du Géant | exemple de nom de zone (glacier du Géant) | oui |
 | Hors du fond OpenStreetMap : Plan IGN | vue hors de l'emprise du fond préparé, l'IGN prend le relais | oui |
 | OpenStreetMap | fond de carte tiré des sentiers du calcul | oui |
@@ -238,13 +305,6 @@ Izardo est le nom affiché de l'app. Identifiant Android prévu : `io.github.sam
 | Cette partie de l'écran n'a pas pu s'afficher | erreur d'affichage limitée à un bloc | oui |
 | Recharger la page | interface courante | oui |
 | Relief | couche du calcul : modèle de terrain | oui |
-| Pente | couche du calcul : pente du terrain | oui |
-| Réseau de sentiers | couche du calcul : sentiers reliés, OpenStreetMap | oui |
-| Obstacles OSM | couche du calcul : falaises, cours d'eau, voies rapides | oui |
-| Tronçons | couche du calcul : itinéraire décrit par morceaux | oui |
-| Raccords | couche du calcul : du point demandé au sentier | oui |
-| Zones | couche du calcul : zones de danger tracées | oui |
-| Espaces protégés | couche du calcul : réserves et parcs | oui |
 
 ## Textes du serveur
 
@@ -285,18 +345,18 @@ Envoyés par le backend et affichés tels quels. `{}` tient la place d'une valeu
 | Relief à 30 m sur {} km, moins précis{} | avertissement ou motif du calcul | oui |
 | Hors sentier en espace protégé : {} | avertissement ou motif du calcul | oui |
 | Sentiers et moteur d'itinéraire de dates différentes : résultat à vérifier | avertissement ou motif du calcul | oui |
-| Passe dans vos zones : {} | avertissement ou motif du calcul | oui |
+| Passe dans tes zones : {} | avertissement ou motif du calcul | oui |
 | Glacier sur {} km, contours {}. Crevasses non connues | avertissement ou motif du calcul | oui |
 | Calcul fait sans : {} (source indisponible) | avertissement ou motif du calcul | oui |
 | Contrôle du profil incomplet : {}{} | avertissement ou motif du calcul | oui |
-| Aucun itinéraire sur sentiers dans votre profil. Itinéraire hors profil : {} | avertissement ou motif du calcul | oui |
+| Aucun itinéraire sur sentiers dans ton profil. Itinéraire hors profil : {} | avertissement ou motif du calcul | oui |
 | Alternative hors profil : {} | avertissement ou motif du calcul | oui |
-| Aucun itinéraire hors sentier dans votre profil. Itinéraire hors profil : {} | avertissement ou motif du calcul | oui |
+| Aucun itinéraire hors sentier dans ton profil. Itinéraire hors profil : {} | avertissement ou motif du calcul | oui |
 | Départ ou arrivée hors de la carte des sentiers : calcul hors sentier | avertissement ou motif du calcul | oui |
 | {} : cette partie n'est pas tracée | avertissement ou motif du calcul | oui |
 | Pas de Lidar HD IGN sur cette zone : relief Copernicus 30 m, bien moins détaillé | avertissement ou motif du calcul | oui |
 | Zones ignorées, contour illisible : {}. À redessiner | avertissement ou motif du calcul | oui |
-| Aucun itinéraire dans votre profil. Itinéraire hors profil : {} | avertissement ou motif du calcul | oui |
+| Aucun itinéraire dans ton profil. Itinéraire hors profil : {} | avertissement ou motif du calcul | oui |
 | Itinéraire calculé mais non enregistré | avertissement ou motif du calcul | oui |
 | Le modèle de terrain IGN est indisponible pour le moment. Réessayer plus tard | erreur de l'API | oui |
 | Une source de données est indisponible pour le moment. Réessayer plus tard | erreur de l'API | oui |
@@ -347,7 +407,6 @@ Envoyés par le backend et affichés tels quels. `{}` tient la place d'une valeu
 | {file} : extrémité à {m} m de {other}, pas raccordée. Il faut {limit} m au plus | message de l'import des traces | oui |
 | {file} : poids {value} ramené à {used} (bornes {low} à {high}) | message de l'import des traces | oui |
 | Trace dessinée | légende du tracé en pointillé | oui |
-| {} m de haut | dénivelé d'un ressaut de plus de 55° | oui |
 | une falaise | obstacle nommé quand rien ne passe | oui |
 | un cours d'eau, un lac ou une voie rapide | obstacle nommé quand rien ne passe | oui |
 | une pente trop raide | obstacle nommé quand rien ne passe | oui |
@@ -355,8 +414,9 @@ Envoyés par le backend et affichés tels quels. `{}` tient la place d'une valeu
 | un espace où le hors sentier est interdit, ou au relief mal connu | obstacle nommé quand rien ne passe | oui |
 | une zone interdite | obstacle nommé quand rien ne passe | oui |
 | un relief inconnu | obstacle nommé quand rien ne passe | oui |
+| Hors sentier raide | nom d'une variante : tracé calculé, plus rapide, mais qui grimpe à plus de 45° loin des sentiers | oui |
 | détail par tronçon | avertissement ou motif du calcul | oui |
-| Hors sentier plus raide que votre profil sur {} m, {}° au plus raide | avertissement ou motif du calcul | oui |
+| Hors sentier plus raide que ton profil sur {} m, {}° au plus raide | avertissement ou motif du calcul | oui |
 | Neige probable en {} dès {} m, sur {} du tracé. Le calcul suppose un terrain sec | avertissement ou motif du calcul | oui |
 | Sentier | nom de tronçon dans le GPX | oui |
 | Trace GPX | nom de tronçon dans le GPX | oui |

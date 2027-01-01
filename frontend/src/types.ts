@@ -13,6 +13,7 @@ export type ShownResult = Pick<RouteResult, 'route' | 'computation_time_s'> & Pa
 export type RouteSummary = Schemas['RouteSummary']
 export type RouteDetail = Schemas['RouteDetail']
 export type SteepPassage = Schemas['SteepPassage']
+export type TrackSegment = Schemas['Segment']
 export type SunSegment = Schemas['SunPart']
 export type JobState = Schemas['JobState']
 export type PlaceResult = Schemas['Place']
@@ -44,6 +45,7 @@ export type RouteParams = Required<Pick<Schemas['RouteRequest'], 'month' | 'accl
 export interface MarkerPoint {
   lng: number
   lat: number
+  name?: string   // lieu choisi dans la recherche, pour l'ecran et l'historique seulement
 }
 
 // tout ce qui change le resultat d'un calcul
@@ -56,11 +58,9 @@ export interface CalcInput {
 
 export type BasemapId = 'osm' | 'plan' | 'satellite'
 
-export type OverlayId = 'slopes' | 'cost' | 'glaciers' | 'alpine-routes' | 'segments' | 'altitude' | 'track-altitude'
+export type OverlayId = 'trails' | 'slopes' | 'cost' | 'glaciers' | 'alpine-routes' | 'altitude'
 
 export type ZoneType = 'crevasse' | 'serac' | 'cornice' | 'rockfall' | 'forbidden' | 'custom'
-
-export type SidebarTab = 'calcul' | 'historique'
 
 // helper route affichée
 export function getSelectedRoute(

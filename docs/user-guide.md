@@ -5,99 +5,101 @@ Guide pour utiliser Izardo.
 ## Calcul d'un itinéraire
 
 1. Ouvrir l'application dans le navigateur (`http://localhost:5173` en dev local, ou `http://localhost:3000` via Docker).
-2. Placer le départ et l'arrivée : cliquer sur la carte (rond clair = départ, carré sombre = arrivée), ou taper un nom de lieu dans les champs texte puis Entrée, et choisir dans la liste.
-3. Dans le panneau latéral (onglet "Calcul"), ajuster les paramètres si besoin (voir section *Paramètres*).
-4. Cliquer sur **Calculer**. Une barre de progression affiche l'avancement du pipeline (Téléchargement Lidar, analyse terrain, calcul de coût, pathfinding...).
-5. Le calcul prend en moyenne entre 10s et 3min selon la taille de la zone et la résolution choisie. Le premier calcul sur une zone est plus lent car il faut télécharger les dalles lidar depuis l'API IGN.
+2. Placer le départ (rond vert) et l'arrivée (carré rouge) : cliquer sur la carte, ou taper un nom de lieu puis Entrée et choisir dans la liste. « Choisir sur la carte », au bas de la liste, replace un point déjà posé. Les deux marqueurs se déplacent aussi à la souris ou au doigt.
+3. Choisir randonnée ou alpinisme, le mois et l'heure de départ.
+4. Cliquer sur **Calculer**. La première fois, une fenêtre demande le niveau. L'étape en cours s'affiche à la place des boutons, avec « Annuler ».
 
-## Résultats
+Le calcul prend de quelques secondes à deux minutes environ, plus sur une zone jamais calculée hors du Mont-Blanc français, le temps de télécharger le relief.
 
-Une fois le calcul terminé :
+Une coupure du réseau pendant un calcul ne le perd pas : le suivi reprend dès que le serveur répond. Ouvrir un itinéraire de l'historique abandonne le calcul en cours, comme « Annuler ».
 
-- L'itinéraire s'affiche en bleu foncé, avec des chevrons là où il est calculé hors sentier. Un tracé hors profil est en double trait sombre. Le brun-orange et le bordeaux sont réservés aux passages raides ([détail des traits](map-style.md)).
-- Si des routes alternatives ont été demandées, elles s'affichent en gris. Cliquer sur une route alternative pour la sélectionner.
-- Une étiquette dit comment le tracé est fait : « Sentiers » (réseau OpenStreetMap), « Hors sentier » (calcul sur le relief), « Sentiers et hors sentier », ou « Sentiers reliés hors sentier ».
-- Le panneau latéral affiche la distance, le dénivelé, la durée, la part de glacier et le temps de calcul, puis ce qui dépasse le profil (motif et longueur) et chaque passage raide (kilomètre, longueur, pente).
-- Si le tracé passe sur un glacier, un avertissement donne la longueur et l'année des contours. L'application ne connaît pas les crevasses.
-- Un réglage, un point ou une zone modifié après le calcul marque le résultat et les exports comme périmés, jusqu'au prochain calcul. L'heure de départ ne compte pas.
-- Le **profil altimétrique** apparaît en bas de la carte. Survoler le profil pour voir la position correspondante sur la carte.
+Sur téléphone, tout se fait de la même façon : la saisie est en haut de l'écran, la fiche arrive par le bas. La poignée de la fiche se tire ou se touche pour changer sa hauteur.
 
-Une coupure du réseau pendant un calcul ne le perd pas : le suivi reprend dès que le serveur répond. Lancer un autre calcul, ouvrir un itinéraire de l'historique ou cliquer sur « Réinitialiser » abandonne le précédent, comme le bouton « Annuler ».
+## La fiche
+
+De haut en bas :
+
+- le trajet, avec le crayon pour le modifier et la roue pour les réglages ;
+- la durée, la distance et le dénivelé positif ;
+- le passage clé, c'est-à-dire l'endroit le plus difficile, avec son kilomètre et l'origine du tracé ;
+- ce qui demande de la vigilance, en gras : autres passages raides, glacier, hors sentier calculé, heure limite de départ. Une flèche à droite : la ligne s'ouvre pour donner le détail ;
+- « Bon à savoir », replié : neige probable, espace protégé, trace dessinée, sentiers sans cotation, données anciennes ;
+- le parcours, en quelques étapes : les sentiers de difficulté voisine vont ensemble, avec la longueur et l'heure. Ouvrir une étape montre ses tronçons, puis la pente, le kilomètre, l'origine du tracé et sa date. Le tronçon choisi ressort sur la carte et sur le profil. Toucher le tracé sur la carte fait pareil ;
+- les autres itinéraires, avec l'écart de durée ; un clic les affiche ;
+- la date des sentiers, un lien vers les conditions du massif et le 112 ;
+- les détails du calcul, repliés.
+
+« Dangers non évalués » reste toujours affiché : l'application ne connaît ni les crevasses, ni les chutes de pierres, ni la météo.
+
+Un réglage, un point ou une zone modifié après le calcul marque la fiche comme périmée et propose de recalculer. L'heure de départ ne compte pas : elle décale seulement les heures de passage.
+
+Le bouton « Profil » montre ou cache le profil d'altitude. La barre du haut donne le terrain, les bandes de couleur les passages raides, la barre du bas le soleil. Survoler le profil montre le point sur la carte.
+
+## Éviter un passage
+
+Ouvrir le passage, cliquer sur « Éviter ce passage », puis sur « Recalculer ». Le passage devient une petite zone interdite, rangée dans les zones à éviter. Elle compte aussi pour les calculs suivants, jusqu'à sa suppression.
+
+S'il n'y a pas d'autre chemin, l'itinéraire qui la traverse est montré quand même, avec le motif « zone interdite ».
 
 ## Export
 
-Le bouton « Export GPX » donne un fichier pour une montre ou une autre application. Il est coupé en tronçons, chacun avec sa source et sa difficulté, et sa description reprend le profil, les avertissements et les dates des données. L'export GeoJSON n'apparaît qu'en mode développeur (`ALPINEROUTE_DEV_LAYERS=1`).
+« Exporter » donne un fichier GPX pour une montre ou une autre application. Il est coupé en tronçons, chacun avec sa source et sa difficulté, et sa description reprend le niveau, les avertissements et les dates des données. L'export GeoJSON n'apparaît qu'en mode développeur (`ALPINEROUTE_DEV_LAYERS=1`), dans les détails du calcul.
 
-## Fonds de carte
+## Réglages
 
-Le sélecteur en bas à droite de la carte propose trois fonds. Les crédits, juste en dessous, suivent le fond affiché, et « Sources » liste toutes les données utilisées et leurs licences.
+| Réglage | Effet |
+|---|---|
+| Difficulté maximale, T1 à T6 | Plafond des sentiers, et pente acceptée hors sentier. T2 d'office en randonnée, rien d'office en alpinisme. |
+| Glacier, escalade et via ferrata | Exclus, ils n'apparaissent que dans un itinéraire signalé hors du niveau. |
+| Acclimaté à l'altitude | Sinon, les durées s'allongent au-dessus de 2 500 m. Sans effet sur le tracé. |
+| Autres itinéraires | De 0 à 5, 2 d'office. |
+| Zones à éviter | Liste, suppression et dessin. |
 
-- **OpenStreetMap**, le fond par défaut : fabriqué avec les données du calcul. Un itinéraire sur sentier suit donc exactement le sentier dessiné. Il montre la cotation des sentiers, les glaciers, les refuges, les sommets et, sur le Mont-Blanc, les courbes de niveau du Lidar. Il couvre les Alpes françaises et leur bordure ; au-delà, Plan IGN prend le relais et la carte le dit.
-- **Plan IGN** : carte topographique IGN. Ses sentiers viennent d'un autre relevé : comptez quelques mètres d'écart avec l'itinéraire, et des sentiers absents en haute montagne.
-- **Photos IGN** : photos aériennes IGN.
+Chaque activité garde son niveau. En alpinisme, le calcul passe jusqu'à 55°, et par des passages courts jusqu'à 75°. S'il existe un chemin ou une course connus, même deux fois plus longs, ils restent devant une face raide calculée sur le relief ; elle est proposée ensuite, sous le nom « Hors sentier raide ». Le mois fixe la course du soleil et la neige probable, sans effet sur le tracé.
 
-« Relief 3D » incline la carte sur le relief du calcul, à sa vraie hauteur : Lidar sur le Mont-Blanc, 30 m ailleurs.
+## Zones à éviter
 
-## Zones de danger
+1. Dans les réglages, cliquer sur **Dessiner une zone**.
+2. Poser les coins sur la carte ; toucher deux fois pour finir. « Annuler » ou Échap abandonne le dessin.
+3. Donner un nom et un type.
 
-Les zones de danger permettent de définir des polygones où le cout de passage est augmenté, ce qui force le pathfinding à les éviter.
+Une zone « Interdit » est fermée, sur sentier comme hors sentier. Les autres types (crevasse, sérac, corniche, chute de pierres, autre) ne ferment rien : le hors-sentier les contourne selon la force choisie, de 1 à 10 000, un sentier peut les traverser, et une alerte donne alors leur nom et la longueur parcourue.
 
-1. Dans le panneau lateral, section "Zones de danger", cliquer sur **Dessiner zone**.
-2. Dessiner un polygone sur la carte et double-cliquer pour fermer le polygone.
-3. Renseigner le nom, le type (crevasse, sérac, corniche, chute de pierres, interdit, personnalisé) et le multiplicateur de coût, de 1 à 10 000.
-4. Le multiplicateur renchérit le passage hors sentier : à 100, le calcul contourne la zone dès qu'il le peut.
-5. Une zone « Interdit » est fermée, sur sentier comme hors sentier. S'il n'y a pas d'autre passage, le tracé qui la traverse est montré en alternative hors profil, avec le motif « zone interdite ».
-6. Une zone d'un autre type ne ferme rien. Le hors-sentier l'évite selon son multiplicateur, un sentier ou une trace GPX peut la traverser, et un avertissement donne alors son nom et la longueur parcourue.
-
-Tags de zone :
-- `crevasse`
-- `serac`
-- `cornice`
-- `rockfall`
-- `Interdit` : zone fermée, le multiplicateur n'y change rien
-- `custom` : autre danger defini par l'utilisateur
+Une suppression se rattrape pendant 8 secondes avec « Rétablir ».
 
 ## Historique
 
-L'onglet "Historique" dans le panneau lateral liste les routes calculées précédemment (stockées en SQLite locale).
+La ligne « Historique », sous la saisie, se déplie sur les itinéraires enregistrés, du plus récent au plus ancien. Un clic en rouvre un. Il porte le nom des deux lieux quand ils viennent de la recherche.
 
-- Cliquer sur une route pour la recharger et l'afficher sur la carte.
-- Le bouton de suppression efface définitivement une route de l'historique.
-- Les routes sont triées par date (plus récentes en premier).
+## Calques et fonds de carte
 
-## Paramètres et leur effet
+Le premier bouton en haut à droite de la carte ouvre les calques et la légende de ce qui est affiché. Les crédits, en bas, suivent le fond, et « Sources » liste les données et leurs licences.
 
-| Paramètre | Valeurs | Effet |
-|-----------|---------|-------|
-| Randonnée / Alpinisme | Randonnée, T2 | Le premier passage en alpinisme demande la cotation, le glacier et l'escalade. Fixe les pentes acceptées hors sentier et garde un profil par activité. En alpinisme, le calcul passe jusqu'à 55°, et par des passages courts jusqu'à 75°. |
-| Mois | Janvier - Décembre | Fixe la course du soleil : ensoleillement et heure du coucher. Sans effet sur le tracé. |
-| Heure de départ | 8 h en randonnée, 5 h en alpinisme par défaut | Décale les heures de passage et l'ensoleillement, sans relancer le calcul. |
-| Routes alternatives | 0-5 (2 par défaut) | Nombre de traces supplémentaires calculées via la méthode de pénalité. |
-| Acclimatation altitude | oui/non | Sans acclimatation, les durées hautes s'allongent au-dessus de 2 500 m. Sans effet sur le tracé. |
-| Relief 3D | on/off | Active la vue en relief sur la carte. |
+- **OSM**, le fond par défaut : fabriqué avec les données du calcul. Un itinéraire sur sentier suit donc le sentier dessiné. Il montre la cotation des sentiers, les glaciers, les refuges, les sommets et, sur le Mont-Blanc, les courbes de niveau du Lidar. Il couvre les Alpes françaises et leur bordure ; au-delà, le plan IGN prend le relais et la carte le dit.
+- **IGN** : carte topographique. Ses sentiers viennent d'un autre relevé : compter quelques mètres d'écart, et des sentiers absents en haute montagne.
+- **Photos** : photos aériennes de l'IGN.
 
-## Calques
+| Calque | Contenu |
+|---|---|
+| Difficulté des sentiers | couleur des sentiers du fond OSM selon leur cotation |
+| Pentes | carte de l'IGN : 30 à 35°, 35 à 40°, 40 à 45°, plus de 45°. Rien n'est coloré sous 30° |
+| Glaciers | contours des glaciers |
+| Traces de courses | courses et liaisons de la bibliothèque GPX, en vert d'eau avec leur nom : trait plein si la trace a été relevée sur le terrain, tirets si elle a été dessinée. Un clic ouvre la fiche : cotation, longueur, source, date |
+| Coût du passage, Altitude | mode développeur seulement |
 
-Les calques sont accessibles depuis le sélecteur en bas à droite de la carte :
+Aucune trace GPX n'est mêlée au fond de carte : ses sentiers viennent tous d'OpenStreetMap. Le calcul se sert des deux.
 
-- **Altitude du tracé** : l'itinéraire du bleu clair au bleu foncé selon l'altitude. Proposé après un calcul.
-- **Pentes** : carte des pentes de l'IGN, en quatre classes : 30 à 35° (jaune), 35 à 40° (orange), 40 à 45° (rouge), plus de 45° (mauve). Rien n'est coloré sous 30°.
-- **Glaciers** : contours glaciaires en bleu semi-transparent. Se rafraîchit au déplacement de la carte.
-- **Cout** : heatmap de la surface de cout du chemin (du jaune, facile, au violet foncé, difficile). Disponible uniquement après un calcul de trace.
-- **Traces alpinisme** : courses indexées depuis les fichiers GPX, colorées par cotation. Tooltip au survol.
-- **Segments terrain** : connexions locales (échelles, passages glaciers, etc.) en tirets verts.
+Le bouton **3D** incline la carte sur le relief du calcul, à sa vraie hauteur : Lidar sur le Mont-Blanc, 30 m ailleurs. Si l'itinéraire est entièrement à l'écran, la vue se tourne vers l'amont.
 
 ## Durée et ensoleillement
 
-La durée compte les pauses. C'est une fourchette : la moitié des sorties réelles tombe dedans. La durée prudente est celle que neuf sorties sur dix ne dépassent pas ; la ligne « Avant la nuit » en tire l'heure de départ qui fait arriver avant le coucher du soleil, et passe en orange quand le départ choisi est plus tardif. Elle ne tient compte que de la lumière : sur neige ou glacier, le regel impose souvent de partir bien plus tôt. Les bornes viennent de 26 traces du massif du Mont-Blanc, avec leurs habitudes.
+La durée compte les pauses. C'est une fourchette : la moitié des sorties réelles tombe dedans. La durée prudente, dans les détails du calcul, est celle que neuf sorties sur dix ne dépassent pas ; l'alerte « Partir avant » en tire l'heure de départ qui fait arriver avant le coucher du soleil. Elle ne tient compte que de la lumière : sur neige ou glacier, le regel impose souvent de partir bien plus tôt. Les bornes viennent de 26 traces du massif du Mont-Blanc, avec leurs habitudes.
 
 Sous le profil altimétrique, une bande montre le soleil direct à l'heure de passage : jaune vif de face, sourd en lumière rasante, gris à l'ombre du relief, presque noir la nuit. Elle n'existe que dans le Mont-Blanc français.
 
 ## Passages raides
 
-Les parties de la trace à plus de 45° sont surlignées : brun-orange de 45 à 55°, bordeaux au-delà. Chacun est listé sous les résultats, avec son kilomètre, sa longueur et sa pente la plus forte. Un itinéraire calculé seulement sur des sentiers OSM par Valhalla n'est pas concerné.
-
-Pour écarter un passage, dessiner dessus une zone « Interdit » puis recalculer.
+Les parties de la trace à plus de 45° sont en brun-orange jusqu'à 55°, en bordeaux au-delà. La fiche regroupe ceux qui se suivent à moins de 150 m, et ne liste pas ceux de moins de 15 m s'ils restent sous 55°. Un itinéraire calculé seulement sur des sentiers OSM par Valhalla n'est pas concerné.
 
 ## Limites connues
 

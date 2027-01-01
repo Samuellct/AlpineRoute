@@ -1,6 +1,6 @@
 // liste des itineraires : nom de la course, ecart de duree, selection
 import { test, expect } from '@playwright/test'
-import { calcMocks, calculate, distance, feature, open, result } from './mocks'
+import { calcMocks, calculate, distance, feature, open, result, sheet } from './mocks'
 
 const during = (p50_h: number) => ({ activity: 'alpinism' as const, moving_h: p50_h / 1.8, p25_h: p50_h * 0.8, p50_h, p75_h: p50_h * 1.2, p90_h: p50_h * 2 })
 const COURSE = 'Aiguille du Midi vers Pointe Helbronner'
@@ -15,15 +15,14 @@ for (const width of [1280, 390]) {
     await open(page, calcMocks(three))
     await calculate(page)
     const row = (name: string) => page.getByRole('button', { name })
-    await expect(row('Itinéraire 1')).toContainText('3 h 30')
-    await expect(row('Itinéraire 1')).toHaveAttribute('aria-pressed', 'true')
+    await expect(distance(page)).toContainText('6,2 km')
     await expect(row(COURSE)).toContainText('+ 30 min')
-    await expect(row('Itinéraire 3')).toContainText('hors profil')
-    await expect(row('Itinéraire 3')).toContainText('− 30 min')
+    await expect(row('Variante 2')).toContainText('hors de ton profil')
+    await expect(row('Variante 2')).toContainText('− 30 min')
     await row(COURSE).click()
-    await expect(row(COURSE)).toHaveAttribute('aria-pressed', 'true')
-    await expect(distance(page)).toContainText('6.1 km')
-    await expect(page.getByText('Traces GPX')).toBeVisible()
+    await expect(distance(page)).toContainText('6,1 km')
+    await expect(row(COURSE)).toHaveCount(0)
+    await expect(row('Le premier proposé')).toContainText('− 30 min')
     await page.screenshot({ path: `test-results/choice-${width}.png` })
   })
 }
@@ -31,6 +30,6 @@ for (const width of [1280, 390]) {
 test('un seul itineraire : pas de liste', async ({ page }) => {
   await open(page, calcMocks(result()))
   await calculate(page)
-  await expect(page.getByText('Résultats')).toBeVisible()
-  await expect(page.getByRole('button', { name: /^Itinéraire/ })).toHaveCount(0)
+  await expect(sheet(page)).toBeVisible()
+  await expect(page.getByText('Autres itinéraires')).toHaveCount(0)
 })

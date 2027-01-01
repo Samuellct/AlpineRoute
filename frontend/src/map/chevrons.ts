@@ -2,12 +2,12 @@
 import type { Map } from 'maplibre-gl'
 import { chevron } from '../design/icons.json'
 import { route } from '../design/lines.gen.json'
+import type { Lines } from '../steep'
 import { RATIO, draw } from './picto'
 
 const STEP = 18
 const SMOOTH = 4    // px, en dessous c'est du bruit de grille : la pointe suit la direction generale
 
-type Lines = GeoJSON.FeatureCollection<GeoJSON.LineString>
 type Marks = GeoJSON.FeatureCollection<GeoJSON.Point>
 type Px = [number, number]
 
@@ -54,7 +54,5 @@ export function chevronMarks(lines: Lines, zoom: number): Marks {
 }
 
 export function addChevrons(map: Map) {
-  for (const [id, color] of [['chevron', route.line], ['chevron-beyond', route.beyond]]) {
-    map.addImage(id, draw(chevron, 19, color, 1.4, 14), { pixelRatio: RATIO })
-  }
+  map.addImage('chevron', draw(chevron, 19, route.line, 1.4, 14), { pixelRatio: RATIO })
 }

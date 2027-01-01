@@ -1,5 +1,5 @@
 // fond de carte : le fond OSM prepare par le projet, ou une image de l'IGN en ligne
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import type * as maplibregl from 'maplibre-gl'
 import type { BasemapId, MapFile } from '../types'
 import { pmtilesUrl } from './pmtiles'
@@ -34,8 +34,9 @@ export function useShownBasemap(map: maplibregl.Map | null, wanted: BasemapId, f
   return files.basemap && covered ? 'osm' : 'plan'
 }
 
-export function useBasemap(map: maplibregl.Map | null, shown: BasemapId | null, files: MapFiles | undefined) {
+export function useBasemap(map: maplibregl.Map | null, shown: BasemapId | null, files: MapFiles | undefined, graded: boolean) {
   const { basemap, relief } = files ?? {}
+  const [colors, setColors] = useState<string[] | null>(null)   // celles des sentiers, une fois les couches OSM posees
 
   useEffect(() => {
     if (!map || !shown || shown === 'osm') return
@@ -61,11 +62,19 @@ export function useBasemap(map: maplibregl.Map | null, shown: BasemapId | null, 
       const layers = style.basemapLayers(!!relief)
       added = layers.map(l => l.id)
       for (const l of layers) map.addLayer(l, TOP)
+      setColors(style.TRAIL_COLORS)
     })
     return () => {
       left = true
+      setColors(null)
       for (const id of added) map.removeLayer(id)
       for (const id of Object.keys(sources)) map.removeSource(id)
     }
   }, [map, shown, basemap, relief])
+
+  // sans la difficulte, tous les sentiers prennent la couleur des sans cotation
+  useEffect(() => {
+    if (!map || !colors) return
+    colors.forEach((color, n) => map.setPaintProperty(`osm-trail-${n}`, 'line-color', graded ? color : colors[0]))
+  }, [map, colors, graded])
 }

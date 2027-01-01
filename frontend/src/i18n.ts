@@ -10,6 +10,6 @@ export function t(key: TextKey, values: Record<string, string | number> = {}): s
 }
 
 // code recu du serveur -> texte, undefined s'il est inconnu ici
-export function tCode(family: 'errors' | 'layers' | 'reasons' | 'steps', code: string | undefined): string | undefined {
+export function tCode(family: 'errors' | 'reasons' | 'steps', code: string | undefined): string | undefined {
   return texts[`${family}.${code}`]
 }

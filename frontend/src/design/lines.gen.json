@@ -2,14 +2,12 @@
   "route": {
     "line": "#123db8",
     "halo": "#ffffff",
-    "other": "#9ca3af",
-    "otherHalo": "#000000",
-    "beyond": "#1f2937",
+    "other": "#7b828a",
+    "avoided": "#5c6468",
+    "picked": "#f26a1b",
+    "coarse": "#5c6468",
     "steep": "#af4a0a",
-    "verySteep": "#5b0f16",
-    "low": "#93c5fd",
-    "high": "#0b1a4a",
-    "unknown": "#9ca3af"
+    "verySteep": "#5b0f16"
   },
   "marker": {
     "edge": "#1a1d1f",
@@ -91,6 +89,18 @@
       0.6,
       0.6
     ],
+    "gpx": [
+      4,
+      1
+    ],
+    "steep": [
+      1,
+      1.4
+    ],
+    "avoided": [
+      1.5,
+      1
+    ],
     "zone": [
       3,
       2
@@ -111,10 +121,13 @@
     "ferrata": 2,
     "route": 4.5,
     "routeHalo": 8,
-    "other": 3.5,
-    "otherHalo": 6,
+    "other": 2,
+    "otherHalo": 4,
+    "picked": 16,
+    "coarse": 20,
     "steep": 7,
     "steepHalo": 11,
+    "steepCore": 2.5,
     "core": 1.4
   }
 }

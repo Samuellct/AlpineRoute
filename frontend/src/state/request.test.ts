@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { requestOf } from './saved'
 import saved from '../../e2e/fixtures/route.json'
 import type { HikerProfile, RouteDetail } from '../types'
-import { emptyRequest, fromHash, requestOf, toHash } from './request'
+import { emptyRequest, fromHash, toHash } from './request'
 
 const hiking: HikerProfile = { activity: 'hiking', max_grade: 3, glacier: false, climbing: false }
 const base = emptyRequest(hiking)

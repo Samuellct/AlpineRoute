@@ -44,3 +44,12 @@ export function saveProfile(p: HikerProfile) {
   const kept = Object.fromEntries((['hiking', 'alpinism'] as const).map(a => [a, confirmed(a)]).filter(([, v]) => v))
   localStorage.setItem(KEY, JSON.stringify({ ...p, version: VERSION, by_activity: { ...kept, [p.activity]: p } }))
 }
+
+// ---- accord : donne en validant la fenetre du niveau, avant le premier calcul ----
+
+// changer le texte (consent.text dans fr.json) = monter ce numero : la fenetre revient une fois
+export const CONSENT_VERSION = 1
+const CONSENT_KEY = 'alpineroute.consent'
+
+export const hasConsent = (): boolean => localStorage.getItem(CONSENT_KEY) === String(CONSENT_VERSION)
+export const giveConsent = () => localStorage.setItem(CONSENT_KEY, String(CONSENT_VERSION))

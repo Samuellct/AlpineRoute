@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import type { Page, Route } from '@playwright/test'
-import { PNG, calcMocks, calculate, history, mockNetwork, open, result, waitMapIdle } from './mocks'
+import { PNG, calcMocks, calculate, history, mockNetwork, open, openLayers, openSaved, result, sheet, waitMapIdle } from './mocks'
 
 // petite carte : le webgl logiciel de la CI suit mieux
 test.use({ viewport: { width: 900, height: 600 } })
@@ -9,9 +9,8 @@ test.use({ viewport: { width: 900, height: 600 } })
 const OVERLAYS = [
   { button: 'Pentes', layer: 'overlay-slopes-layer', dev: false },
   { button: 'Glaciers', layer: 'overlay-glaciers-fill', dev: false },
-  { button: 'Coût', layer: 'overlay-cost-layer', dev: true },
-  { button: 'Traces', layer: 'overlay-alpine-routes-line', dev: false },
-  { button: 'Segments', layer: 'overlay-segments-line', dev: false },
+  { button: 'Coût du passage', layer: 'overlay-cost-layer', dev: true },
+  { button: 'Traces de courses', layer: 'overlay-traces-line', dev: false },
   { button: 'Altitude', layer: 'overlay-altitude-layer', dev: true },
 ]
 
@@ -53,17 +52,16 @@ for (const o of OVERLAYS) {
       // cout et altitude : calques du calcul, il faut un calcul
       await open(page, devMocks)
       await calculate(page)
-      await expect(page.getByText('Résultats')).toBeVisible()
+      await expect(sheet(page)).toBeVisible()
     } else {
       await mockNetwork(page, history())
       await page.goto('/')
       // itineraire charge pendant que la carte demarre
-      await page.getByRole('button', { name: 'Historique' }).click()
-      await page.getByText('Route #1').click()
+      await openSaved(page)
     }
 
-    // dispatchEvent : le panneau du profil peut recouvrir les boutons du bas
-    const btn = page.getByRole('button', { name: o.button, exact: true })
+    await openLayers(page)
+    const btn = page.getByLabel(o.button, { exact: true })
     for (let i = 0; i < 19; i++) {
       await btn.dispatchEvent('click')
       await page.waitForTimeout(40 + (i % 4) * 30)
@@ -85,12 +83,12 @@ for (const o of OVERLAYS) {
   })
 }
 
-test('itineraire enregistre : pas de boutons Coût ni Altitude', async ({ page }) => {
+test('itineraire enregistre : pas de cases Coût ni Altitude', async ({ page }) => {
   await mockNetwork(page, history())
   await page.goto('/')
-  await page.getByRole('button', { name: 'Historique' }).click()
-  await page.getByText('Route #1').click()
-  await expect(page.getByRole('button', { name: 'Glaciers', exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Coût', exact: true })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Altitude', exact: true })).toHaveCount(0)
+  await openSaved(page)
+  await openLayers(page)
+  await expect(page.getByLabel('Glaciers', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('Coût du passage')).toHaveCount(0)
+  await expect(page.getByLabel('Altitude', { exact: true })).toHaveCount(0)
 })

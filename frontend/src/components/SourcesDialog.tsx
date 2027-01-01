@@ -1,6 +1,6 @@
 // liste complete des donnees, ouverte depuis les credits de la carte
 import { t } from '../i18n'
-import { useEscape } from '../hooks/useEscape'
+import Win from './Win'
 
 const SOURCES = [
   { name: 'OpenStreetMap', use: t('sources.osm'), license: 'ODbL', href: 'https://www.openstreetmap.org/copyright' },
@@ -13,27 +13,20 @@ const SOURCES = [
 ]
 
 export default function SourcesDialog({ onClose }: { onClose: () => void }) {
-  useEscape(onClose)
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/60 p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-labelledby="sources-title"
-        className="w-full max-w-md max-h-full overflow-y-auto rounded-lg bg-panel border border-line p-4 flex flex-col gap-3 text-sm text-ink"
-        onClick={e => e.stopPropagation()}>
-        <h2 id="sources-title" className="text-base font-semibold">{t('sources.title')}</h2>
-        <ul className="flex flex-col divide-y divide-line">
-          {SOURCES.map(s => (
-            <li key={s.name} className="py-2 flex justify-between gap-4">
-              <div>
-                <a href={s.href} target="_blank" rel="noreferrer" className="font-medium underline">{s.name}</a>
-                <div className="text-ink-soft">{s.use}</div>
-              </div>
-              <span className="text-ink-soft text-right shrink-0">{s.license}</span>
-            </li>
-          ))}
-        </ul>
-        <button autoFocus onClick={onClose}
-          className="w-full py-2 rounded font-medium bg-control hover:bg-control-strong cursor-pointer">{t('common.close')}</button>
-      </div>
-    </div>
+    <Win title={t('sources.title')} onClose={onClose}>
+      <ul className="win-body divide-y divide-line">
+        {SOURCES.map(s => (
+          <li key={s.name} className="py-2 flex justify-between gap-4">
+            <div>
+              <a href={s.href} target="_blank" rel="noreferrer" className="link font-medium">{s.name}</a>
+              <div className="text-ink-soft">{s.use}</div>
+            </div>
+            <span className="text-ink-soft text-right shrink-0">{s.license}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="win-foot"><span /><button type="button" className="btn edge" onClick={onClose}>{t('common.close')}</button></div>
+    </Win>
   )
 }

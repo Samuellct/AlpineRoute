@@ -16,11 +16,11 @@ test('2D au premier chargement, 3D sur demande', async ({ page }) => {
   const asked: string[] = []
   page.on('request', r => { if (/relief\.pmtiles|terrain-rgb/.test(r.url())) asked.push(r.url()) })
   await open(page)
-  const box = page.getByLabel('Relief 3D')
-  await expect(box).not.toBeChecked()
+  const box = page.getByRole('button', { name: 'Relief 3D' })
+  await expect(box).toHaveAttribute('aria-pressed', 'false')
   expect(await ask(page, m => [m.getPitch(), m.getTerrain()])).toEqual([0, null])
 
-  await box.check()
+  await box.click()
   // premiere vue en 3D : plus de 10 s en webgl logiciel sur un runner
   await expect.poll(() => ask(page, m => m.queryTerrainElevation([6.87, 45.88])), { timeout: 60_000 }).toBeCloseTo(2000, 0)
   expect(await ask(page, m => m.getTerrain())).toMatchObject({ exaggeration: 1 })
@@ -32,12 +32,12 @@ test('2D au premier chargement, 3D sur demande', async ({ page }) => {
   await expect(notice).toHaveCount(0)
   await ask(page, m => m.jumpTo({ center: [2.35, 48.85] }))
   await expect(notice).toBeVisible()
-  await box.uncheck()
+  await box.click()
   await expect(notice).toHaveCount(0)
   await expect.poll(() => ask(page, m => m.getPitch())).toBe(0)
 })
 
-test('sans fichier de relief, la case est grisee', async ({ page }) => {
+test('sans fichier de relief, le bouton est grise', async ({ page }) => {
   await open(page, { '/map': {} })
-  await expect(page.getByLabel('Relief 3D')).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Relief 3D' })).toBeDisabled()
 })

@@ -66,9 +66,8 @@ const { route, trail, zone, grade, sun, ignSlope } = tokens
 const lines = { trace: route.line, raide: route.steep, 'très raide': route.verySteep }
 const PAIRS = [
   ['itinéraire', lines, null], ['itinéraire et sentiers', lines, trail], ['itinéraire et pentes IGN', lines, ignSlope],
-  ['itinéraire et hors profil', lines, { 'hors profil': route.beyond }],
+  ['itinéraire, écarté et autres', lines, { 'écarté': route.avoided }],
   ['itinéraire et zones', lines, zone], ['itinéraire et traces alpines', lines, grade],
-  ['altitude et passages raides', { bas: route.low, haut: route.high }, { raide: route.steep, 'très raide': route.verySteep }],
   ['sentiers', trail, null], ['zones', zone, null], ['traces alpines', grade, null], ['soleil', sun, null],
 ]
 for (const [name, a, b] of PAIRS) {

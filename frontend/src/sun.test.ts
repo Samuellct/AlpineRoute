@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { formatDuration, formatHour, fromTimeInput, latestDeparture, sunColor, sunPassages, toTimeInput } from './sun'
+import { formatDuration, formatHour, latestDeparture, sunColor, sunPassages } from './sun'
+import { fromTimeInput, toTimeInput } from './time'
 import type { RouteProperties } from './types'
 
 const base = { rank: 1, distance_km: 4, dplus_m: 0, dminus_m: 0, n_points: 2 }

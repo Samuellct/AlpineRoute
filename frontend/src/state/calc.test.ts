@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { HikerProfile, ShownResult } from '../types'
 import { calcReducer, noCalc, type CalcAction, type CalcState } from './calc'
 import { calcInput, emptyRequest, isStale, settingsOf } from './request'
-import { profileShown, selectedIndex, type DisplayState } from './display'
+import { initialDisplay, profileShown, resultShown, selectedIndex, type DisplayState } from './display'
 
 const profile: HikerProfile = { activity: 'hiking', max_grade: 3, glacier: false, climbing: false }
 const request = { ...emptyRequest(profile), start: { lng: 6.9, lat: 45.9 }, end: { lng: 7, lat: 46 } }
@@ -47,9 +47,10 @@ describe('resultat perime', () => {
   })
 })
 
-it('un nouveau resultat repart du premier itineraire, profil ouvert', () => {
-  const d = { selected: { of: result, index: 2 }, profileHidden: result } as DisplayState
+it('un nouveau resultat repart du premier itineraire, fiche a l\'ecran', () => {
+  const d: DisplayState = { ...initialDisplay, selected: { of: result, index: 2 }, editing: result }
   const next = { ...result }
   expect([selectedIndex(d, result), selectedIndex(d, next)]).toEqual([2, 0])
-  expect([profileShown({ ...d, selected: null }, result), profileShown(d, next), profileShown(d, null)]).toEqual([false, true, false])
+  expect([resultShown(d, result), resultShown(d, next), resultShown(d, null)]).toEqual([false, true, false])
+  expect([profileShown(d, next), profileShown({ ...d, profileHidden: true }, next)]).toEqual([true, false])
 })

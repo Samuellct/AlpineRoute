@@ -24,10 +24,9 @@ export default function Attribution({ shown }: { shown: BasemapId | null }) {
   ].filter((c, i, all) => all.indexOf(c) === i)
   return (
     <>
-      <div data-testid="attribution"
-        className="absolute bottom-0 right-0 z-10 flex gap-2 px-2 py-0.5 bg-paper/85 text-paper-ink text-[11px] rounded-tl">
-        {credits.map(c => <a key={c.name} href={c.href} target="_blank" rel="noreferrer" className="hover:underline">{c.name}</a>)}
-        <button onClick={() => setOpen(true)} className="underline cursor-pointer">{t('sources.title')}</button>
+      <div data-testid="attribution" className="credit">
+        {credits.map(c => <a key={c.name} href={c.href} target="_blank" rel="noreferrer" >{c.name}</a>)}
+        <button onClick={() => setOpen(true)} type="button" className="link">{t('sources.title')}</button>
       </div>
       {open && <Suspense><SourcesDialog onClose={() => setOpen(false)} /></Suspense>}
     </>

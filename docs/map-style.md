@@ -1,17 +1,24 @@
 # Style de la carte
 
-Couleurs, traits et espacements viennent de `frontend/src/design/tokens.json`. Après un changement : `npm run gen:tokens`, puis `npm run check:tokens` (joué par la CI).
+Couleurs et traits viennent de `frontend/src/design/tokens.json`. Après un changement : `npm run gen:tokens`, puis `npm run check:tokens` (joué par la CI).
 
 ## Traits de l'itinéraire
 
 | ce que c'est | trait |
 |---|---|
-| sentier, trace relevée | trait plein bleu, liseré blanc |
+| sentier | trait plein bleu, liseré blanc |
+| trace relevée sur le terrain (GPX) | longs tirets bleus, liseré blanc |
+| via ferrata | tirets courts bleus, liseré blanc |
 | hors sentier calculé, liaison entre deux sentiers | chevrons bleus sur fond blanc, dans le sens de la marche |
 | trace dessinée, jamais relevée | double trait bleu |
-| hors du profil choisi | double trait presque noir ; ses parties hors sentier en chevrons de la même couleur |
-| passage raide, 45 à 55° | bande large brun-orange |
-| passage raide, plus de 55° | bande large bordeaux |
+| passage raide, 45 à 55° | bande large brun-orange, pointillé blanc au centre |
+| passage raide, plus de 55° | bande large bordeaux, même pointillé |
+| passage écarté | tirets gris, signe interdit au milieu |
+| passage ouvert dans la fiche | halo orange |
+| relief à 30 m, pente moins précise | halo gris |
+| autre itinéraire | trait gris fin, noir quand on le survole dans la liste |
+
+Un itinéraire hors du niveau choisi garde ces traits : la fiche le dit en toutes lettres.
 
 ## Pourquoi des chevrons
 

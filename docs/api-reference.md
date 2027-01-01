@@ -683,6 +683,14 @@ Retourne les segments terrain (traces GPX rasterisees) en GeoJSON.
 
 ---
 
+### GET /v1/library/geojson
+
+Courses et liaisons ensemble, avec leur fiche : `kind`, `title`, `grade`, `origin` (`recorded` ou `drawn`), `source`, `author`, `added`, `notes`, `distance_m`, `dplus_m`. C'est le calque « Traces de courses » de la carte.
+
+**Reponse** : FeatureCollection GeoJSON.
+
+---
+
 ### POST /admin/reload-index
 
 Recharge l'index des traces GPX depuis `data/gpx/index.json` et synchronise la base SQLite.

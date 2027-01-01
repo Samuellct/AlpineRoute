@@ -1,6 +1,6 @@
 // reseau simule, resultats types par le contrat, gestes communs aux parcours
 import type { Page, Route } from '@playwright/test'
-import type { HikerProfile, JobState, MapFile, RouteDetail, RouteFeature, RouteProperties, RouteResult, RouteSummary } from '../src/types'
+import type { HikerProfile, JobState, MapFile, RouteDetail, RouteFeature, RouteProperties, RouteResult, RouteSummary, TrackSegment } from '../src/types'
 import { readFileSync } from 'node:fs'
 import saved from './fixtures/route.json' with { type: 'json' }
 
@@ -67,12 +67,12 @@ export async function waitMapIdle(page: Page) {
 }
 
 // premier passage en alpinisme : tout est a choisir
-export async function chooseAlpinism(page: Page) {
-  const dialog = page.getByRole('dialog', { name: "Profil d'alpinisme" })
-  await dialog.getByRole('radio', { name: /^T6/ }).click()
-  await dialog.getByRole('radiogroup', { name: 'Glacier' }).getByRole('radio', { name: 'Oui' }).click()
-  await dialog.getByRole('radiogroup', { name: 'Escalade et via ferrata' }).getByRole('radio', { name: 'Oui' }).click()
-  await dialog.getByRole('button', { name: 'Valider' }).click()
+export async function chooseAlpinism(page: Page, button = 'Valider') {
+  const dialog = page.getByRole('dialog', { name: 'Ton niveau en alpinisme' })
+  await dialog.getByRole('radio', { name: /^T6/ }).check()
+  await dialog.getByRole('radiogroup', { name: 'Glacier' }).getByRole('radio', { name: 'Oui' }).check()
+  await dialog.getByRole('radiogroup', { name: 'Escalade et via ferrata' }).getByRole('radio', { name: 'Oui' }).check()
+  await dialog.getByRole('button', { name: button }).click()
 }
 
 // ---- reponses ----
@@ -119,22 +119,24 @@ export const gpxFile = (sent: unknown[]) => (r: Route) => {
 const EXPERT: HikerProfile = { activity: 'alpinism', max_grade: 6, glacier: true, climbing: true }
 
 // profile null : premiere visite, rien n'est enregistre
-export async function open(page: Page, mocks: Record<string, Mock> = {}, { url = '/', profile = EXPERT as object | null } = {}) {
+export async function open(page: Page, mocks: Record<string, Mock> = {}, { url = '/', profile = EXPERT as object | null, consent = true } = {}) {
   if (profile) {
-    await page.addInitScript(p => localStorage.getItem('alpineroute.hikerProfile')
-      ?? localStorage.setItem('alpineroute.hikerProfile', p), JSON.stringify({ version: 2, ...profile }))
+    await page.addInitScript(([p, agreed]) => {
+      if (!localStorage.getItem('alpineroute.hikerProfile')) localStorage.setItem('alpineroute.hikerProfile', p)
+      if (agreed && !localStorage.getItem('alpineroute.consent')) localStorage.setItem('alpineroute.consent', '1')
+    }, [JSON.stringify({ version: 2, ...profile }), consent ? 'oui' : ''])
   }
   await mockNetwork(page, mocks)
   await page.goto(url)
   await waitMapIdle(page)
 }
 
-// depart et arrivee, dans la partie que le panneau ne couvre pas
+// depart et arrivee, la ou la saisie ne couvre pas la carte
 export async function place(page: Page) {
   const { width, height } = page.viewportSize()!
-  const left = width < 640 ? 325 : 400
-  await page.mouse.click(left + (width - left) * 0.3, height * 0.5)
-  await page.mouse.click(left + (width - left) * 0.5, height * 0.4)
+  const [left, top] = width <= 760 ? [0, 0.55] : [340, 0.3]
+  await page.mouse.click(left + (width - left) * 0.3, height * (top + 0.15))
+  await page.mouse.click(left + (width - left) * 0.5, height * (top + 0.05))
 }
 
 export async function calculate(page: Page) {
@@ -142,5 +144,20 @@ export async function calculate(page: Page) {
   await page.getByRole('button', { name: 'Calculer' }).click()
 }
 
-// valeur de la ligne Distance des resultats
-export const distance = (page: Page) => page.getByText('Distance', { exact: true }).locator('..')
+export const sheet = (page: Page) => page.getByRole('region', { name: 'Itinéraire' })
+export const distance = (page: Page) => sheet(page).locator('.figures > div').filter({ hasText: 'Distance' })
+export const passage = (page: Page, name: string | RegExp) => sheet(page).getByRole('group', { name: 'Détail' }).getByRole('button', { name })
+export const alert = (page: Page, text: string | RegExp) => page.getByRole('list', { name: /^(Alertes|Bon à savoir)$/ }).getByRole('listitem').filter({ hasText: text })
+// alertes sans danger immediat, repliees
+export const openAside = (page: Page) => page.getByText('Bon à savoir').click()
+export const openLayers = (page: Page) => page.getByRole('button', { name: 'Calques' }).click()
+export const openSettings = (page: Page) => page.getByRole('button', { name: 'Réglages' }).click()
+export async function openSaved(page: Page, name = '45.748, 7.011') {
+  await page.getByRole('button', { name: 'Historique' }).click()
+  await page.getByRole('button', { name: new RegExp(`^${name}`) }).click()
+}
+// un troncon type, a completer
+export const part = (from_km: number, to_km: number, more: Partial<TrackSegment> = {}): TrackSegment => ({
+  from_km, to_km, length_m: Math.round(1000 * (to_km - from_km)), kind: 'trail', source: 'osm', grade: 'T2', max_slope_deg: 30, beyond_profile_m: null,
+  glacier: false, relief: 'lidar_1m', relief_edge: false, objective_hazards: 'not_assessed', snow_likely: false, ...more,
+})

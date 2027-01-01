@@ -1,7 +1,7 @@
 // suivi du calcul : un seul a la fois, coupures, erreurs, resultat perime
 import { test, expect } from '@playwright/test'
 import type { Page, Route } from '@playwright/test'
-import { calcMocks, calculate, distance, done, gpxFile, history, json, open, result, sse } from './mocks'
+import { calcMocks, calculate, distance, done, gpxFile, history, json, open, openSaved, openSettings, result, sse } from './mocks'
 
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
 
@@ -19,12 +19,12 @@ function race() {
   }
 }
 
-test('un calcul abandonne par Réinitialiser ne revient pas', async ({ page }) => {
+test('un calcul abandonne par Annuler ne revient pas', async ({ page }) => {
   await open(page, race())
   await calculate(page)
-  await expect(page.getByRole('button', { name: 'Calcul en cours' })).toBeVisible()
+  await expect(page.getByRole('progressbar', { name: 'Calcul en cours' })).toBeVisible()
   await page.waitForTimeout(300)
-  await page.getByRole('button', { name: 'Réinitialiser' }).click()
+  await page.getByRole('button', { name: 'Annuler' }).click()
   await page.waitForTimeout(4500)
   await expect(distance(page)).toHaveCount(0)
 })
@@ -33,21 +33,20 @@ test('un ancien calcul ne remplace pas le nouveau', async ({ page }) => {
   await open(page, race())
   await calculate(page)
   await page.waitForTimeout(300)
-  await page.getByRole('button', { name: 'Historique' }).click()
-  await page.getByText('Route #1').click()
+  await openSaved(page)
+  await page.getByRole('button', { name: 'Modifier le trajet' }).click()
   await page.getByRole('button', { name: 'Calculer' }).click()
-  await expect(distance(page)).toContainText('22.22')
+  await expect(distance(page)).toContainText('22,2')
   await page.waitForTimeout(4500)
-  await expect(distance(page)).toContainText('22.22')
+  await expect(distance(page)).toContainText('22,2')
 })
 
-test('changer d\'onglet n\'arrete pas le suivi', async ({ page }) => {
+test('ouvrir l\'historique n\'arrete pas le suivi', async ({ page }) => {
   await open(page, race())
   await calculate(page)
   await page.getByRole('button', { name: 'Historique' }).click()
   await page.waitForTimeout(4500)
-  await page.getByRole('button', { name: 'Calcul', exact: true }).click()
-  await expect(distance(page)).toContainText('99.99')
+  await expect(distance(page)).toContainText('100,0')
 })
 
 test('une coupure de 10 s ne perd pas le calcul', async ({ page }) => {
@@ -60,7 +59,7 @@ test('une coupure de 10 s ne perd pas le calcul', async ({ page }) => {
     },
   })
   await calculate(page)
-  await expect(distance(page)).toContainText('12.34', { timeout: 25_000 })
+  await expect(distance(page)).toContainText('12,3', { timeout: 25_000 })
   expect(Date.now() - t0).toBeGreaterThan(10_000)
 })
 
@@ -100,23 +99,34 @@ test('un reglage change marque le resultat et l\'export', async ({ page }) => {
   await expect(stale).toHaveCount(0)
 
   // l'heure de depart ne change pas le calcul
-  await page.getByLabel('Heure de départ').fill('09:00')
+  const edit = () => page.getByRole('button', { name: 'Modifier le trajet' }).click()
+  const back = () => page.getByRole('button', { name: 'Revenir au résultat' }).click()
+  await edit()
+  await page.getByLabel('Départ vers').fill('09:00')
+  await back()
   await expect(stale).toHaveCount(0)
 
-  const month = page.getByLabel('Mois prévu pour la course')
-  await month.selectOption('1')
+  await edit()
+  await page.getByLabel('Mois').selectOption('1')
+  await back()
   await expect(stale).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Recalculer' })).toBeVisible()
   const file = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Export GPX périmé' }).click()
+  await page.getByRole('button', { name: 'Exporter quand même' }).click()
   await file
   expect(sent[0].stale).toBe(true)
-  await month.selectOption('7')
+  await edit()
+  await page.getByLabel('Mois').selectOption('7')
+  await back()
   await expect(stale).toHaveCount(0)
 
-  await page.getByLabel('Acclimatation altitude').click()
+  await openSettings(page)
+  await page.getByRole('button', { name: 'Plus de réglages' }).click()
+  await page.getByLabel("Acclimaté à l'altitude").click()
   await expect(stale).toBeVisible()
-  await page.getByLabel('Acclimatation altitude').click()
-  await page.getByRole('radio', { name: 'Randonnée' }).click()
+  await page.getByLabel("Acclimaté à l'altitude").click()
+  await expect(stale).toHaveCount(0)
+  await page.getByRole('radio', { name: /^T3/ }).check()
   await expect(stale).toBeVisible()
 })
 

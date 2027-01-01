@@ -8,6 +8,7 @@ const MIN_GAP_MS = 1000
 export function useGeocode() {
   const [results, setResults] = useState<PlaceResult[]>([])
   const [loading, setLoading] = useState(false)
+  const [asked, setAsked] = useState(false)   // une reponse est arrivee, meme vide
   const lastRef = useRef({ q: '', at: 0 })
 
   const search = useCallback(async (query: string) => {
@@ -19,19 +20,23 @@ export function useGeocode() {
     lastRef.current = { q, at: now }
 
     setLoading(true)
+    let found: PlaceResult[] = []
     try {
-      setResults(await searchPlace(q))
+      found = await searchPlace(q)
     } catch {
-      setResults([])
-    } finally {
-      setLoading(false)
+      // rien trouve ou serveur muet : la liste le dit pareil
     }
+    setLoading(false)
+    if (lastRef.current.q !== q) return // on a retape entre-temps
+    setResults(found)
+    setAsked(true)
   }, [])
 
   const clear = useCallback(() => {
     setResults([])
+    setAsked(false)
     lastRef.current = { q: '', at: 0 }
   }, [])
 
-  return { results, loading, search, clear }
+  return { results, loading, asked, search, clear }
 }

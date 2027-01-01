@@ -5,6 +5,7 @@ import { problem, type Checked, type Schemas } from './check'
 import { ApiError, codeText, failure } from './errors'
 import { warningsOf } from '../warnings'
 import { t } from '../i18n'
+import { tripName } from '../place'
 import type { CalcInput, DevLayer, FeatureCollection, JobState, RouteFeature, ShownResult, ZoneCreate } from '../types'
 
 export { errorText } from './errors'
@@ -45,7 +46,7 @@ async function read<N extends Checked>(call: Promise<Answer>, name: N): Promise<
 
 export async function startJob({ start, end, params, profile }: CalcInput, signal: AbortSignal): Promise<string> {
   const job = await read(client.POST('/v1/jobs', {
-    body: { start_lat: start.lat, start_lon: start.lng, end_lat: end.lat, end_lon: end.lng, ...params, profile }, signal,
+    body: { start_lat: start.lat, start_lon: start.lng, end_lat: end.lat, end_lon: end.lng, ...params, profile, name: tripName(start, end) }, signal,
   }), 'JobCreated')
   return job.job_id
 }
@@ -154,8 +155,7 @@ export async function deleteZone(id: number): Promise<void> {
 
 const features = async (call: Promise<Answer>) => (await read(call, 'FeatureCollection')) as unknown as FeatureCollection
 
-export const fetchTraces = () => features(client.GET('/v1/alpine-routes/geojson'))
-export const fetchSegments = () => features(client.GET('/v1/terrain-segments/geojson'))
+export const fetchTraces = () => features(client.GET('/v1/library/geojson'))
 export const fetchGlaciers = (bbox: string) => features(client.GET('/v1/glaciers', { params: { query: { bbox } } }))
 
 // fond et relief prepares sur le serveur

@@ -6,6 +6,7 @@ import { FERRATA, TRAILS, TRAILS_ZOOM } from './trails'
 export const BASEMAP_SOURCE = 'osm'
 export const SHADE_SOURCE = 'relief-shade'
 export const PREFIX = 'osm-'
+export const TRAIL_COLORS = TRAILS.map(s => s.color)     // indice = cotation, 0 = sans
 
 const CONTOUR_OPACITY = 0.65, SHADE = 0.22
 
