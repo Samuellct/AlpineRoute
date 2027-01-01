@@ -16,7 +16,7 @@ docker compose up --build
 
 Ca lance le backend (port 8000), le frontend (port 3000) et Valhalla (port 8002).
 
-- Frontend : http://localhost:3000
+- Frontend : http://localhost:3000 (`ALPINEROUTE_FRONTEND_PORT` dans `.env` pour un autre port)
 - API docs : http://localhost:8000/docs
 - Health check : http://localhost:8000/health
 
@@ -89,7 +89,7 @@ npm install
 npm run dev
 ```
 
-Le frontend tourne sur http://localhost:5173 en dev (avec proxy automatique vers le backend sur le port 8000 via vite.config.ts).
+Le frontend tourne sur http://localhost:5173 en dev (`ALPINEROUTE_DEV_PORT` dans `.env` pour un autre port ; avec proxy automatique vers le backend sur le port 8000 via vite.config.ts).
 
 ### Notes par OS
 

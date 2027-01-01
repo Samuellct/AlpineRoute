@@ -51,6 +51,7 @@ services:
       - ALPINEROUTE_VALHALLA_URL=http://valhalla:8002
       - ALPINEROUTE_LOCAL_GPX_DIR=/app/gpx-local
       - ALPINEROUTE_DEV_LAYERS=1
+      - ALPINEROUTE_CORS_ORIGINS=${ALPINEROUTE_CORS_ORIGINS:-http://localhost:${ALPINEROUTE_FRONTEND_PORT:-3000},http://127.0.0.1:${ALPINEROUTE_FRONTEND_PORT:-3000},http://localhost:${ALPINEROUTE_DEV_PORT:-5173},http://127.0.0.1:${ALPINEROUTE_DEV_PORT:-5173},http://localhost:8000,http://127.0.0.1:8000}
     depends_on:
       valhalla:
         condition: service_healthy
@@ -61,6 +62,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
     ports:
-      - "127.0.0.1:3000:80"
+      # 3000 deja pris par un autre projet : ALPINEROUTE_FRONTEND_PORT dans .env
+      - "127.0.0.1:${ALPINEROUTE_FRONTEND_PORT:-3000}:80"
     depends_on:
       - backend
