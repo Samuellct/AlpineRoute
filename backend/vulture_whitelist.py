@@ -30,6 +30,7 @@ main.api_list_terrain_segments
 main.api_terrain_segments_geojson
 main.api_list_alpine_routes
 main.api_list_summits
+main.api_library_geojson
 main.api_alpine_routes_geojson
 main.api_get_alpine_route
 main.api_alpine_route_gpx
