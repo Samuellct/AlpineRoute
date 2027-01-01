@@ -1,5 +1,12 @@
 # Changelog
 
+# [2.18.0](https://github.com/Samuellct/AlpineRoute/compare/v2.17.0...v2.18.0) (2027-01-01)
+
+
+### Features
+
+* réglages détaillés et neige vue par satellite ([d60f094](https://github.com/Samuellct/AlpineRoute/commit/d60f094365b116a24ece03c5150cb1f2c9091df1))
+
 # [2.17.0](https://github.com/Samuellct/AlpineRoute/compare/v2.16.0...v2.17.0) (2027-01-01)
 
 
