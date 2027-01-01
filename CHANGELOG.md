@@ -1,5 +1,14 @@
 # Changelog
 
+# [2.16.0](https://github.com/Samuellct/AlpineRoute/compare/v2.15.0...v2.16.0) (2027-01-01)
+
+
+### Features
+
+* **ui:** couleurs distinctes en daltonisme et hors sentier en chevrons ([391436d](https://github.com/Samuellct/AlpineRoute/commit/391436d1f25ff6af98fc41567cae1bd790784d97))
+* **ui:** l'app s'appelle Izardo ([f1cd30b](https://github.com/Samuellct/AlpineRoute/commit/f1cd30b46d6fec402ca0472caf572ef81dc75d1c))
+* **ui:** style clair, police et pictogrammes de bibliothèques ([80a55dc](https://github.com/Samuellct/AlpineRoute/commit/80a55dcedf7e3d54e786fdc1ae6d5ae1e352ebdf))
+
 # [2.15.0](https://github.com/Samuellct/AlpineRoute/compare/v2.14.0...v2.15.0) (2026-12-31)
 
 
