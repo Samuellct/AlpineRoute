@@ -1,5 +1,19 @@
 # Changelog
 
+# [2.19.0](https://github.com/Samuellct/AlpineRoute/compare/v2.18.1...v2.19.0) (2027-01-02)
+
+
+### Bug Fixes
+
+* **ci:** audit python rouge à tort dans un shell de connexion ([030db9c](https://github.com/Samuellct/AlpineRoute/commit/030db9cb985026f8844b8a9557efd62c493907f6))
+* **routing:** cotation relue sur chaque tracé fini ([a5fdf3f](https://github.com/Samuellct/AlpineRoute/commit/a5fdf3fdfffd4262d928d8b2d2077648ea288cb0))
+* **snow:** neige d'hiver annoncée plus bas, et visible sans clic ([6bce64b](https://github.com/Samuellct/AlpineRoute/commit/6bce64b847cd543bb3608e35e80ffcd29bb9f5e7))
+
+
+### Features
+
+* limites des données et dangers non évalués dits partout ([5b25c5b](https://github.com/Samuellct/AlpineRoute/commit/5b25c5b9c9f1f0a8ea24ff52dad1000a391d12f0))
+
 ## [2.18.1](https://github.com/Samuellct/AlpineRoute/compare/v2.18.0...v2.18.1) (2027-01-02)
 
 
