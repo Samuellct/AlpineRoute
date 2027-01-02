@@ -95,7 +95,7 @@ def _validity(rows, expected):
              "| controle | couples | echecs | dont attendus |", "|---|---|---|---|"]
     names = {"I1": "continuite", "I2": "bouts", "I3": "altitudes", "I4": "denivele", "I5": "pente hors sentier",
              "I6": "glacier hors profil", "I7": "detour", "I8": "part de glacier annoncee", "I9": "distance annoncee",
-             "I10": "cotation et via ferrata hors profil"}
+             "I10": "cotation et via ferrata hors profil", "I11": "cotation relue sur OSM", "I12": "altitude ou origine absente"}
     count = {k: [0, 0, 0] for k in names}
     for r in rows:
         known = expected.get(r["id"], {})
@@ -105,6 +105,8 @@ def _validity(rows, expected):
             c = count[i["id"]]
             c[0] += 1
             if i["ok"]:
+                if i["id"] == "I11" and i["valeur"]:
+                    notes.append(f"{r['id']} {i['valeur']} m sur un sentier au-dela du profil")
                 if i["id"] in known:
                     notes.append(f"{r['id']} {i['id']} passe maintenant : a retirer de expected.json")
                 continue

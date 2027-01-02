@@ -25,3 +25,9 @@ de la trace humaine, deux s'en rapprochent. Cible atteinte sur sentier, manquée
 
 Validité : 14 couples en échec avec l'arbitre, 13 l'étaient déjà avant pour la même raison et le dernier est CTL-105. Pente au-delà du profil dans un
 raccord (I5, cinq couples), raccord non tracé hors du relief de l'édition (I2, cinq), détour (I7, quatre).
+
+**Correction du 2027-01-02.** Pour I5, le banc lisait la pente tous les 5 m à une abscisse trop courte dans les lacets : le hors sentier
+glissait de quelques mètres, parfois sur un morceau de sentier. La lecture tous les mètres, presque sans décalage, donne un autre
+chiffre pour deux couples. CTL-012 a 14 m trop raides d'affilée, et non 31 : sous les 20 m tolérés, son échec était sans doute faux.
+CTL-098 en a 23, et non 10 : un échec sans doute manqué. Les itinéraires et les réussites ne changent pas. Le jeu n'a pas été
+recalculé, `control.json` garde les valeurs d'origine.

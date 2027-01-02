@@ -216,33 +216,6 @@ def assemble_route(valhalla_coords, raster_feature, transition_point_wgs84,
     return feature
 
 
-def reduce_bbox(exit_wgs84, dest_wgs84, margin_m=500):
-    """Bbox L93 minimale pour un troncon hors-piste.
-    exit_wgs84, dest_wgs84: (lat, lon)
-    Retourne dict {bbox_l93, bbox_wgs84} meme format que compute_bbox()."""
-    lat1, lon1 = exit_wgs84
-    lat2, lon2 = dest_wgs84
-
-    x1, y1 = wgs84_to_l93(lon1, lat1)
-    x2, y2 = wgs84_to_l93(lon2, lat2)
-
-    xmin = min(x1, x2) - margin_m
-    xmax = max(x1, x2) + margin_m
-    ymin = min(y1, y2) - margin_m
-    ymax = max(y1, y2) + margin_m
-
-    bbox_l93 = {"xmin": xmin, "ymin": ymin, "xmax": xmax, "ymax": ymax}
-
-    lon_min, lat_min = l93_to_wgs84(xmin, ymin)
-    lon_max, lat_max = l93_to_wgs84(xmax, ymax)
-    bbox_wgs84 = {
-        "lon_min": lon_min, "lat_min": lat_min,
-        "lon_max": lon_max, "lat_max": lat_max,
-    }
-
-    return {"bbox_l93": bbox_l93, "bbox_wgs84": bbox_wgs84}
-
-
 # --- CAS B : routage hybride (approche reseau + hors-piste terminal) ---
 
 def find_network_exit(start, end, max_snap_m=None, max_difficulty=None):

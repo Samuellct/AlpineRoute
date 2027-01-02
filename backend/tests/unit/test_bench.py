@@ -65,6 +65,72 @@ def test_frechet_detects_backtrack():
     assert metrics.frechet_discrete(a, b) > 400
 
 
+# ---- abscisse ----
+
+def _switchbacks():
+    """Sentier en lacets de 7 m, 1 km vers l'est, puis 30 m hors sentier sur un mur."""
+    zig = [(100 + 2.0 * k, 600 - 7.0 * (k % 2)) for k in range(201)]
+    path = np.array([[X0 + x, Y0 - y] for x, y in zig], float)
+    wall = _line(500, 600, 530, 600)
+    route = np.vstack([path, wall[1:]])
+    return route, ["osm_t2"] * len(path) + ["offtrail"] * (len(wall) - 1)
+
+
+def test_sampled_keeps_the_true_distance():
+    route, _ = _switchbacks()
+    pts, s = geo.sampled(route, 5.0)
+    assert s[-1] == pytest.approx(geo.length(route)) and geo.length(pts) < 0.9 * s[-1]
+
+
+def test_wall_after_switchbacks_fails_i5_and_danger():
+    from bench import criteria
+    wall = _mnt(lambda x, y: 2000 + 1.5 * np.clip(x - 500, 0, None))
+    route, origins = _switchbacks()
+    prof = {"slope_max": 45.0, "slope_run_m": 20.0, "max_grade": 4}
+    res = metrics.invariants(route, _z(route, wall), {}, wall, _couple(route), profile=prof, origins=origins)
+    assert _inv(res, "I5")["ok"] is False
+    assert criteria.danger(route, wall, 45.0, metrics.off_trail(route, origins, prof), 20.0)["dangereux"]
+    # le meme mur sous le sentier ne compte pas
+    under = _mnt(lambda x, y: 2000 + 1.5 * np.clip(500 - x, 0, 60))
+    res = metrics.invariants(route, _z(route, under), {}, under, _couple(route), profile=prof, origins=origins)
+    assert _inv(res, "I5")["ok"] is True
+
+
+# ---- controles qui ne croient pas l'etiquette ----
+
+@pytest.mark.parametrize("hard,ok", [(0, True), (49, True), (51, False), (None, None)])
+def test_grade_is_read_on_the_trail_layer(gentle, hard, ok):
+    r = _line(100, 600, 1000, 600)
+    res = metrics.invariants(r, _z(r, gentle), {}, gentle, _couple(r), profile={"max_grade": 2}, origins=["osm"] * len(r), hard_m=hard)
+    assert _inv(res, "I11")["ok"] is ok
+
+
+def test_t6_line_labelled_osm_fails_at_t2(gentle):
+    from unittest.mock import patch
+    import geopandas as gpd
+    from shapely.geometry import LineString
+    from bench import witnesses
+    r = _line(100, 600, 1000, 600)
+    t6 = gpd.GeoDataFrame({"trail_class": ["trail_t6"]}, geometry=[LineString(r)], crs="EPSG:2154")
+    feat = {"geometry": {"coordinates": geo.to84(r).tolist()}, "properties": {}}
+    with patch("alpineroute.routing.check.nearby_trails", lambda pts: t6):
+        hard = witnesses.hard_trail_m(feat, {"max_grade": 2})
+        assert witnesses.hard_trail_m(feat, {"max_grade": 6}) == 0
+    res = metrics.invariants(r, _z(r, gentle), {}, gentle, _couple(r), profile={"max_grade": 2}, origins=["osm"] * len(r), hard_m=hard)
+    assert _inv(res, "I10")["ok"] is True and _inv(res, "I11")["ok"] is False
+
+
+def test_points_without_height_or_known_origin_fail_i12(gentle):
+    r = _line(100, 600, 1000, 600)
+    z, origins = _z(r, gentle), ["osm_t2"] * len(r)
+
+    def i12(z, origins):
+        return _inv(metrics.invariants(r, z, {}, gentle, _couple(r), origins=origins), "I12")
+    assert i12(z, origins)["ok"] is True
+    assert i12(np.r_[np.nan, z[1:]], origins)["valeur"]["sans_altitude"] == 1
+    assert i12(z, origins[:-2] + ["inconnue"] * 2)["ok"] is False
+
+
 # ---- invariants ----
 
 def test_clean_route_all_ok(gentle):

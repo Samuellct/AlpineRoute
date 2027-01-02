@@ -112,6 +112,20 @@ def test_trace_slope_off_trail_only():
     assert _trace(_gpx(), ALPINE, deg=50)[0] == []
 
 
+def test_finished_route_on_hard_trail_leaves_the_profile(no_glacier):
+    # etiquette rassurante ou pas, c'est la couche des sentiers qui parle
+    t6 = gpd.GeoDataFrame({"trail_class": ["trail_t6", "trail_t1t2"]}, crs="EPSG:2154",
+                          geometry=[LineString([(X0 + 400, Y0), (X0 + 1000, Y0)]), LineString([(X0, Y0), (X0 + 400, Y0)])])
+    hard2 = HikerProfile(max_grade=2, glacier=True, activity="alpinism")
+    with patch.object(check, "nearby_trails", return_value=t6), patch.object(check, "sample_line", return_value=None):
+        f = _feature([0, 1000], origins=["osm_t2", "osm_t2"])
+        assert control.fits(_ctx(hard2), f) is False
+        assert _reasons(f) == ["grade"] and f["properties"]["out_of_profile"][0]["km"] == pytest.approx(0.6, abs=0.02)
+        assert control.fits(_ctx(ALPINE), _feature([0, 1000], origins=["osm_t2", "osm_t2"]))
+        # une traversee de quelques metres ne compte pas
+        assert control.fits(_ctx(hard2), _feature([0, 420], origins=["osm_t2", "osm_t2"]))
+
+
 def test_trace_without_relief_is_unchecked():
     with patch.object(check, "sample_line", return_value=None), patch.object(check, "nearby_trails", return_value=None):
         assert check.trace_check(_gpx("T2"), T4, 4, CLEAR)["unchecked"] == ["slope"]

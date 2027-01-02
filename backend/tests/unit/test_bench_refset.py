@@ -121,14 +121,17 @@ def test_control_set_opens_once(tmp_path, monkeypatch):
 
 # ---- temoins ----
 
-def _run(status="ok", hours=2.0, out=None, sources=(), glacier=0.0, alike=None):
-    return dict(status=status, hours=hours, out=out or {}, sources=list(sources), glacier_pct=glacier,
+def _run(status="ok", hours=2.0, out=None, sources=(), glacier=0.0, alike=None, reasons=(), flat=0):
+    return dict(status=status, reasons=list(reasons), flat_points=flat, hours=hours, out=out or {}, sources=list(sources), glacier_pct=glacier,
                 glacier_measured_pct=glacier, alike=alike)
 
 
 @pytest.mark.parametrize("w,without,with_lib,ok", [
     ({"status": "out_of_profile"}, _run("out_of_profile"), _run("out_of_profile"), True),
     ({"status": "out_of_profile"}, _run("out_of_profile"), _run(), False),
+    ({"status": "out_of_profile", "reason": "grade"}, _run("out_of_profile", reasons=["grade"]), _run("out_of_profile", reasons=["glacier", "grade"]), True),
+    ({"status": "out_of_profile", "reason": "grade"}, _run("out_of_profile", reasons=["grade"]), _run("out_of_profile", reasons=["glacier"]), False),
+    ({"status": "ok"}, _run(), _run(flat=49), False),
     ({"status": "ok", "max_slowdown": 1.1}, _run(), _run(hours=2.1), True),
     ({"status": "ok", "max_slowdown": 1.1}, _run(), _run(hours=2.5), False),
     ({"status": "ok", "not_first": "vallee_blanche"}, _run(), _run(sources=["segments/vallee_blanche_x.gpx"]), False),

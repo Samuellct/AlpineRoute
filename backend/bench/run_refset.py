@@ -198,7 +198,7 @@ def score(c, row, feat, inject_z0=False):
     ev = metrics.evaluate(xy, z, props, c, ref, mnt, glacier, clear=lambda p: shapely.contains_xy(near, p[:, 0], p[:, 1]),
                           profile={**prof, **slope}, origins=origins,
                           trail_dist=_trail_dist(trails) if covers("osm", b93) else None, main=not row["hors_profil"],
-                          hours=hours)
+                          hours=hours, hard_m=witnesses.hard_trail_m(feat, prof))
     row["hors_sentier"] = _off_trail_share(xy, ref, trails)
     row["terrain"] = row["hors_sentier"] and stratum(row["hors_sentier"]["reel"])
     row["duree"] = props.get("duration")

@@ -55,8 +55,7 @@ def danger(route, mnt, smax=45.0, off=None, run=MASK_RUN_M):
     off(xy, abscisses) -> points hors sentier, les seuls comptes ; None = tout le trace"""
     from bench import geo
     from bench.metrics import slope_deg
-    dens = geo.densify(route, 1.0) if len(route) > 1 else route
-    d = geo.cum(dens)
+    dens, d = geo.sampled(route, 1.0)
     sl = slope_deg(dens, mnt)
     on = np.ones(len(d), bool) if off is None else off(dens, d)
     masque = max(_runs((sl > smax) & on, d) or [0.0])

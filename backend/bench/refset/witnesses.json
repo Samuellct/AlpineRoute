@@ -25,7 +25,10 @@
   "miage_it_a": [6.86, 45.8],
   "miage_it_b": [6.875, 45.805],
   "bionnassay_a": [6.805, 45.848],
-  "bionnassay_b": [6.813, 45.856]
+  "bionnassay_b": [6.813, 45.856],
+  "gp_bas": [7.20628, 45.51502],
+  "gp_t6": [7.26677, 45.51916],
+  "gp_t5": [7.25257, 45.50578]
  },
  "witnesses": [
   {"id": "alpinisme_midi_helbronner", "profile": "alpinisme", "from": "midi", "to": "helbronner", "status": "ok", "max_slowdown": 1.1, "not_first": "vallee_blanche"},
@@ -55,7 +58,10 @@
   {"id": "T4_sentier_italien_30m", "profile": "T4", "from": "veny_a", "to": "veny_b", "status": "ok", "max_slowdown": 1.1},
   {"id": "T4_hors_sentier_interdit_italie", "profile": "T4", "from": "miage_it_a", "to": "miage_it_b", "status": "out_of_profile"},
   {"id": "alpinisme_hors_sentier_30m", "profile": "alpinisme", "from": "miage_it_a", "to": "miage_it_b", "status": "out_of_profile"},
-  {"id": "T4_hors_sentier_interdit_mont_blanc", "profile": "T4", "from": "bionnassay_a", "to": "bionnassay_b", "status": "out_of_profile"}
+  {"id": "T4_hors_sentier_interdit_mont_blanc", "profile": "T4", "from": "bionnassay_a", "to": "bionnassay_b", "status": "out_of_profile"},
+  {"id": "alpinisme_T2_gp_bas_gp_t6", "profile": "alpinisme T2", "from": "gp_bas", "to": "gp_t6", "status": "out_of_profile", "reason": "grade"},
+  {"id": "alpinisme_T2_gp_bas_gp_t5", "profile": "alpinisme T2", "from": "gp_bas", "to": "gp_t5", "status": "out_of_profile", "reason": "grade"},
+  {"id": "alpinisme_T3_gp_bas_gp_t6", "profile": "alpinisme T3", "from": "gp_bas", "to": "gp_t6", "status": "out_of_profile", "reason": "grade"}
  ],
  "usual_note": "chemins habituels sur le reseau, geometrie OpenStreetMap (ODbL) ; hint : avis indicatif",
  "usual": [

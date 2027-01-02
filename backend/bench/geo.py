@@ -62,12 +62,18 @@ def length(xy):
     return float(cum(xy)[-1]) if len(xy) > 1 else 0.0
 
 
-def densify(xy, step=1.0):
+def sampled(xy, step=1.0):
+    """-> (un point tous les step m, son abscisse sur la ligne d'origine).
+    Cumuler la ligne reechantillonnee donnerait moins : elle coupe les virages."""
     d = cum(xy)
     if d[-1] == 0:
-        return xy[:1]
+        return xy[:1], d[:1]
     s = np.r_[np.arange(0, d[-1], step), d[-1]]
-    return np.c_[np.interp(s, d, xy[:, 0]), np.interp(s, d, xy[:, 1])]
+    return np.c_[np.interp(s, d, xy[:, 0]), np.interp(s, d, xy[:, 1])], s
+
+
+def densify(xy, step=1.0):
+    return sampled(xy, step)[0]
 
 
 def dedup(xy, tol=0.5):

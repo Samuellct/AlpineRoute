@@ -6,7 +6,7 @@ from dataclasses import replace
 import numpy as np
 
 from alpineroute.config import (
-    DETOUR_CHECK_RATIO, ENDPOINT_CLEAR_M, GHOST_ROUTE_MIN_DISTANCE_KM, GLACIER_TOUCH_M, HYBRID_BBOX_MARGIN_M,
+    DETOUR_CHECK_RATIO, ENDPOINT_CLEAR_M, GHOST_ROUTE_MIN_DISTANCE_KM, GLACIER_TOUCH_M,
     JUNCTION_GAP_M, JUNCTION_RADIUS_M, JUNCTION_RESOLUTION_M, JUNCTION_STEEP_FACTOR,
     JUNCTION_TRACED_M, SNAP_MAX_DISTANCE_M, STEEP_DEG, VALHALLA_COVERAGE_BBOX, VALHALLA_DETOUR_THRESHOLD,
     GPX_ON_TRACE_M, VARIANT_MAX_SLOWDOWN, VARIANT_MIN_SHARE,
@@ -14,21 +14,19 @@ from alpineroute.config import (
 from alpineroute.alpine.index import course_name
 from alpineroute.cost.glacier import load_glaciers
 from alpineroute.cost.steep import slope_limits, steep_passages
-from alpineroute.cost.trails import get_trail_gdf
 from alpineroute.cost.zones import exclude_rings
 from alpineroute.dem.edition import clamp_bbox, has_terrain
 from alpineroute.dem.grid import window_around
 from alpineroute.routing import check, choice
 from alpineroute.routing.gpx_graph import current_network, near_a_trace, route_via_gpx
 from alpineroute.routing.hybrid import (
-    assemble_gpx_route, find_network_entry, find_network_exit, reduce_bbox, valhalla_to_geojson_feature,
+    assemble_gpx_route, find_network_entry, find_network_exit, valhalla_to_geojson_feature,
     with_access,
 )
 from alpineroute.routing.junction import best_pairs, reach
 from alpineroute.routing.network import is_detour_excessive, valhalla_available, valhalla_matrix, valhalla_route
 from alpineroute.routing.profile import MAX_GRADE, route_with_profile, unchecked_km, via_ferrata_way_ids
 from alpineroute.routing.summary import moving_hours
-from alpineroute.routing.trail_graph import route_via_trail_graph
 from alpineroute.routing.pathfinding import cells
 from alpineroute.stages.context import (
     HybridLeg, NetworkPlan, ProgressReporter, _forbidden, _fr, _in_forbidden, _reasons_text, _user_zones,
@@ -74,19 +72,6 @@ def _try_valhalla_egress(from_wgs84, to_wgs84, max_difficulty=None):
                      vr.get("snap_start_m", 0), vr.get("snap_end_m", 0))
         return None
     return vr
-
-
-def _trail_egress(from_wgs84, end):
-    """Graphe local OSM (trail_graph) de from vers end, au format d'une route Valhalla. None si echec."""
-    try:
-        bboxes = reduce_bbox(from_wgs84, end, margin_m=max(1000, HYBRID_BBOX_MARGIN_M // 2))
-        tr = route_via_trail_graph(get_trail_gdf(bboxes["bbox_l93"]), from_wgs84, end)
-    except Exception as e:
-        logger.warning("trail_graph echec: %s", e)
-        return None
-    if tr is None:
-        return None
-    return {k: tr[k] for k in ("coords", "distance_km", "snap_start_m", "snap_end_m")}
 
 
 # --- profil : donnees de controle des troncons (via ferrata, glaciers) ---
@@ -613,16 +598,12 @@ def _gpx_attempt(ctx, plan):
     return found
 
 
-def _gpx_done(ctx, approach, gpx_result, egress, trail=False):
+def _gpx_done(ctx, approach, gpx_result, egress):
     for leg in (approach, egress):
         ctx.warnings.extend((leg or {}).get("warnings") or [])
     feature = assemble_gpx_route(approach, gpx_result, egress)
     if gpx_result.get("unchecked"):
         _warn_unchecked(ctx, gpx_result["unchecked"])
-    if trail:
-        feature["properties"]["strategy"] = "gpx_trail_hybrid"
-        return _network_done(ctx, feature, "gpx_trail_hybrid",
-                             ["gpx_graph", "valhalla", "trail_graph"])
     return _network_done(ctx, feature, "gpx_hybrid", ["gpx_graph", "valhalla"])
 
 
@@ -663,7 +644,7 @@ def _gpx_egress(ctx, portal):
 
 
 def _gpx_full(ctx, plan):
-    """GPX de bout en bout : approche Valhalla + GPX + sortie Valhalla (ou trail_graph).
+    """GPX de bout en bout : approche Valhalla + GPX + sortie Valhalla.
     Peut degrader le resultat GPX en partiel (le raster prendra le relais)."""
     gpx = plan.gpx_result
     entry_p, exit_p = gpx["entry_portal"], gpx["exit_portal"]
@@ -683,22 +664,16 @@ def _gpx_full(ctx, plan):
             plan.gpx_result = {**gpx, "coverage": "partial", "gpx_exit_wgs84": exit_p["gpx_coords"]}
             return None
 
-    trail = False
     if egress is None:
         c = exit_p["gpx_coords"]
         d_m = haversine_km(c[0], c[1], ctx.end[0], ctx.end[1]) * 1000
-        if d_m > min(50, max_gap):
-            egress = None if relief else _trail_egress(c, ctx.end)
-            if egress is not None:
-                logger.info("gpx full: trail_graph egress OK (%.2fkm)", egress["distance_km"])
-            elif d_m > max_gap:
-                logger.warning("gpx full -> partial: exit a %.0fm de dest, trail_graph echec", d_m)
-                ctx.fallback("gpx_full", "gpx_partial", "gpx_exit_far")
-                plan.gpx_result = {**gpx, "coverage": "partial", "gpx_exit_wgs84": c}
-                return None
+        if d_m > max_gap:
+            logger.warning("gpx full -> partial: exit a %.0fm de dest sans egress", d_m)
+            ctx.fallback("gpx_full", "gpx_partial", "gpx_exit_far")
+            plan.gpx_result = {**gpx, "coverage": "partial", "gpx_exit_wgs84": c}
+            return None
 
-    # le trail_graph ici reste etiquete gpx_hybrid (comme avant)
-    return _gpx_done(ctx, approach, plan.gpx_result, egress, trail=trail)
+    return _gpx_done(ctx, approach, plan.gpx_result, egress)
 
 
 def _gpx_partial_forward(ctx, plan):
@@ -718,13 +693,7 @@ def _gpx_partial_forward(ctx, plan):
         logger.info("gpx fwd->full: egress OK (%.2fkm)", egress["distance_km"])
         return _gpx_done(ctx, approach, gpx, egress)
 
-    logger.info("gpx fwd: pas d'egress Valhalla, tentative trail_graph")
-    egress = _trail_egress(gpx_exit, ctx.end) if _access_window(gpx_exit) is None else None
-    if egress is not None:
-        logger.info("gpx fwd->full via trail_graph: %.2fkm", egress["distance_km"])
-        return _gpx_done(ctx, approach, gpx, egress, trail=True)
-
-    # ni Valhalla ni trail_graph : raster depuis la sortie du GPX
+    # Valhalla ne reprend pas : raster depuis la sortie du GPX
     plan.strategy = "hybrid"
     ctx.fallback("gpx_partial", "hybrid", "no_egress")
     plan.hybrid = HybridLeg("gpx_forward", gpx_exit, approach, gpx)

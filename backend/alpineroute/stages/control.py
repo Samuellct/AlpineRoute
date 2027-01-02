@@ -28,13 +28,14 @@ def _mark_drawn(feature):
 
 
 def _measure(ctx, features):
-    """Chaque trace relu contre le profil, les zones, le relief a 30 m et les espaces proteges.
+    """Chaque trace relu contre le profil, la cotation des sentiers, les zones, le relief a 30 m et les espaces proteges.
     -> pour chacun, faux si les contours glaciaires manquent"""
     clear = check.around([ctx.start, ctx.end])
     forbidden = _forbidden(ctx)
     known = [check.control(f, ctx.profile, clear, forbidden) for f in features]
     for f in features:
         check.too_steep(f, ctx.profile)
+        check.too_hard(f, ctx.max_diff)
     try:
         for f in features:
             check.off_trail_limits(f, ctx.profile, ctx.coarse_outside)

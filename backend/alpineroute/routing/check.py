@@ -333,6 +333,18 @@ def hard_trail_km(feature, max_grade):
     return float(on.sum()) * STEP_M / 1000
 
 
+HARD_MIN_M = 50.0       # sentier croise ou touche au passage : on n'en parle pas
+
+
+def too_hard(feature, max_grade):
+    """Motif de cotation lu sur la couche des sentiers, quel que soit le moyen qui a produit le trace."""
+    if not max_grade or max_grade >= 6:
+        return
+    km = hard_trail_km(feature, max_grade)
+    if 1000 * km >= HARD_MIN_M:
+        set_reason(feature["properties"], "grade", km)
+
+
 # --- traces GPX ---
 
 def beyond_grade(grade, profile):

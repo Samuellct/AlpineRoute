@@ -1,4 +1,4 @@
-# metriques route / trace de reference + controles de validite I1 a I10
+# metriques route / trace de reference + controles de validite I1 a I12
 # seuils provisoires : plancher humain mesure a l'audit (P75 hors reseau 59 m -> 60 m)
 
 import numpy as np
@@ -26,6 +26,8 @@ THRESH = dict(
 REF_TRAIL_M = 15.0         # le GPS d'une trace reelle ne colle pas au sentier
 CLIMB_RUN_M = 40.0         # alpinisme : metres d'affilee toleres dans un ressaut, fixe pour comparer les versions
 GLACIER_TOUCH_M = 20.0     # precision des contours, comme l'app
+HARD_TRAIL_M = 50.0        # I11 : sentier trop difficile, moins long se signale seulement
+ORIGINS = {"osm", "gpx", "offtrail", "via_ferrata"} | {f"osm_t{g}" for g in range(1, 7)}
 
 
 def _rs(xy, step):
@@ -155,17 +157,17 @@ def _gap(route, trail_dist):
 
 
 def invariants(route, z, props, mnt, couple, glacier=None, clear=None, profile=None, origins=None,
-               trail_dist=None, main=True):
+               trail_dist=None, main=True, hard_m=None):
     """route : (n,2) L93 ; z : (n,) ou None ; glacier, clear : f(xy) -> bool array ;
-    trail_dist : f(xy) -> m jusqu'au sentier OSM le plus proche ; main : itineraire donne comme dans le profil.
+    trail_dist : f(xy) -> m jusqu'au sentier OSM le plus proche ; main : itineraire donne comme dans le profil ;
+    hard_m : metres sur un sentier OSM au-dela du profil, lus sur la couche et pas sur l'etiquette.
     ok = None quand le controle n'est pas evaluable"""
     T = THRESH
     profile = profile or {}
     origins = origins or ["offtrail"] * len(route)
     smax, run = _slope_rule(profile)
     res = []
-    dens = _rs(route, 5.0)
-    dd = geo.cum(dens)
+    dens, dd = geo.sampled(route, 5.0)
     start = geo.to93(*couple["start_lonlat"])[0]
     end = geo.to93(*couple["end_lonlat"])[0]
 
@@ -234,16 +236,22 @@ def invariants(route, z, props, mnt, couple, glacier=None, clear=None, profile=N
     # I10 : cotation et via ferrata hors profil sur un itineraire donne comme dans le profil
     over = beyond_m(route, origins, profile)
     res.append(_inv("I10", not any(over.values()) if main else None, over, 0))
+    res.append(_inv("I11", hard_m < HARD_TRAIL_M if main and hard_m is not None else None,
+                    None if hard_m is None else round(hard_m), HARD_TRAIL_M))
+    # I12 : rien de ce qui est trace n'echappe aux autres controles
+    blind = dict(sans_altitude=int((~np.isfinite(zz)).sum()),
+                 sans_origine_m=round(float(np.hypot(*np.diff(route, axis=0).T)[[o not in ORIGINS for o in origins[1:]]].sum())))
+    res.append(_inv("I12", not any(blind.values()), blind, 0))
     return sorted(res, key=lambda i: int(i["id"][1:]))
 
 
 def evaluate(route, z, props, couple, ref, mnt, glacier=None, clear=None, profile=None, origins=None,
-             trail_dist=None, main=True, hours=None):
+             trail_dist=None, main=True, hours=None, hard_m=None):
     """hours : durees de marche du modele de l'app (itineraire, trace), pour opt_gap"""
     profile = profile or {}
     origins = origins or ["offtrail"] * len(route)
     out = similarity(route, ref)
-    out["invariants"] = invariants(route, z, props, mnt, couple, glacier, clear, profile, origins, trail_dist, main)
+    out["invariants"] = invariants(route, z, props, mnt, couple, glacier, clear, profile, origins, trail_dist, main, hard_m)
     smax, run = _slope_rule(profile)
     out.update(danger(route, mnt, smax, off_trail(route, origins, profile), run))
     # l'ancien drapeau, sentiers compris, reste publie pendant une version

@@ -201,8 +201,7 @@ def get_trail_cost(bbox_l93, transform, shape, max_grade=None):
 
 
 def get_trail_gdf(bbox_l93):
-    """Retourne le GeoDataFrame classifie (lecture + classify).
-    Pour le trail_graph. Retourne None si echec."""
+    """Sentiers classes autour d'une emprise, None si la couche manque."""
     try:
         gdf = load_trails(bbox_l93)
         return classify_trails(gdf)

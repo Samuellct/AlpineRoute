@@ -125,7 +125,7 @@ Chaque itinéraire porte aussi, quand le calcul le permet :
 `dplus_m` et `dminus_m` ignorent les variations de moins de 5 m.
 
 `decision` dit quelle branche a été prise et pourquoi : `branch` (`network`, `raster`, `hybrid`, `hybrid_bridge`,
-`gpx_hybrid`, `gpx_trail_hybrid`, `out_of_profile`), `reason` (dernier repli, `direct` sans repli) et `fallbacks`,
+`gpx_hybrid`, `out_of_profile`), `reason` (dernier repli, `direct` sans repli) et `fallbacks`,
 la liste des replis dans l'ordre (`from`, `to`, `reason`). Raisons : `valhalla_down`, `valhalla_error`,
 `out_of_coverage`, `detour`, `ghost`, `snap_far`, `no_route`, `no_route_in_profile`, `gpx_entry_far`, `gpx_exit_far`,
 `no_egress`, `no_approach`, `no_bridge`, `long_access` (raccord long, le hors sentier est essayé aussi),

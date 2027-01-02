@@ -13,7 +13,7 @@ Izardo prend 2 coordonnées GPS (départ, arrivée) et calcule un itinéraire en
 | `network` | sentiers OSM par Valhalla, raccords à pied aux deux bouts |
 | `hybrid` | sentiers, puis hors sentier jusqu'au point demandé, ou l'inverse |
 | `hybrid_bridge` | sentiers dont un détour est coupé par un court passage hors sentier |
-| `gpx_hybrid`, `gpx_trail_hybrid` | trace de la bibliothèque, rejointe par les sentiers ou à pied |
+| `gpx_hybrid` | trace de la bibliothèque, rejointe par les sentiers ou à pied |
 | `raster` | hors sentier d'un bout à l'autre, ou repli si Valhalla ne répond pas |
 | `out_of_profile` | rien ne tient dans le profil : itinéraires montrés en alternative seulement |
 
@@ -75,10 +75,9 @@ Le code backend est dans `backend/alpineroute/` :
 | `routing/network` | `routing/network.py` | Client Valhalla : route, locate, matrice, status. |
 | `routing/junction` | `routing/junction.py` | Raccords à pied entre les points demandés et le réseau. |
 | `routing/choice` | `routing/choice.py` | Arbitre entre sentiers, traces GPX et hors sentier. Fonctions pures. |
-| `routing/check` | `routing/check.py` | Tracé fini relu contre le profil, les zones, le relief à 30 m et les espaces protégés. |
+| `routing/check` | `routing/check.py` | Tracé fini relu contre le profil, la cotation des sentiers, les zones, le relief à 30 m et les espaces protégés. |
 | `routing/segments` | `routing/segments.py` | Tronçons typés : nature, source, cotation, pente, glacier, neige probable, dangers non évalués. |
 | `routing/profile` | `routing/profile.py` | Itinéraire Valhalla qui reste dans la cotation du profil, tronçon par tronçon. |
-| `routing/trail_graph` | `routing/trail_graph.py` | Graphe local des sentiers de l'édition, là où Valhalla n'a rien. |
 | `routing/hybrid` | `routing/hybrid.py` | Assemblage route hybride : segments Valhalla + raster. |
 | `routing/gpx_graph` | `routing/gpx_graph.py` | Réseau orienté des traces GPX (nœuds aux croisements, poids en temps), portails vers le reseau OSM. |
 | `alpine/index` | `alpine/index.py` | Indexation traces GPX depuis index.json, sync SQLite. |

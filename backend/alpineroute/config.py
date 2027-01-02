@@ -191,11 +191,6 @@ TRAIL_BUFFER_M = {               # largeur rasterisation sentier (m)
     "alpine": 5.0,           # avant 3.0, elargir pour garder le pathfinder colle
 }
 
-# graphe local OSM (fallback quand Valhalla ne couvre pas la zone)
-TRAIL_GRAPH_SUBSAMPLE_M = 8         # sous-echantillonnage (dense pour garder les lacets)
-TRAIL_GRAPH_MERGE_M = 5             # fusion noeuds (conservateur pour eviter les raccourcis)
-TRAIL_GRAPH_MAX_SNAP_M = 300        # snap max start/end sur le graphe
-
 RIVER_BUFFER_M = 5.0              # largeur rasterisation barrieres (m)
 CANAL_BUFFER_M = 3.0              # canaux
 STREAM_BUFFER_M = 2.0             # torrents (penalite, pas barriere)
@@ -255,7 +250,6 @@ BRIDGE_BBOX_MARGIN_M = 200        # marge autour du pont pour le pathfinding loc
 # verification snap Valhalla -- dist max entre point demande et snap reseau
 SNAP_MAX_DISTANCE_M = 500
 GHOST_ROUTE_MIN_DISTANCE_KM = 1.0   # en dessous, route fantome detectee
-HYBRID_BBOX_MARGIN_M = 4000         # marge pour chercher des sentiers autour d'une sortie de trace
 
 # bbox couverture PBF Alps (WGS84) -- west, south, east, north
 # couvre l'arc alpin FR/IT/CH/AT/SI/DE, a ajuster si changement de PBF

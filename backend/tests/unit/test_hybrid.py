@@ -11,7 +11,7 @@ from alpineroute.routing.network import (
 )
 from alpineroute.routing.hybrid import (
     valhalla_to_geojson_feature, assemble_route,
-    reduce_bbox, detect_detour_segments, compute_raster_bridge, apply_bridges,
+    detect_detour_segments, compute_raster_bridge, apply_bridges,
     find_network_exit, find_network_entry, assemble_gpx_route,
 )
 
@@ -243,36 +243,6 @@ class TestAssembleRoute:
         with caplog.at_level(logging.WARNING):
             assemble_route(v_coords, r_feature, (45.905, 6.875))
         assert any("raccord" in msg.lower() for msg in caplog.messages)
-
-
-class TestReduceBbox:
-    def test_bbox_contains_points(self):
-        # deux points pres de Chamonix
-        exit_pt = (45.92, 6.87)
-        dest_pt = (45.93, 6.89)
-        result = reduce_bbox(exit_pt, dest_pt, margin_m=500)
-
-        bl93 = result["bbox_l93"]
-        bw84 = result["bbox_wgs84"]
-
-        # la bbox doit contenir les deux points (en WGS84)
-        assert bw84["lat_min"] < 45.92
-        assert bw84["lat_max"] > 45.93
-        assert bw84["lon_min"] < 6.87
-        assert bw84["lon_max"] > 6.89
-
-        # bbox L93 coherente
-        assert bl93["xmin"] < bl93["xmax"]
-        assert bl93["ymin"] < bl93["ymax"]
-
-    def test_margin_applied(self):
-        pt = (45.92, 6.87)
-        r1 = reduce_bbox(pt, pt, margin_m=100)
-        r2 = reduce_bbox(pt, pt, margin_m=1000)
-        # marge plus grande = bbox plus grande
-        w1 = r1["bbox_l93"]["xmax"] - r1["bbox_l93"]["xmin"]
-        w2 = r2["bbox_l93"]["xmax"] - r2["bbox_l93"]["xmin"]
-        assert w2 > w1
 
 
 class TestDetectDetourSegments:
