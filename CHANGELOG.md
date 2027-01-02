@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.18.1](https://github.com/Samuellct/AlpineRoute/compare/v2.18.0...v2.18.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **ui:** alertes de pente et de glacier de nouveau dites sur la fiche ([1404a68](https://github.com/Samuellct/AlpineRoute/commit/1404a683bad42392e3ee464cb340d3e904d997e5))
+
 # [2.18.0](https://github.com/Samuellct/AlpineRoute/compare/v2.17.0...v2.18.0) (2027-01-01)
 
 
