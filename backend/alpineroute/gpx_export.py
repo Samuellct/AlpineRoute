@@ -18,6 +18,7 @@ SNOW_CREDIT = "Neige : données Copernicus Sentinel modifiées."
 # la phrase validee avec le niveau, la meme que consent.text a l'ecran
 LIMITS_TEXT = ("Dangers non évalués. Izardo propose un itinéraire sans voir l'état du terrain. Regarde-le bien avant de partir, "
                "et fais demi-tour si tu as un doute.")
+SUMMER_TEXT = "Cotations et durée d'été. Risque d'avalanche non évalué."
 STALE_TEXT = "Réglages modifiés depuis ce calcul."
 # ils parlent d'un autre trace que celui du fichier
 OTHER_ROUTE = ("out_of_profile_alternative", "no_route_in_profile")
@@ -127,6 +128,13 @@ def _data_line(v):
     return "Dates des données : " + ", ".join(found) + "." if found else None
 
 
+def _snow_lines(props):
+    if not any(s.get("snow_likely") for s in props.get("segments") or []):
+        return []
+    url = props.get("avalanche_bulletin")
+    return [SUMMER_TEXT, f"Bulletin d'avalanche : {url}"] if url else [SUMMER_TEXT]
+
+
 def _trace_credits(files):
     """Auteur et licence des traces de la bibliotheque suivies."""
     known = {e["gpx_file"]: e for e in load_index()} if files else {}
@@ -147,7 +155,7 @@ def to_gpx(feature, name, warnings=(), stale=False):
     notes = [w["message"] for w in [*warnings, *(props.get("warnings") or [])] if w["code"] not in OTHER_ROUTE]
     parts = _cut(feature["geometry"]["coordinates"], props.get("segments") or [])
     lines = [LIMITS_TEXT, f"HORS PROFIL : {', '.join(reasons)}." if reasons else None, STALE_TEXT if stale else None, facts + ".",
-             _profile_line(v), *dict.fromkeys(notes),
+             _profile_line(v), *dict.fromkeys(notes), *_snow_lines(props),
              *(f"km {_km(s['from_km'])} à {_km(s['to_km'])} : {segment_name(s)}" for s, _ in parts if s),
              _data_line(v), DATA_CREDIT, SNOW_CREDIT if (props.get("snow_image") or {}).get("days") else None, *_trace_credits(props.get("gpx_sources") or [])]
     text = "\n".join(x for x in lines if x)

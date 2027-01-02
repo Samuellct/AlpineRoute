@@ -105,6 +105,8 @@ div.line:hover, div.line:active { background: none; }
 .line .hour { width: 56px; text-align: right; flex: none; color: var(--color-ink-mute); white-space: nowrap; }
 .open { background: var(--color-accent-tint); border-radius: 7px; }
 .open .line:hover { background: none; }
+.beneath { padding: 0 8px 4px 45px; font-size: 12px; line-height: 16px; }
+.beneath .link { display: inline-block; padding: 4px 0; }
 .more { padding: 0 8px 8px 45px; color: var(--color-ink-soft); overflow-wrap: anywhere; }
 .more .btn { background: var(--color-panel); margin-top: 6px; }
 .out .line > :not(.pi) { text-decoration: line-through; color: var(--color-ink-mute); }

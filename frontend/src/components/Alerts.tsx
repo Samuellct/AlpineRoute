@@ -19,17 +19,17 @@ const ICONS: Record<string, [IconData, string]> = {
   protected_area: [leaf, 'text-leaf'], computed: [offtrail, ''], user_zone: [zone, ''],
 }
 // utile, mais rien a surveiller en marchant : replie. Le hors sentier calcule n'y va que s'il ne dure pas
-const ASIDE = new Set(['drawn_trace', 'snow_possible', 'snow_image', 'protected_area', 'protected_unknown', 'coarse_relief', 'ungraded_trail', 'elevation_unknown', 'old_data'])
+const ASIDE = new Set(['drawn_trace', 'snow_image', 'protected_area', 'protected_unknown', 'coarse_relief', 'ungraded_trail', 'elevation_unknown', 'old_data'])
 const ASIDE_OFF_M = 100
-// la neige vue, elle, se surveille
-const isAside = (a: Alert, seen: number) => ASIDE.has(a.code) && !(a.code === 'snow_possible' && seen > 0) || a.code === 'computed' && a.meters! < ASIDE_OFF_M
+const isAside = (a: Alert) => ASIDE.has(a.code) || a.code === 'computed' && a.meters! < ASIDE_OFF_M
 // ce qui met en cause tout l'itineraire passe avant le detail des passages raides
 const isFirst = (a: Alert) => ['beyond', 'beyond_profile', 'access_not_traced', 'profile_check_incomplete'].includes(a.code)
 const km = (n: number) => n.toFixed(1).replace('.', ',')
 
 const COLORS: Record<string, string> = { drawn_trace: lines.line, computed: lines.line, user_zone: zones.forbidden }
 
-function Line({ icon, text, small, onPick, children }: { icon?: ReactNode; text: string; small?: ReactNode; onPick?: () => void; children?: ReactNode }) {
+// foot : toujours visible sous la ligne, a cote du bouton et pas dedans (un lien y serait injoignable)
+function Line({ icon, text, small, foot, onPick, children }: { icon?: ReactNode; text: string; small?: ReactNode; foot?: ReactNode; onPick?: () => void; children?: ReactNode }) {
   const [open, setOpen] = useState(false)
   if (onPick) return <li><button type="button" className="line" onClick={onPick}><span className="pi">{icon}</span><span className="grow">{text}<span className="small block-text">{small}</span></span></button></li>
   if (!children) return <li className="line-box"><div className="line">{icon && <span className="pi">{icon}</span>}<span className="grow">{text}{small && <span className="small block-text">{small}</span>}</span></div></li>
@@ -38,6 +38,7 @@ function Line({ icon, text, small, onPick, children }: { icon?: ReactNode; text:
       <button type="button" className="line" aria-expanded={open} onClick={() => setOpen(!open)}>
         {icon && <span className="pi">{icon}</span>}<span className="grow">{text}{small && <span className="small block-text">{small}</span>}</span><Icon icon={caret} size={14} className="turn" />
       </button>
+      {foot && <div className="beneath">{foot}</div>}
       {open && <div className="more">{children}</div>}
     </li>
   )
@@ -116,7 +117,7 @@ export default function Alerts({ result, route, departure, passages, top, picked
   const at = (p: Passage) => t(`alert.at.${mainSource(p)}`, { km: km(p.from) })
   const span = (of: number[]) => t('alert.span', { from: km(passages[of[0]].from), to: km(passages[of[of.length - 1]].to) })
   // les ressauts de quelques metres passent derriere les vrais passages raides
-  const apart = (a: Alert) => isAside(a, seen) || a.code === 'steep_short' && passages.some(p => p.kind === 'steep')
+  const apart = (a: Alert) => isAside(a) || a.code === 'steep_short' && passages.some(p => p.kind === 'steep')
   const show = (a: Alert, i: number) => {
     const key = `${a.code}-${i}`
     if (a.code === 'beyond_profile' && a.km >= 0) {
@@ -132,7 +133,8 @@ export default function Alerts({ result, route, departure, passages, top, picked
     return a.code === 'glacier' && ice.length
       ? <Group key={key} icon={pi} text={text(a)} small={t('alert.crevasses')} inside={picked !== null && ice.includes(picked)}>
         <p>{more(a)}</p><ul>{ice.map(i => line(i, { name: t('passage.at', { km: km(passages[i].from) }) }))}</ul></Group>
-      : <Line key={key} text={text(a)} icon={pi} small={a.code === 'glacier' ? t('alert.crevasses') : undefined}>{more(a)}</Line>
+      : <Line key={key} text={text(a)} icon={pi} small={a.code === 'glacier' ? t('alert.crevasses') : a.code === 'snow_possible' ? t('alert.summer') : undefined}
+        foot={a.code === 'snow_possible' && /^https:/.test(p.avalanche_bulletin ?? '') && <a className="link" href={p.avalanche_bulletin!} target="_blank" rel="noreferrer">{t('alert.bulletin')}</a>}>{more(a)}</Line>
   }
   const aside = list.filter(apart), watch = list.filter(a => !apart(a))
   return <>

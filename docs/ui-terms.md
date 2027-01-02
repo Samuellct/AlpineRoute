@@ -125,6 +125,8 @@ Izardo est le nom affiché de l'app. Identifiant Android prévu : `io.github.sam
 | Départ trop tardif : partir avant {} | alerte de la fiche | oui |
 | Glacier sur {} | alerte de la fiche | oui |
 | Neige probable sur {} | alerte de la fiche | oui |
+| Terrain supposé sec. Cotations et durée d'été. Risque d'avalanche non évalué | sous l'alerte de neige : rien n'est corrigé pour la neige | oui |
+| Bulletin d'avalanche | lien vers la page de Météo-France, son niveau n'est pas repris | oui |
 | Trace dessinée sur {} | alerte de la fiche | oui |
 | Relief à 30 m sur {} | alerte de la fiche | oui |
 | Hors sentier calculé sur {} | alerte de la fiche | oui |
@@ -375,6 +377,8 @@ Envoyés par le backend et affichés tels quels. `{}` tient la place d'une valeu
 | Sentiers et moteur d'itinéraire de dates différentes : résultat à vérifier | avertissement ou motif du calcul | oui |
 | Passe dans tes zones : {} | avertissement ou motif du calcul | oui |
 | Glacier sur {}, contours {}. Crevasses non connues | avertissement ou motif du calcul | oui |
+| Cotations et durée d'été. Risque d'avalanche non évalué | description du GPX sur terrain enneigé | oui |
+| Bulletin d'avalanche : {} | description du GPX sur terrain enneigé | oui |
 | Espaces protégés inconnus sur {} du tracé : Izardo ne connaît que ceux du Mont-Blanc | avertissement ou motif du calcul | oui |
 | Sentiers inconnus ici : durée calculée comme hors sentier | avertissement ou motif du calcul | oui |
 | Relief incomplet : {} km² sur {} sans relief IGN, aucun hors sentier n'y est cherché | avertissement ou motif du calcul | oui |

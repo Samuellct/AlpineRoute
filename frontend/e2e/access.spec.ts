@@ -5,11 +5,11 @@ import type { Page } from '@playwright/test'
 import { calcMocks, feature, open, openAside, openLayers, openSettings, part, passage, place, result, sheet } from './mocks'
 
 const main = feature({
-  rank: 1, segments: [part(0, 2), part(2, 3.72, { kind: 'offtrail', source: 'computed', grade: null, glacier: true, snow_likely: true })],
+  rank: 1, avalanche_bulletin: 'https://meteofrance.com/meteo-montagne', segments: [part(0, 2), part(2, 3.72, { kind: 'offtrail', source: 'computed', grade: null, glacier: true, snow_likely: true })],
   steep_passages: [{ from_km: 2.2, to_km: 2.3, length_m: 100, max_deg: 52, on_trail: false, very_steep: [] }],
   duration: { activity: 'hiking', moving_h: 1, p25_h: 1.2, p50_h: 1.5, p75_h: 2, p90_h: 3 }, daylight: { month: 7, sunrise_h: 6, sunset_h: 21 },
 })
-const rich = result({}, { n_routes: 2, route: main, routes: [main, feature({ rank: 2, distance_km: 4.1 })] })
+const rich = result({}, { warnings: [{ code: 'protected_unknown', message: 'Espaces protégés inconnus sur 2,0 km du tracé.' }], n_routes: 2, route: main, routes: [main, feature({ rank: 2, distance_km: 4.1 })] })
 const ZONE = { id: 4, created_at: '', name: 'Couloir', zone_type: 'rockfall', cost_multiplier: 50, active: 1,
   geojson: { type: 'Polygon', coordinates: [[[6.86, 45.87], [6.88, 45.87], [6.88, 45.89], [6.86, 45.87]]] } }
 

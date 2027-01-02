@@ -24,7 +24,8 @@ De haut en bas :
 - le passage clé, c'est-à-dire l'endroit le plus difficile, avec son kilomètre et l'origine du tracé ;
 - ce qui demande de la vigilance, en gras : autres passages raides, glacier, hors sentier calculé, heure limite de départ. Une flèche à droite : la ligne s'ouvre pour donner le détail ;
 - la neige vue par satellite, si un jour est donné et qu'il y en a ;
-- « Bon à savoir », replié : neige probable, image de neige, espace protégé, trace dessinée, sentiers sans cotation, données anciennes ;
+- la neige probable, avec le lien vers le bulletin d'avalanche de novembre à mai ;
+- « Bon à savoir », replié : image de neige, espace protégé, trace dessinée, sentiers sans cotation, données anciennes ;
 - le parcours, en quelques étapes : les sentiers de difficulté voisine vont ensemble, avec la longueur et l'heure. Ouvrir une étape montre ses tronçons, puis la pente, le kilomètre, l'origine du tracé et sa date. Le tronçon choisi ressort sur la carte et sur le profil. Toucher le tracé sur la carte fait pareil ;
 - les autres itinéraires, avec l'écart de durée ; un clic les affiche ;
 - la date des sentiers, un lien vers les conditions du massif et le 112 ;
@@ -65,7 +66,7 @@ Chaque activité garde son niveau et ses réglages. En alpinisme, la fenêtre du
 
 ## Neige
 
-Le calcul suppose un terrain sec. La neige ne change pas l'itinéraire, elle est signalée.
+Le calcul suppose un terrain sec. La neige ne change pas l'itinéraire, elle est signalée. Cotations et durée restent celles de l'été, et le risque d'avalanche n'est pas évalué : le bulletin de Météo-France est en lien. En hiver l'alerte se déclenche bas, à partir de 600 m en janvier, parfois sur un sol sans neige.
 
 - **Sans rien préciser**, une règle par mois et par altitude dit où elle est probable.
 - **Névés** : la neige est signalée plus bas, comme au mois voisin le plus enneigé.

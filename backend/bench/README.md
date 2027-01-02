@@ -20,6 +20,7 @@ absolues. Il répond à trois questions, dans trois tableaux séparés.
 | `rules.py` | compare trois règles de choix sur les mêmes couples ; seul à lire le jeu de contrôle |
 | `judge.py` | compare la mesure à la dernière version publiée et publie les tableaux ; lancé par la CI |
 | `snow.py` | cale les altitudes de neige probable par mois, écrit `results/snow.json` |
+| `snow_bulletins.py` | abaisse ces altitudes de novembre à avril d'après les bulletins de Météo-France, écrit `results/snow_bulletins.json` |
 | `snow_image.py` | compare la neige vue par satellite à la règle par mois et aux sorties datées, écrit `results/snow_image.json` |
 | `calibrate.py` | cale les vitesses du modèle sur les traces horodatées, écrit `results/calibration.json` |
 
@@ -123,7 +124,13 @@ monte pas de plus de 500 m, car sans ski les sorties de juin et d'octobre disent
 | juin à septembre | 66 | 99,1 % | 8 | 46 % |
 | mai, octobre, novembre | 82 | 97,9 % | 12 | 44 % |
 
-La règle est donc prudente : elle dit où chercher la neige, pas qu'il y en a. Une sortie qui n'en parle pas n'est jamais
+En été ces taux ne prouvent presque rien : les sorties montent à 3 600 m en médiane et un seuil fixe à 2 000 m ferait aussi bien.
+En hiver les sorties, surtout à ski, placent la neige trop haut. `python -m bench.snow_bulletins fit` abaisse donc chaque
+mois au premier quart des limites nord de 95 bulletins (2020 à 2026). Jugée sur les années qu'elle n'a pas lues, la neige
+commence plus bas que la règle dans 9 bulletins sur 42 et 5 sur 53, contre 30 et 33 avant. Le prix : 70 % de fausses
+alertes sur les sorties sans neige, calage et contrôle réunis, contre 56 %.
+
+La règle est prudente : elle dit où chercher la neige, pas qu'il y en a. Une sortie qui n'en parle pas n'est jamais
 comptée comme « sans neige », ce qui laisse peu de sorties pour mesurer les fausses alertes. Une sortie qui parle de neige
 sans dire où compte pour son point haut.
 

@@ -1,0 +1,73 @@
+{
+ "source": "Meteo-France, bulletins du massif du Mont-Blanc, limite d'enneigement continu en versant nord, Licence Ouverte 2.0",
+ "years": [
+  2020,
+  2026
+ ],
+ "bulletins": 95,
+ "quarter": 25,
+ "above_m": {
+  "1": 600,
+  "2": 800,
+  "3": 1100,
+  "4": 1400,
+  "5": 1800,
+  "6": 2300,
+  "7": 2800,
+  "8": 2800,
+  "9": 2600,
+  "10": 2100,
+  "11": 1200,
+  "12": 700
+ },
+ "missed": {
+  "before": [
+   63,
+   95
+  ],
+  "after": [
+   15,
+   95
+  ]
+ },
+ "unseen_years": {
+  "even_to_odd": {
+   "before": [
+    30,
+    42
+   ],
+   "after": [
+    9,
+    42
+   ]
+  },
+  "odd_to_even": {
+   "before": [
+    33,
+    53
+   ],
+   "after": [
+    5,
+    53
+   ]
+  }
+ },
+ "one_year_out": [
+  15,
+  95
+ ],
+ "outings": {
+  "before": {
+   "with_snow": 948,
+   "recall": 0.986,
+   "without_snow": 144,
+   "false_alarms": 0.562
+  },
+  "after": {
+   "with_snow": 948,
+   "recall": 0.993,
+   "without_snow": 144,
+   "false_alarms": 0.701
+  }
+ }
+}

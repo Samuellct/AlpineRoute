@@ -124,6 +124,13 @@ def test_snow_depends_on_month_and_altitude(world):
     assert not _run(world(_ground(z=1500.0)), f, month=8)[0]["snow_likely"]
 
 
+@pytest.mark.parametrize("month, z, link", [(1, 1200.0, True), (8, 1200.0, False), (8, 3000.0, False)])
+def test_bulletin_is_linked_on_winter_snow_only(world, month, z, link):
+    f = _feature([0, 200], ["osm", "osm"])
+    _run(world(_ground(z=z)), f, month=month)
+    assert ("risques-avalanche" in (f["properties"].get("avalanche_bulletin") or "")) is link
+
+
 def test_what_the_walker_says_moves_the_snow(world):
     f = _feature([0, 1000], ["osm", "osm"])
     at = world(_ground(z=2500.0), ice=[(500, 1000)])

@@ -200,6 +200,7 @@ class RouteProperties(Out):
     coarse_km: Optional[float] = None
     unverified_km: Optional[float] = None
     flat_km: Optional[float] = None
+    avalanche_bulletin: Optional[str] = Field(None, description="Page du bulletin d'avalanche, de novembre à mai sur terrain enneigé. Son niveau n'est pas repris")
     trails_unknown: Optional[bool] = Field(None, description="Couche des sentiers absente : durée comptée hors sentier")
     protected_unknown_km: Optional[float] = Field(None, description="Longueur hors du périmètre des espaces protégés connus")
     protected_areas: list[ProtectedArea] = []

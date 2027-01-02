@@ -40,3 +40,23 @@ test('sans image utilisable, la regle par mois et on le dit', async ({ page }) =
   await openAside(page)
   await expect(alert(page, "Pas d'image de neige pour ce jour")).toBeVisible()
 })
+
+const BULLETIN = 'https://meteofrance.com/meteo-montagne/alpes-du-nord/risques-avalanche'
+for (const width of [1280, 390]) test(`en janvier tout se lit sans clic, a ${width} px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 800 })
+  await open(page, calcMocks(result({ avalanche_bulletin: BULLETIN, segments: [part(0, 2, { snow_likely: true })],
+    warnings: [{ code: 'snow_possible', message: 'Neige probable en janvier dès 600 m, sur 2,0 km du tracé.' }] })))
+  await place(page)
+  await page.getByRole('button', { name: 'Calculer' }).click()
+  await expect(alert(page, 'Neige probable sur 2,0 km')).toBeVisible()
+  await expect(page.getByText("Terrain supposé sec. Cotations et durée d'été. Risque d'avalanche non évalué.")).toBeVisible()
+  await expect(page.getByRole('link', { name: "Bulletin d'avalanche" })).toHaveAttribute('href', BULLETIN)
+})
+
+test('en aout a basse altitude, pas un mot de la neige', async ({ page }) => {
+  await open(page, calcMocks(result({ segments: [part(0, 2)] })))
+  await place(page)
+  await page.getByRole('button', { name: 'Calculer' }).click()
+  await expect(page.getByText('Dangers non évalués')).toBeVisible()
+  await expect(page.getByText(/neige|avalanche/i)).toHaveCount(0)
+})

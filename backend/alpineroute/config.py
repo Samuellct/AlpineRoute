@@ -131,10 +131,17 @@ DURATION_FACTORS = {"hiking": (1.05, 1.2, 1.6, 2.2), "alpinism": (1.45, 1.8, 2.2
 # choix d'auteur : appliquee telle quelle a la duree, et seulement au-dessus de 2500 m
 HYPOXIA_PER_KM = 0.063
 HYPOXIA_ABOVE_M = 2500
-# neige probable au-dessus de cette altitude (m), par mois, glacier compris. Calee sur des sorties datees du massif,
-# cf bench/snow.py et bench/results/snow.json : ne pas changer ici sans refaire le calage
-SNOW_LIKELY_ABOVE_M = {1: 1200, 2: 1300, 3: 1400, 4: 1500, 5: 1800, 6: 2300,
-                       7: 2800, 8: 2800, 9: 2600, 10: 2100, 11: 1600, 12: 1400}
+# neige probable au-dessus de cette altitude (m), par mois, glacier compris. Calee sur des sorties datees du massif
+# (bench/snow.py), puis abaissee de novembre a avril au premier quart des limites d'enneigement des bulletins
+# (bench/snow_bulletins.py, results/snow_bulletins.json) : ne pas changer ici sans refaire le calage.
+# le rappel de 98,8 % sur les sorties ne prouve presque rien en ete : un seuil fixe a 2000 m ferait aussi bien
+SNOW_LIKELY_ABOVE_M = {1: 600, 2: 800, 3: 1100, 4: 1400, 5: 1800, 6: 2300,
+                       7: 2800, 8: 2800, 9: 2600, 10: 2100, 11: 1200, 12: 700}
+# bulletin d'avalanche : lien seulement, jamais son niveau. Une page par region, pas par massif
+AVALANCHE_MONTHS = (11, 12, 1, 2, 3, 4, 5)
+AVALANCHE_URL = "https://meteofrance.com/meteo-montagne"
+AVALANCHE_NORTH_URL = AVALANCHE_URL + "/alpes-du-nord/risques-avalanche"
+AVALANCHE_NORTH_LAT = 45.2
 # neige vue par satellite (snow/) : grilles a 20 m du massif, lues par une tache de fond
 SNOW_WATCH = os.environ.get("ALPINEROUTE_SNOW_WATCH", "1") == "1"   # 0 : aucun releve, la regle par mois seule
 SNOW_CACHE_DIR = os.path.join(CACHE_DIR, "snow")
@@ -142,8 +149,8 @@ SNOW_CACHE_MAX_MB = 200
 SNOW_KEEP_DAYS = 30
 SNOW_CHECK_S = 6 * 3600
 SNOW_RETRY_S = 1800
-# choix d'auteur : une image vaut jusqu'a 15 jours. Elle ajoute de la neige, elle n'en retire jamais :
-# sur 181 sorties datees, effacer perd des alertes justes sans oter de fausses (bench/results/snow_image.json)
+# choix d'auteur : une image vaut jusqu'a 15 jours. Elle ajoute de la neige, elle n'en retire jamais. Prudence,
+# pas preuve : les deux regles ne different que sur quatre sorties sur 169, ecart non significatif (bench/results/snow_image.json)
 SNOW_WINDOW_DAYS = 15
 # troncons types (choix d'auteur)
 SEGMENT_MIN_M = 20              # un changement plus court rejoint le troncon d'avant

@@ -149,9 +149,9 @@ Hors sentier, les cellules à 30 m et celles d'un espace interdit au profil sont
 
 La neige signale, elle ne change jamais le tracé.
 
-1. Règle de base : une altitude par mois, calée sur des sorties datées (`backend/bench/results/snow.json`).
+1. Règle de base : une altitude par mois, calée sur des sorties datées (`backend/bench/results/snow.json`), puis abaissée de novembre à avril d'après la limite d'enneigement des bulletins de Météo-France (`snow_bulletins.json`).
 2. Ce que dit le marcheur (`conditions`) : `snowy` prend le plus bas des seuils du mois et de ses deux voisins, `dry` ne garde l'alerte que sur glacier.
-3. L'image, si la demande porte une `date` : la dernière qui voit le sol en chaque point, à 15 jours au plus avant la sortie. La neige vue s'ajoute à la règle. Un sol nu ne l'efface pas : sur 181 sorties datées, effacer perdait des alertes justes sans en ôter de fausses. Nuage, bord de nuage, ombre, forêt et versant sombre : inconnu.
+3. L'image, si la demande porte une `date` : la dernière qui voit le sol en chaque point, à 15 jours au plus avant la sortie. La neige vue s'ajoute à la règle. Un sol nu ne l'efface pas. C'est un choix d'auteur, par prudence : les deux règles ne diffèrent que sur quatre sorties sur 169, un écart non significatif. Nuage, bord de nuage, ombre, forêt et versant sombre : inconnu.
 
 Les images sont des Sentinel-2 L2A publiques. Un fil du serveur interroge le catalogue au démarrage puis toutes les 6 heures, toujours pour le massif entier, et garde 30 jours de grilles à 20 m dans `<cache>/snow` (environ 0,2 Mo par jour, 200 Mo au plus). Le calcul ne lit que ces fichiers. `ALPINEROUTE_SNOW_WATCH=0` coupe le relevé. Mesures : `backend/bench/results/snow_image.json`.
 

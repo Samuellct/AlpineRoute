@@ -12,7 +12,7 @@ from shapely.ops import substring
 from alpineroute.alpine.index import load_index
 from alpineroute.alpine.routes import gpx_path, load_gpx
 from alpineroute.config import (
-    GPX_DIR, SEGMENT_GAP_M, SEGMENT_MIN_M, SNOW_LIKELY_ABOVE_M,
+    AVALANCHE_MONTHS, AVALANCHE_NORTH_LAT, AVALANCHE_NORTH_URL, AVALANCHE_URL, GPX_DIR, SEGMENT_GAP_M, SEGMENT_MIN_M, SNOW_LIKELY_ABOVE_M,
     TRAIL_BUFFER_M,
 )
 from alpineroute.cost.steep import runs, slope_limits
@@ -24,7 +24,7 @@ from alpineroute.snow import observed, scenes
 
 logger = logging.getLogger(__name__)
 
-SNOW_RULE = "altitude_month_2026-12"     # change avec les seuils : un ancien itineraire garde le sien
+SNOW_RULE = "altitude_month_2027-01"     # change avec les seuils : un ancien itineraire garde le sien
 LIBRARY_M = 30.0        # troncon "gpx" : la trace de la bibliotheque est au plus a ca
 RING_M = (10, 20, 30, 40, 50)
 RING_EVERY = 2          # voisinage regarde un point sur deux, tous les 10 m
@@ -281,6 +281,9 @@ def describe(feature, profile, month, coarse_outside=False, provided=None, trip_
             seg["observed"] = _osm_day(osm)
         out.append(seg)
     props["segments"] = out
+    if month in AVALANCHE_MONTHS and any(s["snow_likely"] for s in out):
+        north = feature["geometry"]["coordinates"][0][1] >= AVALANCHE_NORTH_LAT
+        props["avalanche_bulletin"] = AVALANCHE_NORTH_URL if north else AVALANCHE_URL
     return out
 
 

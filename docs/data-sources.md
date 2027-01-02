@@ -204,6 +204,14 @@ Couverture du sol a 10 m. En altitude elle prend des éboulis pour de l'eau et d
 
 Les multiplicateurs par classe sont definis dans `config.py` (`LANDCOVER_MULTIPLIERS`). Voir [cost-function.md](cost-function.md) pour le detail.
 
+## Bulletins d'avalanche de Météo-France (règle de neige d'hiver)
+
+Archive publique des bulletins du massif du Mont-Blanc, lue une fois pour caler la règle par mois. L'application n'en affiche rien : elle donne seulement le lien vers le bulletin du jour.
+
+- **Source** : `files.data.gouv.fr/meteofrance/data/BULLETIN/BRA/`, Licence Ouverte 2.0
+- **Lu** : limite d'enneigement continu en versant nord, 95 bulletins (les 8 et 22 du mois, novembre à mai, 2020 à 2026)
+- **Script** : `backend/bench/snow_bulletins.py`, résultats dans `backend/bench/results/snow_bulletins.json`
+
 ## Sentinel-2 (neige vue)
 
 Images publiques du programme Copernicus, lues par une tâche de fond du serveur. Une sortie proche y prend la neige visible.
@@ -213,7 +221,7 @@ Images publiques du programme Copernicus, lues par une tâche de fond du serveur
 - **Rythme** : une image tous les 2 à 5 jours, en ligne 5 à 12 h après la prise de vue
 - **Calcul** : neige si l'indice NDSI dépasse 0,40 et la réflectance rouge 0,20. Entre ces seuils et ceux des versants à l'ombre (0,15 et 0,04, Gascoin et al. 2019), la réponse dépend du seuil : inconnu. Nuage et 60 m autour, ombre, eau, forêt : inconnu
 - **Licence** : accès libre, mention « données Copernicus Sentinel modifiées »
-- **Mesure** : 181 sorties d'été datées, `backend/bench/results/snow_image.json`. Avec l'image, 98,2 % de la neige rapportée est signalée (97,6 % avec la règle seule)
+- **Mesure** : 181 sorties d'été datées, `backend/bench/results/snow_image.json`. Avec l'image, 98,2 % de la neige rapportée est signalée (97,6 % avec la règle seule). Ces taux prouvent peu de chose en été : ces sorties montent haut, un seuil fixe à 2 000 m ferait aussi bien
 
 Hors du rectangle de l'édition, rien n'est lu : la règle par mois reste seule.
 

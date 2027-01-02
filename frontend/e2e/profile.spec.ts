@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { alert, calcMocks, chooseAlpinism, detail, feature, gpxFile, history, open as openApp, openAside, openSaved, openSettings, place, result, waitMapIdle } from './mocks'
+import { alert, calcMocks, chooseAlpinism, detail, feature, gpxFile, history, open as openApp, openSaved, openSettings, place, result, waitMapIdle } from './mocks'
 
 const SNOW = { code: 'snow_possible', message: 'Neige probable en janvier dès 1200 m, sur 2,1 km du tracé. Le calcul suppose un terrain sec.' }
 const STEEP = { code: 'steep_passages', message: 'Pente de plus de 45° : 30 m <au total>.' }
@@ -33,8 +33,7 @@ test('premier calcul : niveau et accord d\'abord, puis export hors profil', asyn
   await dialog.getByRole('button', { name: 'Calculer' }).click()
   await expect(alert(page, 'Aucun itinéraire dans ton profil : glacier, zone interdite')).toBeVisible()
   expect(bodies[0].profile).toEqual({ activity: 'hiking', max_grade: 2, glacier: false, climbing: false })
-  await openAside(page)
-  const snow = alert(page, 'Neige probable')
+  const snow = alert(page, 'Neige probable')      // lisible sans rien deplier
   await snow.getByRole('button').click()
   await expect(snow).toContainText(SNOW.message)
 
@@ -95,7 +94,6 @@ test('alpinisme : rien n\'est accorde sans choix', async ({ page }) => {
 test('un itineraire recharge garde ses avertissements', async ({ page }) => {
   await open(page)
   await openSaved(page, 'Gardé')
-  await openAside(page)
   await expect(alert(page, 'Neige probable')).toBeVisible()
 })
 

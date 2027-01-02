@@ -69,6 +69,13 @@ def test_settings_and_conditions_are_written():
     assert "glacier évité si possible" in gpx_export.to_gpx(_route(parts, validity=validity), "x")
 
 
+def test_snowy_ground_says_summer_figures():
+    url = "https://meteofrance.com/x"
+    d = gpxpy.parse(gpx_export.to_gpx(_route([_seg(0, 1, snow_likely=True)], avalanche_bulletin=url), "x")).description
+    assert "Cotations et durée d'été. Risque d'avalanche non évalué.\nBulletin d'avalanche : " + url in d
+    assert "avalanche" not in gpxpy.parse(gpx_export.to_gpx(_route([_seg(0, 1)]), "x")).description
+
+
 def test_route_from_before_the_parts_still_exports():
     f = _route()
     f["geometry"]["coordinates"][1][2] = None

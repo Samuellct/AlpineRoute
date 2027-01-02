@@ -170,6 +170,7 @@ toléré et signalé jusqu'à 100 m au total, alternative seulement au-delà, av
 (`protected_area`). Le repli `no_verified_route` dit que rien ne passait sans ce terrain.
 
 `degraded_layers` liste ce qui a manqué au calcul (`layer_unavailable`), `relief` compris quand une dalle n'est pas venue.
+`avalanche_bulletin` : page du bulletin de Météo-France, de novembre à mai sur terrain enneigé.
 `relief_incomplete` : l'IGN n'a pas toutes les dalles de la zone. `trails_unknown` : pas de couche de sentiers, durée comptée hors sentier.
 `protected_unknown` : tracé hors du périmètre des espaces protégés connus, longueur dans `properties.protected_unknown_km`.
 `elevation_unknown` : altitude inconnue sur une partie du tracé, comptée à plat. `data_mismatch` : sentiers et moteur

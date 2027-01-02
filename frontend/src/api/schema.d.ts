@@ -1052,6 +1052,11 @@ export interface components {
         };
         /** RouteProperties */
         RouteProperties: {
+            /**
+             * Avalanche Bulletin
+             * @description Page du bulletin d'avalanche, de novembre à mai sur terrain enneigé. Son niveau n'est pas repris
+             */
+            avalanche_bulletin?: string | null;
             /** Coarse Km */
             coarse_km?: number | null;
             /** Cost Total */

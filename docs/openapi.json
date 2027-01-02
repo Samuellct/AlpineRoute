@@ -1533,6 +1533,18 @@
    "RouteProperties": {
     "additionalProperties": true,
     "properties": {
+     "avalanche_bulletin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Page du bulletin d'avalanche, de novembre à mai sur terrain enneigé. Son niveau n'est pas repris",
+      "title": "Avalanche Bulletin"
+     },
      "coarse_km": {
       "anyOf": [
        {

@@ -12,6 +12,8 @@
   "alert.snow": "Neige probable sur {length}",
   "alert.day": "le {date}",
   "alert.days": "du {from} au {to}",
+  "alert.summer": "Terrain supposé sec. Cotations et durée d'été. Risque d'avalanche non évalué.",
+  "alert.bulletin": "Bulletin d'avalanche",
   "alert.snowSeen": "Neige vue {when} sur {length}",
   "alert.snowClear": "Pas de neige vue {when}",
   "alert.snowImage": "Neige relevée par satellite {when}",
