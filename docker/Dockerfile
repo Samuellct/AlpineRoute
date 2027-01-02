@@ -7,7 +7,7 @@ RUN micromamba create -y -p /opt/env --category main -f /tmp/conda-lock.yml \
     && find /opt/env -name '*.a' -delete \
     && rm -rf /opt/env/include /opt/env/conda-meta/*.pyc
 
-FROM debian:12-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
+FROM debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
 COPY --from=env /opt/env /opt/env
 
