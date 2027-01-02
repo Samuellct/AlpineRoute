@@ -1710,6 +1710,18 @@
       "title": "Protected Areas",
       "type": "array"
      },
+     "protected_unknown_km": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Longueur hors du périmètre des espaces protégés connus",
+      "title": "Protected Unknown Km"
+     },
      "rank": {
       "description": "Place dans la liste, 1 = premier. Ne dit rien du terrain",
       "minimum": 1.0,
@@ -1794,6 +1806,18 @@
        }
       ],
       "description": "Hors sentier au-delà de la pente du profil"
+     },
+     "trails_unknown": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Couche des sentiers absente : durée comptée hors sentier",
+      "title": "Trails Unknown"
      },
      "transition_point": {
       "anyOf": [
@@ -2406,11 +2430,8 @@
       "title": "Max Slope Deg"
      },
      "objective_hazards": {
-      "description": "not_assessed : glacier, pied de falaise ou relief insuffisant, l'app ne sait pas. none_reported : rien de relevé, pas une garantie",
-      "enum": [
-       "not_assessed",
-       "none_reported"
-      ],
+      "const": "not_assessed",
+      "description": "Chutes de pierres, crevasses, avalanches : jamais évaluées, sur aucun tronçon",
       "title": "Objective Hazards",
       "type": "string"
      },

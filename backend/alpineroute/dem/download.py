@@ -93,6 +93,13 @@ def discover_tiles(bbox_l93, resolution=1.0):
     return features
 
 
+def tiles_expected(bbox_l93):
+    """Nombre de dalles de 1 km sous l'emprise, meme retrait d'1 m que la requete."""
+    b = bbox_l93
+    nx, ny = (math.ceil((b[hi] - 1) / 1000) - math.floor((b[lo] + 1) / 1000) for lo, hi in (("xmin", "xmax"), ("ymin", "ymax")))
+    return nx * ny
+
+
 def _tile_intersects(nw, bbox_l93):
     """coordonnees_nw 'XXXX-YYYY' (km, coin NW) : la dalle de 1 km recoupe-t-elle la bbox ?"""
     if not nw:
@@ -219,12 +226,14 @@ def download_tile(tile_feature, cache_dir, resolution=1.0):
 
 @dataclass
 class Dem:
-    """Relief assemble. missing : dalles attendues mais pas telechargees, il y a donc un trou."""
+    """Relief assemble. missing : dalles pas telechargees. absent : dalles que l'IGN n'a pas, sur expected. Un trou dans les deux cas."""
     dem: np.ndarray
     transform: object
     source: str = "unknown"
     native_res_m: Optional[float] = None
     missing: int = 0
+    absent: int = 0
+    expected: int = 0
 
 
 NATIVE_RES_M = {"lidar_hd": 0.5, "copernicus_30m": 30.0}
@@ -420,6 +429,11 @@ def get_dem(bbox_l93, resolution=1.0, cache_dir=None, progress_callback=None,
     missing = len(features) - len(tile_paths)
     if missing:
         logger.warning("%d dalle(s) sur %d en echec, relief troue", missing, len(features))
+    # une dalle que l'IGN n'a pas ne fait pas d'erreur : sans ce compte le trou passe pour un mur
+    expected = tiles_expected(bbox_l93)
+    absent = max(expected - len(features), 0)
+    if absent:
+        logger.warning("%d dalle(s) sur %d absentes de l'IGN, relief troue", absent, expected)
 
     if progress_callback:
         progress_callback("download", len(features), len(features))
@@ -432,4 +446,4 @@ def get_dem(bbox_l93, resolution=1.0, cache_dir=None, progress_callback=None,
     if progress_callback:
         progress_callback("mosaic", 1, 1)
 
-    return Dem(dem, transform, "lidar_hd", NATIVE_RES_M["lidar_hd"], missing)
+    return Dem(dem, transform, "lidar_hd", NATIVE_RES_M["lidar_hd"], missing, absent, expected)

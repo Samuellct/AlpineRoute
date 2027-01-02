@@ -308,7 +308,7 @@ def test_saved_warnings_are_those_of_the_answer(_isolated_db):
     persist.persist(ctx, r)
     row = get_route(_isolated_db, r["saved_route_id"])
     assert row["warnings"] == ctx.warnings
-    assert [w["code"] for w in row["warnings"]] == ["dem_fallback", "snow_possible"]
+    assert [w["code"] for w in row["warnings"]] == ["dem_fallback", "protected_unknown", "snow_possible"]   # aucune edition ici
 
 
 def test_each_route_carries_its_own_warnings():

@@ -94,13 +94,11 @@ def test_each_part_says_where_it_comes_from(world):
     assert segs[-1]["to_km"] == pytest.approx(0.9, abs=0.002)
 
 
-def test_unknown_danger_is_not_silence(world):
+def test_no_part_reads_as_free_of_danger(world):
     f = _feature([0, 1000], ["osm", "osm"])
-    segs = _run(world(_ground(cliff=(400, 500)), ice=[(800, 1000)]), f)
-    states = [(s["objective_hazards"], s["glacier"]) for s in segs]
-    assert states == [("none_reported", False), ("not_assessed", False), ("none_reported", False), ("not_assessed", True)]
+    segs = _run(world(ice=[(800, 1000)]), f)
+    assert [(s["objective_hazards"], s["glacier"]) for s in segs] == [("not_assessed", False), ("not_assessed", True)]
     assert segs[-1]["glacier_years"] == [2024, 2024]
-    assert segs[1]["length_m"] == pytest.approx(200, abs=30)      # 50 m de part et d'autre de la barre
 
 
 @pytest.mark.parametrize("ground, relief", [(_ground(coarse=(500, 1000)), "copernicus_30m"), (_ground(hole=(500, 1000)), "none")])

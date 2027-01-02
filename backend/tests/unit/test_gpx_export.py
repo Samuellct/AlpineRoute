@@ -1,4 +1,6 @@
 # fichier GPX : un trkseg par troncon, coupe sans trou, tout ce que l'app a dit y est
+import json
+import os
 import re
 
 import gpxpy
@@ -10,7 +12,7 @@ from alpineroute.utils import l93_to_wgs84
 
 def _seg(a, b, **kw):
     return {"from_km": a, "to_km": b, "length_m": round(1000 * (b - a)), "kind": "trail", "source": "osm", "grade": "T3", "glacier": False,
-            "relief": "lidar_1m", "snow_likely": False, "objective_hazards": "none_reported", **kw}
+            "relief": "lidar_1m", "snow_likely": False, "objective_hazards": "not_assessed", **kw}
 
 
 def _route(segments=None, **props):
@@ -32,8 +34,9 @@ def test_one_track_segment_per_part():
         assert (a.points[-1].latitude, a.points[-1].longitude) == (b.points[0].latitude, b.points[0].longitude)
     assert segs[0].points[-1].elevation == pytest.approx(2300, abs=2)
     said = [{e.tag.split("}")[1]: e.text for e in s.extensions} for s in segs]
+    assert {x["hazards"] for x in said} == {"not_assessed"}
     assert said[0]["name"] == "Sentier T3 (OSM)" and said[0]["source"] == "osm" and said[0]["grade"] == "T3"
-    assert said[1]["name"] == "Hors sentier (calculé), glacier, dangers non évalués" and "grade" not in said[1]
+    assert said[1]["name"] == "Hors sentier (calculé), glacier" and "grade" not in said[1]
     assert said[2]["name"] == "Trace GPX PD- (bibliothèque), neige probable"
     assert not re.search("confiance|confidence|optimal|fiable", text, re.I)
 
@@ -47,6 +50,8 @@ def test_header_says_what_the_app_said():
     gpx = gpxpy.parse(text)
     d = gpx.tracks[0].description
     assert gpx.tracks[0].name == gpx.name == "HORS PROFIL - A & B" and d == gpx.description
+    with open(os.path.join(os.path.dirname(__file__), "../../../frontend/src/locales/fr.more.json"), encoding="utf-8") as fh:
+        assert d.startswith("Dangers non évalués. " + json.load(fh)["consent.text"])        # meme phrase qu'a l'ecran
     for part in ("HORS PROFIL : glacier, zone interdite.", "Réglages modifiés", "Neige <probable>.", "Relief 30 m.", "Profil : randonnée, T2 au plus, sans glacier",
                  "relief 2025-03-26 à 2026-04-28, sentiers 2026-12-23, glaciers 2020 à 2024", "km 0,30 à 0,60 : Hors sentier", "OpenStreetMap (ODbL)", "CC-BY-SA-4.0"):
         assert part in d, part

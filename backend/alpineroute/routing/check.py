@@ -12,7 +12,7 @@ from alpineroute.config import (
     BEYOND_CLIMB_RUN_M, BEYOND_RUN_M, CLIFF_DEG, CLIMB_DEG, CLIFF_RUN_M, GPX_DRAWN_M, OFFTRAIL_TOUCH_M, ENDPOINT_CLEAR_M, GLACIER_EDGE_M, GLACIER_TOUCH_M, JUNCTION_STEEP_MAX_M, STEEP_DEG, UNGRADED_STEEP_DEG,
 )
 from alpineroute.cost.glacier import load_glaciers
-from alpineroute.cost.protected import forbidden_for, load_areas
+from alpineroute.cost.protected import forbidden_for, load_areas, unknown_at
 from alpineroute.cost.steep import passages_along, runs, slope_limits, step_height
 from alpineroute.cost.trails import in_tunnel
 from alpineroute.dem.edition import sample_line
@@ -156,6 +156,8 @@ def off_trail_limits(feature, profile, coarse_outside=False):
     coarse_outside : hors de l'edition, le calcul s'est fait sur Copernicus."""
     xy, props = to_l93(feature["geometry"]["coordinates"]), feature["properties"]
     s, pts = _sampled(xy)
+    if (m := float(unknown_at(pts).sum()) * STEP_M) >= MENTION_M:
+        props["protected_unknown_km"] = round(m / 1000, 2)
     relief = sample_line(pts)
     if relief is None:
         coarse = np.full(len(s), coarse_outside)

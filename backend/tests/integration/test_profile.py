@@ -201,7 +201,7 @@ class TestPipelineProfile:
         alt = r["routes"][0]
         assert alt["properties"]["out_of_profile"] == [{"reason": "grade", "km": 2.34}]
         assert alt["properties"]["out_of_profile"]
-        assert [w["code"] for w in r["warnings"]] == ["no_route_in_profile", "snow_possible"]
+        assert [w["code"] for w in r["warnings"]] == ["no_route_in_profile", "trails_unknown", "protected_unknown", "snow_possible"]
         fx.assert_not_called()  # pas de bascule raster / hybride
 
     def test_network_with_flagged_alternative(self, _va, _pc):

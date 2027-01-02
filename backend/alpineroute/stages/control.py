@@ -206,7 +206,16 @@ def _protected_text(ctx, feature):
     return "Hors sentier en espace protégé : " + " ; ".join(found) + "." if found else None
 
 
-_ROUTE_WARNINGS = (("coarse_relief", _coarse_text), ("protected_area", _protected_text), ("elevation_unknown", _flat_text), ("drawn_trace", _drawn_text), ("glacier", _glacier_text), ("beyond_profile", _too_steep_text), ("steep_passages", _steep_text), ("ungraded_trail", _ungraded_text), ("user_zone", _zones_text),
+def _unknown_areas_text(ctx, feature):
+    km = feature["properties"].get("protected_unknown_km")
+    return f"Espaces protégés inconnus sur {_told(km)} du tracé : Izardo ne connaît que ceux du Mont-Blanc." if km else None
+
+
+def _unknown_trails_text(ctx, feature):
+    return "Sentiers inconnus ici : durée calculée comme hors sentier." if feature["properties"].get("trails_unknown") else None
+
+
+_ROUTE_WARNINGS = (("trails_unknown", _unknown_trails_text), ("protected_unknown", _unknown_areas_text), ("coarse_relief", _coarse_text), ("protected_area", _protected_text), ("elevation_unknown", _flat_text), ("drawn_trace", _drawn_text), ("glacier", _glacier_text), ("beyond_profile", _too_steep_text), ("steep_passages", _steep_text), ("ungraded_trail", _ungraded_text), ("user_zone", _zones_text),
                    ("snow_possible", _snow_text), ("snow_image", _snow_image_text))
 
 

@@ -86,7 +86,8 @@ def _terrain_from_cache(ctx, cached, cache_key):
     for skip_step in ("dem", "terrain", "worldcover", "glacier"):
         ctx.progress(skip_step, 1.0)
     dem_info = {"source": meta.get("dem_source", "unknown"),
-                "native_res_m": meta.get("dem_native_res_m")}
+                "native_res_m": meta.get("dem_native_res_m"),
+                "absent": meta.get("dem_absent", 0), "expected": meta.get("dem_expected", 0)}
     return dict(dem=cached["dem"], transform=cached["transform"], dem_info=dem_info,
                 slope=cached["slope_deg"], base=cached["cached_base"],
                 nodata_mask=cached["nodata_mask"], glacier_mask=cached["glacier_mask"],
@@ -111,7 +112,7 @@ def _load_dem(ctx, bbox_l93, bbox_wgs84):
     coarse = np.full(got.dem.shape, got.source == "copernicus_30m")
     return ({"dem": got.dem, "transform": got.transform, "coarse": coarse,
              "roughness": None, "slope": None, "aspect": None},
-            {"source": got.source, "native_res_m": got.native_res_m})
+            {"source": got.source, "native_res_m": got.native_res_m, "absent": got.absent, "expected": got.expected})
 
 
 def _glacier_layer(ctx, bbox_l93, transform, shape):
@@ -160,7 +161,8 @@ def _terrain_from_scratch(ctx, bbox_l93, bbox_wgs84, cache_key):
         save_cost_cache(cache_key, base, slope, dem, glacier_mask,
                         nodata_mask, transform, bbox_l93, ctx.resolution,
                         extra_meta={"dem_source": dem_info["source"],
-                                    "dem_native_res_m": dem_info["native_res_m"]}, coarse=coarse)
+                                    "dem_native_res_m": dem_info["native_res_m"],
+                                    "dem_absent": dem_info.get("absent", 0), "dem_expected": dem_info.get("expected", 0)}, coarse=coarse)
     layers = dict(dem=dem, transform=transform, dem_info=dem_info, slope=slope, base=base,
                   nodata_mask=nodata_mask, glacier_mask=glacier_mask, coarse=coarse)
     return layers, osm
@@ -191,6 +193,11 @@ def build_terrain(ctx, bbox_l93, bbox_wgs84):
         ctx.warnings.append({
             "code": "dem_fallback",
             "message": "Pas de Lidar HD IGN sur cette zone : relief Copernicus 30 m, bien moins détaillé.",
+        })
+    if dem_info.get("absent") and not any(w["code"] == "relief_incomplete" for w in ctx.warnings):
+        ctx.warnings.append({
+            "code": "relief_incomplete",
+            "message": f"Relief incomplet : {dem_info['absent']} km² sur {dem_info['expected']} sans relief IGN, aucun hors sentier n'y est cherché.",
         })
     trail_cost, barrier_masks, segments_loaded, glacier_trail, ferrata, segment_cells = osm
     return TerrainBundle(bbox_l93=bbox_l93, bbox_wgs84=bbox_wgs84, dem_res=dem_res,

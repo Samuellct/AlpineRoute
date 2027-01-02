@@ -406,6 +406,8 @@ def _saved_route(route_id):
         for k in ("route_index", "is_optimal", "time_tobler_h"):
             props.pop(k, None)
         props.setdefault("rank", 1)
+        for s in props.get("segments") or []:
+            s["objective_hazards"] = "not_assessed"     # avant la 2.19, "rien de releve" s'y lisait
     row["geojson"] = feature
     return row
 

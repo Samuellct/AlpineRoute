@@ -28,7 +28,7 @@ it('ramene les km du serveur a la longueur dessinee', () => {
 
 it('un morceau par nature de terrain, un seul trait sans troncons', () => {
   const part = { length_m: 500, grade: null, max_slope_deg: null, beyond_profile_m: null, glacier: false, relief: 'lidar_1m', relief_edge: false,
-    objective_hazards: 'none_reported', snow_likely: false } as const
+    objective_hazards: 'not_assessed', snow_likely: false } as const
   const typed = route({ segments: [{ ...part, from_km: 0, to_km: 0.5, kind: 'trail', source: 'osm' }, { ...part, from_km: 0.5, to_km: 1, kind: 'offtrail', source: 'computed' }] })
   expect(terrainLines(typed).features.map(f => f.properties!.kind)).toEqual(['trail', 'offtrail'])
   expect(offtrailLines(typed).features.map(ends)).toEqual([[0.5, 1]])

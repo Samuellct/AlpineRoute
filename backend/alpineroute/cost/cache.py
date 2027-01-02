@@ -31,7 +31,8 @@ def _sources_signature():
 
 def cost_cache_key(bbox_l93, resolution):
     """Hash sha256 de tout ce qui entre dans cached_base."""
-    raw = (f"{bbox_l93['xmin']:.0f}_{bbox_l93['ymin']:.0f}_"
+    # holes : les entrees d'avant ne disent pas s'il manque des dalles
+    raw = (f"holes_{bbox_l93['xmin']:.0f}_{bbox_l93['ymin']:.0f}_"
            f"{bbox_l93['xmax']:.0f}_{bbox_l93['ymax']:.0f}_"
            f"{resolution}_"
            f"{_sources_signature()}")

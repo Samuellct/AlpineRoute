@@ -1,4 +1,7 @@
 # resume d'un itineraire : denivele, duree, soleil
+from unittest.mock import patch
+
+import geopandas as gpd
 import numpy as np
 import pytest
 
@@ -138,6 +141,20 @@ def test_high_duration_of_a_hike_is_not_under_the_signpost_rule(km, up, down, mo
     # DIN 33466 : 4 km/h, 300 m/h en montee, 500 en descente, la plus petite duree compte pour moitie, sans pause
     flat, climb = km / 4, up / 300 + down / 500
     assert summary.duration_range(moving_h)["p90_h"] >= max(flat, climb) + min(flat, climb) / 2
+
+
+@pytest.mark.parametrize("profile", [0.0, 0.15])
+def test_without_the_trail_layer_everything_counts_off_trail(profile):
+    line = [[*l93_to_wgs84(1_001_000 + x, 6_542_000), 2000.0 + profile * x] for x in range(0, 3001, 100)]
+
+    def hours(trails):
+        with patch.object(summary, "nearby_trails", return_value=trails):
+            f = {"geometry": {"coordinates": [list(c) for c in line]}, "properties": {}}
+            summary.summarize([f], 7)
+            return f["properties"]["duration"]["moving_h"], f["properties"].get("trails_unknown")
+    empty = gpd.GeoDataFrame({"trail_class": []}, geometry=[], crs="EPSG:2154")
+    (lost, told), (bare, quiet) = hours(None), hours(empty)
+    assert lost == bare and told is True and quiet is None
 
 
 def test_a_fast_walker_keeps_the_careful_duration():

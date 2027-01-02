@@ -1104,6 +1104,11 @@ export interface components {
              */
             protected_areas?: components["schemas"]["ProtectedArea"][];
             /**
+             * Protected Unknown Km
+             * @description Longueur hors du périmètre des espaces protégés connus
+             */
+            protected_unknown_km?: number | null;
+            /**
              * Rank
              * @description Place dans la liste, 1 = premier. Ne dit rien du terrain
              */
@@ -1133,6 +1138,11 @@ export interface components {
             sun?: components["schemas"]["Sun"] | null;
             /** @description Hors sentier au-delà de la pente du profil */
             too_steep?: components["schemas"]["TooSteep"] | null;
+            /**
+             * Trails Unknown
+             * @description Couche des sentiers absente : durée comptée hors sentier
+             */
+            trails_unknown?: boolean | null;
             /** Transition Point */
             transition_point?: number[] | null;
             /**
@@ -1350,10 +1360,10 @@ export interface components {
             max_slope_deg: number | null;
             /**
              * Objective Hazards
-             * @description not_assessed : glacier, pied de falaise ou relief insuffisant, l'app ne sait pas. none_reported : rien de relevé, pas une garantie
-             * @enum {string}
+             * @description Chutes de pierres, crevasses, avalanches : jamais évaluées, sur aucun tronçon
+             * @constant
              */
-            objective_hazards: "not_assessed" | "none_reported";
+            objective_hazards: "not_assessed";
             /**
              * Observed
              * @description Date de l'observation, null = inconnue ; absent d'un tronçon calculé

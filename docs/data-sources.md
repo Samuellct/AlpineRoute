@@ -21,10 +21,10 @@ edition/
 
 | bloc | emprise | si on en sort |
 |---|---|---|
-| `mnt`, `landcover` | Mont-Blanc français, rectangle Lambert-93 de 31 x 34 km (728 dalles Lidar, le reste à 30 m) | MNT de l'IGN à la requête, WorldCover en ligne |
+| `mnt`, `landcover` | Mont-Blanc français, rectangle Lambert-93 de 31 x 34 km (728 dalles Lidar, le reste à 30 m) | MNT de l'IGN à la requête, avec avertissement s'il y manque des dalles, WorldCover en ligne |
 | `horizon` | même rectangle ; relief jusqu'à 20 km autour, Copernicus 30 m au-delà du Lidar | pas de bande d'ensoleillement |
-| `osm` | Alpes françaises et bordure (5,3 à 8,0 E, 43,6 à 46,6 N) | calcul sans sentiers ni obstacles, avec avertissement |
-| `protected` | espaces qui touchent ce rectangle | aucun espace connu, et rien ne le dit |
+| `osm` | Alpes françaises et bordure (5,3 à 8,0 E, 43,6 à 46,6 N) | calcul sans sentiers ni obstacles, durée comptée hors sentier, avec avertissement |
+| `protected` | espaces qui touchent ce rectangle | aucun espace connu, avec avertissement |
 | `glaciers` | arc alpin | shapefiles RGI de `data/rgi/` |
 
 Quand le départ et l'arrivée sont dans le périmètre, la zone de calcul s'arrête à son bord. À 0,5 m, plus fin

@@ -7,11 +7,19 @@ from alpineroute.dem.edition import component, read_features
 
 
 def load_areas(bbox_l93):
-    """Espaces de l'edition qui touchent la bbox, None sans cette couche.
-    Hors du perimetre de l'edition aucun espace n'est connu : la limite est dans la doc."""
+    """Espaces de l'edition qui touchent la bbox, None sans cette couche. Hors du perimetre, voir unknown_at."""
     if component("protected") is None:
         return None
     return read_features("protected/areas.fgb", bbox_l93)
+
+
+def unknown_at(xy):
+    """Points (L93) hors du perimetre de la couche : un espace protege peut y etre, on n'en sait rien."""
+    c = component("protected")
+    if c is None:
+        return np.ones(len(xy), bool)
+    x0, y0, x1, y1 = c["bbox_l93"]
+    return (xy[:, 0] < x0) | (xy[:, 0] > x1) | (xy[:, 1] < y0) | (xy[:, 1] > y1)
 
 
 def forbidden_for(rule, profile):

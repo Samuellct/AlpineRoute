@@ -117,8 +117,7 @@ class Segment(Out):
     glacier_years: Optional[list[int]] = Field(None, description="Années des contours")
     relief: Literal["lidar_1m", "copernicus_30m", "none"]
     relief_edge: bool = Field(description="Au bord d'un vide du relief")
-    objective_hazards: Literal["not_assessed", "none_reported"] = Field(
-        description="not_assessed : glacier, pied de falaise ou relief insuffisant, l'app ne sait pas. none_reported : rien de relevé, pas une garantie")
+    objective_hazards: Literal["not_assessed"] = Field(description="Chutes de pierres, crevasses, avalanches : jamais évaluées, sur aucun tronçon")
     snow_likely: bool = Field(description="Règle par altitude et par mois, complétée par la neige vue sur l'image")
     snow_seen: Optional[Literal["snow", "bare", "unknown"]] = Field(None, description="Ce que montre l'image ; absent sans date de sortie ni image")
     snow_day: Optional[str] = Field(None, description="Jour de l'image")
@@ -201,6 +200,8 @@ class RouteProperties(Out):
     coarse_km: Optional[float] = None
     unverified_km: Optional[float] = None
     flat_km: Optional[float] = None
+    trails_unknown: Optional[bool] = Field(None, description="Couche des sentiers absente : durée comptée hors sentier")
+    protected_unknown_km: Optional[float] = Field(None, description="Longueur hors du périmètre des espaces protégés connus")
     protected_areas: list[ProtectedArea] = []
     resolution_m: Optional[float] = None
     elevation_source: Optional[str] = None

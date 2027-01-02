@@ -170,6 +170,8 @@ toléré et signalé jusqu'à 100 m au total, alternative seulement au-delà, av
 (`protected_area`). Le repli `no_verified_route` dit que rien ne passait sans ce terrain.
 
 `degraded_layers` liste ce qui a manqué au calcul (`layer_unavailable`), `relief` compris quand une dalle n'est pas venue.
+`relief_incomplete` : l'IGN n'a pas toutes les dalles de la zone. `trails_unknown` : pas de couche de sentiers, durée comptée hors sentier.
+`protected_unknown` : tracé hors du périmètre des espaces protégés connus, longueur dans `properties.protected_unknown_km`.
 `elevation_unknown` : altitude inconnue sur une partie du tracé, comptée à plat. `data_mismatch` : sentiers et moteur
 tirés de deux extraits OSM différents.
 
@@ -196,7 +198,7 @@ voisin.
 | `beyond_profile_m` | mètres au-delà de la pente du profil, hors sentier |
 | `glacier`, `glacier_years` | `null` : contours indisponibles |
 | `relief` | `lidar_1m`, `copernicus_30m`, `none` ; `relief_edge` au bord d'un vide |
-| `objective_hazards` | `not_assessed` : glacier, pied de falaise (pente de plus de 60° à moins de 50 m, plus haut) ou relief insuffisant. `none_reported` : rien de relevé, ce qui ne garantit rien |
+| `objective_hazards` | toujours `not_assessed` : l'application n'évalue ni les chutes de pierres, ni les crevasses, ni les avalanches |
 | `snow_likely` | règle par altitude et par mois, complétée par la neige vue sur l'image |
 | `snow_seen`, `snow_day` | `snow`, `bare` ou `unknown`, et le jour de l'image. Absents sans `date` ni image |
 | `observed`, `trace` | date de l'observation (`null` : inconnue), trace suivie |
@@ -297,7 +299,7 @@ Fichier GPX d'un itinéraire reçu du serveur, enregistré ou non, même si le c
 
 Un `trkseg` par tronçon. GPX 1.1 n'y prévoit ni nom ni type : ils sont dans ses `extensions` (`name`, `type`, `source`,
 `grade`, `hazards`, `snow`, espace de noms `urn:alpineroute:gpx:1`), et la liste des tronçons est redite dans la
-description, avec le profil, les avertissements, les dates des données et les crédits. Une partie non tracée reste absente.
+description. Elle commence par « Dangers non évalués » et la phrase validée avec le niveau, puis donne le profil, les avertissements, les dates des données et les crédits. Une partie non tracée reste absente.
 
 ---
 

@@ -6,7 +6,7 @@ import type { RouteFeature, RouteProperties, TrackSegment } from './types'
 const STEP = 0.1 / 111.195
 const seg = (from_km: number, to_km: number, more: Partial<TrackSegment> = {}): TrackSegment => ({
   from_km, to_km, length_m: Math.round(1000 * (to_km - from_km)), kind: 'trail', source: 'osm', grade: 'T2', max_slope_deg: 20, beyond_profile_m: null,
-  glacier: false, relief: 'lidar_1m', relief_edge: false, objective_hazards: 'none_reported', snow_likely: false, ...more,
+  glacier: false, relief: 'lidar_1m', relief_edge: false, objective_hazards: 'not_assessed', snow_likely: false, ...more,
 })
 const steep = (from_km: number, to_km: number, max_deg: number) =>
   ({ from_km, to_km, length_m: Math.round(1000 * (to_km - from_km)), max_deg, on_trail: false, very_steep: [] })

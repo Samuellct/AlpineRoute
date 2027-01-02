@@ -180,6 +180,26 @@ def test_get_dem_lidar_mosaic_half_meter(tmp_path, dem_cache):
     assert p.dem.shape == (1200, 2000)
     assert (p.dem == 2500.0).mean() > 0.99
     assert not os.path.exists(os.path.join(dem_cache, "mosaic"))
+    assert (p.absent, p.expected) == (0, 2)
+
+
+def test_tiles_the_ign_does_not_have_are_counted(tmp_path, dem_cache):
+    feats = [f for f in _wfs_payload()["features"] if f["properties"]["coordonnees_nw"] == "0999-6543"]
+    tiles = _tile_handler(tmp_path)
+
+    def handler(request):
+        if "wfs" in request.url.path:
+            return httpx.Response(200, json={"type": "FeatureCollection", "features": feats})
+        return tiles(request)
+    bbox = {"xmin": 999500, "ymin": 6542200, "xmax": 1000500, "ymax": 6542800}
+    with patch.object(dl.httpx, "Client", mock_client_factory(handler)), patch.object(dl.time, "sleep"):
+        p = dl.get_dem(bbox, resolution=1.0, cache_dir=str(tmp_path / "lidar"))
+    assert (p.missing, p.absent, p.expected) == (0, 1, 2)
+
+
+@pytest.mark.parametrize("bbox, n", [((999500, 6542200, 1000500, 6542800), 2), ((999000, 6542000, 1001000, 6544000), 4), ((999100, 6542100, 999900, 6542900), 1)])
+def test_expected_tiles_under_the_area(bbox, n):
+    assert dl.tiles_expected(dict(zip(("xmin", "ymin", "xmax", "ymax"), bbox))) == n
 
 
 def test_discover_tiles_drops_neighbours_touching_edge():

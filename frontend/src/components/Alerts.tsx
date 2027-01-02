@@ -15,11 +15,11 @@ import Sign from './Sign'
 
 const ICONS: Record<string, [IconData, string]> = {
   beyond: [warning, 'text-late'], beyond_profile: [warning, 'text-late'], night: [night, 'text-night'], glacier: [glacier, 'text-ice'], snow_possible: [snow, 'text-snow'],
-  drawn_trace: [trace, ''], coarse_relief: [coarse, 'text-ink-mute'], dem_fallback: [coarse, 'text-ink-mute'],
+  drawn_trace: [trace, ''], coarse_relief: [coarse, 'text-ink-mute'], dem_fallback: [coarse, 'text-ink-mute'], relief_incomplete: [coarse, 'text-ink-mute'],
   protected_area: [leaf, 'text-leaf'], computed: [offtrail, ''], user_zone: [zone, ''],
 }
 // utile, mais rien a surveiller en marchant : replie. Le hors sentier calcule n'y va que s'il ne dure pas
-const ASIDE = new Set(['drawn_trace', 'snow_possible', 'snow_image', 'protected_area', 'coarse_relief', 'ungraded_trail', 'elevation_unknown', 'old_data'])
+const ASIDE = new Set(['drawn_trace', 'snow_possible', 'snow_image', 'protected_area', 'protected_unknown', 'coarse_relief', 'ungraded_trail', 'elevation_unknown', 'old_data'])
 const ASIDE_OFF_M = 100
 // la neige vue, elle, se surveille
 const isAside = (a: Alert, seen: number) => ASIDE.has(a.code) && !(a.code === 'snow_possible' && seen > 0) || a.code === 'computed' && a.meters! < ASIDE_OFF_M
@@ -80,6 +80,9 @@ export default function Alerts({ result, route, departure, passages, top, picked
       case 'steep_short': return t('alert.steepShort', { length })
       case 'ungraded_trail': return length ? t('alert.ungraded', { length }) : a.detail ?? ''
       case 'protected_area': return t('alert.protected')
+      case 'protected_unknown': return t('alert.areasUnknown')
+      case 'relief_incomplete': return t('alert.holes')
+      case 'trails_unknown': return t('alert.noTrails')
       case 'old_data': return t('alert.old', { date: formatDate((p.validity ?? result.validity)?.osm_date ?? '') })
       default: return a.detail ?? a.code
     }
@@ -102,7 +105,7 @@ export default function Alerts({ result, route, departure, passages, top, picked
           {/^https:/.test(area.url) ? <a className="link" href={area.url} target="_blank" rel="noreferrer">{area.act}</a> : area.act}
         </p>
       )) : a.detail
-      case 'snow_possible': case 'snow_image': case 'coarse_relief': case 'ungraded_trail': return a.detail
+      case 'snow_possible': case 'snow_image': case 'coarse_relief': case 'ungraded_trail': case 'protected_unknown': case 'relief_incomplete': return a.detail
       default: return null
     }
   }

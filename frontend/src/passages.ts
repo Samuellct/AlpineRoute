@@ -156,7 +156,7 @@ export interface Alert {
 // la gravite d'abord : ce qui peut blesser, puis ce qui fausse l'itineraire, puis la qualite des donnees
 const ORDER: string[] = [
   'beyond', 'beyond_profile', 'access_not_traced', 'profile_check_incomplete', 'steep_short', 'glacier', 'drawn_trace', 'user_zone', 'night', 'snow_possible', 'snow_image',
-  'computed', 'protected_area', 'layer_unavailable', 'dem_fallback', 'coarse_relief', 'ungraded_trail', 'elevation_unknown', 'old_data',
+  'computed', 'trails_unknown', 'relief_incomplete', 'protected_area', 'protected_unknown', 'layer_unavailable', 'dem_fallback', 'coarse_relief', 'ungraded_trail', 'elevation_unknown', 'old_data',
 ]
 // deja dits par une autre ligne : motifs hors profil, liste des passages (et steep_short), liste des itineraires
 const TOLD = new Set(['no_route_in_profile', 'out_of_profile_alternative', 'steep_passages'])

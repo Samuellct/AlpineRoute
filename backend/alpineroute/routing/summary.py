@@ -90,7 +90,7 @@ def served_by_trails(line, max_grade, distance_m):
 
 
 def nearby_trails(all_xy):
-    """Sentiers OSM autour des traces, None si la couche manque (tout compte alors comme sentier)."""
+    """Sentiers OSM autour des traces, None si la couche manque (tout compte alors hors sentier)."""
     b = {"xmin": float(all_xy[:, 0].min()) - 200, "ymin": float(all_xy[:, 1].min()) - 200,
          "xmax": float(all_xy[:, 0].max()) + 200, "ymax": float(all_xy[:, 1].max()) + 200}
     return get_trail_gdf(b)
@@ -150,7 +150,8 @@ def _walk(line, trails, terrain):
     a, b = cuts[:-1], cuts[1:]
     length = s[b] - s[a]
     grad = np.nan_to_num((z[b] - z[a]) / length)
-    speed = np.ones(len(xy)) if trails is None else trail_speed(xy, trails)
+    # sans la couche on ne sait pas : le plus lent, sinon le depart conseille serait trop tardif
+    speed = np.zeros(len(xy)) if trails is None else trail_speed(xy, trails)
 
     def mean(v):
         c = np.r_[0, np.cumsum(np.nan_to_num(v))]
@@ -191,6 +192,8 @@ def _describe(feature, xy0, z0, trails, month, activity, acclimatized, pace):
     props = feature["properties"]
     if flat:
         props["flat_km"] = flat
+    if trails is None:
+        props["trails_unknown"] = True
     if np.isfinite(z).sum() > 1:
         up, down = dplus_dminus(z, step=STEP_M)
         props["dplus_m"], props["dminus_m"] = round(up), round(down)

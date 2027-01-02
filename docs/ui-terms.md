@@ -136,6 +136,9 @@ Izardo est le nom affiché de l'app. Identifiant Android prévu : `io.github.sam
 | Non vérifié sur le terrain | hors sentier calculé : personne n'a relevé cette ligne | oui |
 | Sentiers demandés par le gestionnaire | alerte de la fiche | oui |
 | Hors sentier réservé à l'alpinisme | alerte de la fiche | oui |
+| Espaces protégés inconnus | alerte de la fiche, hors du périmètre des espaces connus | oui |
+| Relief incomplet | alerte de la fiche, dalles Lidar que l'IGN n'a pas | oui |
+| Sentiers inconnus ici, durée comptée hors sentier | alerte de la fiche, couche des sentiers absente | oui |
 | Dangers non évalués | dangers objectifs (pierres, crevasses, avalanches), jamais évalués par l'app | oui |
 | Passage clé | passage clé : endroit le plus difficile d'une course, vocabulaire montagne | oui |
 | pente à {}° | alerte de la fiche | oui |
@@ -372,6 +375,10 @@ Envoyés par le backend et affichés tels quels. `{}` tient la place d'une valeu
 | Sentiers et moteur d'itinéraire de dates différentes : résultat à vérifier | avertissement ou motif du calcul | oui |
 | Passe dans tes zones : {} | avertissement ou motif du calcul | oui |
 | Glacier sur {}, contours {}. Crevasses non connues | avertissement ou motif du calcul | oui |
+| Espaces protégés inconnus sur {} du tracé : Izardo ne connaît que ceux du Mont-Blanc | avertissement ou motif du calcul | oui |
+| Sentiers inconnus ici : durée calculée comme hors sentier | avertissement ou motif du calcul | oui |
+| Relief incomplet : {} km² sur {} sans relief IGN, aucun hors sentier n'y est cherché | avertissement ou motif du calcul | oui |
+| Dangers non évalués. Izardo propose un itinéraire sans voir l'état du terrain. Regarde-le bien avant de partir, et fais demi-tour si tu as un doute | début de la description du GPX, phrase validée avec le niveau | oui |
 | Calcul fait sans : {} (source indisponible) | avertissement ou motif du calcul | oui |
 | Contrôle du profil incomplet : {}{} | avertissement ou motif du calcul | oui |
 | Aucun itinéraire sur sentiers dans ton profil. Itinéraire hors profil : {} | avertissement ou motif du calcul | oui |

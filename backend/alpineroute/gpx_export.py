@@ -15,6 +15,9 @@ NS = "urn:alpineroute:gpx:1"
 ODBL = "https://opendatacommons.org/licenses/odbl/1-0/"
 DATA_CREDIT = "Données : contributeurs d'OpenStreetMap (ODbL), IGN, ESA WorldCover, Copernicus GLO-30, RGI 7.0."
 SNOW_CREDIT = "Neige : données Copernicus Sentinel modifiées."
+# la phrase validee avec le niveau, la meme que consent.text a l'ecran
+LIMITS_TEXT = ("Dangers non évalués. Izardo propose un itinéraire sans voir l'état du terrain. Regarde-le bien avant de partir, "
+               "et fais demi-tour si tu as un doute.")
 STALE_TEXT = "Réglages modifiés depuis ce calcul."
 # ils parlent d'un autre trace que celui du fichier
 OTHER_ROUTE = ("out_of_profile_alternative", "no_route_in_profile")
@@ -41,8 +44,6 @@ def segment_name(seg):
         text += ", pente non vérifiée"
     if seg.get("snow_likely"):
         text += ", neige vue par satellite" if seg.get("snow_seen") == "snow" else ", neige probable"
-    if seg.get("objective_hazards") == "not_assessed":
-        text += ", dangers non évalués"
     return text
 
 
@@ -73,7 +74,7 @@ def _cut(coords, segs):
 def _extension(seg):
     out = []
     for tag, value in (("name", segment_name(seg)), ("type", seg["kind"]), ("source", seg["source"]), ("grade", seg.get("grade")),
-                       ("hazards", seg.get("objective_hazards")), ("snow", None if not seg.get("snow_likely") else "seen" if seg.get("snow_seen") == "snow" else "likely")):
+                       ("hazards", "not_assessed"), ("snow", None if not seg.get("snow_likely") else "seen" if seg.get("snow_seen") == "snow" else "likely")):
         if value is not None:
             e = ET.Element(f"{{{NS}}}{tag}")
             e.text = value
@@ -145,7 +146,7 @@ def to_gpx(feature, name, warnings=(), stale=False):
         facts += f", {_fr(dur['p25_h'])} à {_fr(dur['p75_h'])} h"
     notes = [w["message"] for w in [*warnings, *(props.get("warnings") or [])] if w["code"] not in OTHER_ROUTE]
     parts = _cut(feature["geometry"]["coordinates"], props.get("segments") or [])
-    lines = [f"HORS PROFIL : {', '.join(reasons)}." if reasons else None, STALE_TEXT if stale else None, facts + ".",
+    lines = [LIMITS_TEXT, f"HORS PROFIL : {', '.join(reasons)}." if reasons else None, STALE_TEXT if stale else None, facts + ".",
              _profile_line(v), *dict.fromkeys(notes),
              *(f"km {_km(s['from_km'])} à {_km(s['to_km'])} : {segment_name(s)}" for s, _ in parts if s),
              _data_line(v), DATA_CREDIT, SNOW_CREDIT if (props.get("snow_image") or {}).get("days") else None, *_trace_credits(props.get("gpx_sources") or [])]

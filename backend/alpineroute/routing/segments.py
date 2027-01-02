@@ -12,7 +12,7 @@ from shapely.ops import substring
 from alpineroute.alpine.index import load_index
 from alpineroute.alpine.routes import gpx_path, load_gpx
 from alpineroute.config import (
-    CLIFF_DEG, GPX_DIR, HAZARD_CLIFF_M, HAZARD_RISE_M, SEGMENT_GAP_M, SEGMENT_MIN_M, SNOW_LIKELY_ABOVE_M,
+    GPX_DIR, SEGMENT_GAP_M, SEGMENT_MIN_M, SNOW_LIKELY_ABOVE_M,
     TRAIL_BUFFER_M,
 )
 from alpineroute.cost.steep import runs, slope_limits
@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 SNOW_RULE = "altitude_month_2026-12"     # change avec les seuils : un ancien itineraire garde le sien
 LIBRARY_M = 30.0        # troncon "gpx" : la trace de la bibliotheque est au plus a ca
-RING_M = (10, 20, 30, 40, HAZARD_CLIFF_M)
+RING_M = (10, 20, 30, 40, 50)
 RING_EVERY = 2          # voisinage regarde un point sur deux, tous les 10 m
 
 
@@ -104,19 +104,17 @@ def _kinds(origins, at, s, pts):
     return kind, grade
 
 
-def _around(pts):
-    """(pied de falaise, bord d'un vide du relief) par point ; None sans relief."""
+def _near_void(pts):
+    """Bord d'un vide du relief, par point ; None sans relief."""
     some = pts[::RING_EVERY]
     a = np.arange(8) * np.pi / 4
     ring = np.array([(r * np.cos(t), r * np.sin(t)) for r in RING_M for t in a])
-    near = sample_line((some[:, None] + np.vstack([[0, 0], ring])[None]).reshape(-1, 2), ("dem", "slope"))
+    near = sample_line((some[:, None] + np.vstack([[0, 0], ring])[None]).reshape(-1, 2), ("dem",))
     if near is None:
         return None
-    z, slope = near["dem"].reshape(len(some), -1), near["slope"].reshape(len(some), -1)
-    foot = ((np.nan_to_num(slope) > CLIFF_DEG) & (np.nan_to_num(z - z[:, :1], nan=-1) > HAZARD_RISE_M)).any(axis=1)
-    edge = np.isnan(z).any(axis=1)
+    edge = np.isnan(near["dem"].reshape(len(some), -1)).any(axis=1)
     back = np.minimum(np.arange(len(pts)) // RING_EVERY, len(some) - 1)
-    return foot[back], edge[back]
+    return edge[back]
 
 
 def _close(flag, gap_m):
@@ -216,13 +214,10 @@ def describe(feature, profile, month, coarse_outside=False, provided=None, trip_
 
     gdf = check._glaciers(xy)
     ice = None if gdf is None else shapely.contains_xy(shapely.union_all(gdf.geometry.values), pts[:, 0], pts[:, 1])
-    ring = _around(pts)
-    blind = coarse | void
-    foot, edge = (np.zeros(n, bool), np.ones(n, bool)) if ring is None else ring
-    if relief is None:
+    edge = _near_void(pts) if relief is not None else None
+    if edge is None:
         edge = np.zeros(n, bool)        # tout est deja sur le relief de repli
     on_ice = np.ones(n, bool) if ice is None else ice
-    hazard = _close(on_ice | foot | blind | edge, SEGMENT_GAP_M)
     snow = snow_likely(z, month, conditions, ice)
     image = None if trip_day is None else observed.along(pts, trip_day)
     if trip_day is not None:
@@ -236,11 +231,11 @@ def describe(feature, profile, month, coarse_outside=False, provided=None, trip_
 
     code = _codes(zip(kind, grade, trace, on_ice))
     main = _settle_short(code, SEGMENT_MIN_M)
-    side = _settle_short(_codes(zip(main, hazard, snow, ground)), SEGMENT_MIN_M)
+    side = _settle_short(_codes(zip(main, snow, ground)), SEGMENT_MIN_M)
     parts = []
     for a, b in runs_of(side):
         # terrain majoritaire du troncon ; une alerte, elle, vaut des qu'elle existe
-        label = np.bincount(main[a:b]).argmax(), hazard[a:b].any(), snow[a:b].max(), ground[(a + b) // 2]
+        label = np.bincount(main[a:b]).argmax(), snow[a:b].max(), ground[(a + b) // 2]
         if parts and parts[-1][2] == label:
             parts[-1] = (parts[-1][0], b, label)
         else:
@@ -249,7 +244,7 @@ def describe(feature, profile, month, coarse_outside=False, provided=None, trip_
     drawn = props.get("drawn_spans") or []
     osm = component("osm")
     out = []
-    for a, b, (what, unsure, snowy, below) in parts:
+    for a, b, (what, snowy, below) in parts:
         here = slice(a, b)
         mid = int(np.flatnonzero(code == what)[0])      # n'importe quel point de cette nature
         k, m = kind[mid], (a + b) / 2 * step / 1000
@@ -265,7 +260,7 @@ def describe(feature, profile, month, coarse_outside=False, provided=None, trip_
             "glacier": None if ice is None else bool(ice[mid]),
             "relief": str(below),
             "relief_edge": bool(edge[here].any()),
-            "objective_hazards": "not_assessed" if unsure else "none_reported",
+            "objective_hazards": "not_assessed",
             "snow_likely": bool(snowy),
         }
         if image:

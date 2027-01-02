@@ -148,8 +148,6 @@ SNOW_WINDOW_DAYS = 15
 # troncons types (choix d'auteur)
 SEGMENT_MIN_M = 20              # un changement plus court rejoint le troncon d'avant
 SEGMENT_GAP_M = 50              # une alerte qui s'interrompt moins que ca ne s'arrete pas
-HAZARD_CLIFF_M = 50             # au pied d'une falaise : une pente de plus de CLIFF_DEG a moins de ca
-HAZARD_RISE_M = 10              # et plus haute que le trace d'au moins ca
 SUN_SEGMENT_M = 100                 # longueur des troncons d'ensoleillement
 
 # ---- cost function : occupation du sol ----
