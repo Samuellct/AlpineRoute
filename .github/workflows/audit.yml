@@ -46,7 +46,7 @@ jobs:
           code=0
           pipx run pip-audit==2.10.1 --path "$site" --ignore-vuln=CVE-2026-137940 -f json -o audit.json || code=$?
           python backend/scripts/check_audit.py audit.json
-          exit $code
+          test "$code" -eq 0      # pas de exit : le shell de connexion rendrait 1 a la place
 
   npm:
     runs-on: ubuntu-latest
