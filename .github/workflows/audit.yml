@@ -39,10 +39,14 @@ jobs:
             exit 1
           fi
 
+      # le nombre de paquets lus est controle : un mauvais chemin passait au vert sans rien examiner
       - name: pip-audit
         run: |
-          site=$(python -c "import site; print(site.getsitepackages()[0])")
-          pipx run pip-audit==2.10.1 --path "$site" --ignore-vuln=CVE-2026-137940
+          site=$(python -c "import sysconfig; print(sysconfig.get_paths()['purelib'])")
+          code=0
+          pipx run pip-audit==2.10.1 --path "$site" --ignore-vuln=CVE-2026-137940 -f json -o audit.json || code=$?
+          python backend/scripts/check_audit.py audit.json
+          exit $code
 
   npm:
     runs-on: ubuntu-latest
@@ -51,5 +55,5 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: npm audit
-        run: npm audit --audit-level=critical
+        run: npm audit --audit-level=high
         working-directory: frontend

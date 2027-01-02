@@ -29,3 +29,15 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+
+  # images figees par empreinte. Node reste sur la version de la CI
+  - package-ecosystem: docker
+    directories: ["/frontend", "/docker"]
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
+    ignore:
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
