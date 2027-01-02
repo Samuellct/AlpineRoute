@@ -67,7 +67,6 @@
     "p75_h": 2.46,
     "p90_h": 3.38
    },
-   "duree_ref_h": 1.65,
    "glacier_pct": 0.0,
    "frechet_m": 199.676,
    "hausdorff_m": 193.839,
@@ -225,7 +224,6 @@
     "p75_h": 0.84,
     "p90_h": 1.16
    },
-   "duree_ref_h": 0.66,
    "glacier_pct": 0.0,
    "frechet_m": 61.484,
    "hausdorff_m": 61.585,
@@ -381,7 +379,6 @@
     "p75_h": 2.0,
     "p90_h": 2.75
    },
-   "duree_ref_h": 1.53,
    "glacier_pct": 0.0,
    "frechet_m": 85.815,
    "hausdorff_m": 84.844,
@@ -537,7 +534,6 @@
     "p75_h": 2.67,
     "p90_h": 3.67
    },
-   "duree_ref_h": 1.56,
    "glacier_pct": 0.0,
    "frechet_m": 171.042,
    "hausdorff_m": 171.098,
@@ -695,7 +691,6 @@
     "p75_h": 2.43,
     "p90_h": 3.35
    },
-   "duree_ref_h": 1.76,
    "glacier_pct": 0.0,
    "frechet_m": 588.748,
    "hausdorff_m": 586.761,
@@ -852,7 +847,6 @@
     "p75_h": 3.44,
     "p90_h": 6.01
    },
-   "duree_ref_h": 1.96,
    "glacier_pct": 0.0,
    "frechet_m": 481.95,
    "hausdorff_m": 481.228,
@@ -1010,7 +1004,6 @@
     "p75_h": 6.0,
     "p90_h": 8.25
    },
-   "duree_ref_h": 5.57,
    "glacier_pct": 0.0,
    "frechet_m": 2785.82,
    "hausdorff_m": 2784.096,
@@ -1168,7 +1161,6 @@
     "p75_h": 5.16,
     "p90_h": 7.09
    },
-   "duree_ref_h": 5.26,
    "glacier_pct": 0.0,
    "frechet_m": 2782.698,
    "hausdorff_m": 2599.343,
@@ -1324,7 +1316,6 @@
     "p75_h": 1.83,
     "p90_h": 2.52
    },
-   "duree_ref_h": 3.54,
    "glacier_pct": 0.0,
    "frechet_m": 1255.759,
    "hausdorff_m": 1235.955,
@@ -1480,7 +1471,6 @@
     "p75_h": 1.72,
     "p90_h": 2.36
    },
-   "duree_ref_h": 1.15,
    "glacier_pct": 0.0,
    "frechet_m": 93.622,
    "hausdorff_m": 94.56,
@@ -1640,7 +1630,6 @@
     "p75_h": 5.96,
     "p90_h": 8.2
    },
-   "duree_ref_h": 4.01,
    "glacier_pct": 0.0,
    "frechet_m": 60.364,
    "hausdorff_m": 43.64,
@@ -1801,7 +1790,6 @@
     "p75_h": 7.38,
     "p90_h": 12.92
    },
-   "duree_ref_h": 3.73,
    "glacier_pct": 1.6,
    "frechet_m": 217.408,
    "hausdorff_m": 209.759,
@@ -1964,7 +1952,6 @@
     "p75_h": 5.38,
     "p90_h": 9.42
    },
-   "duree_ref_h": 2.48,
    "glacier_pct": 10.0,
    "frechet_m": 220.482,
    "hausdorff_m": 212.2,
@@ -2127,7 +2114,6 @@
     "p75_h": 11.25,
     "p90_h": 19.68
    },
-   "duree_ref_h": 5.1,
    "glacier_pct": 17.7,
    "frechet_m": 337.552,
    "hausdorff_m": 335.573,
@@ -2291,7 +2277,6 @@
     "p75_h": 12.29,
     "p90_h": 21.51
    },
-   "duree_ref_h": 6.79,
    "glacier_pct": 24.1,
    "frechet_m": 1414.059,
    "hausdorff_m": 1413.438,
@@ -2452,7 +2437,6 @@
     "p75_h": 6.16,
     "p90_h": 8.47
    },
-   "duree_ref_h": 4.3,
    "glacier_pct": 0.0,
    "frechet_m": 246.076,
    "hausdorff_m": 247.768,
@@ -2608,7 +2592,6 @@
     "p75_h": 4.13,
     "p90_h": 5.68
    },
-   "duree_ref_h": 3.02,
    "glacier_pct": 0.0,
    "frechet_m": 1255.475,
    "hausdorff_m": 1254.665,
@@ -2766,7 +2749,6 @@
     "p75_h": 2.48,
     "p90_h": 3.41
    },
-   "duree_ref_h": 1.6,
    "glacier_pct": 0.0,
    "frechet_m": 24.267,
    "hausdorff_m": 23.537,
@@ -2925,7 +2907,6 @@
     "p75_h": 0.94,
     "p90_h": 1.3
    },
-   "duree_ref_h": 0.53,
    "glacier_pct": 100.0,
    "frechet_m": 452.653,
    "hausdorff_m": 452.631,
@@ -3086,7 +3067,6 @@
     "p75_h": 0.89,
     "p90_h": 1.23
    },
-   "duree_ref_h": 0.5,
    "glacier_pct": 77.8,
    "frechet_m": 180.912,
    "hausdorff_m": 180.361,
@@ -3245,7 +3225,6 @@
     "p75_h": 2.88,
     "p90_h": 3.96
    },
-   "duree_ref_h": 1.99,
    "glacier_pct": 0.0,
    "frechet_m": 722.178,
    "hausdorff_m": 639.944,
@@ -3402,7 +3381,6 @@
     "p75_h": 3.03,
     "p90_h": 5.3
    },
-   "duree_ref_h": 1.41,
    "glacier_pct": 0.0,
    "frechet_m": 489.825,
    "hausdorff_m": 488.951,
@@ -3560,7 +3538,6 @@
     "p75_h": 2.96,
     "p90_h": 4.07
    },
-   "duree_ref_h": 2.23,
    "glacier_pct": 0.0,
    "frechet_m": 1309.09,
    "hausdorff_m": 1309.657,
@@ -3721,7 +3698,6 @@
     "p75_h": 1.74,
     "p90_h": 3.04
    },
-   "duree_ref_h": 0.74,
    "glacier_pct": 22.3,
    "frechet_m": 185.571,
    "hausdorff_m": 185.472,
@@ -3881,7 +3857,6 @@
     "p75_h": 1.62,
     "p90_h": 2.84
    },
-   "duree_ref_h": 0.75,
    "glacier_pct": 9.4,
    "frechet_m": 135.229,
    "hausdorff_m": 130.504,
@@ -4043,7 +4018,6 @@
     "p75_h": 2.77,
     "p90_h": 4.85
    },
-   "duree_ref_h": 1.94,
    "glacier_pct": 0.0,
    "frechet_m": 414.695,
    "hausdorff_m": 414.636,
@@ -6934,7 +6908,6 @@
     "p75_h": 0.93,
     "p90_h": 1.28
    },
-   "duree_ref_h": 0.71,
    "glacier_pct": 0.0,
    "frechet_m": 315.273,
    "hausdorff_m": 288.82,
@@ -7092,7 +7065,6 @@
     "p75_h": 5.07,
     "p90_h": 6.97
    },
-   "duree_ref_h": 3.11,
    "glacier_pct": 0.0,
    "frechet_m": 267.476,
    "hausdorff_m": 269.866,
@@ -7250,7 +7222,6 @@
     "p75_h": 2.29,
     "p90_h": 3.14
    },
-   "duree_ref_h": 1.46,
    "glacier_pct": 0.0,
    "frechet_m": 716.012,
    "hausdorff_m": 662.537,
@@ -7408,7 +7379,6 @@
     "p75_h": 1.85,
     "p90_h": 2.54
    },
-   "duree_ref_h": 1.56,
    "glacier_pct": 0.0,
    "frechet_m": 949.497,
    "hausdorff_m": 925.816,
@@ -7566,7 +7536,6 @@
     "p75_h": 2.0,
     "p90_h": 2.75
    },
-   "duree_ref_h": 1.44,
    "glacier_pct": 0.0,
    "frechet_m": 927.947,
    "hausdorff_m": 900.436,
@@ -7724,7 +7693,6 @@
     "p75_h": 3.42,
     "p90_h": 4.71
    },
-   "duree_ref_h": 2.15,
    "glacier_pct": 0.0,
    "frechet_m": 885.651,
    "hausdorff_m": 886.202,
@@ -7882,7 +7850,6 @@
     "p75_h": 2.59,
     "p90_h": 3.56
    },
-   "duree_ref_h": 1.85,
    "glacier_pct": 0.0,
    "frechet_m": 557.472,
    "hausdorff_m": 557.143,
@@ -8038,7 +8005,6 @@
     "p75_h": 3.36,
     "p90_h": 4.61
    },
-   "duree_ref_h": 4.32,
    "glacier_pct": 0.0,
    "frechet_m": 1377.627,
    "hausdorff_m": 1329.06,
@@ -8196,7 +8162,6 @@
     "p75_h": 3.56,
     "p90_h": 4.89
    },
-   "duree_ref_h": 3.02,
    "glacier_pct": 0.0,
    "frechet_m": 929.195,
    "hausdorff_m": 909.817,
@@ -8354,7 +8319,6 @@
     "p75_h": 0.48,
     "p90_h": 0.66
    },
-   "duree_ref_h": 0.34,
    "glacier_pct": 0.0,
    "frechet_m": 44.498,
    "hausdorff_m": 44.323,
@@ -8510,7 +8474,6 @@
     "p75_h": 0.98,
     "p90_h": 1.34
    },
-   "duree_ref_h": 0.65,
    "glacier_pct": 0.0,
    "frechet_m": 205.468,
    "hausdorff_m": 205.706,
@@ -8669,7 +8632,6 @@
     "p75_h": 4.59,
     "p90_h": 8.04
    },
-   "duree_ref_h": 2.08,
    "glacier_pct": 82.6,
    "frechet_m": 112.679,
    "hausdorff_m": 113.21,
@@ -8830,7 +8792,6 @@
     "p75_h": 5.02,
     "p90_h": 8.79
    },
-   "duree_ref_h": 3.61,
    "glacier_pct": 67.9,
    "frechet_m": 569.414,
    "hausdorff_m": 572.82,
@@ -8994,7 +8955,6 @@
     "p75_h": 5.91,
     "p90_h": 10.34
    },
-   "duree_ref_h": 3.38,
    "glacier_pct": 68.7,
    "frechet_m": 1616.902,
    "hausdorff_m": 1592.017,

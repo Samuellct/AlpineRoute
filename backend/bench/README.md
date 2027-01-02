@@ -11,7 +11,7 @@ absolues. Il répond à trois questions, dans trois tableaux séparés.
 
 | fichier | rôle |
 |---|---|
-| `refset/couples.json` | manifeste des couples : départ, arrivée, classe, source, licence ; aucune géométrie |
+| `refset/couples.json` | manifeste des couples : départ, arrivée, classe, source, licence des topos ; identifiant et classe seuls pour les traces non publiables ; aucune géométrie |
 | `refset/control.json` | jeu de contrôle, jamais utilisé pour régler |
 | `run_refset.py` | calcule les couples du cœur et les témoins avec l'app, écrit `results/latest.json` |
 | `witnesses.py` | trajets témoins, avec et sans traces GPX |
@@ -25,8 +25,10 @@ absolues. Il répond à trois questions, dans trois tableaux séparés.
 
 Les traces restent hors du dépôt (licences camptocamp CC BY-NC-ND, VisuGPX sans licence) :
 `ALPINEROUTE_REFSET_DIR`, par défaut `~/Documents/AlpineRoute-hors-depot/refset`. Les couples tirés
-des traces de l'auteur sont dans `couples_prives.json` du même dossier, fusionné au lancement ; les
-résultats n'en gardent que l'identifiant et les chiffres.
+des traces de l'auteur sont dans `couples_prives.json` du même dossier. Pour les 38 couples tirés de traces
+sans licence ouverte, `couples_tiers.json` garde ce qui les situe ou les date : départ, arrivée, date, durée, lien et
+nom du fichier. Les deux sont fusionnés au lancement ; les résultats n'en gardent que l'identifiant et les chiffres.
+Sans eux, le banc ne calcule que les topos, et le juge fonctionne quand même.
 
 ## Relancer
 
@@ -127,7 +129,7 @@ sans dire où compte pour son point haut.
 
 ## Licences du jeu
 
-Chaque couple porte `licence` et `publiable` dans `refset/couples.json`. Seul le jeu publiable peut
+Chaque couple porte `publiable` dans `refset/couples.json`, et sa licence s'il l'est. Seul le jeu publiable peut
 un jour sortir du PC (banc de confiance publié, calibration du produit).
 
 | source | licence | publiable | usage |

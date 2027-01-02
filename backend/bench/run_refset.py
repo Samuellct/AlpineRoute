@@ -202,7 +202,8 @@ def score(c, row, feat, inject_z0=False):
     row["hors_sentier"] = _off_trail_share(xy, ref, trails)
     row["terrain"] = row["hors_sentier"] and stratum(row["hors_sentier"]["reel"])
     row["duree"] = props.get("duration")
-    row["duree_ref_h"] = round(hours[1], 2)
+    if c.get("publiable"):      # la duree d'une trace de tiers reste hors du depot
+        row["duree_ref_h"] = round(hours[1], 2)
     row["glacier_pct"] = props.get("glacier_pct")
     row.update({k: (round(v, 3) if isinstance(v, float) else v) for k, v in ev.items()})
     return row

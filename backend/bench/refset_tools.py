@@ -2,7 +2,8 @@
 #   python -m bench.refset_tools c2c [--per-class 12]   # itineraires de topo camptocamp, CC BY-SA seulement
 #   python -m bench.refset_tools coros                  # FIT de l'auteur -> GPX, calibration seulement
 #   python -m bench.refset_tools control [--fetch]      # jeu de controle -> refset/control.json
-# le manifeste ne garde que depart / arrivee / licence ; les geometries restent dans REFSET_DIR
+# le manifeste ne garde que depart / arrivee / licence des topos ; les geometries restent dans REFSET_DIR,
+# et tout ce qui situe ou date une trace non publiable dans couples_tiers.json du meme dossier
 
 import argparse
 import datetime as dt
@@ -152,7 +153,7 @@ def _c2c_list(act, west, south, east, north):
 
 def cmd_c2c(per_class, refset_dir):
     couples = _load()
-    known = {c["url"] for c in couples}
+    known = {c.get("url") for c in couples}
     out_dir = os.path.join(refset_dir, "c2c-route")
     os.makedirs(out_dir, exist_ok=True)
     cands = []

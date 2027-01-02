@@ -23,14 +23,23 @@ def private_couples_path(refset_dir=None):
     return os.path.join(refset_dir or REFSET_DIR, "couples_prives.json")
 
 
+def third_party_path(refset_dir=None):
+    # traces sans licence ouverte (visugpx, sorties camptocamp, osm) : ici tout ce qui les situe ou les date
+    return os.path.join(refset_dir or REFSET_DIR, "couples_tiers.json")
+
+
+def _read(path):
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
 def load_couples(refset_dir=None):
-    with open(PUBLIC_COUPLES, encoding="utf-8") as f:
-        out = json.load(f)
-    priv = private_couples_path(refset_dir)
-    if os.path.exists(priv):
-        with open(priv, encoding="utf-8") as f:
-            out += json.load(f)
-    return sorted(out, key=lambda c: c["id"])
+    """Couples complets. Sans les manifestes prives, il ne reste que les topos publiables."""
+    third = {c["id"]: c for c in _read(third_party_path(refset_dir))}
+    out = [{**c, **third.get(c["id"], {})} for c in _read(PUBLIC_COUPLES)] + _read(private_couples_path(refset_dir))
+    return sorted((c for c in out if "start_lonlat" in c), key=lambda c: c["id"])
 
 
 def to93(lon, lat):

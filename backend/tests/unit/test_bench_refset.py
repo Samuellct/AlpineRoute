@@ -2,6 +2,7 @@
 
 import json
 import math
+import os
 
 import numpy as np
 import pytest
@@ -26,6 +27,33 @@ def test_library_track_covering_the_couple_is_dropped_by_shape_not_by_name():
     ref = _wavy()
     lib = {"autre_nom.gpx": ref + [0, 20], "un_quart.gpx": ref[:len(ref) // 4], "loin.gpx": ref + [0, 5000]}
     assert run_refset.leaking(ref, lib) == ["autre_nom.gpx"]
+
+
+# ---- traces de tiers ----
+
+NEVER_PUBLIC = {"start_lonlat", "end_lonlat", "date", "moving_s", "timed", "url", "source_file", "source", "zone", "point_range", "duree_ref_h"}
+
+
+def test_nothing_locates_or_dates_a_couple_that_is_not_publishable():
+    with open(geo.PUBLIC_COUPLES, encoding="utf-8") as f:
+        couples = json.load(f)
+    public = {c["id"] for c in couples if c["publiable"]}
+    assert len(couples) - len(public) == 38
+    rows = [c for c in couples if not c["publiable"]]
+    for name in ("latest.json", "baseline.json"):
+        with open(os.path.join(run_refset.RESULTS, name), encoding="utf-8") as f:
+            rows += [r for r in json.load(f)["couples"] if r["id"] not in public]
+    assert [(r["id"], k) for r in rows for k in sorted(NEVER_PUBLIC & set(r))] == []
+
+
+def test_private_fields_come_back_only_with_the_private_manifest(tmp_path):
+    alone = geo.load_couples(str(tmp_path))
+    assert alone and all(c["publiable"] for c in alone)
+    with open(geo.PUBLIC_COUPLES, encoding="utf-8") as f:
+        hidden = next(c for c in json.load(f) if not c["publiable"])
+    (tmp_path / "couples_tiers.json").write_text(json.dumps([{"id": hidden["id"], "start_lonlat": [6.0, 45.0]}]))
+    got = {c["id"]: c for c in geo.load_couples(str(tmp_path))}
+    assert len(got) == len(alone) + 1 and got[hidden["id"]]["classe"] == hidden["classe"]
 
 
 # ---- jeu de controle ----
@@ -73,7 +101,7 @@ def test_versioned_control_set_is_large_enough_and_never_in_the_bench():
     with open(refset_tools.CONTROL, encoding="utf-8") as f:
         control = json.load(f)["couples"]
     with open(geo.PUBLIC_COUPLES, encoding="utf-8") as f:
-        bench = {c["url"] for c in json.load(f)}
+        bench = {c.get("url") for c in json.load(f)}
     n = {t: sum(c["terrain"] == t for c in control) for t in ("sentier", "mixte", "hors sentier")}
     assert min(n.values()) >= 30, n
     assert not bench & {c["url"] for c in control}
