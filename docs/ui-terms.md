@@ -112,6 +112,9 @@ Izardo est le nom affiché de l'app. Identifiant Android prévu : `io.github.sam
 | Ajoutée le {} | bulle d'un calque | oui |
 | Source : {} | bulle d'un calque | oui |
 | Sans cotation sur {} | alerte de la fiche | oui |
+| Plus raide que ton niveau sur {} | alerte de la fiche : hors sentier au-delà de la pente du niveau, trop court pour sortir du profil | oui |
+| Pente de plus de 45° sur {} | alerte de la fiche : ressauts de moins de 15 m, sans ligne à eux | oui |
+| {}° au plus raide, km {} | alerte de la fiche | oui |
 | km {} sur une trace dessinée | alerte de la fiche | oui |
 | Route ou piste | passage de la fiche | oui |
 | trace dessinée | origine d'un tronçon | oui |

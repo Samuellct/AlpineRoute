@@ -93,9 +93,11 @@ export function steepOf(p: RouteProperties): Passage[] {
   return out.map(s => ({ ...s, parts: touching(p.segments ?? [], s.from, s.to) }))
 }
 
+const ownLine = (s: Passage) => s.meters >= STEEP_MIN_M || s.deg! >= VERY_STEEP_DEG
+
 // dans l'ordre du parcours ; au meme endroit, le terrain d'abord
 export const passagesOf = (p: RouteProperties): Passage[] =>
-  [...terrainOf(p), ...glaciersOf(p), ...steepOf(p).filter(s => s.meters >= STEEP_MIN_M || s.deg! >= VERY_STEEP_DEG)].sort((a, b) => a.from - b.from || Number(a.kind === 'steep') - Number(b.kind === 'steep'))
+  [...terrainOf(p), ...glaciersOf(p), ...steepOf(p).filter(ownLine)].sort((a, b) => a.from - b.from || Number(a.kind === 'steep') - Number(b.kind === 'steep'))
 
 // ---- le plus difficile ----
 
@@ -144,20 +146,32 @@ export function hoursAt(p: RouteProperties): ((km: number) => number) | null {
 // ---- alertes ----
 
 export interface Alert {
-  code: string          // celui du serveur, ou beyond, night, old_data, computed
-  km: number            // premier endroit concerne
+  code: string          // celui du serveur, ou beyond, steep_short, night, old_data, computed
+  km: number            // premier endroit concerne, le plus raide pour une pente
   meters?: number
+  deg?: number
   detail?: string       // phrase du serveur
 }
 
 // la gravite d'abord : ce qui peut blesser, puis ce qui fausse l'itineraire, puis la qualite des donnees
 const ORDER: string[] = [
-  'beyond', 'access_not_traced', 'profile_check_incomplete', 'glacier', 'drawn_trace', 'user_zone', 'night', 'snow_possible', 'snow_image',
+  'beyond', 'beyond_profile', 'access_not_traced', 'profile_check_incomplete', 'steep_short', 'glacier', 'drawn_trace', 'user_zone', 'night', 'snow_possible', 'snow_image',
   'computed', 'protected_area', 'layer_unavailable', 'dem_fallback', 'coarse_relief', 'ungraded_trail', 'elevation_unknown', 'old_data',
 ]
-// deja dits par une autre ligne : motifs hors profil, liste des passages, liste des itineraires
-const TOLD = new Set(['no_route_in_profile', 'out_of_profile_alternative', 'beyond_profile', 'steep_passages'])
+// deja dits par une autre ligne : motifs hors profil, liste des passages (et steep_short), liste des itineraires
+const TOLD = new Set(['no_route_in_profile', 'out_of_profile_alternative', 'steep_passages'])
 const OLD_MONTHS = 12
+
+const steepestOf = <T,>(list: T[], deg: (x: T) => number): T | undefined => list.reduce<T | undefined>((a, b) => a === undefined || deg(b) > deg(a) ? b : a, undefined)
+
+// plus raide que le niveau, mais trop court pour sortir du profil
+function beyondSlope(p: RouteProperties) {
+  const at = steepestOf((p.segments ?? []).filter(s => s.beyond_profile_m), s => s.max_slope_deg ?? 0)
+  return p.too_steep ? { km: at?.from_km ?? -1, meters: p.too_steep.length_m, deg: p.too_steep.max_deg } : null
+}
+
+// avant les troncons, le serveur ne gardait que la part sur glacier
+const oldGlacier = (p: RouteProperties) => !p.segments?.length && p.glacier_pct ? { km: 0, meters: 10 * p.glacier_pct * p.distance_km } : null
 
 export function alertsOf(result: ShownResult, route: RouteFeature, departure: number, today = new Date()): Alert[] {
   const p = route.properties
@@ -167,15 +181,19 @@ export function alertsOf(result: ShownResult, route: RouteFeature, departure: nu
     return found.length ? { km: found[0].from_km, meters: found.reduce((s, x) => s + x.length_m, 0) } : null
   }
   const places: Record<string, { km: number; meters: number } | null> = {
-    glacier: where(s => !!s.glacier), snow_possible: where(s => s.snow_likely), coarse_relief: where(s => s.relief === 'copernicus_30m'),
+    glacier: where(s => !!s.glacier) ?? oldGlacier(p), beyond_profile: beyondSlope(p), snow_possible: where(s => s.snow_likely), coarse_relief: where(s => s.relief === 'copernicus_30m'),
     ungraded_trail: where(s => s.kind === 'trail' && !s.grade && !isRoad(p, s)),
     drawn_trace: p.drawn_spans?.length ? { km: p.drawn_spans[0][0], meters: p.drawn_spans.reduce((s, [a, b]) => s + 1000 * (b - a), 0) } : null,
   }
-  const out: Alert[] = warningsOf(result, route).filter(w => !TOLD.has(w.code)).map(w => ({ code: w.code, km: 0, detail: w.message, ...places[w.code] }))
+  // le motif "pente" du hors profil le dit deja
+  const told = (code: string) => TOLD.has(code) || code === 'beyond_profile' && !!p.out_of_profile?.some(r => r.reason === 'slope')
+  const out: Alert[] = warningsOf(result, route).filter(w => !told(w.code)).map(w => ({ code: w.code, km: 0, detail: w.message, ...places[w.code] }))
   const has = (code: string) => out.some(a => a.code === code)
   if (p.out_of_profile?.length) out.push({ code: 'beyond', km: 0 })
   // le serveur ne previent qu'au-dela d'un seuil, la ligne contextuelle est due des le premier metre
   for (const code of ['glacier', 'snow_possible', 'coarse_relief', 'drawn_trace'] as const) if (!has(code) && places[code]) out.push({ code, ...places[code] })
+  const short = steepOf(p).filter(s => !ownLine(s)), worst = steepestOf(short, s => s.deg!)
+  if (worst) out.push({ code: 'steep_short', km: worst.from, meters: short.reduce((m, s) => m + s.meters, 0), deg: worst.deg! })
   const off = where(s => s.source === 'computed')
   if (off) out.push({ code: 'computed', ...off })
   const latest = latestDeparture(p)

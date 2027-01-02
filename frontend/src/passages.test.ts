@@ -72,6 +72,32 @@ it('alertes : gravite, puis kilometre, sans redite', () => {
   expect(codes(new Date(2028, 0, 1))).toContain('old_data')
 })
 
+describe('rien de tu sur la fiche', () => {
+  const told = (props: Partial<RouteProperties>) => { const r = route(props); return alertsOf({ route: r, computation_time_s: 1 }, r, 8) }
+  const off = (from: number, to: number, deg: number, beyond: number | null) => seg(from, to, { kind: 'offtrail', source: 'computed', grade: null, max_slope_deg: deg, beyond_profile_m: beyond })
+  const beyond = { too_steep: { length_m: 57, longest_m: 19, max_deg: 42 }, warnings: [{ code: 'beyond_profile', message: 'x' }] }
+  it('plus raide que le niveau, trop court pour sortir du profil : dit, au plus raide', () => {
+    const found = told({ ...beyond, segments: [seg(0, 1), off(1, 1.1, 33, 20), seg(1.1, 2), off(2, 2.1, 42, 37), seg(2.1, 4)] })
+    expect(found[0]).toMatchObject({ code: 'beyond_profile', km: 2, meters: 57, deg: 42 })
+  })
+  it('pas deux fois quand la pente met deja hors profil', () => {
+    const codes = (reason: 'slope' | 'glacier') => told({ ...beyond, out_of_profile: [{ reason, km: 0.1 }] }).map(a => a.code)
+    expect(codes('slope')).toEqual(['beyond'])
+    expect(codes('glacier')).toEqual(['beyond', 'beyond_profile'])
+  })
+  it('ressaut court sous 55 deg : pas de passage, mais une alerte', () => {
+    const props = { segments: [seg(0, 4)], steep_passages: [steep(1, 1.005, 47), steep(2, 2.012, 54)], warnings: [{ code: 'steep_passages', message: 'x' }] }
+    expect(list(props).some(p => p.kind === 'steep')).toBe(false)
+    expect(told(props)).toMatchObject([{ code: 'steep_short', km: 2, meters: 17, deg: 54 }])
+    expect(told({ segments: [seg(0, 4)], steep_passages: [steep(1, 1.02, 47)] })).toEqual([])
+  })
+  it('ancien itineraire : la part sur glacier suffit a le dire', () => {
+    expect(told({ glacier_pct: 97.8 })).toMatchObject([{ code: 'glacier', meters: 3912 }])
+    expect(told({ glacier_pct: 97.8, segments: [seg(0, 4)] })).toEqual([])
+    expect(told({ glacier_pct: 0 })).toEqual([])
+  })
+})
+
 describe('couloir a eviter', () => {
   it('30 m de large, autour du passage seulement', () => {
     const ring = corridor(route({}), { from: 1, to: 2 })!.coordinates[0]

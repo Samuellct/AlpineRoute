@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import type { Page, Route } from '@playwright/test'
 import tokens from '../src/design/tokens.json' with { type: 'json' }
-import { calcMocks, calculate, chooseAlpinism, json, open, openAside, part, passage, place, result } from './mocks'
+import { alert, calcMocks, calculate, chooseAlpinism, detail, history, json, open, openAside, openSaved, part, passage, place, result } from './mocks'
 
 const { steep, verySteep } = tokens.route
 
@@ -98,4 +98,31 @@ test('chaque activite garde ses reglages', async ({ page }) => {
   await page.getByRole('button', { name: 'Calculer' }).click()
   await expect.poll(() => bodies.length).toBe(1)
   expect(bodies[0].profile).toMatchObject({ activity: 'hiking', max_grade: 2 })
+})
+
+// trois dangers que la fiche ne disait plus
+const off = (from: number, to: number, deg: number, beyond: number) => part(from, to, { kind: 'offtrail', source: 'computed', grade: null, max_slope_deg: deg, beyond_profile_m: beyond })
+for (const width of [1440, 390]) test(`alertes de pente visibles sans clic, ${width} px`, async ({ page }, info) => {
+  await page.setViewportSize({ width, height: width > 400 ? 900 : 844 })
+  const message = 'Hors sentier plus raide que ton profil sur 57 m, 42° au plus raide.'
+  await open(page, calcMocks(result({
+    segments: [part(0, 2, { grade: 'T3' }), off(2, 2.06, 42, 57), part(2.06, 3.72, { grade: 'T3' })], too_steep: { length_m: 57, longest_m: 19, max_deg: 42 },
+    steep_passages: [{ from_km: 3, to_km: 3.012, length_m: 12, max_deg: 54, on_trail: true, very_steep: [] }],
+    warnings: [{ code: 'beyond_profile', message }, { code: 'steep_passages', message: 'Pente de plus de 45°.' }],
+  })))
+  await calculate(page)
+  const beyond = passage(page, 'Plus raide que ton niveau sur 57 m 42° au plus raide, km 2,0')
+  await expect(beyond).toBeInViewport()
+  await expect(alert(page, 'Pente de plus de 45° sur 12 m')).toBeInViewport()
+  await page.screenshot({ path: info.outputPath('pente.png') })
+  await beyond.click()
+  await expect(page.getByRole('button', { name: 'Éviter ce passage' })).toBeVisible()
+})
+
+test('itineraire d\'avant les troncons : le glacier reste dit', async ({ page }, info) => {
+  await open(page, history(detail({ segments: [], glacier_pct: 97.8, warnings: [] })))
+  await openSaved(page)
+  await expect(alert(page, 'Glacier sur 3,6 km')).toBeInViewport()
+  await expect(page.getByRole('heading', { name: 'Parcours' })).toHaveCount(0)
+  await page.screenshot({ path: info.outputPath('glacier.png') })
 })

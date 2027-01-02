@@ -14,7 +14,7 @@ import { Group, PassageIcon } from './PassageLine'
 import Sign from './Sign'
 
 const ICONS: Record<string, [IconData, string]> = {
-  beyond: [warning, 'text-late'], night: [night, 'text-night'], glacier: [glacier, 'text-ice'], snow_possible: [snow, 'text-snow'],
+  beyond: [warning, 'text-late'], beyond_profile: [warning, 'text-late'], night: [night, 'text-night'], glacier: [glacier, 'text-ice'], snow_possible: [snow, 'text-snow'],
   drawn_trace: [trace, ''], coarse_relief: [coarse, 'text-ink-mute'], dem_fallback: [coarse, 'text-ink-mute'],
   protected_area: [leaf, 'text-leaf'], computed: [offtrail, ''], user_zone: [zone, ''],
 }
@@ -24,13 +24,14 @@ const ASIDE_OFF_M = 100
 // la neige vue, elle, se surveille
 const isAside = (a: Alert, seen: number) => ASIDE.has(a.code) && !(a.code === 'snow_possible' && seen > 0) || a.code === 'computed' && a.meters! < ASIDE_OFF_M
 // ce qui met en cause tout l'itineraire passe avant le detail des passages raides
-const isFirst = (a: Alert) => ['beyond', 'access_not_traced', 'profile_check_incomplete'].includes(a.code)
+const isFirst = (a: Alert) => ['beyond', 'beyond_profile', 'access_not_traced', 'profile_check_incomplete'].includes(a.code)
 const km = (n: number) => n.toFixed(1).replace('.', ',')
 
 const COLORS: Record<string, string> = { drawn_trace: lines.line, computed: lines.line, user_zone: zones.forbidden }
 
-function Line({ icon, text, small, children }: { icon?: ReactNode; text: string; small?: string; children?: ReactNode }) {
+function Line({ icon, text, small, onPick, children }: { icon?: ReactNode; text: string; small?: ReactNode; onPick?: () => void; children?: ReactNode }) {
   const [open, setOpen] = useState(false)
+  if (onPick) return <li><button type="button" className="line" onClick={onPick}><span className="pi">{icon}</span><span className="grow">{text}<span className="small block-text">{small}</span></span></button></li>
   if (!children) return <li className="line-box"><div className="line">{icon && <span className="pi">{icon}</span>}<span className="grow">{text}{small && <span className="small block-text">{small}</span>}</span></div></li>
   return (
     <li className={open ? 'open' : ''}>
@@ -75,6 +76,8 @@ export default function Alerts({ result, route, departure, passages, top, picked
       case 'drawn_trace': return t('alert.drawn', { length })
       case 'coarse_relief': return t('alert.coarse', { length })
       case 'computed': return t('alert.computed', { length })
+      case 'beyond_profile': return length ? t('alert.tooSteep', { length }) : a.detail ?? ''
+      case 'steep_short': return t('alert.steepShort', { length })
       case 'ungraded_trail': return length ? t('alert.ungraded', { length }) : a.detail ?? ''
       case 'protected_area': return t('alert.protected')
       case 'old_data': return t('alert.old', { date: formatDate((p.validity ?? result.validity)?.osm_date ?? '') })
@@ -91,6 +94,7 @@ export default function Alerts({ result, route, departure, passages, top, picked
       }
       case 'drawn_trace': return t('alert.notSurveyed')
       case 'computed': return t('alert.notWalked')
+      case 'steep_short': return t('alert.worst', { deg: a.deg!, km: km(a.km) })
       case 'protected_area': return p.protected_areas?.length ? p.protected_areas.map(area => (
         <p key={area.name}>
           {area.name}, {formatMeters(area.km * 1000)}<br />
@@ -108,9 +112,18 @@ export default function Alerts({ result, route, departure, passages, top, picked
   const steep = only('steep'), ice = only('glacier')
   const at = (p: Passage) => t(`alert.at.${mainSource(p)}`, { km: km(p.from) })
   const span = (of: number[]) => t('alert.span', { from: km(passages[of[0]].from), to: km(passages[of[of.length - 1]].to) })
+  // les ressauts de quelques metres passent derriere les vrais passages raides
+  const apart = (a: Alert) => isAside(a, seen) || a.code === 'steep_short' && passages.some(p => p.kind === 'steep')
   const show = (a: Alert, i: number) => {
     const key = `${a.code}-${i}`
-    if (isAside(a, seen)) return <Line key={key} text={text(a)}>{more(a)}</Line>
+    if (a.code === 'beyond_profile' && a.km >= 0) {
+      const at = passages.find(p => p.parts.some(s => s.from_km === a.km) && p.kind !== 'steep' && p.kind !== 'glacier')
+      return <Line key={key} text={text(a)} icon={<Icon icon={warning} className="text-late" />} small={t('alert.worst', { deg: a.deg!, km: km(a.km) })} onPick={at && (() => onPick(at))} />
+    }
+    if (a.code === 'steep_short' && !apart(a)) return (
+      <Line key={key} text={text(a)} icon={<Sign deg={a.deg!} />} small={<><span className="sr-only">{t('alert.keySteep', { deg: a.deg! })}, </span>{t('alert.at.unknown', { km: km(a.km) })}</>} />
+    )
+    if (apart(a)) return <Line key={key} text={text(a)}>{more(a)}</Line>
     const [icon, color] = ICONS[a.code] ?? [info, 'text-ink-mute']
     const pi = <Icon icon={icon} className={color} color={COLORS[a.code]} />
     return a.code === 'glacier' && ice.length
@@ -118,7 +131,7 @@ export default function Alerts({ result, route, departure, passages, top, picked
         <p>{more(a)}</p><ul>{ice.map(i => line(i, { name: t('passage.at', { km: km(passages[i].from) }) }))}</ul></Group>
       : <Line key={key} text={text(a)} icon={pi} small={a.code === 'glacier' ? t('alert.crevasses') : undefined}>{more(a)}</Line>
   }
-  const aside = list.filter(a => isAside(a, seen)), watch = list.filter(a => !isAside(a, seen))
+  const aside = list.filter(apart), watch = list.filter(a => !apart(a))
   return <>
     <ul className="block watch" aria-label={t('alert.title')}>
       {top && (top.kind === 'steep'

@@ -169,7 +169,7 @@ export default function Result({ narrow }: { narrow: boolean }) {
     )}
     <Alerts key={index} result={result!} route={route} departure={departure} passages={passages} top={top} picked={picked} line={line}
       onPick={(p: Passage) => setDisplay({ passage: { of: route, index: passages.indexOf(p) }, sheet: display.sheet || 1 })} />
-    {passages.length > 0 && (
+    {steps.length > 0 && (
       <div className="block">
         <h2 className="sub">{t('passage.title')}</h2>
         <ul className="steps" key={index} aria-label={t('passage.title')}>
