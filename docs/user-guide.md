@@ -25,11 +25,13 @@ De haut en bas :
 - ce qui demande de la vigilance, en gras : autres passages raides, glacier, hors sentier calculé, heure limite de départ. Une flèche à droite : la ligne s'ouvre pour donner le détail ;
 - la neige vue par satellite, si un jour est donné et qu'il y en a ;
 - la neige probable, avec le lien vers le bulletin d'avalanche de novembre à mai ;
-- « Bon à savoir », replié : image de neige, espace protégé, trace dessinée, sentiers sans cotation, données anciennes ;
+- « Bon à savoir », replié : image de neige, espace protégé ou inconnu, trace dessinée, sentiers sans cotation, données anciennes ;
 - le parcours, en quelques étapes : les sentiers de difficulté voisine vont ensemble, avec la longueur et l'heure. Ouvrir une étape montre ses tronçons, puis la pente, le kilomètre, l'origine du tracé et sa date. Le tronçon choisi ressort sur la carte et sur le profil. Toucher le tracé sur la carte fait pareil ;
 - les autres itinéraires, avec l'écart de durée ; un clic les affiche ;
 - la date des sentiers, un lien vers les conditions du massif et le 112 ;
 - les détails du calcul, repliés.
+
+Loin du Mont-Blanc, la fiche dit ce qui manque : « Relief incomplet » quand l'IGN n'a pas encore tout le relief Lidar de la zone, « Espaces protégés inconnus », et plus rarement « Sentiers inconnus ici ».
 
 « Dangers non évalués » reste toujours affiché : l'application ne connaît ni les crevasses, ni les chutes de pierres, ni la météo.
 
